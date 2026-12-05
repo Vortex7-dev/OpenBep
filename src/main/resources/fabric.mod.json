@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "bephax",
+  "version": "${version}",
+  "name": "OpenBep",
+  "description": "OpenBep: an unofficial GPL-3.0 fork of the BepHax Meteor addon (upstream tag vFinal).",
+  "authors": [
+    "dekrom",
+    "meeerkat",
+    "and many more devs."
+  ],
+  "icon": "assets/template/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "meteor": [
+      "bep.hax.Bep"
+    ]
+  },
+  "mixins": [
+    "bep.mixins.json",
+    "bep-meteor.mixins.json"
+  ],
+  "custom": {
+    "meteor-client:color": "225,25,25"
+  },
+  "depends": {
+    "java": ">=21",
+    "minecraft": ["${mc_version}"],
+    "meteor-client": "*"
+  }
+}
