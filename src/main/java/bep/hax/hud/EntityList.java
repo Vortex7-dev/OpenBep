@@ -17,14 +17,14 @@ import meteordevelopment.meteorclient.systems.hud.HudElementInfo;
 import meteordevelopment.meteorclient.systems.hud.HudRenderer;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.FireworkRocketEntity;
-import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.entity.projectile.thrown.EnderPearlEntity;
-import net.minecraft.entity.projectile.TridentEntity;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
 
 public class EntityList extends HudElement {
     public static final HudElementInfo<EntityList> INFO = new HudElementInfo(
@@ -143,7 +143,7 @@ public class EntityList extends HudElement {
     public void tick(HudRenderer renderer) {
         this.aggregation.clear();
         this.rows.clear();
-        if (MeteorClient.mc.world != null && MeteorClient.mc.player != null) {
+        if (MeteorClient.mc.level != null && MeteorClient.mc.player != null) {
             double playerX = MeteorClient.mc.player.getX();
             double playerY = MeteorClient.mc.player.getY();
             double playerZ = MeteorClient.mc.player.getZ();
@@ -155,7 +155,7 @@ public class EntityList extends HudElement {
             boolean projectiles = (Boolean)this.showProjectiles.get();
             boolean rockets = (Boolean)this.showRockets.get();
 
-            for (Entity entity : MeteorClient.mc.world.getEntities()) {
+            for (Entity entity : MeteorClient.mc.level.entitiesForRendering()) {
                 if (entity != MeteorClient.mc.player) {
                     double dx = entity.getX() - playerX;
                     double dz = entity.getZ() - playerZ;
@@ -171,9 +171,9 @@ public class EntityList extends HudElement {
                         boolean isRocket = entity instanceof FireworkRocketEntity;
                         if (!isRocket || rockets) {
                             boolean isItem = entity instanceof ItemEntity && items;
-                            boolean isMob = entity instanceof MobEntity && mobs;
-                            boolean isPlayer = entity instanceof PlayerEntity && players;
-                            boolean isProjectile = !isRocket && (entity instanceof ProjectileEntity || entity instanceof EnderPearlEntity) && projectiles;
+                            boolean isMob = entity instanceof Mob && mobs;
+                            boolean isPlayer = entity instanceof Player && players;
+                            boolean isProjectile = !isRocket && (entity instanceof Projectile || entity instanceof ThrownEnderpearl) && projectiles;
                             if (isItem || isMob || isPlayer || isProjectile || isRocket) {
                                 String name = this.getEntityName(entity);
                                 String key = (isItem ? "I" : (isRocket ? "R" : (isProjectile ? "P" : (isPlayer ? "L" : "M")))) + name;
@@ -184,7 +184,7 @@ public class EntityList extends HudElement {
                                     agg.color = this.getEntityColor(entity);
                                     agg.minDist = distance;
                                     if (isItem) {
-                                        agg.count = ((ItemEntity)entity).getStack().getCount();
+                                        agg.count = ((ItemEntity)entity).getItem().getCount();
                                     } else {
                                         agg.count = 1;
                                     }
@@ -194,7 +194,7 @@ public class EntityList extends HudElement {
                                 } else {
                                     agg.minDist = Math.min(agg.minDist, distance);
                                     if (isItem) {
-                                        agg.count = agg.count + ((ItemEntity)entity).getStack().getCount();
+                                        agg.count = agg.count + ((ItemEntity)entity).getItem().getCount();
                                     } else {
                                         agg.count++;
                                     }
@@ -227,7 +227,7 @@ public class EntityList extends HudElement {
     }
 
     public void render(HudRenderer renderer) {
-        if (MeteorClient.mc.world != null && MeteorClient.mc.player != null) {
+        if (MeteorClient.mc.level != null && MeteorClient.mc.player != null) {
             double curX = this.x;
             double curY = this.y;
             double maxWidth = 0.0;
@@ -298,33 +298,33 @@ public class EntityList extends HudElement {
 
     private String getEntityName(Entity entity) {
         if (entity instanceof ItemEntity item) {
-            return item.getStack().getName().getString();
-        } else if (entity instanceof PlayerEntity player) {
+            return item.getItem().getHoverName().getString();
+        } else if (entity instanceof Player player) {
             return player.getName().getString();
         } else if (entity instanceof FireworkRocketEntity) {
             return Lang.tr("Firework Rocket");
-        } else if (entity instanceof EnderPearlEntity) {
+        } else if (entity instanceof ThrownEnderpearl) {
             return Lang.tr("Ender Pearl");
-        } else if (entity instanceof TridentEntity) {
+        } else if (entity instanceof ThrownTrident) {
             return Lang.tr("Trident");
         } else {
-            return entity instanceof ProjectileEntity
+            return entity instanceof Projectile
                 ? PROJECTILE_NAMES.computeIfAbsent(entity.getClass(), c -> CAMEL_CASE.matcher(c.getSimpleName().replace("Entity", "")).replaceAll(" $1").trim())
-                : entity.getType().getName().getString();
+                : entity.getType().getDescription().getString();
         }
     }
 
     private SettingColor getEntityColor(Entity entity) {
         if (entity instanceof ItemEntity) {
             return (SettingColor)this.itemColor.get();
-        } else if (entity instanceof MobEntity) {
+        } else if (entity instanceof Mob) {
             return (SettingColor)this.mobColor.get();
-        } else if (entity instanceof PlayerEntity) {
+        } else if (entity instanceof Player) {
             return (SettingColor)this.playerColor.get();
         } else if (entity instanceof FireworkRocketEntity) {
             return (SettingColor)this.rocketColor.get();
         } else {
-            return !(entity instanceof ProjectileEntity) && !(entity instanceof EnderPearlEntity) ? DEFAULT_COLOR : (SettingColor)this.projectileColor.get();
+            return !(entity instanceof Projectile) && !(entity instanceof ThrownEnderpearl) ? DEFAULT_COLOR : (SettingColor)this.projectileColor.get();
         }
     }
 

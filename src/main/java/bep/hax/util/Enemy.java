@@ -4,7 +4,7 @@ import com.mojang.util.UndashedUuid;
 import java.util.Objects;
 import java.util.UUID;
 import meteordevelopment.meteorclient.utils.misc.ISerializable;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,8 +22,8 @@ public class Enemy implements ISerializable<Enemy>, Comparable<Enemy> {
         this(name, null);
     }
 
-    public NbtCompound toTag() {
-        NbtCompound tag = new NbtCompound();
+    public CompoundTag toTag() {
+        CompoundTag tag = new CompoundTag();
         tag.putString("name", this.name);
         if (this.id != null) {
             tag.putString("id", UndashedUuid.toString(this.id));
@@ -32,7 +32,7 @@ public class Enemy implements ISerializable<Enemy>, Comparable<Enemy> {
         return tag;
     }
 
-    public Enemy fromTag(NbtCompound tag) {
+    public Enemy fromTag(CompoundTag tag) {
         return this;
     }
 

@@ -20,15 +20,15 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.SpawnEggItem;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.ActionResult.Success;
-import net.minecraft.util.ActionResult.SwingSource;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult.Success;
+import net.minecraft.world.InteractionResult.SwingSource;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 
 public class GrimAirPlace extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -79,7 +79,7 @@ public class GrimAirPlace extends Module {
     private HitResult hitResult;
     private int delay = 0;
     private boolean wasPressed = false;
-    private ClientWorld placementLevel;
+    private ClientLevel placementLevel;
     private BlockPos usedClickPos;
 
     public GrimAirPlace() {
@@ -91,7 +91,7 @@ public class GrimAirPlace extends Module {
         this.wasPressed = false;
         this.hitResult = null;
         this.usedClickPos = null;
-        this.placementLevel = this.mc.world;
+        this.placementLevel = this.mc.level;
     }
 
     public void onDeactivate() {
@@ -105,14 +105,14 @@ public class GrimAirPlace extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null && this.mc.player.isAlive()) {
+        if (this.mc.player != null && this.mc.level != null && this.mc.player.isAlive()) {
             this.usedClickPos = null;
-            if (this.placementLevel != this.mc.world) {
+            if (this.placementLevel != this.mc.level) {
                 this.onDeactivate();
                 this.onActivate();
             }
 
-            if (this.mc.interactionManager != null && this.mc.getCameraEntity() == this.mc.player && !this.mc.player.isUsingItem()) {
+            if (this.mc.gameMode != null && this.mc.getCameraEntity() == this.mc.player && !this.mc.player.isUsingItem()) {
                 if (this.delay < BepSettings.placeDelay()) {
                     this.delay++;
                 }
@@ -121,19 +121,19 @@ public class GrimAirPlace extends Module {
                 if (r <= 0.0) {
                     this.hitResult = null;
                 } else {
-                    this.hitResult = this.mc.player.raycast(r, 1.0F, false);
+                    this.hitResult = this.mc.player.pick(r, 1.0F, false);
                     if (this.hitResult instanceof BlockHitResult blockHitResult
                         && (
-                            this.mc.player.getMainHandStack().getItem() instanceof BlockItem
-                                || this.mc.player.getMainHandStack().getItem() instanceof SpawnEggItem
+                            this.mc.player.getMainHandItem().getItem() instanceof BlockItem
+                                || this.mc.player.getMainHandItem().getItem() instanceof SpawnEggItem
                         )) {
-                        boolean isPressed = this.mc.options.useKey.isPressed();
-                        if (this.mc.currentScreen != null) {
+                        boolean isPressed = this.mc.options.keyUse.isDown();
+                        if (this.mc.screen != null) {
                             this.wasPressed = isPressed;
                         } else {
                             if (isPressed && !this.wasPressed && this.delay >= BepSettings.placeDelay()) {
                                 BlockPos targetPos = blockHitResult.getBlockPos();
-                                if (!this.mc.world.getBlockState(targetPos).isReplaceable()) {
+                                if (!this.mc.level.getBlockState(targetPos).canBeReplaced()) {
                                     this.wasPressed = isPressed;
                                     return;
                                 }
@@ -152,8 +152,8 @@ public class GrimAirPlace extends Module {
                                 double reach = this.interactionRange();
                                 BlockHitResult hit = PlacementUtils.getAirPlaceHit(targetPos, reach);
                                 if (hit == null
-                                    || this.mc.player.getEyePos().squaredDistanceTo(hit.getPos()) > reach * reach
-                                    || !this.mc.world.getWorldBorder().contains(targetPos)) {
+                                    || this.mc.player.getEyePosition().distanceToSqr(hit.getLocation()) > reach * reach
+                                    || !this.mc.level.getWorldBorder().isWithinBounds(targetPos)) {
                                     this.wasPressed = isPressed;
                                     return;
                                 }
@@ -164,16 +164,16 @@ public class GrimAirPlace extends Module {
 
                                 RotationUtils rot = RotationUtils.getInstance();
                                 boolean predict = ScaffoldPlacementRules.sameLook(
-                                        this.mc.player.getYaw(), this.mc.player.getPitch(), rot.getServerYaw(), rot.getServerPitch()
+                                        this.mc.player.getYRot(), this.mc.player.getXRot(), rot.getServerYaw(), rot.getServerPitch()
                                     )
                                     && ScaffoldPlacementRules.sameLook(
-                                        this.mc.player.getYaw(), this.mc.player.getPitch(), rot.getSentYaw(), rot.getSentPitch()
+                                        this.mc.player.getYRot(), this.mc.player.getXRot(), rot.getSentYaw(), rot.getSentPitch()
                                     );
                                 if (predict) {
-                                    BlockHitResult wireHit = new BlockHitResult(hit.getPos(), hit.getSide(), hit.getBlockPos(), false);
-                                    if (this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, wireHit) instanceof Success success
+                                    BlockHitResult wireHit = new BlockHitResult(hit.getLocation(), hit.getDirection(), hit.getBlockPos(), false);
+                                    if (this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, wireHit) instanceof Success success
                                         && success.swingSource() == SwingSource.CLIENT) {
-                                        this.mc.player.swingHand(Hand.MAIN_HAND);
+                                        this.mc.player.swing(InteractionHand.MAIN_HAND);
                                     }
                                 } else if (!AirPlaceExecutor.airPlace(hit, null)) {
                                     this.wasPressed = isPressed;
@@ -209,17 +209,17 @@ public class GrimAirPlace extends Module {
     }
 
     private double interactionRange() {
-        double attribute = this.mc.player.getBlockInteractionRange();
+        double attribute = this.mc.player.blockInteractionRange();
         return ScaffoldPlacementRules.reach(this.customRange.get() ? (Double)this.range.get() : attribute, attribute);
     }
 
     @EventHandler
     private void onRender(Render3DEvent event) {
         if (this.mc.player != null
-            && this.mc.world != null
+            && this.mc.level != null
             && this.hitResult instanceof BlockHitResult blockHitResult
-            && this.mc.world.getBlockState(blockHitResult.getBlockPos()).isReplaceable()
-            && (this.mc.player.getMainHandStack().getItem() instanceof BlockItem || this.mc.player.getMainHandStack().getItem() instanceof SpawnEggItem)
+            && this.mc.level.getBlockState(blockHitResult.getBlockPos()).canBeReplaced()
+            && (this.mc.player.getMainHandItem().getItem() instanceof BlockItem || this.mc.player.getMainHandItem().getItem() instanceof SpawnEggItem)
             && (Boolean)this.render.get()
             && BepSettings.allowAirPlace()) {
             event.renderer.box(blockHitResult.getBlockPos(), (Color)this.sideColor.get(), (Color)this.lineColor.get(), (ShapeMode)this.shapeMode.get(), 0);

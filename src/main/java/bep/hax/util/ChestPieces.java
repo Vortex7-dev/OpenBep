@@ -7,27 +7,27 @@ import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.player.ChestSwap;
 import meteordevelopment.meteorclient.systems.modules.player.ChestSwap.Chestplate;
-import net.minecraft.component.type.EquippableComponent;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.component.DataComponentTypes;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.equipment.Equippable;
 
 public final class ChestPieces {
     private ChestPieces() {
     }
 
     public static boolean isGlider(ItemStack stack) {
-        return stack.contains(DataComponentTypes.GLIDER);
+        return stack.has(DataComponents.GLIDER);
     }
 
     public static boolean usableGlider(ItemStack stack) {
-        return isGlider(stack) && !stack.willBreakNextUse();
+        return isGlider(stack) && !stack.nextDamageWillBreak();
     }
 
     public static boolean isChestEquippable(ItemStack stack) {
-        EquippableComponent equippable = (EquippableComponent)stack.get(DataComponentTypes.EQUIPPABLE);
+        Equippable equippable = (Equippable)stack.get(DataComponents.EQUIPPABLE);
         return equippable != null && equippable.swappable() && equippable.slot() == EquipmentSlot.CHEST;
     }
 
@@ -40,24 +40,24 @@ public final class ChestPieces {
     }
 
     public static boolean wearable(ItemStack stack) {
-        return !ChestSwapReconciler.binding(stack) && !stack.willBreakNextUse();
+        return !ChestSwapReconciler.binding(stack) && !stack.nextDamageWillBreak();
     }
 
     public static int bestPiece(boolean glider, int from, int to, IntPredicate skip) {
         if (MeteorClient.mc.player == null) {
             return -1;
         } else {
-            PlayerInventory inventory = MeteorClient.mc.player.getInventory();
+            Inventory inventory = MeteorClient.mc.player.getInventory();
             Chestplate preference = preference();
             int best = -1;
             long bestRank = Long.MIN_VALUE;
 
             for (int slot = from; slot < to; slot++) {
-                ItemStack stack = inventory.getStack(slot);
+                ItemStack stack = inventory.getItem(slot);
                 if (!skip.test(slot) && (glider ? isChestGlider(stack) : isChestArmor(stack)) && wearable(stack)) {
                     long rank = glider
                         ? remaining(stack)
-                        : rank(preference, stack.isOf(Items.DIAMOND_CHESTPLATE), stack.isOf(Items.NETHERITE_CHESTPLATE), remaining(stack));
+                        : rank(preference, stack.is(Items.DIAMOND_CHESTPLATE), stack.is(Items.NETHERITE_CHESTPLATE), remaining(stack));
                     if (rank > bestRank) {
                         best = slot;
                         bestRank = rank;
@@ -83,15 +83,15 @@ public final class ChestPieces {
         if (MeteorClient.mc.player == null) {
             return false;
         } else {
-            PlayerInventory inventory = MeteorClient.mc.player.getInventory();
+            Inventory inventory = MeteorClient.mc.player.getInventory();
 
             for (int slot = 0; slot < 36; slot++) {
-                if (match.test(inventory.getStack(slot))) {
+                if (match.test(inventory.getItem(slot))) {
                     return true;
                 }
             }
 
-            return match.test(MeteorClient.mc.player.getOffHandStack()) || match.test(MeteorClient.mc.player.currentScreenHandler.getCursorStack());
+            return match.test(MeteorClient.mc.player.getOffhandItem()) || match.test(MeteorClient.mc.player.containerMenu.getCarried());
         }
     }
 
@@ -102,6 +102,6 @@ public final class ChestPieces {
     }
 
     private static int remaining(ItemStack stack) {
-        return stack.getMaxDamage() - stack.getDamage();
+        return stack.getMaxDamage() - stack.getDamageValue();
     }
 }

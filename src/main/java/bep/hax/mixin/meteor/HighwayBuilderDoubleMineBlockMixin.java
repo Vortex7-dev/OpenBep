@@ -5,10 +5,10 @@ import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.world.HighwayBuilder;
 import meteordevelopment.meteorclient.systems.modules.world.HighwayBuilder.DoubleMineBlock;
-import net.minecraft.block.Block;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.block.BlockState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -83,8 +83,8 @@ public abstract class HighwayBuilderDoubleMineBlockMixin {
     )
     private void bephax$dontTimeoutWhileBepMineBreaks(CallbackInfoReturnable<Boolean> cir) {
         BepMine bepMine = (BepMine)Modules.get().get(BepMine.class);
-        if (bepMine != null && bepMine.canDelegateMining() && MeteorClient.mc.world != null) {
-            BlockState state = MeteorClient.mc.world.getBlockState(this.blockPos);
+        if (bepMine != null && bepMine.canDelegateMining() && MeteorClient.mc.level != null) {
+            BlockState state = MeteorClient.mc.level.getBlockState(this.blockPos);
             if (state.isAir() || state.getBlock() != this.block) {
                 this.bephax$retryTimer = -1;
             } else if (bepMine.isMiningBlock(this.blockPos)) {

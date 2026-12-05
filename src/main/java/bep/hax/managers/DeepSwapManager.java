@@ -19,17 +19,17 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.movement.elytrafly.ElytraFlightModes;
 import meteordevelopment.meteorclient.systems.modules.movement.elytrafly.ElytraFly;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.PlayerInput;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class DeepSwapManager {
     private static final int MAX_SESSIONS = 3;
@@ -83,7 +83,7 @@ public class DeepSwapManager {
             if (session != null
                 && !session.restoring
                 && this.verify(session)
-                && match.test(MeteorClient.mc.player.getInventory().getStack(session.hotbarSlot))) {
+                && match.test(MeteorClient.mc.player.getInventory().getItem(session.hotbarSlot))) {
                 this.scheduleRestore(owner, restoreDelay);
                 return session.hotbarSlot;
             } else {
@@ -94,7 +94,7 @@ public class DeepSwapManager {
                     return -1;
                 } else {
                     session = this.session(owner);
-                    return session != null && this.verify(session) && match.test(MeteorClient.mc.player.getInventory().getStack(session.hotbarSlot))
+                    return session != null && this.verify(session) && match.test(MeteorClient.mc.player.getInventory().getItem(session.hotbarSlot))
                         ? session.hotbarSlot
                         : -1;
                 }
@@ -119,7 +119,7 @@ public class DeepSwapManager {
 
     public boolean stage(Object owner, int invSlot, int priority, int restoreDelay, boolean allowSettle, int preferred) {
         this.checkContext();
-        if (MeteorClient.mc.player == null || MeteorClient.mc.getNetworkHandler() == null || MeteorClient.mc.interactionManager == null || !this.context.ready()) {
+        if (MeteorClient.mc.player == null || MeteorClient.mc.getConnection() == null || MeteorClient.mc.gameMode == null || !this.context.ready()) {
             return false;
         } else if (invSlot >= 9 && invSlot < 36) {
             DeepSwapManager.Session session = this.session(owner);
@@ -143,13 +143,13 @@ public class DeepSwapManager {
                     }
                 }
 
-                if (MeteorClient.mc.player.getInventory().getStack(invSlot).isEmpty()) {
+                if (MeteorClient.mc.player.getInventory().getItem(invSlot).isEmpty()) {
                     return false;
                 } else if (!this.canClickIgnoringMovement()) {
                     return false;
                 } else {
                     int hotbarSlot = live ? session.hotbarSlot : this.pickSlot(owner, preferred);
-                    if (!PlayerInventory.isValidHotbarIndex(hotbarSlot)) {
+                    if (!Inventory.isHotbarSlot(hotbarSlot)) {
                         return false;
                     } else if (!live && !this.makeRoom(priority)) {
                         return false;
@@ -163,7 +163,7 @@ public class DeepSwapManager {
                                 session.allowSettle = allowSettle;
                                 session.hotbarSlot = hotbarSlot;
                                 session.homeSlot = invSlot;
-                                session.homeStack = MeteorClient.mc.player.getInventory().getStack(hotbarSlot).copy();
+                                session.homeStack = MeteorClient.mc.player.getInventory().getItem(hotbarSlot).copy();
                             }
 
                             if (!this.heldByOther(owner, hotbarSlot) && this.click(session, invSlot)) {
@@ -171,7 +171,7 @@ public class DeepSwapManager {
                                     this.sessions.add(session);
                                 }
 
-                                session.staged(MeteorClient.mc.player.getInventory().getStack(hotbarSlot).getItem());
+                                session.staged(MeteorClient.mc.player.getInventory().getItem(hotbarSlot).getItem());
                                 session.restoreTicks = Math.max(1, restoreDelay);
                                 this.clearWant();
                                 return true;
@@ -202,7 +202,7 @@ public class DeepSwapManager {
 
     public boolean stageEquipment(Object owner, int invSlot, int priority, int restoreDelay, boolean allowSettle, int preferred, ItemStack returnedEquipment) {
         this.checkContext();
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null && ChestSwapReconciler.get().ready()) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null && ChestSwapReconciler.get().ready()) {
             DeepSwapManager.Session existing = this.session(owner);
             if (existing != null) {
                 return !existing.restoring && existing.equipment != null && existing.homeSlot == invSlot && this.verify(existing);
@@ -214,7 +214,7 @@ public class DeepSwapManager {
             } else {
                 DeepSwapManager.Session staged = this.session(owner);
                 staged.equipment = new DeepSwapManager.EquipmentStage(
-                    MeteorClient.mc.player.getInventory().getStack(staged.hotbarSlot), returnedEquipment
+                    MeteorClient.mc.player.getInventory().getItem(staged.hotbarSlot), returnedEquipment
                 );
                 return true;
             }
@@ -269,19 +269,19 @@ public class DeepSwapManager {
 
     public ItemStack maskedStack(int slot) {
         if (!this.sessions.isEmpty() && MeteorClient.mc.player != null) {
-            PlayerInventory inventory = MeteorClient.mc.player.getInventory();
+            Inventory inventory = MeteorClient.mc.player.getInventory();
             if (inventory.getSelectedSlot() == slot) {
                 return null;
             } else {
                 for (DeepSwapManager.Session session : this.sessions) {
                     if (session.hotbarSlot == slot) {
-                        ItemStack inHotbar = inventory.getStack(slot);
+                        ItemStack inHotbar = inventory.getItem(slot);
                         if (!inHotbar.isEmpty() && inHotbar.getItem() != session.stagedItem) {
                             return null;
                         }
 
-                        ItemStack home = inventory.getStack(session.homeSlot);
-                        return ItemStack.areItemsEqual(home, session.homeStack) ? home : session.homeStack;
+                        ItemStack home = inventory.getItem(session.homeSlot);
+                        return ItemStack.isSameItem(home, session.homeStack) ? home : session.homeStack;
                     }
                 }
 
@@ -298,9 +298,9 @@ public class DeepSwapManager {
         } else {
             this.settleWanted = false;
             if (MeteorClient.mc.player != null
-                && MeteorClient.mc.world != null
-                && MeteorClient.mc.player.isSneaking()
-                && MeteorClient.mc.player.isOnGround()
+                && MeteorClient.mc.level != null
+                && MeteorClient.mc.player.isShiftKeyDown()
+                && MeteorClient.mc.player.onGround()
                 && this.wouldStepOffEdge()) {
                 return false;
             } else if (MeteorClient.mc.player != null && this.jumpOwed()) {
@@ -323,19 +323,19 @@ public class DeepSwapManager {
     }
 
     private boolean jumpOwed() {
-        PlayerInput keys = MeteorClient.mc.player.input.playerInput;
+        Input keys = MeteorClient.mc.player.input.keyPresses;
         ElytraFly fly = (ElytraFly)Modules.get().get(ElytraFly.class);
         boolean hover = fly != null
             && fly.isActive()
             && (Boolean)fly.autoHover.get()
             && fly.flightMode.get() != ElytraFlightModes.Bounce
-            && keys.sneak()
-            && MeteorClient.mc.player.isGliding();
+            && keys.shift()
+            && MeteorClient.mc.player.isFallFlying();
         return settleVetoed(
             ChestSwapGlide.startOwesJump(),
             InventoryManager.getInstance().startAwaitsTick(),
             ElytraBounce.ownsJumpKey(),
-            jumpCouldStartGlide(keys.jump(), MeteorClient.mc.player.isGliding(), this.gliderWorn()),
+            jumpCouldStartGlide(keys.jump(), MeteorClient.mc.player.isFallFlying(), this.gliderWorn()),
             hover
         );
     }
@@ -350,7 +350,7 @@ public class DeepSwapManager {
 
     private boolean gliderWorn() {
         for (EquipmentSlot slot : EquipmentSlot.VALUES) {
-            if (LivingEntity.canGlideWith(MeteorClient.mc.player.getEquippedStack(slot), slot)) {
+            if (LivingEntity.canGlideUsing(MeteorClient.mc.player.getItemBySlot(slot), slot)) {
                 return true;
             }
         }
@@ -360,8 +360,8 @@ public class DeepSwapManager {
 
     public boolean reserveInventoryClick(boolean allowSettle) {
         if (MeteorClient.mc.player == null
-            || MeteorClient.mc.getNetworkHandler() == null
-            || MeteorClient.mc.interactionManager == null
+            || MeteorClient.mc.getConnection() == null
+            || MeteorClient.mc.gameMode == null
             || this.clickBudgetSpent()
             || MeteorClient.mc.player.isSpectator()) {
             return false;
@@ -385,8 +385,8 @@ public class DeepSwapManager {
     public boolean reserveUrgentClick() {
         this.claimUrgentClick();
         if (MeteorClient.mc.player == null
-            || MeteorClient.mc.getNetworkHandler() == null
-            || MeteorClient.mc.interactionManager == null
+            || MeteorClient.mc.getConnection() == null
+            || MeteorClient.mc.gameMode == null
             || MeteorClient.mc.player.isSpectator()) {
             return false;
         } else if (!InventoryManager.getInstance().inventoryClickClean()) {
@@ -419,14 +419,14 @@ public class DeepSwapManager {
     }
 
     private boolean wouldStepOffEdge() {
-        Vec3d delta = MeteorClient.mc.player.getVelocity();
-        Box box = MeteorClient.mc.player.getBoundingBox();
-        double step = MeteorClient.mc.player.getStepHeight();
+        Vec3 delta = MeteorClient.mc.player.getDeltaMovement();
+        AABB box = MeteorClient.mc.player.getBoundingBox();
+        double step = MeteorClient.mc.player.maxUpStep();
         return MeteorClient.mc
-            .world
-            .isSpaceEmpty(
+            .level
+            .noCollision(
                 MeteorClient.mc.player,
-                new Box(
+                new AABB(
                     box.minX + 1.0E-7 + delta.x,
                     box.minY - step - 1.0E-7,
                     box.minZ + 1.0E-7 + delta.z,
@@ -442,8 +442,8 @@ public class DeepSwapManager {
     )
     private void onTickPre(Pre event) {
         this.checkContext();
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
-            this.context.tick(MeteorClient.mc.player.playerScreenHandler.getRevision());
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
+            this.context.tick(MeteorClient.mc.player.inventoryMenu.getStateId());
             this.settleActive = false;
             this.clickedThisTick = false;
             if (this.settleCooldown > 0) {
@@ -478,7 +478,7 @@ public class DeepSwapManager {
     }
 
     private void checkContext() {
-        if (this.context.connectionChanged(MeteorClient.mc.getNetworkHandler(), MeteorClient.mc.player, !this.sessions.isEmpty())) {
+        if (this.context.connectionChanged(MeteorClient.mc.getConnection(), MeteorClient.mc.player, !this.sessions.isEmpty())) {
             this.sessions.clear();
             this.clearWant();
         }
@@ -488,7 +488,7 @@ public class DeepSwapManager {
         priority = -200
     )
     private void onTickPost(Post event) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             if (this.settleActive) {
                 boolean landed = this.clickedThisTick;
 
@@ -595,7 +595,7 @@ public class DeepSwapManager {
 
         for (int i = 0; i < 9; i++) {
             if (this.usable(owner, i)) {
-                int cost = MeteorClient.mc.player.getInventory().getStack(i).isEmpty() ? 0 : 1;
+                int cost = MeteorClient.mc.player.getInventory().getItem(i).isEmpty() ? 0 : 1;
                 int dist = Math.abs(i - selected);
                 if (cost < bestCost || cost == bestCost && dist >= bestDist) {
                     best = i;
@@ -609,7 +609,7 @@ public class DeepSwapManager {
     }
 
     private boolean usable(Object owner, int slot) {
-        if (!PlayerInventory.isValidHotbarIndex(slot)) {
+        if (!Inventory.isHotbarSlot(slot)) {
             return false;
         } else if (((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot() == slot || slot == ChestSwapGlide.reservedPairSlot()) {
             return false;
@@ -653,10 +653,10 @@ public class DeepSwapManager {
     }
 
     private int findInMain(Object owner, Predicate<ItemStack> match) {
-        PlayerInventory inventory = MeteorClient.mc.player.getInventory();
+        Inventory inventory = MeteorClient.mc.player.getInventory();
 
         for (int i = 9; i < 36; i++) {
-            ItemStack stack = inventory.getStack(i);
+            ItemStack stack = inventory.getItem(i);
             if (!stack.isEmpty() && match.test(stack) && !this.isForeignHome(owner, i)) {
                 return i;
             }
@@ -672,7 +672,7 @@ public class DeepSwapManager {
                 int target = this.restoreSlot(session);
                 if (target == -1) {
                     this.sessions.remove(session);
-                } else if (MeteorClient.mc.player.getInventory().getStack(session.hotbarSlot).isEmpty() && session.homeStack.isEmpty()) {
+                } else if (MeteorClient.mc.player.getInventory().getItem(session.hotbarSlot).isEmpty() && session.homeStack.isEmpty()) {
                     this.sessions.remove(session);
                 } else if (this.canClickIgnoringMovement()) {
                     if (!this.heldByOther(session.owner, session.hotbarSlot)) {
@@ -695,9 +695,9 @@ public class DeepSwapManager {
         if (!allowed || this.settleActive || settleCooling(urgent, this.settleCooldown, this.urgentSettleCooldown)) {
             return false;
         } else if (MeteorClient.mc.player != null
-            && !MeteorClient.mc.player.hasVehicle()
-            && !MeteorClient.mc.player.isClimbing()
-            && (!MeteorClient.mc.player.isGliding() || !MeteorClient.mc.player.isTouchingWater() && !MeteorClient.mc.player.isInLava())) {
+            && !MeteorClient.mc.player.isPassenger()
+            && !MeteorClient.mc.player.onClimbable()
+            && (!MeteorClient.mc.player.isFallFlying() || !MeteorClient.mc.player.isInWater() && !MeteorClient.mc.player.isInLava())) {
             this.settleWanted = true;
             if (urgent) {
                 this.settleUrgent = true;
@@ -715,17 +715,17 @@ public class DeepSwapManager {
 
     private boolean canClickIgnoringMovement() {
         if (MeteorClient.mc.player == null
-            || MeteorClient.mc.getNetworkHandler() == null
-            || MeteorClient.mc.interactionManager == null
+            || MeteorClient.mc.getConnection() == null
+            || MeteorClient.mc.gameMode == null
             || !MeteorClient.mc.player.isAlive()
             || MeteorClient.mc.player.isSpectator()) {
             return false;
-        } else if (MeteorClient.mc.player.currentScreenHandler != MeteorClient.mc.player.playerScreenHandler) {
+        } else if (MeteorClient.mc.player.containerMenu != MeteorClient.mc.player.inventoryMenu) {
             return false;
         } else {
-            return !MeteorClient.mc.player.currentScreenHandler.getCursorStack().isEmpty()
+            return !MeteorClient.mc.player.containerMenu.getCarried().isEmpty()
                 ? false
-                : !MeteorClient.mc.player.isUsingItem() || MeteorClient.mc.player.getActiveHand() != Hand.MAIN_HAND;
+                : !MeteorClient.mc.player.isUsingItem() || MeteorClient.mc.player.getUsedItemHand() != InteractionHand.MAIN_HAND;
         }
     }
 
@@ -742,7 +742,7 @@ public class DeepSwapManager {
         } else {
             this.checkContext();
             if (this.sessions.contains(session) && this.context.ready()) {
-                ItemStack inHotbar = MeteorClient.mc.player.getInventory().getStack(session.hotbarSlot);
+                ItemStack inHotbar = MeteorClient.mc.player.getInventory().getItem(session.hotbarSlot);
                 if (session.recognizes(inHotbar) && this.restoreSlot(session) != -1) {
                     return true;
                 } else {
@@ -760,13 +760,13 @@ public class DeepSwapManager {
         if (MeteorClient.mc.player == null) {
             return -1;
         } else {
-            PlayerInventory inventory = MeteorClient.mc.player.getInventory();
-            if (HeldItemIdentity.matches(session.homeStack, inventory.getStack(session.homeSlot))) {
+            Inventory inventory = MeteorClient.mc.player.getInventory();
+            if (HeldItemIdentity.matches(session.homeStack, inventory.getItem(session.homeSlot))) {
                 return session.homeSlot;
             } else {
                 if (session.homeStack.isEmpty()) {
                     for (int i = 9; i < 36; i++) {
-                        if (inventory.getStack(i).isEmpty() && !this.isForeignHome(session.owner, i)) {
+                        if (inventory.getItem(i).isEmpty() && !this.isForeignHome(session.owner, i)) {
                             return i;
                         }
                     }
@@ -781,20 +781,20 @@ public class DeepSwapManager {
         if (this.heldByOther(session.owner, session.hotbarSlot)) {
             return false;
         } else {
-            PlayerScreenHandler menu = MeteorClient.mc.player.playerScreenHandler;
-            ItemStack source = MeteorClient.mc.player.getInventory().getStack(invSlot).copy();
-            ItemStack hotbar = MeteorClient.mc.player.getInventory().getStack(session.hotbarSlot).copy();
+            InventoryMenu menu = MeteorClient.mc.player.inventoryMenu;
+            ItemStack source = MeteorClient.mc.player.getInventory().getItem(invSlot).copy();
+            ItemStack hotbar = MeteorClient.mc.player.getInventory().getItem(session.hotbarSlot).copy();
             this.clickedThisTick = true;
-            if (!InventoryManager.getInstance().click(menu, invSlot, session.hotbarSlot, SlotActionType.SWAP)) {
-                if (MeteorClient.mc.player != null && MeteorClient.mc.player.currentScreenHandler == menu) {
-                    MeteorClient.mc.player.getInventory().setStack(invSlot, source);
-                    MeteorClient.mc.player.getInventory().setStack(session.hotbarSlot, hotbar);
+            if (!InventoryManager.getInstance().click(menu, invSlot, session.hotbarSlot, ClickType.SWAP)) {
+                if (MeteorClient.mc.player != null && MeteorClient.mc.player.containerMenu == menu) {
+                    MeteorClient.mc.player.getInventory().setItem(invSlot, source);
+                    MeteorClient.mc.player.getInventory().setItem(session.hotbarSlot, hotbar);
                 }
 
                 return false;
             } else {
-                boolean exchanged = ItemStack.areEqual(MeteorClient.mc.player.getInventory().getStack(session.hotbarSlot), source)
-                    && ItemStack.areEqual(MeteorClient.mc.player.getInventory().getStack(invSlot), hotbar);
+                boolean exchanged = ItemStack.matches(MeteorClient.mc.player.getInventory().getItem(session.hotbarSlot), source)
+                    && ItemStack.matches(MeteorClient.mc.player.getInventory().getItem(invSlot), hotbar);
                 if (!exchanged) {
                     LogUtil.warn("Deep swap refused: the dispatched click did not exchange the expected stacks.");
                 }

@@ -1,14 +1,14 @@
 package bep.hax.util;
 
 import meteordevelopment.meteorclient.MeteorClient;
-import net.minecraft.util.PlayerInput;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.client.network.PendingUpdateManager;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.prediction.BlockStatePredictionHandler;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public final class GrimUtils {
     private static int ghostSeq = 1000000;
@@ -16,41 +16,41 @@ public final class GrimUtils {
     private GrimUtils() {
     }
 
-    static boolean inputClickClean(PlayerInput in) {
-        return !in.forward() && !in.backward() && !in.left() && !in.right() && !in.jump() && !in.sneak();
+    static boolean inputClickClean(Input in) {
+        return !in.forward() && !in.backward() && !in.left() && !in.right() && !in.jump() && !in.shift();
     }
 
     public static boolean inventoryClickClean() {
         return MeteorClient.mc.player != null && InventoryManager.getInstance().inventoryClickClean();
     }
 
-    static boolean inventoryClickClean(PlayerInput input, boolean sprinting) {
+    static boolean inventoryClickClean(Input input, boolean sprinting) {
         return inputClickClean(input) && !sprinting;
     }
 
-    public static double[] getPossibleEyeHeights(PlayerEntity player) {
-        float scale = (float)player.getAttributeValue(EntityAttributes.SCALE);
+    public static double[] getPossibleEyeHeights(Player player) {
+        float scale = (float)player.getAttributeValue(Attributes.SCALE);
         double standing = 1.62 * scale;
         double sneaking = 1.27 * scale;
         double swimming = 0.4 * scale;
 
         return switch (player.getPose()) {
-            case GLIDING, SPIN_ATTACK, SWIMMING -> new double[]{swimming, standing, sneaking};
+            case FALL_FLYING, SPIN_ATTACK, SWIMMING -> new double[]{swimming, standing, sneaking};
             case CROUCHING -> new double[]{sneaking, standing, swimming};
             default -> new double[]{standing, sneaking, swimming};
         };
     }
 
-    public static double closestEyeDistanceSqTo(PlayerEntity player, Box box) {
-        Vec3d base = player.getEntityPos();
+    public static double closestEyeDistanceSqTo(Player player, AABB box) {
+        Vec3 base = player.position();
         double best = Double.MAX_VALUE;
 
         for (double h : getPossibleEyeHeights(player)) {
-            Vec3d eye = base.add(0.0, h, 0.0);
+            Vec3 eye = base.add(0.0, h, 0.0);
             double cx = clamp(eye.x, box.minX, box.maxX);
             double cy = clamp(eye.y, box.minY, box.maxY);
             double cz = clamp(eye.z, box.minZ, box.maxZ);
-            double d = eye.squaredDistanceTo(cx, cy, cz);
+            double d = eye.distanceToSqr(cx, cy, cz);
             if (d < best) {
                 best = d;
             }
@@ -60,7 +60,7 @@ public final class GrimUtils {
     }
 
     public static boolean sentAimHitsBlock(BlockPos pos) {
-        return MeteorClient.mc.player != null && sentAimHitsBlock(pos, MeteorClient.mc.player.getBlockInteractionRange());
+        return MeteorClient.mc.player != null && sentAimHitsBlock(pos, MeteorClient.mc.player.blockInteractionRange());
     }
 
     public static boolean sentAimHitsBlock(BlockPos pos, double reach) {
@@ -69,22 +69,22 @@ public final class GrimUtils {
         } else {
             RotationUtils rotations = RotationUtils.getInstance();
             return rayHitsBox(
-                MeteorClient.mc.player.getEntityPos(),
+                MeteorClient.mc.player.position(),
                 getPossibleEyeHeights(MeteorClient.mc.player),
                 rotations.getServerYaw(),
                 rotations.getServerPitch(),
                 reach,
-                new Box(pos)
+                new AABB(pos)
             );
         }
     }
 
-    static boolean rayHitsBox(Vec3d base, double[] eyeHeights, float yaw, float pitch, double reach, Box box) {
-        Vec3d direction = RotationUtils.getRotationVector(pitch, yaw);
+    static boolean rayHitsBox(Vec3 base, double[] eyeHeights, float yaw, float pitch, double reach, AABB box) {
+        Vec3 direction = RotationUtils.getRotationVector(pitch, yaw);
 
         for (double height : eyeHeights) {
-            Vec3d eye = base.add(0.0, height, 0.0);
-            if (box.contains(eye) || box.raycast(eye, eye.add(direction.multiply(reach))).isPresent()) {
+            Vec3 eye = base.add(0.0, height, 0.0);
+            if (box.contains(eye) || box.clip(eye, eye.add(direction.scale(reach))).isPresent()) {
                 return true;
             }
         }
@@ -103,12 +103,12 @@ public final class GrimUtils {
     }
 
     public static int nextSequence() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.world == null) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
             return 0;
         } else {
-            PendingUpdateManager manager = mc.world.getPendingUpdateManager();
-            int seq = manager.incrementSequence().getSequence();
+            BlockStatePredictionHandler manager = mc.level.getBlockStatePredictionHandler();
+            int seq = manager.startPredicting().currentSequence();
             manager.close();
             return seq;
         }

@@ -14,15 +14,15 @@ import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.player.SlotUtils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.screen.CraftingScreenHandler;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.s2c.play.InventoryS2CPacket;
-import net.minecraft.network.packet.s2c.play.ScreenHandlerSlotUpdateS2CPacket;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public class MapDuplicator extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -55,7 +55,7 @@ public class MapDuplicator extends Module {
     private List<MapDuplicator.CraftingTask> craftingQueue = new ArrayList<>();
     private int currentTaskIndex = 0;
     private int craftingStep = 0;
-    private ScreenHandler craftingMenu;
+    private AbstractContainerMenu craftingMenu;
     private final List<ItemStack> expectedSlots = new ArrayList<>();
     private ItemStack expectedCursor = ItemStack.EMPTY;
     private int resultWaitTicks = 0;
@@ -82,7 +82,7 @@ public class MapDuplicator extends Module {
             this.confirmation = null;
             if (!(Boolean)this.silentCrafting.get()) {
                 this.mc.execute(() -> {
-                    if (this.isActive() && this.mc.player != null && this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler) {
+                    if (this.isActive() && this.mc.player != null && this.mc.player.containerMenu == this.mc.player.inventoryMenu) {
                         this.mc.setScreen(new InventoryScreen(this.mc.player));
                     }
                 });
@@ -111,39 +111,39 @@ public class MapDuplicator extends Module {
     private void onPacketReceive(Receive event) {
         MapDuplicator.CraftingConfirmation pending = this.confirmation;
         if (pending != null && !event.isCancelled()) {
-            if (event.packet instanceof ScreenHandlerSlotUpdateS2CPacket packet) {
-                pending.observeSlot(packet.getSyncId(), packet.getSlot(), packet.getRevision());
-            } else if (event.packet instanceof InventoryS2CPacket packet) {
-                pending.observeContent(packet.syncId(), packet.revision());
+            if (event.packet instanceof ClientboundContainerSetSlotPacket packet) {
+                pending.observeSlot(packet.getContainerId(), packet.getSlot(), packet.getStateId());
+            } else if (event.packet instanceof ClientboundContainerSetContentPacket packet) {
+                pending.observeContent(packet.containerId(), packet.stateId());
             }
         }
     }
 
     @EventHandler
     private void onTick(Post event) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             this.tickCounter++;
             if (!this.isCrafting || this.validateCraftingState()) {
                 if (!this.isCrafting) {
-                    if (!(this.mc.player.currentScreenHandler instanceof PlayerScreenHandler) && !(this.mc.player.currentScreenHandler instanceof CraftingScreenHandler)) {
+                    if (!(this.mc.player.containerMenu instanceof InventoryMenu) && !(this.mc.player.containerMenu instanceof CraftingMenu)) {
                         return;
                     }
 
-                    this.craftingMenu = this.mc.player.currentScreenHandler;
+                    this.craftingMenu = this.mc.player.containerMenu;
                     if (!this.session.bind(this.craftingMenu, !(Boolean)this.silentCrafting.get())) {
                         return;
                     }
 
-                    if (!this.craftingMenu.getCursorStack().isEmpty()) {
+                    if (!this.craftingMenu.getCarried().isEmpty()) {
                         this.abortCrafting("Clear the cursor before starting map duplication.");
                         return;
                     }
 
-                    int endSlot = this.craftingMenu instanceof PlayerScreenHandler ? 4 : 9;
+                    int endSlot = this.craftingMenu instanceof InventoryMenu ? 4 : 9;
 
                     for (int i = 1; i <= endSlot; i++) {
-                        ItemStack stack = this.craftingMenu.getSlot(i).getStack();
-                        if (!stack.isEmpty() && (i != 2 || !stack.isOf(Items.MAP))) {
+                        ItemStack stack = this.craftingMenu.getSlot(i).getItem();
+                        if (!stack.isEmpty() && (i != 2 || !stack.is(Items.MAP))) {
                             this.abortCrafting("Clear the crafting grid before starting (empty maps may remain in slot 2).");
                             return;
                         }
@@ -188,7 +188,7 @@ public class MapDuplicator extends Module {
         this.craftingQueue.clear();
 
         for (int i = 0; i < 9; i++) {
-            ItemStack stack = this.mc.player.getInventory().getStack(i);
+            ItemStack stack = this.mc.player.getInventory().getItem(i);
             if (stack.getItem() == Items.FILLED_MAP && stack.getCount() > 0) {
                 this.mapsToDuplicate++;
 
@@ -199,7 +199,7 @@ public class MapDuplicator extends Module {
         }
 
         for (int ix = 9; ix < 36; ix++) {
-            ItemStack stack = this.mc.player.getInventory().getStack(ix);
+            ItemStack stack = this.mc.player.getInventory().getItem(ix);
             if (stack.getItem() == Items.FILLED_MAP && stack.getCount() > 0) {
                 this.mapsToDuplicate++;
 
@@ -210,26 +210,26 @@ public class MapDuplicator extends Module {
         }
 
         for (int ixx = 0; ixx < 9; ixx++) {
-            ItemStack stack = this.mc.player.getInventory().getStack(ixx);
+            ItemStack stack = this.mc.player.getInventory().getItem(ixx);
             if (stack.getItem() == Items.MAP) {
                 this.emptyMapsAvailable = this.emptyMapsAvailable + stack.getCount();
             }
         }
 
         for (int ixxx = 9; ixxx < 36; ixxx++) {
-            ItemStack stack = this.mc.player.getInventory().getStack(ixxx);
+            ItemStack stack = this.mc.player.getInventory().getItem(ixxx);
             if (stack.getItem() == Items.MAP) {
                 this.emptyMapsAvailable = this.emptyMapsAvailable + stack.getCount();
             }
         }
 
-        if (this.mc.player.currentScreenHandler instanceof PlayerScreenHandler || this.mc.player.currentScreenHandler instanceof CraftingScreenHandler) {
-            ScreenHandler handler = this.mc.player.currentScreenHandler;
-            if (handler instanceof PlayerScreenHandler) {
+        if (this.mc.player.containerMenu instanceof InventoryMenu || this.mc.player.containerMenu instanceof CraftingMenu) {
+            AbstractContainerMenu handler = this.mc.player.containerMenu;
+            if (handler instanceof InventoryMenu) {
                 for (int ixxxx = 1; ixxxx <= 4; ixxxx++) {
                     try {
                         if (ixxxx < handler.slots.size()) {
-                            ItemStack stack = handler.getSlot(ixxxx).getStack();
+                            ItemStack stack = handler.getSlot(ixxxx).getItem();
                             if (stack.getItem() == Items.MAP) {
                                 this.emptyMapsAvailable = this.emptyMapsAvailable + stack.getCount();
                             }
@@ -237,11 +237,11 @@ public class MapDuplicator extends Module {
                     } catch (Exception var5) {
                     }
                 }
-            } else if (handler instanceof CraftingScreenHandler) {
+            } else if (handler instanceof CraftingMenu) {
                 for (int ixxxx = 1; ixxxx <= 9; ixxxx++) {
                     try {
                         if (ixxxx < handler.slots.size()) {
-                            ItemStack stack = handler.getSlot(ixxxx).getStack();
+                            ItemStack stack = handler.getSlot(ixxxx).getItem();
                             if (stack.getItem() == Items.MAP) {
                                 this.emptyMapsAvailable = this.emptyMapsAvailable + stack.getCount();
                             }
@@ -307,10 +307,10 @@ public class MapDuplicator extends Module {
         if (!this.isValidSlot(currentTask.mapSlot)) {
             this.abortCrafting("Invalid map slot. Check the cursor and crafting grid before restarting.");
         } else {
-            ItemStack source = this.craftingMenu.getSlot(currentTask.mapSlot).getStack();
-            ItemStack cursor = this.craftingMenu.getCursorStack();
-            ItemStack mapInput = this.craftingMenu.getSlot(1).getStack();
-            ItemStack emptyInput = this.craftingMenu.getSlot(2).getStack();
+            ItemStack source = this.craftingMenu.getSlot(currentTask.mapSlot).getItem();
+            ItemStack cursor = this.craftingMenu.getCarried();
+            ItemStack mapInput = this.craftingMenu.getSlot(1).getItem();
+            ItemStack emptyInput = this.craftingMenu.getSlot(2).getItem();
             switch (this.craftingStep) {
                 case 0:
                     if (!cursor.isEmpty() || !mapInput.isEmpty() || !this.sameMap(source, currentTask)) {
@@ -318,7 +318,7 @@ public class MapDuplicator extends Module {
                         return;
                     }
 
-                    if (this.clickSlot(currentTask.mapSlot, SlotActionType.PICKUP)) {
+                    if (this.clickSlot(currentTask.mapSlot, ClickType.PICKUP)) {
                         this.craftingStep = 1;
                     }
                     break;
@@ -328,7 +328,7 @@ public class MapDuplicator extends Module {
                         return;
                     }
 
-                    if (this.clickSlot(1, SlotActionType.PICKUP)) {
+                    if (this.clickSlot(1, ClickType.PICKUP)) {
                         this.craftingStep = 2;
                     }
                     break;
@@ -338,7 +338,7 @@ public class MapDuplicator extends Module {
                         return;
                     }
 
-                    if (emptyInput.isOf(Items.MAP)) {
+                    if (emptyInput.is(Items.MAP)) {
                         this.craftingStep = 4;
                     } else {
                         int emptyMapSlot = this.findNextEmptyMap();
@@ -347,28 +347,28 @@ public class MapDuplicator extends Module {
                             return;
                         }
 
-                        if (this.clickSlot(emptyMapSlot, SlotActionType.PICKUP)) {
+                        if (this.clickSlot(emptyMapSlot, ClickType.PICKUP)) {
                             this.craftingStep = 3;
                         }
                     }
                     break;
                 case 3:
-                    if (!cursor.isOf(Items.MAP) || !emptyInput.isEmpty() || !this.sameMap(mapInput, currentTask)) {
+                    if (!cursor.is(Items.MAP) || !emptyInput.isEmpty() || !this.sameMap(mapInput, currentTask)) {
                         this.abortCrafting("Empty-map pickup changed. Check the cursor and grid before restarting.");
                         return;
                     }
 
-                    if (this.clickSlot(2, SlotActionType.PICKUP)) {
+                    if (this.clickSlot(2, ClickType.PICKUP)) {
                         this.craftingStep = 4;
                     }
                     break;
                 case 4:
-                    if (!cursor.isEmpty() || !this.sameMap(mapInput, currentTask) || !emptyInput.isOf(Items.MAP)) {
+                    if (!cursor.isEmpty() || !this.sameMap(mapInput, currentTask) || !emptyInput.is(Items.MAP)) {
                         this.abortCrafting("Crafting ingredients changed. Check the grid before restarting.");
                         return;
                     }
 
-                    ItemStack output = this.craftingMenu.getSlot(0).getStack();
+                    ItemStack output = this.craftingMenu.getSlot(0).getItem();
                     if (output.isEmpty()) {
                         if (++this.resultWaitTicks > 40) {
                             this.abortCrafting("No map result received. Check the grid before restarting.");
@@ -382,7 +382,7 @@ public class MapDuplicator extends Module {
                         return;
                     }
 
-                    if (this.clickSlot(0, SlotActionType.PICKUP)) {
+                    if (this.clickSlot(0, ClickType.PICKUP)) {
                         this.craftingStep = 5;
                         this.resultWaitTicks = 0;
                     }
@@ -393,7 +393,7 @@ public class MapDuplicator extends Module {
                         return;
                     }
 
-                    if (this.clickSlot(currentTask.mapSlot, SlotActionType.PICKUP)) {
+                    if (this.clickSlot(currentTask.mapSlot, ClickType.PICKUP)) {
                         this.craftingStep = 6;
                     }
                     break;
@@ -425,39 +425,39 @@ public class MapDuplicator extends Module {
     }
 
     private boolean sameMap(ItemStack stack, MapDuplicator.CraftingTask task) {
-        return stack.isOf(Items.FILLED_MAP) && ItemStack.areItemsAndComponentsEqual(stack, task.mapStack);
+        return stack.is(Items.FILLED_MAP) && ItemStack.isSameItemSameComponents(stack, task.mapStack);
     }
 
     private boolean isValidSlot(int slotId) {
-        return this.craftingMenu != null && this.mc.player.currentScreenHandler == this.craftingMenu && slotId >= 0 && slotId < this.craftingMenu.slots.size();
+        return this.craftingMenu != null && this.mc.player.containerMenu == this.craftingMenu && slotId >= 0 && slotId < this.craftingMenu.slots.size();
     }
 
     private void captureCraftingState() {
         this.expectedSlots.clear();
 
         for (int i = 1; i < this.craftingMenu.slots.size(); i++) {
-            this.expectedSlots.add(this.craftingMenu.getSlot(i).getStack().copy());
+            this.expectedSlots.add(this.craftingMenu.getSlot(i).getItem().copy());
         }
 
-        this.expectedCursor = this.craftingMenu.getCursorStack().copy();
+        this.expectedCursor = this.craftingMenu.getCarried().copy();
     }
 
     private boolean validateCraftingState() {
         if (this.session.failure() == null
             && this.session.menu() == this.craftingMenu
-            && this.mc.player.currentScreenHandler == this.craftingMenu
-            && (this.craftingMenu instanceof PlayerScreenHandler || this.craftingMenu instanceof CraftingScreenHandler)) {
-            boolean matches = ItemStack.areEqual(this.expectedCursor, this.craftingMenu.getCursorStack())
+            && this.mc.player.containerMenu == this.craftingMenu
+            && (this.craftingMenu instanceof InventoryMenu || this.craftingMenu instanceof CraftingMenu)) {
+            boolean matches = ItemStack.matches(this.expectedCursor, this.craftingMenu.getCarried())
                 && this.expectedSlots.size() == this.craftingMenu.slots.size() - 1;
 
             for (int i = 1; matches && i < this.craftingMenu.slots.size(); i++) {
-                matches = ItemStack.areEqual(this.expectedSlots.get(i - 1), this.craftingMenu.getSlot(i).getStack());
+                matches = ItemStack.matches(this.expectedSlots.get(i - 1), this.craftingMenu.getSlot(i).getItem());
             }
 
             MapDuplicator.CraftingConfirmation pending = this.confirmation;
             MapDuplicator.CraftingConfirmation.Status status = pending == null
                 ? (matches ? MapDuplicator.CraftingConfirmation.Status.CONFIRMED : MapDuplicator.CraftingConfirmation.Status.CHANGED)
-                : pending.status(this.mc.player.currentScreenHandler, this.craftingMenu.getRevision(), matches, System.nanoTime());
+                : pending.status(this.mc.player.containerMenu, this.craftingMenu.getStateId(), matches, System.nanoTime());
             if (status == MapDuplicator.CraftingConfirmation.Status.CHANGED) {
                 this.abortCrafting("Crafting inventory or cursor changed. Check the cursor and grid before restarting.");
                 return false;
@@ -476,26 +476,26 @@ public class MapDuplicator extends Module {
         }
     }
 
-    private boolean clickSlot(int slot, SlotActionType action) {
-        if (this.validateCraftingState() && this.isValidSlot(slot) && this.mc.interactionManager != null && GrimUtils.inventoryClickClean()) {
-            int gridEnd = this.craftingMenu instanceof PlayerScreenHandler ? 4 : 9;
-            boolean canCraftAgain = this.craftingMenu.getSlot(1).getStack().getCount() > 1
-                && this.craftingMenu.getSlot(2).getStack().getCount() > 1;
+    private boolean clickSlot(int slot, ClickType action) {
+        if (this.validateCraftingState() && this.isValidSlot(slot) && this.mc.gameMode != null && GrimUtils.inventoryClickClean()) {
+            int gridEnd = this.craftingMenu instanceof InventoryMenu ? 4 : 9;
+            boolean canCraftAgain = this.craftingMenu.getSlot(1).getItem().getCount() > 1
+                && this.craftingMenu.getSlot(2).getItem().getCount() > 1;
             int updates = MapDuplicator.CraftingConfirmation.resultUpdates(slot, gridEnd, canCraftAgain);
             if (updates > 0) {
                 this.confirmation = new MapDuplicator.CraftingConfirmation(
-                    this.craftingMenu, this.craftingMenu.syncId, this.craftingMenu.getRevision(), updates, System.nanoTime()
+                    this.craftingMenu, this.craftingMenu.containerId, this.craftingMenu.getStateId(), updates, System.nanoTime()
                 );
             }
 
             if (!this.session.click(slot, 0, action)) {
                 this.confirmation = null;
                 return false;
-            } else if (this.mc.player.currentScreenHandler != this.craftingMenu) {
+            } else if (this.mc.player.containerMenu != this.craftingMenu) {
                 this.abortCrafting("Crafting menu changed. Check the cursor and grid before restarting.");
                 return false;
             } else {
-                if (action == SlotActionType.QUICK_MOVE && this.craftingMenu.getSlot(slot).hasStack()) {
+                if (action == ClickType.QUICK_MOVE && this.craftingMenu.getSlot(slot).hasItem()) {
                     this.confirmation = null;
                 }
 
@@ -508,21 +508,21 @@ public class MapDuplicator extends Module {
     }
 
     private void returnCraftingSlot(int slot) {
-        ItemStack before = this.craftingMenu.getSlot(slot).getStack().copy();
-        if (this.clickSlot(slot, SlotActionType.QUICK_MOVE) && ItemStack.areEqual(before, this.craftingMenu.getSlot(slot).getStack())) {
+        ItemStack before = this.craftingMenu.getSlot(slot).getItem().copy();
+        if (this.clickSlot(slot, ClickType.QUICK_MOVE) && ItemStack.matches(before, this.craftingMenu.getSlot(slot).getItem())) {
             this.abortCrafting("Cannot return crafting items to inventory. Free space and clear the grid before restarting.");
         }
     }
 
     private boolean clearCraftingGrid() {
-        if (!this.craftingMenu.getCursorStack().isEmpty()) {
+        if (!this.craftingMenu.getCarried().isEmpty()) {
             this.abortCrafting("Items remain on the cursor. Clear it before restarting.");
             return false;
         } else {
-            int endSlot = this.craftingMenu instanceof PlayerScreenHandler ? 4 : 9;
+            int endSlot = this.craftingMenu instanceof InventoryMenu ? 4 : 9;
 
             for (int slot = 1; slot <= endSlot; slot++) {
-                if (this.craftingMenu.getSlot(slot).hasStack()) {
+                if (this.craftingMenu.getSlot(slot).hasItem()) {
                     this.returnCraftingSlot(slot);
                     return false;
                 }
@@ -534,14 +534,14 @@ public class MapDuplicator extends Module {
 
     private int findNextEmptyMap() {
         for (int i = 0; i < 9; i++) {
-            ItemStack stack = this.mc.player.getInventory().getStack(i);
+            ItemStack stack = this.mc.player.getInventory().getItem(i);
             if (stack.getItem() == Items.MAP) {
                 return SlotUtils.indexToId(i);
             }
         }
 
         for (int ix = 9; ix < 36; ix++) {
-            ItemStack stack = this.mc.player.getInventory().getStack(ix);
+            ItemStack stack = this.mc.player.getInventory().getItem(ix);
             if (stack.getItem() == Items.MAP) {
                 return SlotUtils.indexToId(ix);
             }

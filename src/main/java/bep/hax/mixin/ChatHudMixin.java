@@ -14,29 +14,29 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.text.Text;
-import net.minecraft.client.gui.hud.ChatHudLine;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.hud.ChatHud;
-import net.minecraft.text.OrderedText;
-import net.minecraft.network.message.MessageSignatureData;
-import net.minecraft.client.gui.hud.MessageIndicator;
+import net.minecraft.client.GuiMessage;
+import net.minecraft.client.GuiMessageTag;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MessageSignature;
+import net.minecraft.util.FormattedCharSequence;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin({ChatHud.class})
+@Mixin({ChatComponent.class})
 public class ChatHudMixin {
     public ChatHudMixin() {
     }
 
     @ModifyExpressionValue(
-        method = {"addVisibleMessage"},
+        method = {"addMessageToDisplayQueue"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/util/math/MathHelper;floor(D)I"
+            target = "Lnet/minecraft/util/Mth;floor(D)I"
         )}
     )
     private int bephax$widenChatWrap(int width) {
@@ -44,22 +44,22 @@ public class ChatHudMixin {
     }
 
     @WrapOperation(
-        method = {"addVisibleMessage"},
+        method = {"addMessageToDisplayQueue"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/hud/ChatHudLine;breakLines(Lnet/minecraft/client/font/TextRenderer;I)Ljava/util/List;"
+            target = "Lnet/minecraft/client/GuiMessage;splitLines(Lnet/minecraft/client/gui/Font;I)Ljava/util/List;"
         )}
     )
-    private List<OrderedText> bephax$filterDisplayedWords(ChatHudLine message, TextRenderer font, int width, Operation<List<OrderedText>> original) {
-        return (List<OrderedText>)original.call(new Object[]{WordFilterText.chat(message), font, width});
+    private List<FormattedCharSequence> bephax$filterDisplayedWords(GuiMessage message, Font font, int width, Operation<List<FormattedCharSequence>> original) {
+        return (List<FormattedCharSequence>)original.call(new Object[]{WordFilterText.chat(message), font, width});
     }
 
     @Inject(
-        method = {"addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V"},
+        method = {"addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V"},
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void onLivemessageAddMessage(Text message, MessageSignatureData signature, MessageIndicator indicator, CallbackInfo ci) {
+    private void onLivemessageAddMessage(Component message, MessageSignature signature, GuiMessageTag indicator, CallbackInfo ci) {
         try {
             PearlLoader bephaxPearlLoader = (PearlLoader)Modules.get().get(PearlLoader.class);
             if (bephaxPearlLoader != null) {
@@ -69,7 +69,7 @@ public class ChatHudMixin {
         }
 
         if (LiveMessage.INSTANCE.isActive()) {
-            MinecraftClient mc = MinecraftClient.getInstance();
+            Minecraft mc = Minecraft.getInstance();
             if (mc.player != null) {
                 String messageText = message.getString();
 
@@ -105,10 +105,10 @@ public class ChatHudMixin {
     }
 
     @Inject(
-        method = {"addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V"},
+        method = {"addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V"},
         at = {@At("TAIL")}
     )
-    private void bephax$animateVisibleMessage(Text message, MessageSignatureData signature, MessageIndicator indicator, CallbackInfo ci) {
+    private void bephax$animateVisibleMessage(Component message, MessageSignature signature, GuiMessageTag indicator, CallbackInfo ci) {
         ChatFontRenderer.get().onMessageReceived();
     }
 }

@@ -12,7 +12,7 @@ import meteordevelopment.meteorclient.systems.hud.HudRenderer;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.Vec3;
 
 public class SpeedKMH extends HudElement {
     public static final HudElementInfo<SpeedKMH> INFO = new HudElementInfo(Bep.HUD_GROUP, "SpeedKMH", "Displays movement speed in KM/H.", SpeedKMH::new);
@@ -71,7 +71,7 @@ public class SpeedKMH extends HudElement {
     }
 
     public void render(HudRenderer renderer) {
-        if (MeteorClient.mc.world != null && MeteorClient.mc.player != null) {
+        if (MeteorClient.mc.level != null && MeteorClient.mc.player != null) {
             this.updateSpeed();
             double curX = this.x;
             double curY = this.y;
@@ -119,8 +119,8 @@ public class SpeedKMH extends HudElement {
 
     private void updateSpeed() {
         if (MeteorClient.mc.player != null) {
-            Vec3d v = Utils.getPlayerSpeed();
-            this.currentSpeed = (this.showHorizontalOnly.get() ? v.horizontalLength() : v.length()) * 3.6;
+            Vec3 v = Utils.getPlayerSpeed();
+            this.currentSpeed = (this.showHorizontalOnly.get() ? v.horizontalDistance() : v.length()) * 3.6;
         }
     }
 }

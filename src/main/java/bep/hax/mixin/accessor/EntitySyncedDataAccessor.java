@@ -1,20 +1,20 @@
 package bep.hax.mixin.accessor;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.EntityPose;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Pose;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin({Entity.class})
 public interface EntitySyncedDataAccessor {
-    @Accessor("FLAGS")
-    static TrackedData<Byte> bephax$sharedFlags() {
+    @Accessor("DATA_SHARED_FLAGS_ID")
+    static EntityDataAccessor<Byte> bephax$sharedFlags() {
         throw new AssertionError();
     }
 
-    @Accessor("POSE")
-    static TrackedData<EntityPose> bephax$pose() {
+    @Accessor("DATA_POSE")
+    static EntityDataAccessor<Pose> bephax$pose() {
         throw new AssertionError();
     }
 }

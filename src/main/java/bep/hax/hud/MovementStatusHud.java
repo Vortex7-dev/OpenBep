@@ -11,10 +11,10 @@ import meteordevelopment.meteorclient.systems.hud.HudElementInfo;
 import meteordevelopment.meteorclient.systems.hud.HudRenderer;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.text.Text;
-import net.minecraft.text.MutableText;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public class MovementStatusHud extends HudElement {
     public static final HudElementInfo<MovementStatusHud> INFO = new HudElementInfo(
@@ -183,9 +183,9 @@ public class MovementStatusHud extends HudElement {
     }
 
     public void tick(HudRenderer renderer) {
-        if (MeteorClient.mc.world != null && MeteorClient.mc.player != null) {
+        if (MeteorClient.mc.level != null && MeteorClient.mc.player != null) {
             if (this.displayMode.get() == MovementStatusHud.DisplayMode.ActionBar && !this.isInEditor()) {
-                this.handleActionBar(MeteorClient.mc.player.isSneaking(), MeteorClient.mc.player.isSprinting());
+                this.handleActionBar(MeteorClient.mc.player.isShiftKeyDown(), MeteorClient.mc.player.isSprinting());
             } else {
                 this.clearActionBar();
             }
@@ -206,8 +206,8 @@ public class MovementStatusHud extends HudElement {
     }
 
     public void render(HudRenderer renderer) {
-        if (MeteorClient.mc.world != null && MeteorClient.mc.player != null) {
-            boolean isSneaking = MeteorClient.mc.player.isSneaking();
+        if (MeteorClient.mc.level != null && MeteorClient.mc.player != null) {
+            boolean isSneaking = MeteorClient.mc.player.isShiftKeyDown();
             boolean isSprinting = MeteorClient.mc.player.isSprinting();
             if (this.displayMode.get() == MovementStatusHud.DisplayMode.ActionBar) {
                 if (this.isInEditor()) {
@@ -494,28 +494,28 @@ public class MovementStatusHud extends HudElement {
             long currentTime = System.currentTimeMillis();
             long fadeDelayMs = ((Integer)this.actionBarFadeDelay.get()).intValue() * 50L;
             if (isActive) {
-                MutableText message = Text.literal((String)this.actionBarPrefix.get());
+                MutableComponent message = Component.literal((String)this.actionBarPrefix.get());
                 boolean addedSomething = false;
                 if ((Boolean)this.showSneaking.get() && isSneaking) {
                     message.append(
-                        Text.literal((String)this.sneakingText.get())
-                            .styled(style -> style.withColor(((SettingColor)this.sneakingColor.get()).getPacked() & 16777215))
+                        Component.literal((String)this.sneakingText.get())
+                            .withStyle(style -> style.withColor(((SettingColor)this.sneakingColor.get()).getPacked() & 16777215))
                     );
                     addedSomething = true;
                 }
 
                 if ((Boolean)this.showSprinting.get() && isSprinting) {
                     if (addedSomething) {
-                        message.append(Text.literal((String)this.actionBarSeparator.get()));
+                        message.append(Component.literal((String)this.actionBarSeparator.get()));
                     }
 
                     message.append(
-                        Text.literal((String)this.sprintingText.get())
-                            .styled(style -> style.withColor(((SettingColor)this.sprintingColor.get()).getPacked() & 16777215))
+                        Component.literal((String)this.sprintingText.get())
+                            .withStyle(style -> style.withColor(((SettingColor)this.sprintingColor.get()).getPacked() & 16777215))
                     );
                 }
 
-                message.append(Text.literal((String)this.actionBarSuffix.get()));
+                message.append(Component.literal((String)this.actionBarSuffix.get()));
                 String finalMessage = message.getString();
                 if (finalMessage.isEmpty()) {
                     this.clearActionBar();
@@ -523,7 +523,7 @@ public class MovementStatusHud extends HudElement {
                 }
 
                 if (!finalMessage.equals(this.lastActionBarMessage) || currentTime - this.lastActionBarSendTime >= 1000L) {
-                    MeteorClient.mc.inGameHud.setOverlayMessage(message, false);
+                    MeteorClient.mc.gui.setOverlayMessage(message, false);
                     this.lastActionBarMessage = finalMessage;
                     this.lastActionBarSendTime = currentTime;
                 }
@@ -538,7 +538,7 @@ public class MovementStatusHud extends HudElement {
 
     private void clearActionBar() {
         if (this.wasActive && MeteorClient.mc.player != null) {
-            MeteorClient.mc.inGameHud.setOverlayMessage(Text.literal(""), false);
+            MeteorClient.mc.gui.setOverlayMessage(Component.literal(""), false);
         }
 
         this.wasActive = false;

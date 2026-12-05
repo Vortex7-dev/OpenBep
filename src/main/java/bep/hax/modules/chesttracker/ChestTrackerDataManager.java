@@ -1,6 +1,6 @@
 package bep.hax.modules.chesttracker;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 public class ChestTrackerDataManager {
     private static ChestTrackerDataV2 sharedData = null;
@@ -49,13 +49,13 @@ public class ChestTrackerDataManager {
     }
 
     private static String getCurrentServerIdentifier() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc == null) {
             return "unknown";
-        } else if (mc.getCurrentServerEntry() != null) {
-            return mc.getCurrentServerEntry().address;
+        } else if (mc.getCurrentServer() != null) {
+            return mc.getCurrentServer().ip;
         } else {
-            return mc.isInSingleplayer() && mc.getServer() != null ? "singleplayer_" + mc.getServer().getSaveProperties().getLevelName() : "unknown";
+            return mc.isLocalServer() && mc.getSingleplayerServer() != null ? "singleplayer_" + mc.getSingleplayerServer().getWorldData().getLevelName() : "unknown";
         }
     }
 

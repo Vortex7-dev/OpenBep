@@ -7,27 +7,27 @@ import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.world.GameMode;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.pattern.CachedBlockPosition;
-import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.PendingUpdateManager;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.prediction.BlockStatePredictionHandler;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.pattern.BlockInWorld;
+import net.minecraft.world.phys.BlockHitResult;
 
 public final class AirPlaceExecutor {
     private AirPlaceExecutor() {
     }
 
-    public static boolean place(BlockHitResult hit, BlockPos placePos, Hand hand, BlockState predicted) {
-        if (hit.isInsideBlock()) {
-            hit = new BlockHitResult(hit.getPos(), hit.getSide(), hit.getBlockPos(), false);
+    public static boolean place(BlockHitResult hit, BlockPos placePos, InteractionHand hand, BlockState predicted) {
+        if (hit.isInside()) {
+            hit = new BlockHitResult(hit.getLocation(), hit.getDirection(), hit.getBlockPos(), false);
         }
 
         return silentPlace(hit, placePos, predicted, hand, true);
@@ -38,41 +38,41 @@ public final class AirPlaceExecutor {
     }
 
     public static boolean airPlace(BlockHitResult hit, BlockPos placePos, BlockState predicted) {
-        BlockHitResult wireHit = new BlockHitResult(hit.getPos(), hit.getSide(), hit.getBlockPos(), false);
-        return silentPlace(wireHit, placePos, predicted, Hand.MAIN_HAND, true);
+        BlockHitResult wireHit = new BlockHitResult(hit.getLocation(), hit.getDirection(), hit.getBlockPos(), false);
+        return silentPlace(wireHit, placePos, predicted, InteractionHand.MAIN_HAND, true);
     }
 
-    public static boolean silentPlace(BlockHitResult hit, BlockPos placePos, BlockState predicted, Hand hand, boolean visualSwing) {
+    public static boolean silentPlace(BlockHitResult hit, BlockPos placePos, BlockState predicted, InteractionHand hand, boolean visualSwing) {
         if (MeteorClient.mc.player == null
-            || MeteorClient.mc.world == null
-            || MeteorClient.mc.interactionManager == null
-            || MeteorClient.mc.getNetworkHandler() == null
+            || MeteorClient.mc.level == null
+            || MeteorClient.mc.gameMode == null
+            || MeteorClient.mc.getConnection() == null
             || !MeteorClient.mc.player.isAlive()) {
             return false;
-        } else if (MeteorClient.mc.isOnThread() && AirPlaceExecutor.Dispatch.INSTANCE.packet == null) {
-            if (MeteorClient.mc.world.getWorldBorder().contains(hit.getBlockPos()) && MeteorClient.mc.world.getWorldBorder().contains(placePos)) {
+        } else if (MeteorClient.mc.isSameThread() && AirPlaceExecutor.Dispatch.INSTANCE.packet == null) {
+            if (MeteorClient.mc.level.getWorldBorder().isWithinBounds(hit.getBlockPos()) && MeteorClient.mc.level.getWorldBorder().isWithinBounds(placePos)) {
                 AntiSpawnSet antiSpawnSet = (AntiSpawnSet)Modules.get().get(AntiSpawnSet.class);
-                if (antiSpawnSet != null && antiSpawnSet.blocksInteraction(hit, hand, heldStack(Hand.MAIN_HAND), heldStack(Hand.OFF_HAND))) {
+                if (antiSpawnSet != null && antiSpawnSet.blocksInteraction(hit, hand, heldStack(InteractionHand.MAIN_HAND), heldStack(InteractionHand.OFF_HAND))) {
                     return false;
                 } else {
                     BlockItem item = null;
-                    ItemPlacementContext context = null;
+                    BlockPlaceContext context = null;
                     if (predicted != null) {
                         ItemStack stack = heldStack(hand);
                         if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem blockItem)) {
                             return false;
                         }
 
-                        if (MeteorClient.mc.interactionManager.getCurrentGameMode() == GameMode.SPECTATOR) {
+                        if (MeteorClient.mc.gameMode.getPlayerMode() == GameType.SPECTATOR) {
                             return false;
                         }
 
-                        if (!MeteorClient.mc.player.canModifyBlocks()
-                            && !stack.canPlaceOn(new CachedBlockPosition(MeteorClient.mc.world, hit.getBlockPos(), false))) {
+                        if (!MeteorClient.mc.player.mayBuild()
+                            && !stack.canPlaceOnBlockInAdventureMode(new BlockInWorld(MeteorClient.mc.level, hit.getBlockPos(), false))) {
                             return false;
                         }
 
-                        if (!stack.isItemEnabled(MeteorClient.mc.world.getEnabledFeatures()) || MeteorClient.mc.player.getItemCooldownManager().isCoolingDown(stack)) {
+                        if (!stack.isItemEnabled(MeteorClient.mc.level.enabledFeatures()) || MeteorClient.mc.player.getCooldowns().isOnCooldown(stack)) {
                             return false;
                         }
 
@@ -85,27 +85,27 @@ public final class AirPlaceExecutor {
                         item = blockItem;
                     }
 
-                    ClientPlayNetworkHandler connection = MeteorClient.mc.getNetworkHandler();
+                    ClientPacketListener connection = MeteorClient.mc.getConnection();
                     AirPlaceExecutor.Dispatch dispatch = AirPlaceExecutor.Dispatch.INSTANCE;
                     boolean predictedLocally = item == null;
 
                     try {
                         label241: {
-                            PendingUpdateManager prediction = MeteorClient.mc.world.getPendingUpdateManager().incrementSequence();
+                            BlockStatePredictionHandler prediction = MeteorClient.mc.level.getBlockStatePredictionHandler().startPredicting();
 
                             boolean var12;
                             label229: {
                                 try {
                                     dispatch.sent = false;
-                                    dispatch.packet = new PlayerInteractBlockC2SPacket(hand, hit, prediction.getSequence());
-                                    connection.sendPacket(dispatch.packet);
+                                    dispatch.packet = new ServerboundUseItemOnPacket(hand, hit, prediction.currentSequence());
+                                    connection.send(dispatch.packet);
                                     if (!dispatch.sent) {
                                         var12 = false;
                                         break label229;
                                     }
 
                                     if (item != null) {
-                                        predictedLocally = item.place(context).isAccepted();
+                                        predictedLocally = item.place(context).consumesAction();
                                     }
                                 } catch (Throwable var19) {
                                     if (prediction != null) {
@@ -140,9 +140,9 @@ public final class AirPlaceExecutor {
                         return true;
                     } else {
                         if (visualSwing) {
-                            MeteorClient.mc.player.swingHand(hand);
+                            MeteorClient.mc.player.swing(hand);
                         } else {
-                            connection.sendPacket(new HandSwingC2SPacket(hand));
+                            connection.send(new ServerboundSwingPacket(hand));
                         }
 
                         return true;
@@ -156,18 +156,18 @@ public final class AirPlaceExecutor {
         }
     }
 
-    private static ItemStack heldStack(Hand hand) {
-        if (hand == Hand.OFF_HAND) {
-            return MeteorClient.mc.player.getOffHandStack();
+    private static ItemStack heldStack(InteractionHand hand) {
+        if (hand == InteractionHand.OFF_HAND) {
+            return MeteorClient.mc.player.getOffhandItem();
         } else {
             int slot = SwapManager.getInstance().getServerSlot();
-            return slot >= 0 && slot < 9 ? MeteorClient.mc.player.getInventory().getStack(slot) : ItemStack.EMPTY;
+            return slot >= 0 && slot < 9 ? MeteorClient.mc.player.getInventory().getItem(slot) : ItemStack.EMPTY;
         }
     }
 
     private static final class Dispatch {
         private static final AirPlaceExecutor.Dispatch INSTANCE = new AirPlaceExecutor.Dispatch();
-        private PlayerInteractBlockC2SPacket packet;
+        private ServerboundUseItemOnPacket packet;
         private boolean sent;
 
         private Dispatch() {
@@ -176,7 +176,7 @@ public final class AirPlaceExecutor {
 
         @EventHandler
         private void onPacketSent(Sent event) {
-            if (event.packet == this.packet && MeteorClient.mc.getNetworkHandler() != null && event.connection == MeteorClient.mc.getNetworkHandler().getConnection()) {
+            if (event.packet == this.packet && MeteorClient.mc.getConnection() != null && event.connection == MeteorClient.mc.getConnection().getConnection()) {
                 this.sent = true;
             }
         }

@@ -12,9 +12,9 @@ import java.util.Map.Entry;
 import meteordevelopment.meteorclient.systems.System;
 import meteordevelopment.meteorclient.systems.Systems;
 import meteordevelopment.meteorclient.utils.misc.NbtUtils;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.client.network.ServerInfo;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -182,8 +182,8 @@ public class ServerOrganizer extends System<ServerOrganizer> {
     }
 
     @Nullable
-    public String getDisplayName(ServerInfo serverInfo) {
-        return serverInfo == null ? null : this.getDisplayName(serverInfo.address);
+    public String getDisplayName(ServerData serverInfo) {
+        return serverInfo == null ? null : this.getDisplayName(serverInfo.ip);
     }
 
     public void setServerFolder(String serverAddress, @Nullable String folderId) {
@@ -241,27 +241,27 @@ public class ServerOrganizer extends System<ServerOrganizer> {
         return path.toString();
     }
 
-    public NbtCompound toTag() {
-        NbtCompound tag = new NbtCompound();
+    public CompoundTag toTag() {
+        CompoundTag tag = new CompoundTag();
         tag.put("folders", NbtUtils.listToTag(this.folders));
         tag.put("serverMetadata", NbtUtils.listToTag(this.serverMetadata.values()));
         return tag;
     }
 
-    public ServerOrganizer fromTag(NbtCompound tag) {
+    public ServerOrganizer fromTag(CompoundTag tag) {
         this.folders.clear();
         this.serverMetadata.clear();
 
-        for (NbtElement element : tag.getListOrEmpty("folders")) {
-            if (element instanceof NbtCompound folderTag) {
+        for (Tag element : tag.getListOrEmpty("folders")) {
+            if (element instanceof CompoundTag folderTag) {
                 this.folders.add(new ServerFolder(folderTag));
             }
         }
 
         Collections.sort(this.folders);
 
-        for (NbtElement elementx : tag.getListOrEmpty("serverMetadata")) {
-            if (elementx instanceof NbtCompound metaTag) {
+        for (Tag elementx : tag.getListOrEmpty("serverMetadata")) {
+            if (elementx instanceof CompoundTag metaTag) {
                 ServerMetadata meta = new ServerMetadata(metaTag);
                 this.serverMetadata.put(meta.getServerAddress(), meta);
             }

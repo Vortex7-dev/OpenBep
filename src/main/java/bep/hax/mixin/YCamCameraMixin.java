@@ -6,9 +6,9 @@ import bep.hax.modules.YCam;
 import com.llamalad7.mixinextras.sugar.Local;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.render.FreeLook;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.client.render.Camera;
+import net.minecraft.client.Camera;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
@@ -32,8 +32,8 @@ public class YCamCameraMixin {
     private void modifyCameraPosition(Args args, @Local(argsOnly = true) Entity focusedEntity, @Local(argsOnly = true) float tickDelta) {
         YCam yCam = (YCam)Modules.get().get(YCam.class);
         if (yCam != null && yCam.isActive() && focusedEntity != null) {
-            double x = MathHelper.lerp(tickDelta, focusedEntity.lastRenderX, focusedEntity.getX());
-            double z = MathHelper.lerp(tickDelta, focusedEntity.lastRenderZ, focusedEntity.getZ());
+            double x = Mth.lerp(tickDelta, focusedEntity.xOld, focusedEntity.getX());
+            double z = Mth.lerp(tickDelta, focusedEntity.zOld, focusedEntity.getZ());
             double y = (Double)yCam.yLevel.get();
             args.set(0, x);
             args.set(1, y);

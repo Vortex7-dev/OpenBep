@@ -102,7 +102,7 @@ public class CommandModulesScreen extends BepModulesScreen {
                         module.toggle();
                         this.slab.list.pulse();
                         if ((Boolean)this.command.closeOnEnter.get()) {
-                            this.close();
+                            this.onClose();
                         }
                     } else {
                         BepPlatform.open(this.theme.moduleScreen(module));

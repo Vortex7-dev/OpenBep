@@ -3,8 +3,8 @@ package bep.hax.modules.macro;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public class MacroAction {
@@ -149,23 +149,23 @@ public class MacroAction {
         return a;
     }
 
-    Vec3d entityHitLocation(Vec3d position, double height) {
+    Vec3 entityHitLocation(Vec3 position, double height) {
         return this.hasEntityHit ? position.add(this.hitX, this.hitY, this.hitZ) : position.add(0.0, height / 2.0, 0.0);
     }
 
     @Nullable
-    static Vec3d entityRayHit(Box box, Vec3d eye, double reach, float yaw, float pitch) {
+    static Vec3 entityRayHit(AABB box, Vec3 eye, double reach, float yaw, float pitch) {
         if (!eye.isFinite() || !Double.isFinite(reach) || reach <= 0.0 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) {
             return null;
         } else if (box.contains(eye)) {
             return eye;
         } else {
-            Vec3d end = eye.add(Vec3d.fromPolar(pitch, yaw).multiply(reach));
-            return (Vec3d)box.raycast(eye, end).orElse(null);
+            Vec3 end = eye.add(Vec3.directionFromRotation(pitch, yaw).scale(reach));
+            return (Vec3)box.clip(eye, end).orElse(null);
         }
     }
 
-    static boolean aimAdmits(Box box, Vec3d eye, double reach, float serverYaw, float serverPitch, float sentYaw, float sentPitch) {
+    static boolean aimAdmits(AABB box, Vec3 eye, double reach, float serverYaw, float serverPitch, float sentYaw, float sentPitch) {
         return entityRayHit(box, eye, reach, serverYaw, serverPitch) != null || entityRayHit(box, eye, reach, sentYaw, sentPitch) != null;
     }
 

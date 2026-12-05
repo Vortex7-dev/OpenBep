@@ -11,9 +11,9 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.network.packet.s2c.play.HealthUpdateS2CPacket;
-import net.minecraft.client.gui.screen.DeathScreen;
-import net.minecraft.network.packet.s2c.play.DeathMessageS2CPacket;
+import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
+import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
 
 public class GhostMode extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -54,8 +54,8 @@ public class GhostMode extends Module {
         super.onDeactivate();
         this.active = false;
         this.warning("You are no longer in a ghost mode!", new Object[0]);
-        if (this.mc.player != null && this.mc.player.networkHandler != null) {
-            this.mc.player.requestRespawn();
+        if (this.mc.player != null && this.mc.player.connection != null) {
+            this.mc.player.respawn();
             this.info("Respawn request has been sent to the server.", new Object[0]);
         }
     }
@@ -77,11 +77,11 @@ public class GhostMode extends Module {
                 this.mc.player.deathTime = 0;
             }
 
-            if ((Boolean)this.fullFood.get() && this.mc.player.getHungerManager().getFoodLevel() < 20) {
-                this.mc.player.getHungerManager().setFoodLevel(20);
+            if ((Boolean)this.fullFood.get() && this.mc.player.getFoodData().getFoodLevel() < 20) {
+                this.mc.player.getFoodData().setFoodLevel(20);
             }
 
-            if (this.mc.player.getAbilities().flying && !this.mc.player.getAbilities().allowFlying) {
+            if (this.mc.player.getAbilities().flying && !this.mc.player.getAbilities().mayfly) {
                 this.mc.player.getAbilities().flying = false;
             }
         }
@@ -101,7 +101,7 @@ public class GhostMode extends Module {
     @EventHandler
     private void onReceivePacket(Receive event) {
         if (this.active) {
-            if ((Boolean)this.blockDeathPackets.get() && event.packet instanceof HealthUpdateS2CPacket packet) {
+            if ((Boolean)this.blockDeathPackets.get() && event.packet instanceof ClientboundSetHealthPacket packet) {
                 try {
                     Field healthField = packet.getClass().getDeclaredField("health");
                     healthField.setAccessible(true);
@@ -116,7 +116,7 @@ public class GhostMode extends Module {
                 }
             }
 
-            if ((Boolean)this.blockDeathPackets.get() && event.packet instanceof DeathMessageS2CPacket) {
+            if ((Boolean)this.blockDeathPackets.get() && event.packet instanceof ClientboundPlayerCombatKillPacket) {
                 event.cancel();
             }
         }

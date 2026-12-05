@@ -10,9 +10,9 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.world.EChestFarmer;
 import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.world.BlockUtils;
-import net.minecraft.item.Items;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -66,7 +66,7 @@ public abstract class EChestFarmerMixin {
         method = {"onTick"},
         at = {@At(
             value = "INVOKE",
-            target = "Lmeteordevelopment/meteorclient/utils/world/BlockUtils;breakBlock(Lnet/minecraft/util/math/BlockPos;Z)Z"
+            target = "Lmeteordevelopment/meteorclient/utils/world/BlockUtils;breakBlock(Lnet/minecraft/core/BlockPos;Z)Z"
         )}
     )
     private boolean bephax$breakWithBepMine(BlockPos pos, boolean swing, Operation<Boolean> original) {
@@ -93,7 +93,7 @@ public abstract class EChestFarmerMixin {
         method = {"onTick"},
         at = {@At(
             value = "INVOKE",
-            target = "Lmeteordevelopment/meteorclient/utils/player/InvUtils;findInHotbar([Lnet/minecraft/item/Item;)Lmeteordevelopment/meteorclient/utils/player/FindItemResult;"
+            target = "Lmeteordevelopment/meteorclient/utils/player/InvUtils;findInHotbar([Lnet/minecraft/world/item/Item;)Lmeteordevelopment/meteorclient/utils/player/FindItemResult;"
         )}
     )
     private FindItemResult bephax$reachForEChest(FindItemResult original) {
@@ -106,8 +106,8 @@ public abstract class EChestFarmerMixin {
 
             return original;
         } else {
-            int slot = deep.reach(this, stack -> stack.isOf(Items.ENDER_CHEST), 10, 40, true);
-            return slot == -1 ? original : new FindItemResult(slot, MeteorClient.mc.player.getInventory().getStack(slot).getCount());
+            int slot = deep.reach(this, stack -> stack.is(Items.ENDER_CHEST), 10, 40, true);
+            return slot == -1 ? original : new FindItemResult(slot, MeteorClient.mc.player.getInventory().getItem(slot).getCount());
         }
     }
 
@@ -122,7 +122,7 @@ public abstract class EChestFarmerMixin {
     )
     private void bephax$waitForEChestReach(CallbackInfo ci) {
         DeepSwapManager deep = DeepSwapManager.getInstance();
-        if (this.bephax$reachWaitTicks++ < 20 && deep.canReach(this, stack -> stack.isOf(Items.ENDER_CHEST))) {
+        if (this.bephax$reachWaitTicks++ < 20 && deep.canReach(this, stack -> stack.is(Items.ENDER_CHEST))) {
             ci.cancel();
         }
     }
@@ -131,7 +131,7 @@ public abstract class EChestFarmerMixin {
         method = {"onTick"},
         at = {@At(
             value = "INVOKE",
-            target = "Lmeteordevelopment/meteorclient/utils/world/BlockUtils;place(Lnet/minecraft/util/math/BlockPos;Lmeteordevelopment/meteorclient/utils/player/FindItemResult;ZIZ)Z"
+            target = "Lmeteordevelopment/meteorclient/utils/world/BlockUtils;place(Lnet/minecraft/core/BlockPos;Lmeteordevelopment/meteorclient/utils/player/FindItemResult;ZIZ)Z"
         )}
     )
     private boolean bephax$noteReplacement(

@@ -29,19 +29,19 @@ import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.World;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.Block;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.BlockState;
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.math.BlockPos.Mutable;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.BlockPos.MutableBlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.phys.Vec3;
 
 public class CaveAirESP extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -255,16 +255,16 @@ public class CaveAirESP extends Module {
     }
 
     private boolean isDimensionEnabled() {
-        if (this.mc.world == null) {
+        if (this.mc.level == null) {
             return false;
         } else {
-            RegistryKey<World> key = this.mc.world.getRegistryKey();
-            if (key == World.OVERWORLD) {
+            ResourceKey<Level> key = this.mc.level.dimension();
+            if (key == Level.OVERWORLD) {
                 return (Boolean)this.overworld.get();
-            } else if (key == World.NETHER) {
+            } else if (key == Level.NETHER) {
                 return (Boolean)this.nether.get();
             } else {
-                return key == World.END ? (Boolean)this.end.get() : false;
+                return key == Level.END ? (Boolean)this.end.get() : false;
             }
         }
     }
@@ -310,7 +310,7 @@ public class CaveAirESP extends Module {
 
     private void rebuildClusterCache() {
         if (this.mc.player != null) {
-            Vec3d playerPos = this.mc.player.getEyePos();
+            Vec3 playerPos = this.mc.player.getEyePosition();
             int rdist = (Integer)this.renderDistance.get();
             int rdistSq = rdist * rdist;
             List<CaveAirESP.RenderCluster> newClusters = new ArrayList<>();
@@ -352,7 +352,7 @@ public class CaveAirESP extends Module {
 
     private void rebuildCaveAirCache() {
         if (this.mc.player != null && (Boolean)this.showAllCaveAir.get()) {
-            Vec3d playerPos = this.mc.player.getEyePos();
+            Vec3 playerPos = this.mc.player.getEyePosition();
             int caRdist = (Integer)this.caveAirRenderDist.get();
             int bufferedDist = caRdist + caRdist / 10 + 8;
             int bufferedDistSq = bufferedDist * bufferedDist;
@@ -385,7 +385,7 @@ public class CaveAirESP extends Module {
     @EventHandler
     private void onChunkData(ChunkDataEvent event) {
         if (this.isDimensionEnabled()) {
-            Chunk chunk = event.chunk();
+            ChunkAccess chunk = event.chunk();
             long key = chunk.getPos().toLong();
             this.pendingChunks.add(key);
             int cx = chunk.getPos().x;
@@ -394,8 +394,8 @@ public class CaveAirESP extends Module {
             for (int[] n : NEIGHBOR_CHUNKS) {
                 int ncx = cx + n[0];
                 int ncz = cz + n[1];
-                if (this.mc.world != null && this.mc.world.getChunkManager().isChunkLoaded(ncx, ncz)) {
-                    long nk = ChunkPos.toLong(ncx, ncz);
+                if (this.mc.level != null && this.mc.level.getChunkSource().hasChunk(ncx, ncz)) {
+                    long nk = ChunkPos.asLong(ncx, ncz);
                     this.pendingChunks.add(nk);
                 }
             }
@@ -411,12 +411,12 @@ public class CaveAirESP extends Module {
                 BlockPos pos = event.pos;
                 int cx = pos.getX() >> 4;
                 int cz = pos.getZ() >> 4;
-                long key = ChunkPos.toLong(cx, cz);
+                long key = ChunkPos.asLong(cx, cz);
                 this.pendingChunks.add(key);
                 int lx = pos.getX() & 15;
                 int lz = pos.getZ() & 15;
-                long xk = ChunkPos.toLong(lx < 8 ? cx - 1 : cx + 1, cz);
-                long zk = ChunkPos.toLong(cx, lz < 8 ? cz - 1 : cz + 1);
+                long xk = ChunkPos.asLong(lx < 8 ? cx - 1 : cx + 1, cz);
+                long zk = ChunkPos.asLong(cx, lz < 8 ? cz - 1 : cz + 1);
                 this.pendingChunks.add(xk);
                 this.pendingChunks.add(zk);
             }
@@ -425,7 +425,7 @@ public class CaveAirESP extends Module {
 
     @EventHandler
     private void onTick(Post event) {
-        if (this.mc.player != null && this.mc.world != null && this.isDimensionEnabled()) {
+        if (this.mc.player != null && this.mc.level != null && this.isDimensionEnabled()) {
             this.tick++;
             if (this.tick % 3 == 0) {
                 this.processPendingChunks();
@@ -451,9 +451,9 @@ public class CaveAirESP extends Module {
 
     private void processPendingChunks() {
         if (!this.pendingChunks.isEmpty() && this.scanExecutor != null && !this.scanExecutor.isShutdown()) {
-            if (this.mc.player != null && this.mc.world != null) {
-                int playerChunkX = this.mc.player.getChunkPos().x;
-                int playerChunkZ = this.mc.player.getChunkPos().z;
+            if (this.mc.player != null && this.mc.level != null) {
+                int playerChunkX = this.mc.player.chunkPosition().x;
+                int playerChunkZ = this.mc.player.chunkPosition().z;
                 int radius = this.cacheRadiusChunks();
                 int radiusSq = radius * radius;
                 long[] keys = new long[4];
@@ -464,9 +464,9 @@ public class CaveAirESP extends Module {
 
                 while (it.hasNext()) {
                     long key = it.next();
-                    int cx = ChunkPos.getPackedX(key);
-                    int cz = ChunkPos.getPackedZ(key);
-                    if (!this.mc.world.getChunkManager().isChunkLoaded(cx, cz)) {
+                    int cx = ChunkPos.getX(key);
+                    int cz = ChunkPos.getZ(key);
+                    if (!this.mc.level.getChunkSource().hasChunk(cx, cz)) {
                         it.remove();
                     } else {
                         int dx = cx - playerChunkX;
@@ -497,15 +497,15 @@ public class CaveAirESP extends Module {
                 }
 
                 int generation = this.scanGeneration;
-                ClientWorld level = this.mc.world;
+                ClientLevel level = this.mc.level;
 
                 for (int n = 0; n < count; n++) {
                     long key = keys[n];
                     if (this.processingChunks.add(key)) {
                         this.pendingChunks.remove(key);
                         this.lastScanMs.put(key, now);
-                        int cx = ChunkPos.getPackedX(key);
-                        int cz = ChunkPos.getPackedZ(key);
+                        int cx = ChunkPos.getX(key);
+                        int cz = ChunkPos.getZ(key);
                         this.scanExecutor.submit(() -> {
                             try {
                                 this.scanChunk(cx, cz, generation, level);
@@ -521,11 +521,11 @@ public class CaveAirESP extends Module {
         }
     }
 
-    private void scanChunk(int cx, int cz, int generation, ClientWorld level) {
-        if (level != null && this.mc.world == level) {
-            Chunk chunk;
+    private void scanChunk(int cx, int cz, int generation, ClientLevel level) {
+        if (level != null && this.mc.level == level) {
+            ChunkAccess chunk;
             try {
-                if (!level.getChunkManager().isChunkLoaded(cx, cz)) {
+                if (!level.getChunkSource().hasChunk(cx, cz)) {
                     return;
                 }
 
@@ -544,8 +544,8 @@ public class CaveAirESP extends Module {
                 Set<Long> disturbancePositions = new HashSet<>();
                 Set<Long> caveAirPositions = new HashSet<>();
                 Set<Long> allAirInCavePositions = new HashSet<>();
-                Mutable pos = new Mutable();
-                Mutable neighborPos = new Mutable();
+                MutableBlockPos pos = new MutableBlockPos();
+                MutableBlockPos neighborPos = new MutableBlockPos();
 
                 for (int lx = 0; lx < 16; lx++) {
                     for (int lz = 0; lz < 16; lz++) {
@@ -598,8 +598,8 @@ public class CaveAirESP extends Module {
                 List<CaveAirESP.DisturbanceCluster> clusters = this.clusterDisturbances(disturbancePositions, cx, cz, probe);
                 List<CaveAirESP.MergedBox> caveAirBoxes = this.greedyMesh(caveAirPositions);
                 List<CaveAirESP.MergedBox> allAirInCaveBoxes = this.greedyMesh(allAirInCavePositions);
-                if (this.scanGeneration == generation && this.mc.world == level) {
-                    long key = ChunkPos.toLong(cx, cz);
+                if (this.scanGeneration == generation && this.mc.level == level) {
+                    long key = ChunkPos.asLong(cx, cz);
                     if (clusters.isEmpty() && caveAirBoxes.isEmpty() && allAirInCaveBoxes.isEmpty()) {
                         this.chunkCache.remove(key);
                     } else {
@@ -611,7 +611,7 @@ public class CaveAirESP extends Module {
                                 if ((Boolean)this.portalDetectionSound.get() && this.mc.player != null) {
                                     this.mc.execute(() -> {
                                         if (this.mc.player != null && this.isActive() && this.scanGeneration == generation) {
-                                            this.mc.player.playSound((SoundEvent)SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), 1.0F, 1.5F);
+                                            this.mc.player.playSound((SoundEvent)SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.5F);
                                         }
                                     });
                                 }
@@ -726,7 +726,7 @@ public class CaveAirESP extends Module {
                                         CaveAirESP.MergedBox bounds = new CaveAirESP.MergedBox(minX, minY, minZ, maxX, maxY, maxZ);
                                         clusters.add(new CaveAirESP.DisturbanceCluster(bounds, this.greedyMesh(cells)));
                                     } else {
-                                        this.pendingChunks.add(ChunkPos.toLong(ownerCx, ownerCz));
+                                        this.pendingChunks.add(ChunkPos.asLong(ownerCx, ownerCz));
                                     }
                                 }
                             }
@@ -977,11 +977,11 @@ public class CaveAirESP extends Module {
     }
 
     private BlockState getBlockStateSafe(BlockPos pos) {
-        if (this.mc.world == null) {
+        if (this.mc.level == null) {
             return null;
         } else {
             try {
-                return this.mc.world.getBlockState(pos);
+                return this.mc.level.getBlockState(pos);
             } catch (Exception var3) {
                 return null;
             }
@@ -996,7 +996,7 @@ public class CaveAirESP extends Module {
 
         int radius = wanted / 16 + 2;
         if (this.mc.options != null) {
-            radius = Math.min(radius, (Integer)this.mc.options.getViewDistance().getValue() + 1);
+            radius = Math.min(radius, (Integer)this.mc.options.renderDistance().get() + 1);
         }
 
         return radius;
@@ -1004,8 +1004,8 @@ public class CaveAirESP extends Module {
 
     private void evictDistantChunks() {
         if (this.mc.player != null) {
-            int px = this.mc.player.getChunkPos().x;
-            int pz = this.mc.player.getChunkPos().z;
+            int px = this.mc.player.chunkPosition().x;
+            int pz = this.mc.player.chunkPosition().z;
             int dist = this.cacheRadiusChunks();
             int distSq = dist * dist;
             int removed = 0;
@@ -1084,7 +1084,7 @@ public class CaveAirESP extends Module {
         }
     }
 
-    private double nearestPointDistanceSq(Vec3d point, CaveAirESP.MergedBox box) {
+    private double nearestPointDistanceSq(Vec3 point, CaveAirESP.MergedBox box) {
         double dx = Math.max(0.0, Math.max(box.minX - point.x, point.x - (box.maxX + 1)));
         double dy = Math.max(0.0, Math.max(box.minY - point.y, point.y - (box.maxY + 1)));
         double dz = Math.max(0.0, Math.max(box.minZ - point.z, point.z - (box.maxZ + 1)));
@@ -1122,19 +1122,19 @@ public class CaveAirESP extends Module {
     private class DisturbanceProbe {
         final Map<Long, Byte> memo = new HashMap<>();
         final Map<Long, Boolean> loadedChunks = new HashMap<>();
-        final Mutable pos = new Mutable();
+        final MutableBlockPos pos = new MutableBlockPos();
         boolean truncated;
 
         private DisturbanceProbe() {
         }
 
         boolean chunkLoaded(int cx, int cz) {
-            return this.loadedChunks.computeIfAbsent(ChunkPos.toLong(cx, cz), k -> {
-                if (CaveAirESP.this.mc.world == null) {
+            return this.loadedChunks.computeIfAbsent(ChunkPos.asLong(cx, cz), k -> {
+                if (CaveAirESP.this.mc.level == null) {
                     return false;
                 } else {
                     try {
-                        return CaveAirESP.this.mc.world.getChunkManager().isChunkLoaded(cx, cz);
+                        return CaveAirESP.this.mc.level.getChunkSource().hasChunk(cx, cz);
                     } catch (Exception var5) {
                         return false;
                     }

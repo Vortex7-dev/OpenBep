@@ -20,12 +20,12 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.phys.Vec3;
 
 public class ElytraHelperHud extends HudElement {
     public static final HudElementInfo<ElytraHelperHud> INFO = new HudElementInfo(
@@ -165,40 +165,40 @@ public class ElytraHelperHud extends HudElement {
     private long lastSessionUpdateMs = 0L;
     private long sessionFlyingMs = 0L;
     private boolean wasFlying = false;
-    private Vec3d sessionStartPos = null;
-    private Vec3d lastRenderPos = null;
+    private Vec3 sessionStartPos = null;
+    private Vec3 lastRenderPos = null;
     private double sessionDistance = 0.0;
     private int invElytras = 0;
     private double invFlightSeconds = 0.0;
-    private WeakReference<ClientWorld> lastLevel = new WeakReference<>(null);
+    private WeakReference<ClientLevel> lastLevel = new WeakReference<>(null);
 
     public ElytraHelperHud() {
         super(INFO);
     }
 
     public void tick(HudRenderer renderer) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
-            if (MeteorClient.mc.world != this.lastLevel.get()) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
+            if (MeteorClient.mc.level != this.lastLevel.get()) {
                 this.resetSession();
-                this.lastLevel = new WeakReference<>(MeteorClient.mc.world);
+                this.lastLevel = new WeakReference<>(MeteorClient.mc.level);
             }
 
             long now = System.currentTimeMillis();
-            boolean isFlying = MeteorClient.mc.player.isGliding();
+            boolean isFlying = MeteorClient.mc.player.isFallFlying();
             if (isFlying && !this.wasFlying) {
                 if (this.sessionStartTime == 0L) {
                     this.sessionStartTime = now;
-                    this.sessionStartPos = MeteorClient.mc.player.getEntityPos();
+                    this.sessionStartPos = MeteorClient.mc.player.position();
                     this.sessionDistance = 0.0;
                 }
 
-                this.lastRenderPos = MeteorClient.mc.player.getEntityPos();
+                this.lastRenderPos = MeteorClient.mc.player.position();
                 this.lastSessionUpdateMs = now;
             }
 
             if (isFlying) {
                 this.sessionFlyingMs = this.sessionFlyingMs + Math.min(Math.max(0L, now - this.lastSessionUpdateMs), 1000L);
-                Vec3d currentPos = MeteorClient.mc.player.getEntityPos();
+                Vec3 currentPos = MeteorClient.mc.player.position();
                 if (this.lastRenderPos != null) {
                     double moved = currentPos.distanceTo(this.lastRenderPos);
                     if (moved <= 10.0) {
@@ -218,26 +218,26 @@ public class ElytraHelperHud extends HudElement {
                 double flightSeconds = 0.0;
 
                 for (int i = 0; i < 36; i++) {
-                    ItemStack stack = MeteorClient.mc.player.getInventory().getStack(i);
+                    ItemStack stack = MeteorClient.mc.player.getInventory().getItem(i);
                     if (stack.getItem() == Items.ELYTRA) {
-                        int dur = stack.getMaxDamage() - stack.getDamage();
+                        int dur = stack.getMaxDamage() - stack.getDamageValue();
                         int ub = this.getUnbreakingLevel(stack);
                         flightSeconds += this.calcFlightSeconds(dur, ub);
                         elytras++;
                     }
                 }
 
-                ItemStack chest = MeteorClient.mc.player.getEquippedStack(EquipmentSlot.CHEST);
+                ItemStack chest = MeteorClient.mc.player.getItemBySlot(EquipmentSlot.CHEST);
                 if (chest.getItem() == Items.ELYTRA) {
-                    int dur = chest.getMaxDamage() - chest.getDamage();
+                    int dur = chest.getMaxDamage() - chest.getDamageValue();
                     int ub = this.getUnbreakingLevel(chest);
                     flightSeconds += this.calcFlightSeconds(dur, ub);
                     elytras++;
                 }
 
-                ItemStack offhand = MeteorClient.mc.player.getOffHandStack();
+                ItemStack offhand = MeteorClient.mc.player.getOffhandItem();
                 if (offhand.getItem() == Items.ELYTRA) {
-                    flightSeconds += this.calcFlightSeconds(offhand.getMaxDamage() - offhand.getDamage(), this.getUnbreakingLevel(offhand));
+                    flightSeconds += this.calcFlightSeconds(offhand.getMaxDamage() - offhand.getDamageValue(), this.getUnbreakingLevel(offhand));
                     elytras++;
                 }
 
@@ -251,7 +251,7 @@ public class ElytraHelperHud extends HudElement {
     }
 
     public void render(HudRenderer renderer) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             long now = System.currentTimeMillis();
             double curX = this.x;
             double curY = this.y;
@@ -265,9 +265,9 @@ public class ElytraHelperHud extends HudElement {
             }
 
             if ((Boolean)this.showEquipped.get()) {
-                ItemStack chest = MeteorClient.mc.player.getEquippedStack(EquipmentSlot.CHEST);
+                ItemStack chest = MeteorClient.mc.player.getItemBySlot(EquipmentSlot.CHEST);
                 if (chest.getItem() == Items.ELYTRA) {
-                    int durability = chest.getMaxDamage() - chest.getDamage();
+                    int durability = chest.getMaxDamage() - chest.getDamageValue();
                     int maxDurability = chest.getMaxDamage();
                     int unbreaking = this.getUnbreakingLevel(chest);
                     double flightSeconds = this.calcFlightSeconds(durability, unbreaking);
@@ -329,7 +329,7 @@ public class ElytraHelperHud extends HudElement {
                 );
                 curY += lineH + spacing;
                 if (this.sessionStartPos != null) {
-                    double distFromStart = MeteorClient.mc.player.getEntityPos().distanceTo(this.sessionStartPos);
+                    double distFromStart = MeteorClient.mc.player.position().distanceTo(this.sessionStartPos);
                     String startLabel = this.compactMode.get() ? Lang.tr("From start: ") : Lang.tr("From Start: ");
                     maxW = Math.max(
                         maxW, this.drawLabelValue(renderer, startLabel, this.formatDistance(distFromStart), curX, curY, (SettingColor)this.valueColor.get())
@@ -339,9 +339,9 @@ public class ElytraHelperHud extends HudElement {
             }
 
             if ((Boolean)this.showSpeed.get()) {
-                double velX = MeteorClient.mc.player.getVelocity().x;
-                double velZ = MeteorClient.mc.player.getVelocity().z;
-                double velY = MeteorClient.mc.player.getVelocity().y;
+                double velX = MeteorClient.mc.player.getDeltaMovement().x;
+                double velZ = MeteorClient.mc.player.getDeltaMovement().z;
+                double velY = MeteorClient.mc.player.getDeltaMovement().y;
                 double speed = Math.sqrt(velX * velX + velZ * velZ + velY * velY) * 20.0;
                 String speedLabel = this.compactMode.get() ? Lang.tr("Spd: ") : Lang.tr("Speed: ");
                 maxW = Math.max(

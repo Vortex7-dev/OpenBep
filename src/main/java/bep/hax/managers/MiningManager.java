@@ -5,9 +5,9 @@ import meteordevelopment.meteorclient.events.entity.player.StartBreakingBlockEve
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.AABB;
 
 public final class MiningManager {
     private static final MiningManager INSTANCE = new MiningManager();
@@ -29,26 +29,26 @@ public final class MiningManager {
         if (!this.context()) {
             return false;
         } else {
-            double reach = MeteorClient.mc.player.getAttributeValue(EntityAttributes.BLOCK_INTERACTION_RANGE) + 1.0;
-            if (new Box(pos).squaredMagnitude(MeteorClient.mc.player.getEyePos()) >= reach * reach) {
+            double reach = MeteorClient.mc.player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE) + 1.0;
+            if (new AABB(pos).distanceToSqr(MeteorClient.mc.player.getEyePosition()) >= reach * reach) {
                 this.lease.cancelStop();
                 return false;
             } else {
                 return this.lease
                     .control(
-                        CONTROLLER, pos.toImmutable(), !MeteorClient.mc.interactionManager.isBreakingBlock() && !MeteorClient.mc.interactionManager.getCurrentGameMode().isCreative()
+                        CONTROLLER, pos.immutable(), !MeteorClient.mc.gameMode.isDestroying() && !MeteorClient.mc.gameMode.getPlayerMode().isCreative()
                     );
             }
         }
     }
 
     public boolean controllerMayStop() {
-        return !this.context() || this.lease.mayStop(CONTROLLER, MeteorClient.mc.interactionManager.isBreakingBlock());
+        return !this.context() || this.lease.mayStop(CONTROLLER, MeteorClient.mc.gameMode.isDestroying());
     }
 
     public void controllerReturned() {
         if (this.context()) {
-            this.lease.controlReturned(CONTROLLER, MeteorClient.mc.interactionManager.isBreakingBlock());
+            this.lease.controlReturned(CONTROLLER, MeteorClient.mc.gameMode.isDestroying());
         } else {
             this.lease.cancelStop();
         }
@@ -63,7 +63,7 @@ public final class MiningManager {
     }
 
     public boolean beginPacket(Object owner, BlockPos pos) {
-        return this.context() && !MeteorClient.mc.interactionManager.isBreakingBlock() && this.lease.acquire(owner, pos.toImmutable());
+        return this.context() && !MeteorClient.mc.gameMode.isDestroying() && this.lease.acquire(owner, pos.immutable());
     }
 
     public boolean owns(Object owner, BlockPos pos) {
@@ -84,19 +84,19 @@ public final class MiningManager {
 
     private boolean context() {
         if (this.player != MeteorClient.mc.player
-            || this.level != MeteorClient.mc.world
-            || this.connection != MeteorClient.mc.getNetworkHandler()
+            || this.level != MeteorClient.mc.level
+            || this.connection != MeteorClient.mc.getConnection()
             || MeteorClient.mc.player != null && !MeteorClient.mc.player.isAlive()) {
             this.lease.reset();
             this.player = MeteorClient.mc.player;
-            this.level = MeteorClient.mc.world;
-            this.connection = MeteorClient.mc.getNetworkHandler();
+            this.level = MeteorClient.mc.level;
+            this.connection = MeteorClient.mc.getConnection();
         }
 
         return this.player != null
             && this.level != null
             && this.connection != null
-            && MeteorClient.mc.interactionManager != null
+            && MeteorClient.mc.gameMode != null
             && MeteorClient.mc.player.isAlive();
     }
 

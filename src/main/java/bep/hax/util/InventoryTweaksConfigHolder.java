@@ -3,7 +3,7 @@ package bep.hax.util;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.misc.InventoryTweaks;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
 
 public class InventoryTweaksConfigHolder {
     private static Setting<Boolean> hoverEffect;
@@ -98,7 +98,7 @@ public class InventoryTweaksConfigHolder {
         long now = System.nanoTime();
         float dt = lastNanos == 0L ? 0.0F : (float)(now - lastNanos) / 1.0E9F;
         lastNanos = now;
-        dt = MathHelper.clamp(dt, 0.0F, 0.1F);
+        dt = Mth.clamp(dt, 0.0F, 0.1F);
         if (!isFadeActive()) {
             fadeAlpha = targetVisible ? 1.0F : 0.0F;
         } else {

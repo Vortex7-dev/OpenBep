@@ -4,42 +4,42 @@ import it.unimi.dsi.fastutil.objects.Reference2LongOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.Block;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.text.Text;
-import net.minecraft.block.entity.BannerBlockEntity;
-import net.minecraft.block.entity.BeaconBlockEntity;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BrewingStandBlockEntity;
-import net.minecraft.block.entity.ChestBlockEntity;
-import net.minecraft.block.entity.ConduitBlockEntity;
-import net.minecraft.block.entity.DispenserBlockEntity;
-import net.minecraft.block.entity.EnchantingTableBlockEntity;
-import net.minecraft.block.entity.AbstractFurnaceBlockEntity;
-import net.minecraft.block.entity.EnderChestBlockEntity;
-import net.minecraft.block.entity.HopperBlockEntity;
-import net.minecraft.block.entity.JukeboxBlockEntity;
-import net.minecraft.block.entity.SignBlockEntity;
-import net.minecraft.block.entity.ShulkerBoxBlockEntity;
-import net.minecraft.block.entity.SkullBlockEntity;
-import net.minecraft.block.entity.MobSpawnerBlockEntity;
-import net.minecraft.block.entity.TrappedChestBlockEntity;
-import net.minecraft.block.BlockState;
-import net.minecraft.world.chunk.WorldChunk;
-import net.minecraft.world.chunk.ChunkSection;
-import net.minecraft.block.entity.BarrelBlockEntity;
-import net.minecraft.block.entity.BellBlockEntity;
-import net.minecraft.block.entity.LecternBlockEntity;
-import net.minecraft.block.entity.SculkCatalystBlockEntity;
-import net.minecraft.block.entity.SculkShriekerBlockEntity;
-import net.minecraft.block.entity.ChiseledBookshelfBlockEntity;
-import net.minecraft.block.entity.HangingSignBlockEntity;
-import net.minecraft.block.entity.DecoratedPotBlockEntity;
-import net.minecraft.block.entity.BrushableBlockEntity;
-import net.minecraft.block.entity.CrafterBlockEntity;
-import net.minecraft.block.entity.TrialSpawnerBlockEntity;
-import net.minecraft.block.entity.VaultBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.BannerBlockEntity;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.BeaconBlockEntity;
+import net.minecraft.world.level.block.entity.BellBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BrewingStandBlockEntity;
+import net.minecraft.world.level.block.entity.BrushableBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
+import net.minecraft.world.level.block.entity.ConduitBlockEntity;
+import net.minecraft.world.level.block.entity.CrafterBlockEntity;
+import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.level.block.entity.EnchantingTableBlockEntity;
+import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
+import net.minecraft.world.level.block.entity.HangingSignBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
+import net.minecraft.world.level.block.entity.LecternBlockEntity;
+import net.minecraft.world.level.block.entity.SculkCatalystBlockEntity;
+import net.minecraft.world.level.block.entity.SculkShriekerBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SkullBlockEntity;
+import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
+import net.minecraft.world.level.block.entity.TrappedChestBlockEntity;
+import net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity;
+import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 
 public final class StashScanner {
     private static final long E_VILLAGE_JOB = 1L;
@@ -95,7 +95,7 @@ public final class StashScanner {
     private StashScanner() {
     }
 
-    public static void scan(WorldChunk chunk, StashChunk out, List<Block> ignoredSupports, boolean detectStructures, StashTuning tuning) {
+    public static void scan(LevelChunk chunk, StashChunk out, List<Block> ignoredSupports, boolean detectStructures, StashTuning tuning) {
         List<StashDensity.Found> storage = new ArrayList<>();
         long evidence = 0L;
         int minSection = Integer.MAX_VALUE;
@@ -103,13 +103,13 @@ public final class StashScanner {
         boolean ignoreSupports = !ignoredSupports.isEmpty();
 
         for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
-            BlockPos pos = blockEntity.getPos();
+            BlockPos pos = blockEntity.getBlockPos();
             if (detectStructures) {
                 evidence |= structureEvidence(blockEntity);
             }
 
             ContainerKind kind = kindOf(blockEntity);
-            if (kind != null && (!ignoreSupports || !ignoredSupports.contains(chunk.getBlockState(pos.down()).getBlock()))) {
+            if (kind != null && (!ignoreSupports || !ignoredSupports.contains(chunk.getBlockState(pos.below()).getBlock()))) {
                 kind.add(out, 1);
                 if (kind.storage) {
                     storage.add(new StashDensity.Found(pos.getX(), pos.getY(), pos.getZ(), kind));
@@ -142,7 +142,7 @@ public final class StashScanner {
             case BrushableBlockEntity ignoredxx -> 65536L;
             case SculkShriekerBlockEntity ignoredxxx -> 16384L;
             case SculkCatalystBlockEntity ignoredxxxx -> 16384L;
-            case MobSpawnerBlockEntity ignoredxxxxx -> 8388608L;
+            case SpawnerBlockEntity ignoredxxxxx -> 8388608L;
             case BellBlockEntity ignoredxxxxxx -> 2L;
             default -> 0L;
         };
@@ -161,7 +161,7 @@ public final class StashScanner {
             case BrewingStandBlockEntity ignoredxxxxxxxx -> ContainerKind.BREWING_STAND;
             case CrafterBlockEntity ignoredxxxxxxxxx -> ContainerKind.CRAFTER;
             case DecoratedPotBlockEntity ignoredxxxxxxxxxx -> ContainerKind.DECORATED_POT;
-            case ChiseledBookshelfBlockEntity ignoredxxxxxxxxxxx -> ContainerKind.CHISELED_BOOKSHELF;
+            case ChiseledBookShelfBlockEntity ignoredxxxxxxxxxxx -> ContainerKind.CHISELED_BOOKSHELF;
             case BeaconBlockEntity ignoredxxxxxxxxxxxx -> ContainerKind.BEACON;
             case ConduitBlockEntity ignoredxxxxxxxxxxxxx -> ContainerKind.CONDUIT;
             case EnchantingTableBlockEntity ignoredxxxxxxxxxxxxxx -> ContainerKind.ENCHANTING_TABLE;
@@ -175,13 +175,13 @@ public final class StashScanner {
         };
     }
 
-    private static long scanBlocks(WorldChunk chunk, int fromSection, int toSection) {
-        ChunkSection[] sections = chunk.getSectionArray();
+    private static long scanBlocks(LevelChunk chunk, int fromSection, int toSection) {
+        LevelChunkSection[] sections = chunk.getSections();
         long evidence = 0L;
 
         for (int i = Math.max(0, fromSection); i <= Math.min(sections.length - 1, toSection); i++) {
-            ChunkSection section = sections[i];
-            if (section != null && !section.isEmpty() && section.hasAny(ANY_MARKER)) {
+            LevelChunkSection section = sections[i];
+            if (section != null && !section.hasOnlyAir() && section.maybeHas(ANY_MARKER)) {
                 for (int y = 0; y < 16; y++) {
                     for (int z = 0; z < 16; z++) {
                         for (int x = 0; x < 16; x++) {
@@ -303,7 +303,7 @@ public final class StashScanner {
     private static String readLabel(SignBlockEntity sign) {
         StringBuilder sb = new StringBuilder();
 
-        for (Text message : sign.getFrontText().getMessages(false)) {
+        for (Component message : sign.getFrontText().getMessages(false)) {
             String line = message.getString().trim();
             if (!line.isEmpty()) {
                 if (!sb.isEmpty()) {

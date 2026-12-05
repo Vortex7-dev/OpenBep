@@ -10,7 +10,7 @@ import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
+import net.minecraft.world.InteractionHand;
 
 public class StashSorterSelectionHandler {
     private static StashSorterSelectionHandler INSTANCE;
@@ -33,7 +33,7 @@ public class StashSorterSelectionHandler {
         StashSorter module = (StashSorter)Modules.get().get(StashSorter.class);
         if (module != null && module.isSelecting()) {
             event.cancel();
-            if (event.hand == Hand.MAIN_HAND && this.selectionClickArmed) {
+            if (event.hand == InteractionHand.MAIN_HAND && this.selectionClickArmed) {
                 this.selectionClickArmed = false;
                 module.handleBlockSelection(event.result.getBlockPos());
             }
@@ -66,17 +66,17 @@ public class StashSorterSelectionHandler {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             StashSorter module = (StashSorter)Modules.get().get(StashSorter.class);
             if (module != null) {
                 if (!module.isSelecting()) {
                     this.selectionClickArmed = true;
                 } else {
-                    if (!MeteorClient.mc.options.attackKey.isPressed() && !MeteorClient.mc.options.useKey.isPressed()) {
+                    if (!MeteorClient.mc.options.keyAttack.isDown() && !MeteorClient.mc.options.keyUse.isDown()) {
                         this.selectionClickArmed = true;
                     }
 
-                    if (MeteorClient.mc.options.inventoryKey.wasPressed()) {
+                    if (MeteorClient.mc.options.keyInventory.consumeClick()) {
                         module.cancelSelection();
                         ChatUtils.info("Area selection cancelled", new Object[0]);
                     }
@@ -87,7 +87,7 @@ public class StashSorterSelectionHandler {
 
     @EventHandler
     private void onRender3D(Render3DEvent event) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             StashSorter module = (StashSorter)Modules.get().get(StashSorter.class);
             if (module != null) {
                 module.renderWorld(event);
@@ -97,7 +97,7 @@ public class StashSorterSelectionHandler {
 
     @EventHandler
     private void onRender2D(Render2DEvent event) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             StashSorter module = (StashSorter)Modules.get().get(StashSorter.class);
             if (module != null) {
                 module.renderOverlayLabels(event);

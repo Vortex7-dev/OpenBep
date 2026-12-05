@@ -2,14 +2,14 @@ package bep.hax.util.combat;
 
 import bep.hax.util.RotationUtils;
 import java.util.List;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Direction.Axis;
-import net.minecraft.util.math.Direction.AxisDirection;
-import net.minecraft.util.math.Direction.Type;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.Direction.AxisDirection;
+import net.minecraft.core.Direction.Plane;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public final class PistonPushPlanner {
     private static final double EPSILON = 1.0E-5;
@@ -20,23 +20,23 @@ public final class PistonPushPlanner {
     private PistonPushPlanner() {
     }
 
-    public static PistonPushPlanner.Plan find(PistonPushPlanner.World world, Box target) {
+    public static PistonPushPlanner.Plan find(PistonPushPlanner.World world, AABB target) {
         PistonPushPlanner.Plan best = null;
 
-        for (BlockPos cursor : BlockPos.iterate(
-            MathHelper.floor(target.minX + 1.0E-5),
-            MathHelper.floor(target.minY + 1.0E-5),
-            MathHelper.floor(target.minZ + 1.0E-5),
-            MathHelper.floor(target.maxX - 1.0E-5),
-            MathHelper.floor(target.maxY - 1.0E-5),
-            MathHelper.floor(target.maxZ - 1.0E-5)
+        for (BlockPos cursor : BlockPos.betweenClosed(
+            Mth.floor(target.minX + 1.0E-5),
+            Mth.floor(target.minY + 1.0E-5),
+            Mth.floor(target.minZ + 1.0E-5),
+            Mth.floor(target.maxX - 1.0E-5),
+            Mth.floor(target.maxY - 1.0E-5),
+            Mth.floor(target.maxZ - 1.0E-5)
         )) {
-            BlockPos head = cursor.toImmutable();
+            BlockPos head = cursor.immutable();
             if (world.headClear(head)) {
-                for (Direction direction : Type.HORIZONTAL) {
-                    BlockPos piston = head.offset(direction.getOpposite());
-                    if (!target.intersects(new Box(piston)) && world.pistonAvailable(piston, direction)) {
-                        Box destination = destination(target, head, direction);
+                for (Direction direction : Plane.HORIZONTAL) {
+                    BlockPos piston = head.relative(direction.getOpposite());
+                    if (!target.intersects(new AABB(piston)) && world.pistonAvailable(piston, direction)) {
+                        AABB destination = destination(target, head, direction);
                         if (destination != null && exitClear(world, target, destination, head)) {
                             double distance = target.getCenter().distanceTo(destination.getCenter());
                             if (world.powered(piston, direction)) {
@@ -50,10 +50,10 @@ public final class PistonPushPlanner {
                             } else {
                                 for (Direction side : Direction.values()) {
                                     if (side != direction) {
-                                        BlockPos power = piston.offset(side);
-                                        Box powerBox = new Box(power);
-                                        if (!powerBox.intersects(target.union(destination))
-                                            && !powerBox.intersects(new Box(head))
+                                        BlockPos power = piston.relative(side);
+                                        AABB powerBox = new AABB(power);
+                                        if (!powerBox.intersects(target.minmax(destination))
+                                            && !powerBox.intersects(new AABB(head))
                                             && world.powerAvailable(power)) {
                                             double powerCost = world.placementCost(power, null, null);
                                             if (Double.isFinite(powerCost)) {
@@ -78,8 +78,8 @@ public final class PistonPushPlanner {
         return best;
     }
 
-    public static Box destination(Box target, BlockPos head, Direction direction) {
-        if (direction.getAxis() != Axis.Y && target.intersects(new Box(head))) {
+    public static AABB destination(AABB target, BlockPos head, Direction direction) {
+        if (direction.getAxis() != Axis.Y && target.intersects(new AABB(head))) {
             double distance = switch (direction) {
                 case EAST -> head.getX() + 1 - target.minX;
                 case WEST -> target.maxX - head.getX();
@@ -88,31 +88,31 @@ public final class PistonPushPlanner {
                 default -> 0.0;
             };
             return !(distance <= 1.0E-5) && !(distance > 1.00001)
-                ? target.offset(direction.getOffsetX() * (distance + 0.01), 0.0, direction.getOffsetZ() * (distance + 0.01))
+                ? target.move(direction.getStepX() * (distance + 0.01), 0.0, direction.getStepZ() * (distance + 0.01))
                 : null;
         } else {
             return null;
         }
     }
 
-    public static boolean stillValid(PistonPushPlanner.World world, PistonPushPlanner.Plan plan, Box target) {
-        if (world.headClear(plan.head()) && !target.intersects(new Box(plan.piston()))) {
-            Box destination = destination(target, plan.head(), plan.direction());
+    public static boolean stillValid(PistonPushPlanner.World world, PistonPushPlanner.Plan plan, AABB target) {
+        if (world.headClear(plan.head()) && !target.intersects(new AABB(plan.piston()))) {
+            AABB destination = destination(target, plan.head(), plan.direction());
             return destination != null
-                && (plan.power() == null || !new Box(plan.power()).intersects(target.union(destination)))
+                && (plan.power() == null || !new AABB(plan.power()).intersects(target.minmax(destination)))
                 && exitClear(world, target, destination, plan.head());
         } else {
             return false;
         }
     }
 
-    private static boolean exitClear(PistonPushPlanner.World world, Box target, Box destination, BlockPos head) {
-        Box sweep = target.union(destination).contract(1.0E-5);
-        if (!world.clearOfOtherEntities(sweep.union(new Box(head)))) {
+    private static boolean exitClear(PistonPushPlanner.World world, AABB target, AABB destination, BlockPos head) {
+        AABB sweep = target.minmax(destination).deflate(1.0E-5);
+        if (!world.clearOfOtherEntities(sweep.minmax(new AABB(head)))) {
             return false;
         } else {
-            for (Box obstacle : world.collisions(sweep)) {
-                if (obstacle.intersects(destination.contract(1.0E-5)) || obstacle.intersects(sweep) && !obstacle.intersects(target.contract(1.0E-5))) {
+            for (AABB obstacle : world.collisions(sweep)) {
+                if (obstacle.intersects(destination.deflate(1.0E-5)) || obstacle.intersects(sweep) && !obstacle.intersects(target.deflate(1.0E-5))) {
                     return false;
                 }
             }
@@ -121,31 +121,31 @@ public final class PistonPushPlanner {
         }
     }
 
-    public static double progress(Vec3d start, Vec3d current, Direction direction) {
-        return (current.x - start.x) * direction.getOffsetX() + (current.z - start.z) * direction.getOffsetZ();
+    public static double progress(Vec3 start, Vec3 current, Direction direction) {
+        return (current.x - start.x) * direction.getStepX() + (current.z - start.z) * direction.getStepZ();
     }
 
     public static float[] facingLook(Direction facing, float yaw, float pitch) {
-        float centre = facing.getOpposite().getPositiveHorizontalDegrees();
-        float offset = MathHelper.clamp(MathHelper.wrapDegrees(yaw - centre), -35.0F, 35.0F);
-        return new float[]{centre + offset, MathHelper.clamp(pitch, -35.0F, 35.0F)};
+        float centre = facing.getOpposite().toYRot();
+        float offset = Mth.clamp(Mth.wrapDegrees(yaw - centre), -35.0F, 35.0F);
+        return new float[]{centre + offset, Mth.clamp(pitch, -35.0F, 35.0F)};
     }
 
-    public static PistonPushPlanner.Aim aimedClick(Vec3d eye, BlockPos piston, Direction facing, double range, BlockPos alsoHit) {
+    public static PistonPushPlanner.Aim aimedClick(Vec3 eye, BlockPos piston, Direction facing, double range, BlockPos alsoHit) {
         PistonPushPlanner.Aim best = null;
         double bestDistance = Double.MAX_VALUE;
 
         for (Direction face : Direction.values()) {
             Axis axis = face.getAxis();
-            double plane = face.getDirection() == AxisDirection.POSITIVE ? piston.getComponentAlongAxis(axis) + 1 : piston.getComponentAlongAxis(axis);
-            double offset = (eye.getComponentAlongAxis(axis) - plane) * face.getDirection().offset();
+            double plane = face.getAxisDirection() == AxisDirection.POSITIVE ? piston.get(axis) + 1 : piston.get(axis);
+            double offset = (eye.get(axis) - plane) * face.getAxisDirection().getStep();
             if (!(offset <= 0.0)) {
                 for (int i = -1; i < AIM_GRID.length * AIM_GRID.length; i++) {
-                    Vec3d point = facePoint(eye, piston, face, plane, i);
+                    Vec3 point = facePoint(eye, piston, face, plane, i);
                     double distance = eye.distanceTo(point);
                     if (!(distance > range - 0.05) && !(distance >= bestDistance)) {
                         float[] look = RotationUtils.getRotationsTo(eye, point);
-                        if (!(Math.abs(MathHelper.wrapDegrees(look[0] - facing.getOpposite().getPositiveHorizontalDegrees())) > 35.0F)
+                        if (!(Math.abs(Mth.wrapDegrees(look[0] - facing.getOpposite().toYRot())) > 35.0F)
                             && !(Math.abs(look[1]) > 35.0F)
                             && (alsoHit == null || rayEnters(eye, look, range, alsoHit))) {
                             best = new PistonPushPlanner.Aim(point, face, look[0], look[1]);
@@ -159,32 +159,32 @@ public final class PistonPushPlanner {
         return best;
     }
 
-    private static Vec3d facePoint(Vec3d eye, BlockPos cell, Direction face, double plane, int i) {
+    private static Vec3 facePoint(Vec3 eye, BlockPos cell, Direction face, double plane, int i) {
         double[] coords = new double[3];
         boolean first = true;
 
         for (Axis axis : Axis.values()) {
-            double min = cell.getComponentAlongAxis(axis);
+            double min = cell.get(axis);
             if (axis == face.getAxis()) {
                 coords[axis.ordinal()] = plane;
             } else if (i < 0) {
-                coords[axis.ordinal()] = MathHelper.clamp(eye.getComponentAlongAxis(axis), min + 0.05, min + 1.0 - 0.05);
+                coords[axis.ordinal()] = Mth.clamp(eye.get(axis), min + 0.05, min + 1.0 - 0.05);
             } else {
                 coords[axis.ordinal()] = min + AIM_GRID[first ? i / AIM_GRID.length : i % AIM_GRID.length];
                 first = false;
             }
         }
 
-        return new Vec3d(coords[0], coords[1], coords[2]);
+        return new Vec3(coords[0], coords[1], coords[2]);
     }
 
-    private static boolean rayEnters(Vec3d eye, float[] look, double range, BlockPos cell) {
-        Box box = new Box(cell).contract(0.05);
+    private static boolean rayEnters(Vec3 eye, float[] look, double range, BlockPos cell) {
+        AABB box = new AABB(cell).deflate(0.05);
         if (box.contains(eye)) {
             return true;
         } else {
-            Vec3d end = eye.add(Vec3d.fromPolar(look[1], look[0]).multiply(range - 0.05));
-            return box.raycast(eye, end).isPresent();
+            Vec3 end = eye.add(Vec3.directionFromRotation(look[1], look[0]).scale(range - 0.05));
+            return box.clip(eye, end).isPresent();
         }
     }
 
@@ -193,19 +193,19 @@ public final class PistonPushPlanner {
     }
 
     private static boolean rotationFaces(Direction facing, float yaw, float pitch) {
-        return Float.isFinite(yaw) && Float.isFinite(pitch) && Direction.getFacing(Vec3d.fromPolar(pitch, yaw)).getOpposite() == facing;
+        return Float.isFinite(yaw) && Float.isFinite(pitch) && Direction.getApproximateNearest(Vec3.directionFromRotation(pitch, yaw)).getOpposite() == facing;
     }
 
-    public record Aim(Vec3d point, Direction face, float yaw, float pitch) {
+    public record Aim(Vec3 point, Direction face, float yaw, float pitch) {
     }
 
-    public record Plan(BlockPos piston, Direction direction, BlockPos power, Box destination, double distance, double score) {
+    public record Plan(BlockPos piston, Direction direction, BlockPos power, AABB destination, double distance, double score) {
         public BlockPos head() {
-            return this.piston.offset(this.direction);
+            return this.piston.relative(this.direction);
         }
 
-        public PistonPushPlanner.Plan from(Box target) {
-            Box exit = PistonPushPlanner.destination(target, this.head(), this.direction);
+        public PistonPushPlanner.Plan from(AABB target) {
+            AABB exit = PistonPushPlanner.destination(target, this.head(), this.direction);
             return exit == null
                 ? this
                 : new PistonPushPlanner.Plan(this.piston, this.direction, this.power, exit, target.getCenter().distanceTo(exit.getCenter()), this.score);
@@ -221,12 +221,12 @@ public final class PistonPushPlanner {
 
         boolean powerAvailable(BlockPos var1);
 
-        boolean clearOfOtherEntities(Box var1);
+        boolean clearOfOtherEntities(AABB var1);
 
-        List<Box> collisions(Box var1);
+        List<AABB> collisions(AABB var1);
 
         double placementCost(BlockPos var1, Direction var2, BlockPos var3);
 
-        double exposure(Box var1, BlockPos var2, BlockPos var3, BlockPos var4);
+        double exposure(AABB var1, BlockPos var2, BlockPos var3, BlockPos var4);
     }
 }

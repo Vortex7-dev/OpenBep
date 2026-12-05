@@ -5,12 +5,12 @@ import bep.hax.util.Lang;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.combat.AutoLog;
-import net.minecraft.util.Formatting;
-import net.minecraft.text.Text;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.screen.DisconnectedScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.DirectionalLayoutWidget;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -22,9 +22,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class DisconnectedScreenMixin extends Screen {
     @Shadow
     @Final
-    private DirectionalLayoutWidget grid;
+    private LinearLayout layout;
 
-    protected DisconnectedScreenMixin(Text title) {
+    protected DisconnectedScreenMixin(Component title) {
         super(title);
     }
 
@@ -40,19 +40,19 @@ public class DisconnectedScreenMixin extends Screen {
         method = {"init"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/widget/DirectionalLayoutWidget;refreshPositions()V"
+            target = "Lnet/minecraft/client/gui/layouts/LinearLayout;refreshPositions()V"
         )}
     )
     private void bephax$addDisableAutoLogButton(CallbackInfo ci) {
         AutoLog autoLog = (AutoLog)Modules.get().get(AutoLog.class);
         if (autoLog != null && autoLog.isActive()) {
-            this.grid.add(ButtonWidget.builder(Text.literal(Lang.tr("Disable AutoLog")), button -> {
+            this.layout.addChild(Button.builder(Component.literal(Lang.tr("Disable AutoLog")), button -> {
                 if (autoLog.isActive()) {
                     autoLog.toggle();
                 }
 
                 button.active = false;
-                button.setMessage(Text.literal(Lang.tr("AutoLog Disabled")).formatted(Formatting.GRAY));
+                button.setMessage(Component.literal(Lang.tr("AutoLog Disabled")).withStyle(ChatFormatting.GRAY));
             }).width(200).build());
         }
     }

@@ -22,11 +22,11 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.world.HighwayBuilder;
 import meteordevelopment.meteorclient.systems.modules.world.HighwayBuilder.DoubleMineBlock;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
-import net.minecraft.util.Hand;
-import net.minecraft.item.BlockItem;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -98,13 +98,13 @@ public abstract class HighwayBuilderStateMixin {
         method = {"place"},
         at = {@At(
             value = "INVOKE",
-            target = "Lmeteordevelopment/meteorclient/utils/world/BlockUtils;place(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/Hand;IZIZZZ)Z",
+            target = "Lmeteordevelopment/meteorclient/utils/world/BlockUtils;place(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/InteractionHand;IZIZZZ)Z",
             remap = true
         )}
     )
     private boolean bephax$grimAirPlacePaving(
         BlockPos pos,
-        Hand hand,
+        InteractionHand hand,
         int slot,
         boolean rotate,
         int priority,
@@ -116,24 +116,24 @@ public abstract class HighwayBuilderStateMixin {
     ) {
         Object input = MeteorClient.mc.player == null ? null : MeteorClient.mc.player.input;
         if (bephax$player.get() != MeteorClient.mc.player
-            || bephax$level.get() != MeteorClient.mc.world
-            || bephax$connection.get() != MeteorClient.mc.getNetworkHandler()
+            || bephax$level.get() != MeteorClient.mc.level
+            || bephax$connection.get() != MeteorClient.mc.getConnection()
             || bephax$input.get() != input) {
             bephax$pendingAirPlace.clear();
             bephax$player = new WeakReference<>(MeteorClient.mc.player);
-            bephax$level = new WeakReference<>(MeteorClient.mc.world);
-            bephax$connection = new WeakReference<>(MeteorClient.mc.getNetworkHandler());
+            bephax$level = new WeakReference<>(MeteorClient.mc.level);
+            bephax$connection = new WeakReference<>(MeteorClient.mc.getConnection());
             bephax$input = new WeakReference<>(input);
         }
 
         if (MeteorClient.mc.player != null
-            && MeteorClient.mc.world != null
+            && MeteorClient.mc.level != null
             && HighwayBuilderConfigHolder.grimAirPlaceEnabled()
             && BepSettings.allowAirPlace()
             && b instanceof IHighwayBuilder ihb
             && ihb.bephax$isPavingPlace()) {
-            BlockPos placePos = pos.toImmutable();
-            if (!MeteorClient.mc.world.getBlockState(placePos).isReplaceable()) {
+            BlockPos placePos = pos.immutable();
+            if (!MeteorClient.mc.level.getBlockState(placePos).canBeReplaced()) {
                 bephax$pendingAirPlace.remove(placePos);
                 return false;
             } else {
@@ -151,7 +151,7 @@ public abstract class HighwayBuilderStateMixin {
                         return (Boolean)original.call(new Object[]{pos, hand, slot, rotate, priority, swing, checkEntities, swapBack});
                     } else {
                         if (rotate) {
-                            float[] rotations = RotationUtils.getRotationsTo(MeteorClient.mc.player.getEyePos(), hit.getPos());
+                            float[] rotations = RotationUtils.getRotationsTo(MeteorClient.mc.player.getEyePosition(), hit.getLocation());
                             RotationUtils.getInstance().setRotationSilent(rotations[0], rotations[1], BepSettings.aimTurnSpeed());
                             if (!RotationUtils.getInstance().isAligned()) {
                                 return false;
@@ -159,8 +159,8 @@ public abstract class HighwayBuilderStateMixin {
                         }
 
                         if (slot >= 0 && slot <= 8 && InvUtils.swap(slot, false)) {
-                            BlockState predicted = MeteorClient.mc.player.getInventory().getStack(slot).getItem() instanceof BlockItem item
-                                ? item.getBlock().getDefaultState()
+                            BlockState predicted = MeteorClient.mc.player.getInventory().getItem(slot).getItem() instanceof BlockItem item
+                                ? item.getBlock().defaultBlockState()
                                 : null;
                             if (!AirPlaceExecutor.airPlace(hit, predicted)) {
                                 return false;

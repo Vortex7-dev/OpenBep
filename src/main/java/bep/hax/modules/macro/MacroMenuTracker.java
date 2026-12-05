@@ -3,24 +3,24 @@ package bep.hax.modules.macro;
 import bep.hax.util.ContainerGeometry;
 import bep.hax.util.InventoryManager;
 import meteordevelopment.meteorclient.MeteorClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.block.EnderChestBlock;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.block.BlockState;
-import net.minecraft.network.packet.c2s.play.ButtonClickC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.network.packet.c2s.play.RenameItemC2SPacket;
-import net.minecraft.network.packet.c2s.play.SelectMerchantTradeC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundRenameItemPacket;
+import net.minecraft.network.protocol.game.ServerboundSelectTradePacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.state.BlockState;
 
 final class MacroMenuTracker {
-    private ScreenHandler menu;
+    private AbstractContainerMenu menu;
     private MacroMenuIdentity identity;
     private final MacroMenuIdentity.Opening opening = new MacroMenuIdentity.Opening();
     private int session;
@@ -31,13 +31,13 @@ final class MacroMenuTracker {
     }
 
     static boolean affectsMenu(Packet<?> packet) {
-        return packet instanceof PlayerInteractBlockC2SPacket
-            || packet instanceof PlayerInteractEntityC2SPacket interact && !((InventoryManager.IPlayerInteractEntityC2SPacket)interact).isAttackPacket()
-            || packet instanceof CloseHandledScreenC2SPacket
-            || packet instanceof ClickSlotC2SPacket
-            || packet instanceof ButtonClickC2SPacket
-            || packet instanceof RenameItemC2SPacket
-            || packet instanceof SelectMerchantTradeC2SPacket;
+        return packet instanceof ServerboundUseItemOnPacket
+            || packet instanceof ServerboundInteractPacket interact && !((InventoryManager.IPlayerInteractEntityC2SPacket)interact).isAttackPacket()
+            || packet instanceof ServerboundContainerClosePacket
+            || packet instanceof ServerboundContainerClickPacket
+            || packet instanceof ServerboundContainerButtonClickPacket
+            || packet instanceof ServerboundRenameItemPacket
+            || packet instanceof ServerboundSelectTradePacket;
     }
 
     void tick() {
@@ -45,19 +45,19 @@ final class MacroMenuTracker {
     }
 
     void onSent(Packet<?> packet) {
-        if (packet instanceof CloseHandledScreenC2SPacket) {
+        if (packet instanceof ServerboundContainerClosePacket) {
             this.clear();
-        } else if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        } else if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             String source;
-            if (packet instanceof PlayerInteractBlockC2SPacket use) {
-                BlockPos hit = use.getBlockHitResult().getBlockPos();
-                BlockState state = MeteorClient.mc.world.getBlockState(hit);
-                if (state.createScreenHandlerFactory(MeteorClient.mc.world, hit) == null && !(state.getBlock() instanceof EnderChestBlock)) {
+            if (packet instanceof ServerboundUseItemOnPacket use) {
+                BlockPos hit = use.getHitResult().getBlockPos();
+                BlockState state = MeteorClient.mc.level.getBlockState(hit);
+                if (state.getMenuProvider(MeteorClient.mc.level, hit) == null && !(state.getBlock() instanceof EnderChestBlock)) {
                     return;
                 }
 
-                BlockPos pos = ContainerGeometry.canonical(MeteorClient.mc.world, hit);
-                source = MeteorClient.mc.world.getRegistryKey().getValue()
+                BlockPos pos = ContainerGeometry.canonical(MeteorClient.mc.level, hit);
+                source = MeteorClient.mc.level.dimension().identifier()
                     + ":block:"
                     + pos.getX()
                     + ":"
@@ -65,7 +65,7 @@ final class MacroMenuTracker {
                     + ":"
                     + pos.getZ();
             } else {
-                if (!(packet instanceof PlayerInteractEntityC2SPacket interact)) {
+                if (!(packet instanceof ServerboundInteractPacket interact)) {
                     return;
                 }
 
@@ -73,14 +73,14 @@ final class MacroMenuTracker {
                     return;
                 }
 
-                Entity entity = MeteorClient.mc.world.getEntityById(((InventoryManager.IPlayerInteractEntityC2SPacket)interact).getTargetEntityId());
-                source = entity == null ? null : MeteorClient.mc.world.getRegistryKey().getValue() + ":entity:" + entity.getUuidAsString();
-                if (source != null && source.equals(this.lastEntitySource) && MeteorClient.mc.player.age == this.lastEntityAge) {
+                Entity entity = MeteorClient.mc.level.getEntity(((InventoryManager.IPlayerInteractEntityC2SPacket)interact).getTargetEntityId());
+                source = entity == null ? null : MeteorClient.mc.level.dimension().identifier() + ":entity:" + entity.getStringUUID();
+                if (source != null && source.equals(this.lastEntitySource) && MeteorClient.mc.player.tickCount == this.lastEntityAge) {
                     return;
                 }
 
                 this.lastEntitySource = source;
-                this.lastEntityAge = MeteorClient.mc.player.age;
+                this.lastEntityAge = MeteorClient.mc.player.tickCount;
             }
 
             this.opening.arm(source);
@@ -88,11 +88,11 @@ final class MacroMenuTracker {
     }
 
     void onScreen(Screen screen) {
-        if (screen instanceof HandledScreen<?> container && MeteorClient.mc.player != null) {
-            ScreenHandler opened = container.getScreenHandler();
+        if (screen instanceof AbstractContainerScreen<?> container && MeteorClient.mc.player != null) {
+            AbstractContainerMenu opened = container.getMenu();
             if (opened != this.menu) {
                 String pendingSource = this.opening.consume();
-                String source = opened == MeteorClient.mc.player.playerScreenHandler ? "player-inventory" : pendingSource;
+                String source = opened == MeteorClient.mc.player.inventoryMenu ? "player-inventory" : pendingSource;
                 this.menu = opened;
                 this.identity = new MacroMenuIdentity(
                     ++this.session,
@@ -110,9 +110,9 @@ final class MacroMenuTracker {
 
     MacroMenuIdentity current() {
         if (MeteorClient.mc.player != null
-            && MeteorClient.mc.currentScreen instanceof HandledScreen<?> screen
-            && screen.getScreenHandler() == MeteorClient.mc.player.currentScreenHandler) {
-            if (screen.getScreenHandler() != this.menu) {
+            && MeteorClient.mc.screen instanceof AbstractContainerScreen<?> screen
+            && screen.getMenu() == MeteorClient.mc.player.containerMenu) {
+            if (screen.getMenu() != this.menu) {
                 this.onScreen(screen);
             }
 

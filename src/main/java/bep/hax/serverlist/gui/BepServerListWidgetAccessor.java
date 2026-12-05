@@ -2,7 +2,7 @@ package bep.hax.serverlist.gui;
 
 import bep.hax.serverlist.ServerFolder;
 import java.util.List;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerServerListWidget.Entry;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.Entry;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

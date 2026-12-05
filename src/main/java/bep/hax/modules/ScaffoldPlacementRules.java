@@ -1,6 +1,6 @@
 package bep.hax.modules;
 
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
 
 final class ScaffoldPlacementRules {
     private ScaffoldPlacementRules() {
@@ -19,7 +19,7 @@ final class ScaffoldPlacementRules {
             && Float.isFinite(pitch)
             && Float.isFinite(sentYaw)
             && pitch == sentPitch
-            && MathHelper.wrapDegrees(yaw) == MathHelper.wrapDegrees(sentYaw);
+            && Mth.wrapDegrees(yaw) == Mth.wrapDegrees(sentYaw);
     }
 
     static boolean suppressesBlockUse(boolean secondaryUse, boolean mainEmpty, boolean offhandEmpty) {

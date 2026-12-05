@@ -14,7 +14,7 @@ import bep.hax.util.Lang;
 import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WPressable;
 import meteordevelopment.meteorclient.utils.render.color.Color;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.ItemStack;
 
 public class WBepChip extends WPressable implements BepWidget {
     private static final double SIDE = 12.0;

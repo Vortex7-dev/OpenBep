@@ -79,9 +79,9 @@ public class UnfocusedFpsLimiter extends Module {
         UnfocusedFpsLimiter module = instance;
         if (module != null && module.isActive()) {
             boolean idle = idle(
-                (Boolean)module.idleLimit.get(), latestInputMillis, Util.getMeasuringTimeMs(), ((Integer)module.idleAfter.get()).intValue() * 60000L
+                (Boolean)module.idleLimit.get(), latestInputMillis, Util.getMillis(), ((Integer)module.idleAfter.get()).intValue() * 60000L
             );
-            return cap(MeteorClient.mc.isWindowFocused(), (Integer)module.unfocusedFps.get(), idle, (Integer)module.idleFps.get());
+            return cap(MeteorClient.mc.isWindowActive(), (Integer)module.unfocusedFps.get(), idle, (Integer)module.idleFps.get());
         } else {
             return 0;
         }
@@ -94,7 +94,7 @@ public class UnfocusedFpsLimiter extends Module {
     public static boolean skipWorldRender() {
         UnfocusedFpsLimiter module = instance;
         return module != null && module.isActive()
-            ? skipWorld((UnfocusedFpsLimiter.WorldRender)module.worldRender.get(), MeteorClient.mc.isWindowFocused(), MeteorClient.mc.getWindow().isMinimized())
+            ? skipWorld((UnfocusedFpsLimiter.WorldRender)module.worldRender.get(), MeteorClient.mc.isWindowActive(), MeteorClient.mc.getWindow().isIconified())
             : false;
     }
 

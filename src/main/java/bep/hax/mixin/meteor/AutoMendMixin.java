@@ -17,10 +17,10 @@ import meteordevelopment.meteorclient.systems.modules.player.AutoMend;
 import meteordevelopment.meteorclient.systems.modules.player.EXPThrower;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.enchantment.Enchantments;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -81,10 +81,10 @@ public abstract class AutoMendMixin extends Module {
 
     @Unique
     private boolean needsRepair(ItemStack stack) {
-        if (stack.getDamage() <= 0) {
+        if (stack.getDamageValue() <= 0) {
             return false;
         } else if (this.repairThreshold != null && (Integer)this.repairThreshold.get() > 0) {
-            double damagePercent = (double)stack.getDamage() / stack.getMaxDamage() * 100.0;
+            double damagePercent = (double)stack.getDamageValue() / stack.getMaxDamage() * 100.0;
             return damagePercent > ((Integer)this.repairThreshold.get()).intValue();
         } else {
             return true;
@@ -102,7 +102,7 @@ public abstract class AutoMendMixin extends Module {
             int pair = ChestSwapGlide.reservedPairSlot();
 
             for (int n = 0; n < ((PlayerInventoryAccessor)this.mc.player.getInventory()).getMain().size(); n++) {
-                ItemStack stack = this.mc.player.getInventory().getStack(n);
+                ItemStack stack = this.mc.player.getInventory().getItem(n);
                 if (stack.getItem() == Items.ELYTRA && n != pair && Utils.hasEnchantment(stack, Enchantments.MENDING) && this.needsRepair(stack)) {
                     if (!this.bephax$mayMoveGlider()) {
                         return;
@@ -141,7 +141,7 @@ public abstract class AutoMendMixin extends Module {
             return -1;
         } else {
             for (int n = 0; n < ((PlayerInventoryAccessor)this.mc.player.getInventory()).getMain().size(); n++) {
-                ItemStack stack = this.mc.player.getInventory().getStack(n);
+                ItemStack stack = this.mc.player.getInventory().getItem(n);
                 if (stack.getItem() == Items.ELYTRA && n != skip && Utils.hasEnchantment(stack, Enchantments.MENDING) && this.needsRepair(stack)) {
                     return n;
                 }
@@ -210,12 +210,12 @@ public abstract class AutoMendMixin extends Module {
         cancellable = true
     )
     private void hijackOnTick(CallbackInfo ci) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             if (ChestSwapGlide.ownsChestSlot()) {
                 ci.cancel();
             } else {
                 if (this.wearMendElytras != null && (Boolean)this.wearMendElytras.get()) {
-                    ItemStack chest = this.mc.player.getEquippedStack(EquipmentSlot.CHEST);
+                    ItemStack chest = this.mc.player.getItemBySlot(EquipmentSlot.CHEST);
                     if (chest.isEmpty()
                         || chest.getItem() != Items.ELYTRA
                         || !Utils.hasEnchantment(chest, Enchantments.MENDING)
@@ -241,7 +241,7 @@ public abstract class AutoMendMixin extends Module {
                     ci.cancel();
                 } else if (elytrasOnly) {
                     ci.cancel();
-                    ItemStack offhand = this.mc.player.getOffHandStack();
+                    ItemStack offhand = this.mc.player.getOffhandItem();
                     if (offhand.isEmpty() || !Utils.hasEnchantment(offhand, Enchantments.MENDING) || !this.needsRepair(offhand)) {
                         if (this.getDamagedElytraSlot(-1) == -1) {
                             if ((Boolean)this.autoDisable.get()) {

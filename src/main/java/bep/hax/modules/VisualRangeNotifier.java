@@ -26,29 +26,29 @@ import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
-import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
-import net.minecraft.network.packet.s2c.play.EntitiesDestroyS2CPacket;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.block.RespawnAnchorBlock;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundExplodePacket;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.RespawnAnchorBlock;
+import net.minecraft.world.phys.Vec3;
 
 public class VisualRangeNotifier extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -135,7 +135,7 @@ public class VisualRangeNotifier extends Module {
             ((meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder)((meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder)((meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder)((meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder)new meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder()
                                 .name("sound"))
                             .description("Sound to play."))
-                        .defaultValue(List.of((SoundEvent)SoundEvents.BLOCK_NOTE_BLOCK_PLING.value())))
+                        .defaultValue(List.of((SoundEvent)SoundEvents.NOTE_BLOCK_PLING.value())))
                     .visible(this.soundEnabled::get))
                 .build()
         );
@@ -270,7 +270,7 @@ public class VisualRangeNotifier extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             if ((Boolean)this.playerEnter.get() || (Boolean)this.playerLeave.get()) {
                 this.tickPlayers();
             }
@@ -287,21 +287,21 @@ public class VisualRangeNotifier extends Module {
 
     @EventHandler
     private void onReceivePacket(Receive event) {
-        if (this.mc.player != null && this.mc.world != null) {
-            ClientWorld level = this.mc.world;
+        if (this.mc.player != null && this.mc.level != null) {
+            ClientLevel level = this.mc.level;
             int generation = this.packetGeneration;
             Packet<?> packet = event.packet;
-            if (packet instanceof EntitySpawnS2CPacket spawn && spawn.getEntityType() == EntityType.END_CRYSTAL
-                || packet instanceof EntitiesDestroyS2CPacket
-                || packet instanceof ExplosionS2CPacket
-                || packet instanceof BlockUpdateS2CPacket) {
+            if (packet instanceof ClientboundAddEntityPacket spawn && spawn.getType() == EntityType.END_CRYSTAL
+                || packet instanceof ClientboundRemoveEntitiesPacket
+                || packet instanceof ClientboundExplodePacket
+                || packet instanceof ClientboundBlockUpdatePacket) {
                 this.mc
                     .execute(
                         () -> {
                             if (this.isActive()
                                 && this.mc.player != null
-                                && this.mc.world != null
-                                && this.mc.world == level
+                                && this.mc.level != null
+                                && this.mc.level == level
                                 && this.packetGeneration == generation) {
                                 this.handleInboundPacket(packet);
                             }
@@ -312,13 +312,13 @@ public class VisualRangeNotifier extends Module {
     }
 
     private void handleInboundPacket(Packet<?> packet) {
-        if (packet instanceof EntitySpawnS2CPacket spawn && spawn.getEntityType() == EntityType.END_CRYSTAL) {
+        if (packet instanceof ClientboundAddEntityPacket spawn && spawn.getType() == EntityType.END_CRYSTAL) {
             this.handleCrystalSpawn(spawn);
-        } else if (packet instanceof EntitiesDestroyS2CPacket destroy) {
+        } else if (packet instanceof ClientboundRemoveEntitiesPacket destroy) {
             this.handleEntitiesDestroy(destroy);
-        } else if (packet instanceof ExplosionS2CPacket explode) {
+        } else if (packet instanceof ClientboundExplodePacket explode) {
             this.handleExplosion(explode);
-        } else if (packet instanceof BlockUpdateS2CPacket blockUpdate) {
+        } else if (packet instanceof ClientboundBlockUpdatePacket blockUpdate) {
             this.handleBlockUpdate(blockUpdate);
         }
     }
@@ -326,18 +326,18 @@ public class VisualRangeNotifier extends Module {
     private void tickPlayers() {
         Set<UUID> currentPlayers = new HashSet<>();
 
-        for (Entity entity : this.mc.world.getEntities()) {
-            if (entity instanceof PlayerEntity player && player != this.mc.player) {
-                UUID uuid = player.getUuid();
+        for (Entity entity : this.mc.level.entitiesForRendering()) {
+            if (entity instanceof Player player && player != this.mc.player) {
+                UUID uuid = player.getUUID();
                 currentPlayers.add(uuid);
                 this.uuidNameCache.put(uuid, player.getGameProfile().name());
                 if ((Boolean)this.playerEnter.get()
                     && !this.trackedPlayers.contains(uuid)
                     && (!(Boolean)this.ignoreFriends.get() || !Friends.get().isFriend(player))) {
                     String name = player.getGameProfile().name();
-                    int x = MathHelper.floor(player.getX());
-                    int y = MathHelper.floor(player.getY());
-                    int z = MathHelper.floor(player.getZ());
+                    int x = Mth.floor(player.getX());
+                    int y = Mth.floor(player.getY());
+                    int z = Mth.floor(player.getZ());
                     String equipStr = this.playerEquipment.get() ? this.getEquipmentString(player, false) : null;
                     if ((Boolean)this.chatNotify.get()) {
                         StringBuilder msg = new StringBuilder();
@@ -367,7 +367,7 @@ public class VisualRangeNotifier extends Module {
             for (UUID uuid : this.trackedPlayers) {
                 if (!currentPlayers.contains(uuid)) {
                     if ((Boolean)this.ignoreFriends.get()) {
-                        PlayerListEntry entry = this.mc.getNetworkHandler() != null ? this.mc.getNetworkHandler().getPlayerListEntry(uuid) : null;
+                        PlayerInfo entry = this.mc.getConnection() != null ? this.mc.getConnection().getPlayerInfo(uuid) : null;
                         if (entry != null) {
                             GameProfile profile = entry.getProfile();
                             if (Friends.get().get(profile.name()) != null) {
@@ -401,18 +401,18 @@ public class VisualRangeNotifier extends Module {
         this.notifiedItems.entrySet().removeIf(e -> now - e.getValue() > cooldownMs);
         List<Item> watchList = (List<Item>)this.trackedItems.get();
         if (!watchList.isEmpty()) {
-            for (Entity entity : this.mc.world.getEntities()) {
+            for (Entity entity : this.mc.level.entitiesForRendering()) {
                 if (entity instanceof ItemEntity itemEntity) {
-                    Item item = itemEntity.getStack().getItem();
+                    Item item = itemEntity.getItem().getItem();
                     if (watchList.contains(item)) {
                         int entityId = itemEntity.getId();
                         if (!this.notifiedItems.containsKey(entityId)) {
                             this.notifiedItems.put(entityId, now);
-                            int count = itemEntity.getStack().getCount();
-                            String itemName = itemEntity.getStack().getName().getString();
-                            int x = MathHelper.floor(itemEntity.getX());
-                            int y = MathHelper.floor(itemEntity.getY());
-                            int z = MathHelper.floor(itemEntity.getZ());
+                            int count = itemEntity.getItem().getCount();
+                            String itemName = itemEntity.getItem().getHoverName().getString();
+                            int x = Mth.floor(itemEntity.getX());
+                            int y = Mth.floor(itemEntity.getY());
+                            int z = Mth.floor(itemEntity.getZ());
                             if ((Boolean)this.chatNotify.get()) {
                                 String countStr = count > 1 ? " x" + count : "";
                                 MsgUtil.sendMsg(Lang.f("\u00a7d%s%s \u00a77found on ground at \u00a7f%s %s %s", itemName, countStr, x, y, z));
@@ -443,15 +443,15 @@ public class VisualRangeNotifier extends Module {
         }
     }
 
-    private void handleCrystalSpawn(EntitySpawnS2CPacket packet) {
+    private void handleCrystalSpawn(ClientboundAddEntityPacket packet) {
         if ((Boolean)this.crystalPlace.get()) {
-            Vec3d pos = new Vec3d(packet.getX(), packet.getY(), packet.getZ());
-            PlayerEntity nearest = this.findNearestPlayer(pos);
+            Vec3 pos = new Vec3(packet.getX(), packet.getY(), packet.getZ());
+            Player nearest = this.findNearestPlayer(pos);
             if (nearest != null) {
                 String name = nearest.getGameProfile().name();
-                int x = MathHelper.floor(pos.x);
-                int y = MathHelper.floor(pos.y);
-                int z = MathHelper.floor(pos.z);
+                int x = Mth.floor(pos.x);
+                int y = Mth.floor(pos.y);
+                int z = Mth.floor(pos.z);
                 if ((Boolean)this.chatNotify.get()) {
                     MsgUtil.sendMsg(
                         Lang.f("\u00a7d%s \u00a77placed an \u00a7dEnd Crystal \u00a77at \u00a7f%s %s %s", nearest != null ? name : Lang.tr("Unknown"), x, y, z)
@@ -471,38 +471,38 @@ public class VisualRangeNotifier extends Module {
         }
     }
 
-    private void handleEntitiesDestroy(EntitiesDestroyS2CPacket packet) {
+    private void handleEntitiesDestroy(ClientboundRemoveEntitiesPacket packet) {
         if ((Boolean)this.crystalPop.get()) {
-            long now = this.mc.world.getTime();
+            long now = this.mc.level.getGameTime();
             this.pendingPops.removeIf(pending -> pending.expiresAt() < now);
             IntListIterator var4 = packet.getEntityIds().iterator();
 
             while (var4.hasNext()) {
                 int id = (Integer)var4.next();
-                Entity entity = this.mc.world.getEntityById(id);
-                if (entity instanceof EndCrystalEntity) {
-                    this.pendingPops.add(new VisualRangeNotifier.PendingPop(entity.getEntityPos(), now + 20L));
+                Entity entity = this.mc.level.getEntity(id);
+                if (entity instanceof EndCrystal) {
+                    this.pendingPops.add(new VisualRangeNotifier.PendingPop(entity.position(), now + 20L));
                 }
             }
         }
     }
 
-    private void handleExplosion(ExplosionS2CPacket packet) {
-        long now = this.mc.world.getTime();
+    private void handleExplosion(ClientboundExplodePacket packet) {
+        long now = this.mc.level.getGameTime();
         Iterator<VisualRangeNotifier.PendingPop> iterator = this.pendingPops.iterator();
 
         while (iterator.hasNext()) {
             VisualRangeNotifier.PendingPop pending = iterator.next();
             if (pending.expiresAt() < now) {
                 iterator.remove();
-            } else if (!(pending.pos().squaredDistanceTo(packet.center()) > 1.0)) {
+            } else if (!(pending.pos().distanceToSqr(packet.center()) > 1.0)) {
                 iterator.remove();
-                Vec3d pos = pending.pos();
-                PlayerEntity nearest = this.findNearestPlayer(pos);
+                Vec3 pos = pending.pos();
+                Player nearest = this.findNearestPlayer(pos);
                 String name = nearest != null ? nearest.getGameProfile().name() : "Unknown";
-                int x = MathHelper.floor(pos.x);
-                int y = MathHelper.floor(pos.y);
-                int z = MathHelper.floor(pos.z);
+                int x = Mth.floor(pos.x);
+                int y = Mth.floor(pos.y);
+                int z = Mth.floor(pos.z);
                 if ((Boolean)this.chatNotify.get()) {
                     MsgUtil.sendMsg(
                         Lang.f("\u00a7c%s \u00a77popped an \u00a7cEnd Crystal \u00a77at \u00a7f%s %s %s", nearest != null ? name : Lang.tr("Unknown"), x, y, z)
@@ -523,14 +523,14 @@ public class VisualRangeNotifier extends Module {
         }
     }
 
-    private void handleBlockUpdate(BlockUpdateS2CPacket packet) {
+    private void handleBlockUpdate(ClientboundBlockUpdatePacket packet) {
         BlockPos pos = packet.getPos();
-        boolean isAnchor = packet.getState().getBlock() instanceof RespawnAnchorBlock;
+        boolean isAnchor = packet.getBlockState().getBlock() instanceof RespawnAnchorBlock;
         if (isAnchor && !this.trackedAnchors.contains(pos)) {
             this.trackedAnchors.add(pos);
             if ((Boolean)this.anchorPlace.get()) {
-                Vec3d center = Vec3d.ofCenter(pos);
-                PlayerEntity nearest = this.findNearestPlayer(center);
+                Vec3 center = Vec3.atCenterOf(pos);
+                Player nearest = this.findNearestPlayer(center);
                 String name = nearest != null ? nearest.getGameProfile().name() : "Unknown";
                 if ((Boolean)this.chatNotify.get()) {
                     MsgUtil.sendMsg(
@@ -564,8 +564,8 @@ public class VisualRangeNotifier extends Module {
                 LogUtil.info("Anchor placed by " + name + " at " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
             }
         } else if (!isAnchor && this.trackedAnchors.remove(pos) && (Boolean)this.anchorPop.get()) {
-            Vec3d centerx = Vec3d.ofCenter(pos);
-            PlayerEntity nearestx = this.findNearestPlayer(centerx);
+            Vec3 centerx = Vec3.atCenterOf(pos);
+            Player nearestx = this.findNearestPlayer(centerx);
             String namex = nearestx != null ? nearestx.getGameProfile().name() : "Unknown";
             if ((Boolean)this.chatNotify.get()) {
                 MsgUtil.sendMsg(
@@ -601,19 +601,19 @@ public class VisualRangeNotifier extends Module {
     }
 
     private void tickAnchorTracking() {
-        this.trackedAnchors.removeIf(pos -> !(this.mc.world.getBlockState(pos).getBlock() instanceof RespawnAnchorBlock));
+        this.trackedAnchors.removeIf(pos -> !(this.mc.level.getBlockState(pos).getBlock() instanceof RespawnAnchorBlock));
     }
 
-    private PlayerEntity findNearestPlayer(Vec3d pos) {
+    private Player findNearestPlayer(Vec3 pos) {
         double maxRange = ((Integer)this.pvpRange.get()).intValue();
-        PlayerEntity nearest = null;
+        Player nearest = null;
         double nearestDist = Double.MAX_VALUE;
 
-        for (Entity entity : this.mc.world.getEntities()) {
-            if (entity instanceof PlayerEntity player
+        for (Entity entity : this.mc.level.entitiesForRendering()) {
+            if (entity instanceof Player player
                 && (!(Boolean)this.pvpIgnoreSelf.get() || player != this.mc.player)
                 && (!(Boolean)this.ignoreFriends.get() || !Friends.get().isFriend(player))) {
-                double dist = player.getEntityPos().distanceTo(pos);
+                double dist = player.position().distanceTo(pos);
                 if (dist <= maxRange && dist < nearestDist) {
                     nearest = player;
                     nearestDist = dist;
@@ -639,36 +639,36 @@ public class VisualRangeNotifier extends Module {
         return sb.toString();
     }
 
-    private String getEquipmentString(PlayerEntity player, boolean local) {
+    private String getEquipmentString(Player player, boolean local) {
         List<String> parts = new ArrayList<>();
-        ItemStack mainHand = player.getMainHandStack();
-        ItemStack offHand = player.getOffHandStack();
-        ItemStack head = player.getEquippedStack(EquipmentSlot.HEAD);
-        ItemStack chest = player.getEquippedStack(EquipmentSlot.CHEST);
-        ItemStack legs = player.getEquippedStack(EquipmentSlot.LEGS);
-        ItemStack feet = player.getEquippedStack(EquipmentSlot.FEET);
+        ItemStack mainHand = player.getMainHandItem();
+        ItemStack offHand = player.getOffhandItem();
+        ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        ItemStack legs = player.getItemBySlot(EquipmentSlot.LEGS);
+        ItemStack feet = player.getItemBySlot(EquipmentSlot.FEET);
         if (!head.isEmpty()) {
-            parts.add(head.getName().getString());
+            parts.add(head.getHoverName().getString());
         }
 
         if (!chest.isEmpty()) {
-            parts.add(chest.getName().getString());
+            parts.add(chest.getHoverName().getString());
         }
 
         if (!legs.isEmpty()) {
-            parts.add(legs.getName().getString());
+            parts.add(legs.getHoverName().getString());
         }
 
         if (!feet.isEmpty()) {
-            parts.add(feet.getName().getString());
+            parts.add(feet.getHoverName().getString());
         }
 
         if (!mainHand.isEmpty()) {
-            parts.add(mainHand.getName().getString() + (local ? Lang.tr(" (hand)") : " (hand)"));
+            parts.add(mainHand.getHoverName().getString() + (local ? Lang.tr(" (hand)") : " (hand)"));
         }
 
         if (!offHand.isEmpty()) {
-            parts.add(offHand.getName().getString() + (local ? Lang.tr(" (off)") : " (off)"));
+            parts.add(offHand.getHoverName().getString() + (local ? Lang.tr(" (off)") : " (off)"));
         }
 
         return String.join(", ", parts);
@@ -679,7 +679,7 @@ public class VisualRangeNotifier extends Module {
             this.mc
                 .getSoundManager()
                 .play(
-                    PositionedSoundInstance.ui(
+                    SimpleSoundInstance.forUI(
                         (SoundEvent)((List)this.sound.get()).getFirst(),
                         ((Double)this.soundPitch.get()).floatValue(),
                         ((Double)this.soundVolume.get()).floatValue()
@@ -696,10 +696,10 @@ public class VisualRangeNotifier extends Module {
     }
 
     private String getDimension() {
-        if (this.mc.world == null) {
+        if (this.mc.level == null) {
             return "Unknown";
         } else {
-            String dim = this.mc.world.getRegistryKey().getValue().getPath();
+            String dim = this.mc.level.dimension().identifier().getPath();
 
             return switch (dim) {
                 case "overworld" -> "Overworld";
@@ -711,8 +711,8 @@ public class VisualRangeNotifier extends Module {
     }
 
     private String getNameFromUuid(UUID uuid) {
-        if (this.mc.getNetworkHandler() != null) {
-            PlayerListEntry entry = this.mc.getNetworkHandler().getPlayerListEntry(uuid);
+        if (this.mc.getConnection() != null) {
+            PlayerInfo entry = this.mc.getConnection().getPlayerInfo(uuid);
             if (entry != null) {
                 return entry.getProfile().name();
             }
@@ -722,6 +722,6 @@ public class VisualRangeNotifier extends Module {
         return cached != null ? cached : uuid.toString();
     }
 
-    private record PendingPop(Vec3d pos, long expiresAt) {
+    private record PendingPop(Vec3 pos, long expiresAt) {
     }
 }

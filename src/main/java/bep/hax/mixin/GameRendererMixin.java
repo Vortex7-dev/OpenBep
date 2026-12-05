@@ -1,9 +1,9 @@
 package bep.hax.mixin;
 
 import bep.hax.modules.NoHurtCam;
+import com.mojang.blaze3d.vertex.PoseStack;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -15,11 +15,11 @@ public abstract class GameRendererMixin {
     }
 
     @Inject(
-        method = {"tiltViewWhenHurt"},
+        method = {"bobHurt"},
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void onTiltViewWhenHurt(MatrixStack matrices, float tickDelta, CallbackInfo ci) {
+    private void onTiltViewWhenHurt(PoseStack matrices, float tickDelta, CallbackInfo ci) {
         Modules modules = Modules.get();
         if (modules != null) {
             NoHurtCam noHurtCam = (NoHurtCam)modules.get(NoHurtCam.class);

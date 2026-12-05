@@ -40,40 +40,40 @@ import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.Join;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ExperienceOrbEntity;
-import net.minecraft.entity.decoration.ItemFrameEntity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.mob.EndermanEntity;
-import net.minecraft.entity.vehicle.StorageMinecartEntity;
-import net.minecraft.entity.vehicle.HopperMinecartEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.block.BannerBlock;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.Block;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.WallBannerBlock;
-import net.minecraft.block.entity.BannerBlockEntity;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.block.entity.ChestBlockEntity;
-import net.minecraft.block.BlockState;
-import net.minecraft.state.property.Property;
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.chunk.WorldChunk;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.ChunkSectionPos;
-import net.minecraft.entity.vehicle.ChestBoatEntity;
-import net.minecraft.util.hit.HitResult.Type;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.vehicle.boat.ChestBoat;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecartContainer;
+import net.minecraft.world.entity.vehicle.minecart.MinecartHopper;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.BannerBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.WallBannerBlock;
+import net.minecraft.world.level.block.entity.BannerBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 
 public class VanityESP extends Module {
@@ -849,7 +849,7 @@ public class VanityESP extends Module {
     private int lastVaultChunkX = Integer.MIN_VALUE;
     private int lastVaultChunkZ = Integer.MIN_VALUE;
     private int lastVaultChunkRadius = -1;
-    private final List<Box> bannerBoxes = new ArrayList<>();
+    private final List<AABB> bannerBoxes = new ArrayList<>();
     private int bannerScanTicks = 0;
     private int lastBannerChunkX = Integer.MIN_VALUE;
     private int lastBannerChunkZ = Integer.MIN_VALUE;
@@ -876,19 +876,19 @@ public class VanityESP extends Module {
             .register(
                 (handler, sender, client) -> {
                     XaeroWaypointManager.resetCategoryTracking("VanityESP");
-                    if (this.mc.world != null && this.mc.player != null) {
+                    if (this.mc.level != null && this.mc.player != null) {
                         this.initialScanQueue.clear();
-                        int chunkRadius = (Integer)this.mc.options.getViewDistance().getValue();
+                        int chunkRadius = (Integer)this.mc.options.renderDistance().get();
                         int totalChunks = (2 * chunkRadius + 1) * (2 * chunkRadius + 1);
                         int durationTicks = 70;
                         this.initialScanChunksPerTick = Math.max(1, (int)Math.ceil((double)totalChunks / durationTicks));
 
-                        for (int cx = this.mc.player.getChunkPos().x - chunkRadius;
-                            cx <= this.mc.player.getChunkPos().x + chunkRadius;
+                        for (int cx = this.mc.player.chunkPosition().x - chunkRadius;
+                            cx <= this.mc.player.chunkPosition().x + chunkRadius;
                             cx++
                         ) {
-                            for (int cz = this.mc.player.getChunkPos().z - chunkRadius;
-                                cz <= this.mc.player.getChunkPos().z + chunkRadius;
+                            for (int cz = this.mc.player.chunkPosition().z - chunkRadius;
+                                cz <= this.mc.player.chunkPosition().z + chunkRadius;
                                 cz++
                             ) {
                                 this.initialScanQueue.addLast(new ChunkPos(cx, cz));
@@ -902,10 +902,10 @@ public class VanityESP extends Module {
     }
 
     public void onActivate() {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             if ((Boolean)this.highlightTreasure.get()) {
-                BlockPos pos = this.mc.player.getBlockPos();
-                int viewDistance = (Integer)this.mc.options.getViewDistance().getValue();
+                BlockPos pos = this.mc.player.blockPosition();
+                int viewDistance = (Integer)this.mc.options.renderDistance().get();
                 int startChunkX = pos.getX() - viewDistance * 16 >> 4;
                 int endChunkX = pos.getX() + viewDistance * 16 >> 4;
                 int startChunkZ = pos.getZ() - viewDistance * 16 >> 4;
@@ -913,8 +913,8 @@ public class VanityESP extends Module {
 
                 for (int x = startChunkX; x <= endChunkX; x++) {
                     for (int z = startChunkZ; z <= endChunkZ; z++) {
-                        if (this.mc.world.getChunkManager().isChunkLoaded(x, z)) {
-                            WorldChunk chunk = this.mc.world.getChunk(x, z);
+                        if (this.mc.level.getChunkSource().hasChunk(x, z)) {
+                            LevelChunk chunk = this.mc.level.getChunk(x, z);
                             this.scanChunkForTreasure(chunk);
                         }
                     }
@@ -949,7 +949,7 @@ public class VanityESP extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.mc.world != null && this.mc.player != null) {
+        if (this.mc.level != null && this.mc.player != null) {
             this.updateBannerCache();
             this.updateEntityCaches();
             this.updateStackedEntities();
@@ -957,9 +957,9 @@ public class VanityESP extends Module {
             if ((Boolean)this.highlightOminousVaults.get()) {
                 if (this.initialScanActive) {
                     int processed = 0;
-                    int minY0 = this.mc.world.getBottomY();
+                    int minY0 = this.mc.level.getMinY();
 
-                    for (int maxY0 = this.mc.world.getHeight();
+                    for (int maxY0 = this.mc.level.getHeight();
                         processed < this.initialScanChunksPerTick && !this.initialScanQueue.isEmpty();
                         processed++
                     ) {
@@ -972,10 +972,10 @@ public class VanityESP extends Module {
                     }
                 }
 
-                BlockPos playerPos = this.mc.player.getBlockPos();
-                int chunkRadius = (Integer)this.mc.options.getViewDistance().getValue();
-                int minY = this.mc.world.getBottomY();
-                int maxY = this.mc.world.getHeight();
+                BlockPos playerPos = this.mc.player.blockPosition();
+                int chunkRadius = (Integer)this.mc.options.renderDistance().get();
+                int minY = this.mc.level.getMinY();
+                int maxY = this.mc.level.getHeight();
                 int playerChunkX = playerPos.getX() >> 4;
                 int playerChunkZ = playerPos.getZ() >> 4;
                 if (playerChunkX != this.lastVaultChunkX || playerChunkZ != this.lastVaultChunkZ || chunkRadius != this.lastVaultChunkRadius) {
@@ -1033,7 +1033,7 @@ public class VanityESP extends Module {
                     Set<BlockPos> toRemoveVaults = new HashSet<>();
 
                     for (BlockPos vaultPos : this.ominousVaults) {
-                        BlockState state = this.mc.world.getBlockState(vaultPos);
+                        BlockState state = this.mc.level.getBlockState(vaultPos);
                         Property<?> ominousProperty = null;
 
                         for (Property<?> prop : state.getProperties()) {
@@ -1043,7 +1043,7 @@ public class VanityESP extends Module {
                             }
                         }
 
-                        if (ominousProperty == null || !Boolean.TRUE.equals(state.get(ominousProperty))) {
+                        if (ominousProperty == null || !Boolean.TRUE.equals(state.getValue(ominousProperty))) {
                             toRemoveVaults.add(vaultPos);
                         }
                     }
@@ -1076,7 +1076,7 @@ public class VanityESP extends Module {
 
     @EventHandler
     private void onChunkData(ChunkDataEvent event) {
-        if (this.mc.world != null && this.mc.player != null) {
+        if (this.mc.level != null && this.mc.player != null) {
             if ((Boolean)this.highlightOminousVaults.get()) {
                 this.pendingChunks.putIfAbsent(event.chunk().getPos(), 10);
             }
@@ -1089,8 +1089,8 @@ public class VanityESP extends Module {
 
     @EventHandler
     private void onBlockUpdate(BlockUpdateEvent event) {
-        if (this.mc.world != null && this.mc.player != null && (Boolean)this.highlightOminousVaults.get()) {
-            if (event.oldState.isOf(Blocks.VAULT) || event.newState.isOf(Blocks.VAULT)) {
+        if (this.mc.level != null && this.mc.player != null && (Boolean)this.highlightOminousVaults.get()) {
+            if (event.oldState.is(Blocks.VAULT) || event.newState.is(Blocks.VAULT)) {
                 this.pendingChunks.putIfAbsent(new ChunkPos(event.pos), 10);
             }
         }
@@ -1099,10 +1099,10 @@ public class VanityESP extends Module {
     @EventHandler
     private void onInteractBlock(InteractBlockEvent event) {
         if ((Boolean)this.highlightTreasure.get()) {
-            if (this.mc.player != null && this.mc.world != null) {
+            if (this.mc.player != null && this.mc.level != null) {
                 if (this.notifiedTreasure.contains(event.result.getBlockPos())
                     && event.result.getType() == Type.BLOCK
-                    && this.mc.world.getBlockState(event.result.getBlockPos()).getBlock() instanceof ChestBlock) {
+                    && this.mc.level.getBlockState(event.result.getBlockPos()).getBlock() instanceof ChestBlock) {
                     this.lootedTreasure.add(event.result.getBlockPos());
                     if (XaeroWaypointManager.isAvailable() && (Boolean)this.treasureWaypoints.get()) {
                         XaeroWaypointManager.removeWaypoint("VanityESP", event.result.getBlockPos());
@@ -1114,7 +1114,7 @@ public class VanityESP extends Module {
 
     @EventHandler
     private void onRender(Render3DEvent event) {
-        if (this.mc.world != null && this.mc.player != null) {
+        if (this.mc.level != null && this.mc.player != null) {
             if ((Boolean)this.highlightMapFrames.get()) {
                 ShapeMode mapMode = this.getShapeMode((Boolean)this.mapRenderFill.get(), (Boolean)this.mapRenderOutline.get());
                 if (mapMode != null || (Boolean)this.mapRenderTracer.get()) {
@@ -1123,17 +1123,17 @@ public class VanityESP extends Module {
                     boolean tracer = (Boolean)this.mapRenderTracer.get();
                     SettingColor tracerCol = (SettingColor)this.mapTracerColor.get();
 
-                    for (ItemFrameEntity frame : this.mc
-                        .world
-                        .getEntitiesByClass(
-                            ItemFrameEntity.class,
-                            this.mc.player.getBoundingBox().expand(64.0),
-                            e -> e.getHeldItemStack().getItem().getTranslationKey().equals("item.minecraft.filled_map")
+                    for (ItemFrame frame : this.mc
+                        .level
+                        .getEntitiesOfClass(
+                            ItemFrame.class,
+                            this.mc.player.getBoundingBox().inflate(64.0),
+                            e -> e.getItem().getItem().getDescriptionId().equals("item.minecraft.filled_map")
                         )) {
-                        Box box = switch (frame.getHorizontalFacing().getAxis()) {
-                            case Y -> frame.getBoundingBox().expand(0.12, 0.01, 0.12);
-                            case X -> frame.getBoundingBox().expand(0.01, 0.12, 0.12);
-                            case Z -> frame.getBoundingBox().expand(0.12, 0.12, 0.01);
+                        AABB box = switch (frame.getDirection().getAxis()) {
+                            case Y -> frame.getBoundingBox().inflate(0.12, 0.01, 0.12);
+                            case X -> frame.getBoundingBox().inflate(0.01, 0.12, 0.12);
+                            case Z -> frame.getBoundingBox().inflate(0.12, 0.12, 0.01);
                             default -> throw new MatchException(null, null);
                         };
                         if (mapMode != null) {
@@ -1141,7 +1141,7 @@ public class VanityESP extends Module {
                         }
 
                         if (tracer) {
-                            Vec3d boxCenter = box.getCenter();
+                            Vec3 boxCenter = box.getCenter();
                             event.renderer
                                 .line(
                                     RenderUtils.center.x,
@@ -1226,13 +1226,13 @@ public class VanityESP extends Module {
             boolean tracer = (Boolean)this.bannerRenderTracer.get();
             SettingColor tracerCol = (SettingColor)this.bannerTracerColor.get();
 
-            for (Box box : this.bannerBoxes) {
+            for (AABB box : this.bannerBoxes) {
                 if (shapeMode != null) {
                     event.renderer.box(box, fill, outline, shapeMode, 0);
                 }
 
                 if (tracer) {
-                    Vec3d boxCenter = box.getCenter();
+                    Vec3 boxCenter = box.getCenter();
                     event.renderer
                         .line(
                             RenderUtils.center.x,
@@ -1254,7 +1254,7 @@ public class VanityESP extends Module {
                 this.bannerBoxes.clear();
             }
         } else {
-            BlockPos playerPos = this.mc.player.getBlockPos();
+            BlockPos playerPos = this.mc.player.blockPosition();
             int chunkX = playerPos.getX() >> 4;
             int chunkZ = playerPos.getZ() >> 4;
             boolean crossedChunk = chunkX != this.lastBannerChunkX || chunkZ != this.lastBannerChunkZ;
@@ -1273,11 +1273,11 @@ public class VanityESP extends Module {
 
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
-                WorldChunk chunk = this.mc.world.getChunk(centerChunkX + dx, centerChunkZ + dz);
+                LevelChunk chunk = this.mc.level.getChunk(centerChunkX + dx, centerChunkZ + dz);
                 if (chunk != null) {
                     for (BlockEntity be : chunk.getBlockEntities().values()) {
                         if (be instanceof BannerBlockEntity banner) {
-                            Box box = this.bannerBox(banner.getPos());
+                            AABB box = this.bannerBox(banner.getBlockPos());
                             if (box != null) {
                                 this.bannerBoxes.add(box);
                             }
@@ -1288,10 +1288,10 @@ public class VanityESP extends Module {
         }
     }
 
-    private Box bannerBox(BlockPos pos) {
-        BlockState state = this.mc.world.getBlockState(pos);
-        if (state.contains(WallBannerBlock.FACING)) {
-            Direction facing = (Direction)state.get(WallBannerBlock.FACING);
+    private AABB bannerBox(BlockPos pos) {
+        BlockState state = this.mc.level.getBlockState(pos);
+        if (state.hasProperty(WallBannerBlock.FACING)) {
+            Direction facing = (Direction)state.getValue(WallBannerBlock.FACING);
             double centerX = pos.getX() + 0.5;
             double centerZ = pos.getZ() + 0.5;
             double offset = 0.1;
@@ -1299,45 +1299,45 @@ public class VanityESP extends Module {
             double width = 0.45;
             double y1 = pos.getY() - 0.95;
             double y2 = pos.getY() + 0.85;
-            Box box;
+            AABB box;
             switch (facing) {
                 case NORTH:
-                    box = new Box(centerX - width, y1, pos.getZ() + 1 - offset - depth, centerX + width, y2, pos.getZ() + 1 - offset);
+                    box = new AABB(centerX - width, y1, pos.getZ() + 1 - offset - depth, centerX + width, y2, pos.getZ() + 1 - offset);
                     break;
                 case SOUTH:
-                    box = new Box(centerX - width, y1, pos.getZ() + offset, centerX + width, y2, pos.getZ() + offset + depth);
+                    box = new AABB(centerX - width, y1, pos.getZ() + offset, centerX + width, y2, pos.getZ() + offset + depth);
                     break;
                 case WEST:
-                    box = new Box(pos.getX() + 1 - offset - depth, y1, centerZ - width, pos.getX() + 1 - offset, y2, centerZ + width);
+                    box = new AABB(pos.getX() + 1 - offset - depth, y1, centerZ - width, pos.getX() + 1 - offset, y2, centerZ + width);
                     break;
                 case EAST:
-                    box = new Box(pos.getX() + offset, y1, centerZ - width, pos.getX() + offset + depth, y2, centerZ + width);
+                    box = new AABB(pos.getX() + offset, y1, centerZ - width, pos.getX() + offset + depth, y2, centerZ + width);
                     break;
                 default:
                     return null;
             }
 
             return box;
-        } else if (!state.contains(BannerBlock.ROTATION)) {
+        } else if (!state.hasProperty(BannerBlock.ROTATION)) {
             return null;
         } else {
-            int rotation = (Integer)state.get(BannerBlock.ROTATION);
+            int rotation = (Integer)state.getValue(BannerBlock.ROTATION);
             double centerX = pos.getX() + 0.5;
             double centerZ = pos.getZ() + 0.5;
             double y1 = pos.getY();
             double y2 = pos.getY() + 1.85;
-            Box box;
+            AABB box;
             if (rotation == 0 || rotation == 8) {
                 double width = 0.45;
                 double depth = 0.03;
-                box = new Box(centerX - width, y1, centerZ - depth, centerX + width, y2, centerZ + depth);
+                box = new AABB(centerX - width, y1, centerZ - depth, centerX + width, y2, centerZ + depth);
             } else if (rotation != 4 && rotation != 12) {
                 double size = 0.3;
-                box = new Box(centerX - size, y1, centerZ - size, centerX + size, y2, centerZ + size);
+                box = new AABB(centerX - size, y1, centerZ - size, centerX + size, y2, centerZ + size);
             } else {
                 double width = 0.03;
                 double depth = 0.45;
-                box = new Box(centerX - width, y1, centerZ - depth, centerX + width, y2, centerZ + depth);
+                box = new AABB(centerX - width, y1, centerZ - depth, centerX + width, y2, centerZ + depth);
             }
 
             return box;
@@ -1347,13 +1347,13 @@ public class VanityESP extends Module {
     private void renderShulkerFrames(Render3DEvent event, ShapeMode shapeMode) {
         if (!this.shulkerFrameEntities.isEmpty()) {
             for (Entity frame : this.shulkerFrameEntities) {
-                Box box = frame.getBoundingBox();
+                AABB box = frame.getBoundingBox();
                 if (shapeMode != null) {
                     event.renderer.box(box, (Color)this.shulkerFillColor.get(), (Color)this.shulkerOutlineColor.get(), shapeMode, 0);
                 }
 
                 if ((Boolean)this.shulkerRenderTracer.get()) {
-                    Vec3d boxCenter = box.getCenter();
+                    Vec3 boxCenter = box.getCenter();
                     event.renderer
                         .line(
                             RenderUtils.center.x,
@@ -1391,11 +1391,11 @@ public class VanityESP extends Module {
     }
 
     private void renderTreasure(Render3DEvent event, ShapeMode shapeMode) {
-        BlockPos playerPos = this.mc.player.getBlockPos();
-        double range = (Integer)this.mc.options.getViewDistance().getValue() * 16 + 32;
+        BlockPos playerPos = this.mc.player.blockPosition();
+        double range = (Integer)this.mc.options.renderDistance().get() * 16 + 32;
 
         for (BlockPos pos : this.notifiedTreasure) {
-            if (pos.isWithinDistance(playerPos, range) && !this.lootedTreasure.contains(pos)) {
+            if (pos.closerThan(playerPos, range) && !this.lootedTreasure.contains(pos)) {
                 if (shapeMode != null) {
                     event.renderer
                         .box(
@@ -1442,27 +1442,27 @@ public class VanityESP extends Module {
         } else {
             double itemRangeSq = items ? (double)((Integer)this.itemRange.get()).intValue() * ((Integer)this.itemRange.get()).intValue() : 0.0;
 
-            for (Entity entity : this.mc.world.getEntities()) {
-                if (shulkerFrames && entity instanceof ItemFrameEntity frame) {
-                    if (this.isShulkerBox(frame.getHeldItemStack())) {
+            for (Entity entity : this.mc.level.entitiesForRendering()) {
+                if (shulkerFrames && entity instanceof ItemFrame frame) {
+                    if (this.isShulkerBox(frame.getItem())) {
                         this.shulkerFrameEntities.add(frame);
                     }
-                } else if (endermen && entity instanceof EndermanEntity enderman) {
+                } else if (endermen && entity instanceof EnderMan enderman) {
                     if (enderman.getCarriedBlock() != null) {
                         this.endermanEntities.add(enderman);
                     }
-                } else if (xpOrbs && entity instanceof ExperienceOrbEntity) {
+                } else if (xpOrbs && entity instanceof ExperienceOrb) {
                     this.xpOrbEntities.add(entity);
                 } else if (items
                     && entity instanceof ItemEntity item
-                    && entity.squaredDistanceTo(this.mc.player) <= itemRangeSq
-                    && this.passesItemFilter(item.getStack())) {
+                    && entity.distanceToSqr(this.mc.player) <= itemRangeSq
+                    && this.passesItemFilter(item.getItem())) {
                     this.droppedItems.add(item);
                 }
             }
 
             if (!this.droppedItems.isEmpty()) {
-                this.droppedItems.sort(Comparator.comparingDouble(itemx -> itemx.squaredDistanceTo(this.mc.player)));
+                this.droppedItems.sort(Comparator.comparingDouble(itemx -> itemx.distanceToSqr(this.mc.player)));
                 if (this.droppedItems.size() > 256) {
                     this.droppedItems.subList(256, this.droppedItems.size()).clear();
                 }
@@ -1495,23 +1495,23 @@ public class VanityESP extends Module {
     }
 
     private boolean scanChunkForVaults(ChunkPos chunkPos, int minY, int maxY) {
-        if (this.mc.world != null && this.mc.world.getChunkManager().isChunkLoaded(chunkPos.x, chunkPos.z)) {
-            Chunk chunk;
+        if (this.mc.level != null && this.mc.level.getChunkSource().hasChunk(chunkPos.x, chunkPos.z)) {
+            ChunkAccess chunk;
             try {
-                chunk = this.mc.world.getChunk(chunkPos.x, chunkPos.z);
+                chunk = this.mc.level.getChunk(chunkPos.x, chunkPos.z);
             } catch (Exception var13) {
                 return false;
             }
 
-            if (!(chunk instanceof WorldChunk)) {
+            if (!(chunk instanceof LevelChunk)) {
                 return false;
             } else {
                 Set<BlockPos> foundVaults = new HashSet<>();
 
-                for (BlockEntity blockEntity : ((WorldChunk)chunk).getBlockEntities().values()) {
+                for (BlockEntity blockEntity : ((LevelChunk)chunk).getBlockEntities().values()) {
                     if (blockEntity.getType() == BlockEntityType.VAULT) {
-                        BlockPos pos = blockEntity.getPos();
-                        BlockState state = this.mc.world.getBlockState(pos);
+                        BlockPos pos = blockEntity.getBlockPos();
+                        BlockState state = this.mc.level.getBlockState(pos);
                         Property<?> ominousProperty = null;
 
                         for (Property<?> prop : state.getProperties()) {
@@ -1521,7 +1521,7 @@ public class VanityESP extends Module {
                             }
                         }
 
-                        if (ominousProperty != null && Boolean.TRUE.equals(state.get(ominousProperty))) {
+                        if (ominousProperty != null && Boolean.TRUE.equals(state.getValue(ominousProperty))) {
                             foundVaults.add(pos);
                         }
                     }
@@ -1543,13 +1543,13 @@ public class VanityESP extends Module {
         }
     }
 
-    private void scanChunkForTreasure(WorldChunk chunk) {
+    private void scanChunkForTreasure(LevelChunk chunk) {
         Map<BlockPos, BlockEntity> blockEntities = chunk.getBlockEntities();
 
         for (BlockPos pos : blockEntities.keySet()) {
             if (!this.notifiedTreasure.contains(pos) && blockEntities.get(pos) instanceof ChestBlockEntity) {
-                int localX = ChunkSectionPos.getLocalCoord(pos.getX());
-                int localZ = ChunkSectionPos.getLocalCoord(pos.getZ());
+                int localX = SectionPos.sectionRelative(pos.getX());
+                int localZ = SectionPos.sectionRelative(pos.getZ());
                 if (localX == 9 && localZ == 9 && this.isBuriedNaturally(pos)) {
                     if (XaeroWaypointManager.isAvailable() && (Boolean)this.treasureWaypoints.get()) {
                         XaeroWaypointManager.addWaypoint(
@@ -1558,7 +1558,7 @@ public class VanityESP extends Module {
                     }
 
                     if ((Boolean)this.treasureSound.get()) {
-                        this.mc.player.playSound(SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, ((Double)this.treasureVolume.get()).floatValue(), 1.0F);
+                        this.mc.player.playSound(SoundEvents.AMETHYST_BLOCK_RESONATE, ((Double)this.treasureVolume.get()).floatValue(), 1.0F);
                     }
 
                     if ((Boolean)this.treasureChat.get()) {
@@ -1591,10 +1591,10 @@ public class VanityESP extends Module {
     }
 
     private boolean isBuriedNaturally(BlockPos pos) {
-        if (this.mc.world == null) {
+        if (this.mc.level == null) {
             return false;
         } else {
-            Block block = this.mc.world.getBlockState(pos.up()).getBlock();
+            Block block = this.mc.level.getBlockState(pos.above()).getBlock();
             return block == Blocks.SAND
                 || block == Blocks.DIRT
                 || block == Blocks.GRAVEL
@@ -1609,13 +1609,13 @@ public class VanityESP extends Module {
 
     private void renderEndermanHoldingBlocks(Render3DEvent event, ShapeMode shapeMode) {
         for (Entity entity : this.endermanEntities) {
-            Box box = this.interpolatedBox(entity, event.tickDelta);
+            AABB box = this.interpolatedBox(entity, event.tickDelta);
             if (shapeMode != null) {
                 event.renderer.box(box, (Color)this.endermanFillColor.get(), (Color)this.endermanOutlineColor.get(), shapeMode, 0);
             }
 
             if ((Boolean)this.endermanRenderTracer.get()) {
-                Vec3d boxCenter = box.getCenter();
+                Vec3 boxCenter = box.getCenter();
                 event.renderer
                     .line(
                         RenderUtils.center.x,
@@ -1632,13 +1632,13 @@ public class VanityESP extends Module {
 
     private void renderXPOrbs(Render3DEvent event, ShapeMode shapeMode) {
         for (Entity entity : this.xpOrbEntities) {
-            Box box = this.interpolatedBox(entity, event.tickDelta);
+            AABB box = this.interpolatedBox(entity, event.tickDelta);
             if (shapeMode != null) {
                 event.renderer.box(box, (Color)this.xpOrbFillColor.get(), (Color)this.xpOrbOutlineColor.get(), shapeMode, 0);
             }
 
             if ((Boolean)this.xpOrbRenderTracer.get()) {
-                Vec3d boxCenter = box.getCenter();
+                Vec3 boxCenter = box.getCenter();
                 event.renderer
                     .line(
                         RenderUtils.center.x,
@@ -1653,18 +1653,18 @@ public class VanityESP extends Module {
         }
     }
 
-    private Box interpolatedBox(Entity entity, float tickDelta) {
-        double dx = MathHelper.lerp(tickDelta, entity.lastRenderX, entity.getX()) - entity.getX();
-        double dy = MathHelper.lerp(tickDelta, entity.lastRenderY, entity.getY()) - entity.getY();
-        double dz = MathHelper.lerp(tickDelta, entity.lastRenderZ, entity.getZ()) - entity.getZ();
-        return entity.getBoundingBox().offset(dx, dy, dz);
+    private AABB interpolatedBox(Entity entity, float tickDelta) {
+        double dx = Mth.lerp(tickDelta, entity.xOld, entity.getX()) - entity.getX();
+        double dy = Mth.lerp(tickDelta, entity.yOld, entity.getY()) - entity.getY();
+        double dz = Mth.lerp(tickDelta, entity.zOld, entity.getZ()) - entity.getZ();
+        return entity.getBoundingBox().move(dx, dy, dz);
     }
 
     private void interpolatedPos(Entity entity, float tickDelta, Vector3d out) {
         out.set(
-            MathHelper.lerp(tickDelta, entity.lastRenderX, entity.getX()),
-            MathHelper.lerp(tickDelta, entity.lastRenderY, entity.getY()),
-            MathHelper.lerp(tickDelta, entity.lastRenderZ, entity.getZ())
+            Mth.lerp(tickDelta, entity.xOld, entity.getX()),
+            Mth.lerp(tickDelta, entity.yOld, entity.getY()),
+            Mth.lerp(tickDelta, entity.zOld, entity.getZ())
         );
     }
 
@@ -1677,13 +1677,13 @@ public class VanityESP extends Module {
 
             for (List<Entity> entities : this.cachedStackedGroups) {
                 for (Entity entity : entities) {
-                    Box box = this.interpolatedBox(entity, event.tickDelta);
+                    AABB box = this.interpolatedBox(entity, event.tickDelta);
                     if (shapeMode != null) {
                         event.renderer.box(box, fill, outline, shapeMode, 0);
                     }
 
                     if (tracer) {
-                        Vec3d boxCenter = box.getCenter();
+                        Vec3 boxCenter = box.getCenter();
                         event.renderer
                             .line(
                                 RenderUtils.center.x,
@@ -1718,9 +1718,9 @@ public class VanityESP extends Module {
         this.cachedStackedGroups.clear();
         Map<BlockPos, List<Entity>> positionMap = new HashMap<>();
 
-        for (Entity entity : this.mc.world.getEntities()) {
+        for (Entity entity : this.mc.level.entitiesForRendering()) {
             if (this.isInventoryEntity(entity)) {
-                BlockPos pos = entity.getBlockPos();
+                BlockPos pos = entity.blockPosition();
                 positionMap.computeIfAbsent(pos, k -> new ArrayList<>()).add(entity);
             }
         }
@@ -1757,7 +1757,7 @@ public class VanityESP extends Module {
     }
 
     private boolean isInventoryEntity(Entity entity) {
-        return entity instanceof Inventory;
+        return entity instanceof Container;
     }
 
     private void notifyStackedEntities(BlockPos pos, List<Entity> entities) {
@@ -1783,7 +1783,7 @@ public class VanityESP extends Module {
             }
 
             if ((Boolean)this.stackedEntitiesSound.get()) {
-                this.mc.player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, ((Double)this.stackedEntitiesVolume.get()).floatValue(), 0.5F);
+                this.mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, ((Double)this.stackedEntitiesVolume.get()).floatValue(), 0.5F);
             }
 
             if (XaeroWaypointManager.isAvailable() && (Boolean)this.stackedEntitiesWaypoints.get()) {
@@ -1794,14 +1794,14 @@ public class VanityESP extends Module {
     }
 
     private String getEntityTypeName(Entity entity) {
-        if (entity instanceof HopperMinecartEntity) {
+        if (entity instanceof MinecartHopper) {
             return "Hopper Minecarts";
-        } else if (entity instanceof StorageMinecartEntity) {
+        } else if (entity instanceof AbstractMinecartContainer) {
             return "Chest Minecarts";
-        } else if (entity instanceof ChestBoatEntity) {
+        } else if (entity instanceof ChestBoat) {
             return "Chest Boats";
         } else {
-            return entity instanceof Inventory ? "Inventory Entities" : "Entities";
+            return entity instanceof Container ? "Inventory Entities" : "Entities";
         }
     }
 
@@ -1814,7 +1814,7 @@ public class VanityESP extends Module {
             boolean tracer = (Boolean)this.itemRenderTracer.get();
 
             for (ItemEntity item : this.droppedItems) {
-                Box box = this.interpolatedBox(item, event.tickDelta);
+                AABB box = this.interpolatedBox(item, event.tickDelta);
                 if (shapeMode != null) {
                     event.renderer
                         .box(
@@ -1827,7 +1827,7 @@ public class VanityESP extends Module {
                 }
 
                 if (tracer) {
-                    Vec3d boxCenter = box.getCenter();
+                    Vec3 boxCenter = box.getCenter();
                     event.renderer
                         .line(
                             RenderUtils.center.x,
@@ -1845,7 +1845,7 @@ public class VanityESP extends Module {
 
     @EventHandler
     private void onRender2D(Render2DEvent event) {
-        if (this.mc.world != null && this.mc.player != null) {
+        if (this.mc.level != null && this.mc.player != null) {
             if ((Boolean)this.highlightDroppedItems.get() && (Boolean)this.itemLabels.get() && !this.itemClusters.isEmpty()) {
                 TextRenderer text = TextRenderer.get();
                 text.setAlpha(1.0);
@@ -1883,10 +1883,10 @@ public class VanityESP extends Module {
     private Color itemColor(ItemEntity item, Color scratch, int alpha) {
         if (this.itemColorMode.get() == VanityESP.ItemColorMode.Distance) {
             double max = ((Integer)this.itemRange.get()).intValue();
-            double t = MathHelper.clamp(Math.sqrt(item.squaredDistanceTo(this.mc.player)) / max, 0.0, 1.0);
+            double t = Mth.clamp(Math.sqrt(item.distanceToSqr(this.mc.player)) / max, 0.0, 1.0);
             return scratch.set((int)(255.0 * t), (int)(255.0 * (1.0 - t)), 40, alpha);
         } else {
-            return switch (item.getStack().getRarity()) {
+            return switch (item.getItem().getRarity()) {
                 case UNCOMMON -> scratch.set(255, 255, 85, alpha);
                 case RARE -> scratch.set(85, 255, 255, alpha);
                 case EPIC -> scratch.set(255, 85, 255, alpha);
@@ -1914,11 +1914,11 @@ public class VanityESP extends Module {
             double labelRangeSq = (double)((Integer)this.itemLabelRange.get()).intValue() * ((Integer)this.itemLabelRange.get()).intValue();
 
             for (ItemEntity item : this.droppedItems) {
-                if (!(item.squaredDistanceTo(this.mc.player) > labelRangeSq)) {
+                if (!(item.distanceToSqr(this.mc.player) > labelRangeSq)) {
                     VanityESP.ItemCluster target = null;
                     if (mergeSq > 0.0) {
                         for (VanityESP.ItemCluster cluster : this.itemClusters) {
-                            if (cluster.anchor.squaredDistanceTo(item) <= mergeSq) {
+                            if (cluster.anchor.distanceToSqr(item) <= mergeSq) {
                                 target = cluster;
                                 break;
                             }
@@ -1941,16 +1941,16 @@ public class VanityESP extends Module {
     }
 
     private String buildItemLabel(VanityESP.ItemCluster cluster) {
-        ItemStack primary = cluster.anchor.getStack();
+        ItemStack primary = cluster.anchor.getItem();
         if (primary.isEmpty()) {
             return "";
         } else {
-            String name = primary.getName().getString();
+            String name = primary.getHoverName().getString();
             if (cluster.members.size() != 1) {
                 this.itemLabelCounts.clear();
 
                 for (ItemEntity member : cluster.members) {
-                    ItemStack stack = member.getStack();
+                    ItemStack stack = member.getItem();
                     if (!stack.isEmpty()) {
                         this.itemLabelCounts.merge(stack.getItem(), stack.getCount(), Integer::sum);
                     }
@@ -1992,10 +1992,10 @@ public class VanityESP extends Module {
             if (chat || sound || waypoints) {
                 for (ItemEntity item : this.droppedItems) {
                     if (this.notifiedDroppedItems.put(item.getId(), now) == null) {
-                        ItemStack stack = item.getStack();
+                        ItemStack stack = item.getItem();
                         if (!stack.isEmpty()) {
-                            String name = stack.getName().getString();
-                            BlockPos pos = item.getBlockPos();
+                            String name = stack.getHoverName().getString();
+                            BlockPos pos = item.blockPosition();
                             if (chat) {
                                 String notification;
                                 if ((Boolean)this.itemCoords.get()) {
@@ -2015,7 +2015,7 @@ public class VanityESP extends Module {
                             }
 
                             if (sound) {
-                                this.mc.player.playSound(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, ((Double)this.itemVolume.get()).floatValue(), 1.5F);
+                                this.mc.player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, ((Double)this.itemVolume.get()).floatValue(), 1.5F);
                             }
 
                             if (waypoints) {

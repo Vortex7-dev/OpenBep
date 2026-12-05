@@ -9,12 +9,12 @@ import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.IntSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
 
 public class ShulkerOverviewModule extends Module {
     private final WeakHashMap<ItemStack, ShulkerOverviewModule.CachedShulkerData> shulkerCache = new WeakHashMap<>();
@@ -58,7 +58,7 @@ public class ShulkerOverviewModule extends Module {
         super(Bep.CATEGORY, "shulker-overview", "Overlays most common item icon on shulker boxes in inventory.");
     }
 
-    public void renderShulkerOverlay(DrawContext context, int x, int y, ItemStack stack) {
+    public void renderShulkerOverlay(GuiGraphics context, int x, int y, ItemStack stack) {
         if (!stack.isEmpty()) {
             if (stack.getItem() instanceof BlockItem blockItem) {
                 if (blockItem.getBlock() instanceof ShulkerBoxBlock) {
@@ -95,17 +95,17 @@ public class ShulkerOverviewModule extends Module {
                                 iconY = y + 16 - iconSize;
                         }
 
-                        context.getMatrices().pushMatrix();
+                        context.pose().pushMatrix();
                         if (iconSize == 16) {
-                            context.drawItem(cached.overlayStack, iconX, iconY);
+                            context.renderItem(cached.overlayStack, iconX, iconY);
                         } else {
                             float scale = iconSize / 16.0F;
-                            context.getMatrices().translate(iconX, iconY);
-                            context.getMatrices().scale(scale, scale);
-                            context.drawItem(cached.overlayStack, 0, 0);
+                            context.pose().translate(iconX, iconY);
+                            context.pose().scale(scale, scale);
+                            context.renderItem(cached.overlayStack, 0, 0);
                         }
 
-                        context.getMatrices().popMatrix();
+                        context.pose().popMatrix();
                         if (hasMultiple && !((String)this.multipleText.get()).isEmpty()) {
                             this.renderMultipleIndicator(context, x, y, (String)this.multipleText.get(), (Integer)this.multipleSize.get());
                         }
@@ -115,20 +115,20 @@ public class ShulkerOverviewModule extends Module {
         }
     }
 
-    private void renderMultipleIndicator(DrawContext context, int slotX, int slotY, String text, int size) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+    private void renderMultipleIndicator(GuiGraphics context, int slotX, int slotY, String text, int size) {
+        Minecraft mc = Minecraft.getInstance();
         float scale = size / 8.0F;
-        float textWidth = mc.textRenderer.getWidth(text) * scale;
+        float textWidth = mc.font.width(text) * scale;
         float textX = slotX + 16 - textWidth - 1.0F;
         float textY = slotY + 1;
         if (scale == 1.0F) {
-            context.drawText(mc.textRenderer, text, (int)textX, (int)textY, -256, true);
+            context.drawString(mc.font, text, (int)textX, (int)textY, -256, true);
         } else {
-            context.getMatrices().pushMatrix();
-            context.getMatrices().translate(textX, textY);
-            context.getMatrices().scale(scale, scale);
-            context.drawText(mc.textRenderer, text, 0, 0, -256, true);
-            context.getMatrices().popMatrix();
+            context.pose().pushMatrix();
+            context.pose().translate(textX, textY);
+            context.pose().scale(scale, scale);
+            context.drawString(mc.font, text, 0, 0, -256, true);
+            context.pose().popMatrix();
         }
     }
 

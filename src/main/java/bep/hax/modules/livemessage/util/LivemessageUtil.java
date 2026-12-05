@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import meteordevelopment.meteorclient.MeteorClient;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
 
 public class LivemessageUtil {
     public static final Path LIVEMESSAGE_FOLDER = MeteorClient.FOLDER.toPath().resolve("livemessage");
@@ -159,11 +159,11 @@ public class LivemessageUtil {
     }
 
     public static boolean checkOnlineStatus(UUID uuid) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.getNetworkHandler() == null) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.getConnection() == null) {
             return false;
         } else {
-            PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(uuid);
+            PlayerInfo entry = mc.getConnection().getPlayerInfo(uuid);
             return entry != null;
         }
     }

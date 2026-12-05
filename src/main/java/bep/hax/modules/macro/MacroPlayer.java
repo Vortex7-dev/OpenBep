@@ -29,41 +29,41 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.component.type.AttackRangeComponent;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResult;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.AnvilScreenHandler;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.text.Text;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.InventoryS2CPacket;
-import net.minecraft.network.packet.s2c.play.ScreenHandlerSlotUpdateS2CPacket;
-import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.network.packet.c2s.play.RenameItemC2SPacket;
-import net.minecraft.network.packet.c2s.play.SelectMerchantTradeC2SPacket;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.StringHelper;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.registry.Registries;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.util.ActionResult.Success;
-import net.minecraft.util.ActionResult.SwingSource;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.network.protocol.game.ServerboundRenameItemPacket;
+import net.minecraft.network.protocol.game.ServerboundSelectTradePacket;
+import net.minecraft.util.Mth;
+import net.minecraft.util.StringUtil;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResult.Success;
+import net.minecraft.world.InteractionResult.SwingSource;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.AttackRange;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class MacroPlayer extends Module {
-    private volatile AnvilScreenHandler renameMenu;
+    private volatile AnvilMenu renameMenu;
     private volatile MenuRevision renameRevision;
     private String renameText;
     private long renameStarted;
@@ -250,7 +250,7 @@ public class MacroPlayer extends Module {
     }
 
     public void onActivate() {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             this.macroFile = MacroFileManager.load((String)this.macroName.get());
             if (this.macroFile != null && !this.macroFile.frames.isEmpty()) {
                 this.played = MacroPlaybackRules.playedFrames(this.macroFile.frames, (Boolean)this.skipIdle.get(), (Boolean)this.screenVerify.get());
@@ -263,7 +263,7 @@ public class MacroPlayer extends Module {
                 this.waitingForScreen = false;
                 this.screenWaitCounter = 0;
                 this.resetActions();
-                this.playbackWorld = this.mc.world;
+                this.playbackWorld = this.mc.level;
                 this.playbackPlayer = this.mc.player;
                 if ((Boolean)this.requireNearOrigin.get() && (Boolean)this.baritoneToOrigin.get()) {
                     this.beginBaritoneToOrigin();
@@ -307,8 +307,8 @@ public class MacroPlayer extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null && this.macroFile != null && this.state != null) {
-            if (this.mc.world != this.playbackWorld) {
+        if (this.mc.player != null && this.mc.level != null && this.macroFile != null && this.state != null) {
+            if (this.mc.level != this.playbackWorld) {
                 this.error("World changed, stopping playback.", new Object[0]);
                 this.toggle();
             } else if (this.mc.player != this.playbackPlayer) {
@@ -316,14 +316,14 @@ public class MacroPlayer extends Module {
                 this.restartAfterRespawn();
             } else {
                 this.menuTracker.tick();
-                if ((Boolean)this.stopOnDeath.get() && this.mc.player.isDead()) {
+                if ((Boolean)this.stopOnDeath.get() && this.mc.player.isDeadOrDying()) {
                     this.error("Player died, stopping playback.", new Object[0]);
                     this.toggle();
-                } else if (this.mc.player.isDead()) {
+                } else if (this.mc.player.isDeadOrDying()) {
                     this.releaseAllKeys();
                     this.resetActions();
                 } else {
-                    this.guiSession.tick(this.mc.player.currentScreenHandler);
+                    this.guiSession.tick(this.mc.player.containerMenu);
                     switch (this.state) {
                         case BARITONE_PATHING:
                             this.tickBaritonePathing();
@@ -400,8 +400,8 @@ public class MacroPlayer extends Module {
         double distXZ = Math.sqrt(dx * dx + dz * dz);
         if (distXZ <= 0.15) {
             this.releaseAllKeys();
-            this.mc.player.setYaw(this.macroFile.startYaw);
-            this.mc.player.setPitch(this.macroFile.startPitch);
+            this.mc.player.setYRot(this.macroFile.startYaw);
+            this.mc.player.setXRot(this.macroFile.startPitch);
             this.currentFrame = 0;
             this.state = MacroPlayer.State.PLAYING;
             if (this.loopCount == 0) {
@@ -413,19 +413,19 @@ public class MacroPlayer extends Module {
             this.error("Could not reach the recording origin, stopping playback.", new Object[0]);
             this.toggle();
         } else {
-            float targetYaw = (float)(MathHelper.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
-            this.mc.player.setYaw(targetYaw);
-            this.mc.player.setPitch(0.0F);
+            float targetYaw = (float)(Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
+            this.mc.player.setYRot(targetYaw);
+            this.mc.player.setXRot(0.0F);
             this.keysOverridden = true;
-            this.mc.options.forwardKey.setPressed(true);
-            this.mc.options.backKey.setPressed(false);
-            this.mc.options.leftKey.setPressed(false);
-            this.mc.options.rightKey.setPressed(false);
-            this.mc.options.jumpKey.setPressed(false);
-            this.mc.options.sneakKey.setPressed(distXZ < 0.5);
-            this.mc.options.sprintKey.setPressed(false);
-            this.mc.options.useKey.setPressed(false);
-            this.mc.options.attackKey.setPressed(false);
+            this.mc.options.keyUp.setDown(true);
+            this.mc.options.keyDown.setDown(false);
+            this.mc.options.keyLeft.setDown(false);
+            this.mc.options.keyRight.setDown(false);
+            this.mc.options.keyJump.setDown(false);
+            this.mc.options.keyShift.setDown(distXZ < 0.5);
+            this.mc.options.keySprint.setDown(false);
+            this.mc.options.keyUse.setDown(false);
+            this.mc.options.keyAttack.setDown(false);
             this.mc.player.setSprinting(false);
         }
     }
@@ -486,25 +486,25 @@ public class MacroPlayer extends Module {
                         targetPitch += (ThreadLocalRandom.current().nextFloat() - 0.5F) * 2.0F * jitter;
                     }
 
-                    this.mc.player.setYaw(targetYaw);
-                    this.mc.player.setPitch(targetPitch);
+                    this.mc.player.setYRot(targetYaw);
+                    this.mc.player.setXRot(targetPitch);
                 }
 
                 if (!guiFrame) {
                     this.keysOverridden = true;
-                    this.mc.options.forwardKey.setPressed(frame.movementForward > 0.0F);
-                    this.mc.options.backKey.setPressed(frame.movementForward < 0.0F);
-                    this.mc.options.leftKey.setPressed(frame.movementSideways > 0.0F);
-                    this.mc.options.rightKey.setPressed(frame.movementSideways < 0.0F);
-                    this.mc.options.jumpKey.setPressed(frame.jumping);
-                    this.mc.options.sneakKey.setPressed(frame.sneaking);
+                    this.mc.options.keyUp.setDown(frame.movementForward > 0.0F);
+                    this.mc.options.keyDown.setDown(frame.movementForward < 0.0F);
+                    this.mc.options.keyLeft.setDown(frame.movementSideways > 0.0F);
+                    this.mc.options.keyRight.setDown(frame.movementSideways < 0.0F);
+                    this.mc.options.keyJump.setDown(frame.jumping);
+                    this.mc.options.keyShift.setDown(frame.sneaking);
                     boolean sprinting = MacroPlaybackRules.sprinting(
-                        frame.sprinting, this.mc.player.isSprinting(), this.mc.player.hasStatusEffect(StatusEffects.BLINDNESS)
+                        frame.sprinting, this.mc.player.isSprinting(), this.mc.player.hasEffect(MobEffects.BLINDNESS)
                     );
                     this.mc.player.setSprinting(sprinting);
-                    this.mc.options.sprintKey.setPressed(sprinting);
-                    this.mc.options.useKey.setPressed(MacroPlaybackRules.holdUse(frame.using, this.replaysUse, this.mc.player.isUsingItem()));
-                    this.mc.options.attackKey.setPressed(frame.attacking);
+                    this.mc.options.keySprint.setDown(sprinting);
+                    this.mc.options.keyUse.setDown(MacroPlaybackRules.holdUse(frame.using, this.replaysUse, this.mc.player.isUsingItem()));
+                    this.mc.options.keyAttack.setDown(frame.attacking);
                 }
 
                 if (((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot() != frame.selectedSlot) {
@@ -528,8 +528,8 @@ public class MacroPlayer extends Module {
                             if (!guiFrame && this.isActive() && this.mc.player != null) {
                                 this.mc
                                     .options
-                                    .useKey
-                                    .setPressed(MacroPlaybackRules.holdUse(frame.using, this.replaysUse, this.mc.player.isUsingItem()));
+                                    .keyUse
+                                    .setDown(MacroPlaybackRules.holdUse(frame.using, this.replaysUse, this.mc.player.isUsingItem()));
                             }
                         }
 
@@ -567,7 +567,7 @@ public class MacroPlayer extends Module {
         if (!(Boolean)this.screenVerify.get() || action.menu != null && action.menu.source() != null) {
             if ((Boolean)this.screenVerify.get()) {
                 MacroMenuIdentity actual = this.menuTracker.current();
-                if (!MacroPlaybackRules.inventoryWithoutScreen(action.menu, actual, this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler)
+                if (!MacroPlaybackRules.inventoryWithoutScreen(action.menu, actual, this.mc.player.containerMenu == this.mc.player.inventoryMenu)
                     && !this.menuBindings.accepts(action.menu, actual, actual)) {
                     if (!this.menuBindings.wasBound(action.menu) && actual == null) {
                         if (++this.screenWaitCounter > (Integer)this.screenWaitTicks.get()) {
@@ -585,7 +585,7 @@ public class MacroPlayer extends Module {
                 }
             }
         } else {
-            String actualScreen = this.mc.currentScreen != null ? this.mc.currentScreen.getClass().getSimpleName() : null;
+            String actualScreen = this.mc.screen != null ? this.mc.screen.getClass().getSimpleName() : null;
             if (frame.currentScreenClass != null && !frame.currentScreenClass.equals(actualScreen)) {
                 if (++this.screenWaitCounter > (Integer)this.screenWaitTicks.get()) {
                     this.error("Expected screen did not appear, stopping.", new Object[0]);
@@ -604,14 +604,14 @@ public class MacroPlayer extends Module {
             && TickPacer.clientTick() - this.lastGuiTick
                 < Math.min(this.recordedTicks[this.played[this.currentFrame]] - this.lastGuiRecordedTick, BepSettings.containerClickDelay())) {
             return false;
-        } else if (this.mc.interactionManager != null && this.mc.getNetworkHandler() != null && this.mc.player.currentScreenHandler != null) {
-            ScreenHandler menu = this.mc.player.currentScreenHandler;
-            ItemStack carried = menu.getCursorStack();
+        } else if (this.mc.gameMode != null && this.mc.getConnection() != null && this.mc.player.containerMenu != null) {
+            AbstractContainerMenu menu = this.mc.player.containerMenu;
+            ItemStack carried = menu.getCarried();
             MacroGuiSession.Gate gate = this.guiSession
                 .prepare(
                     menu,
                     carried.isEmpty(),
-                    this.expectedCursor != null && ItemStack.areEqual(this.expectedCursor, carried),
+                    this.expectedCursor != null && ItemStack.matches(this.expectedCursor, carried),
                     this.mc.player.isUsingItem() || SwapManager.getInstance().isActionConflictTick()
                 );
             switch (gate) {
@@ -642,7 +642,7 @@ public class MacroPlayer extends Module {
     }
 
     private boolean dispatchGuiAction(MacroAction action) {
-        ScreenHandler menu = this.mc.player.currentScreenHandler;
+        AbstractContainerMenu menu = this.mc.player.containerMenu;
         ItemStack[] before = ContainerSession.capture(menu);
         this.dispatchedPacket = null;
         this.dispatchedPackets = 0;
@@ -654,15 +654,15 @@ public class MacroPlayer extends Module {
             this.dispatchingType = null;
         }
 
-        if (this.dispatchedPackets == 0 && this.mc.player != null && this.mc.player.currentScreenHandler == menu) {
+        if (this.dispatchedPackets == 0 && this.mc.player != null && this.mc.player.containerMenu == menu) {
             ContainerSession.restore(menu, before);
         }
 
         if (!this.isActive()) {
             return false;
-        } else if (this.dispatchedPackets == 1 && MacroPlaybackRules.dispatched(action, menu.syncId, this.dispatchedPacket)) {
-            this.guiSession.dispatched(this.mc.player.currentScreenHandler, action.type == MacroAction.Type.CLOSE_SCREEN);
-            this.expectedCursor = this.mc.player.currentScreenHandler.getCursorStack().copy();
+        } else if (this.dispatchedPackets == 1 && MacroPlaybackRules.dispatched(action, menu.containerId, this.dispatchedPacket)) {
+            this.guiSession.dispatched(this.mc.player.containerMenu, action.type == MacroAction.Type.CLOSE_SCREEN);
+            this.expectedCursor = this.mc.player.containerMenu.getCarried().copy();
             this.lastGuiRecordedTick = this.recordedTicks[this.played[this.currentFrame]];
             this.lastGuiTick = TickPacer.clientTick();
             return true;
@@ -674,18 +674,18 @@ public class MacroPlayer extends Module {
     }
 
     static boolean validRename(String name) {
-        return name != null && name.length() <= 50 && StringHelper.stripInvalidChars(name).equals(name);
+        return name != null && name.length() <= 50 && StringUtil.filterText(name).equals(name);
     }
 
     private boolean finishRename() {
-        if (this.mc.player.currentScreenHandler == this.renameMenu
-            && this.mc.getNetworkHandler() == this.renameConnection
+        if (this.mc.player.containerMenu == this.renameMenu
+            && this.mc.getConnection() == this.renameConnection
             && System.nanoTime() - this.renameStarted <= 5000000000L) {
-            ItemStack output = this.renameMenu.getSlot(2).getStack();
-            Text name = (Text)output.get(DataComponentTypes.CUSTOM_NAME);
+            ItemStack output = this.renameMenu.getSlot(2).getItem();
+            Component name = (Component)output.get(DataComponents.CUSTOM_NAME);
             boolean expected = !output.isEmpty()
-                && (StringHelper.isBlank(this.renameText) ? name == null : name != null && this.renameText.equals(name.getString()));
-            if (!this.renameRevision.applied(this.renameMenu.getRevision(), 1, expected)) {
+                && (StringUtil.isBlank(this.renameText) ? name == null : name != null && this.renameText.equals(name.getString()));
+            if (!this.renameRevision.applied(this.renameMenu.getStateId(), 1, expected)) {
                 return false;
             } else {
                 this.renameMenu = null;
@@ -702,24 +702,24 @@ public class MacroPlayer extends Module {
 
     @EventHandler
     private void onRenameResult(Receive event) {
-        AnvilScreenHandler menu = this.renameMenu;
+        AnvilMenu menu = this.renameMenu;
         MenuRevision revision = this.renameRevision;
         if (menu != null
             && revision != null
             && !event.isCancelled()
-            && this.mc.getNetworkHandler() != null
-            && this.mc.getNetworkHandler() == this.renameConnection
-            && event.connection == this.mc.getNetworkHandler().getConnection()) {
-            if (event.packet instanceof ScreenHandlerSlotUpdateS2CPacket packet && packet.getSyncId() == menu.syncId && packet.getSlot() == 2) {
-                revision.observe(packet.getRevision(), false);
-            } else if (event.packet instanceof InventoryS2CPacket packet && packet.syncId() == menu.syncId) {
-                revision.observe(packet.revision(), true);
+            && this.mc.getConnection() != null
+            && this.mc.getConnection() == this.renameConnection
+            && event.connection == this.mc.getConnection().getConnection()) {
+            if (event.packet instanceof ClientboundContainerSetSlotPacket packet && packet.getContainerId() == menu.containerId && packet.getSlot() == 2) {
+                revision.observe(packet.getStateId(), false);
+            } else if (event.packet instanceof ClientboundContainerSetContentPacket packet && packet.containerId() == menu.containerId) {
+                revision.observe(packet.stateId(), true);
             }
         }
     }
 
     private boolean sendChatAction(MacroAction action) {
-        if (this.mc.player.networkHandler != null && action.message != null) {
+        if (this.mc.player.connection != null && action.message != null) {
             try {
                 if (ChatInteraction.get().sendNow(action.message)) {
                     return true;
@@ -730,15 +730,15 @@ public class MacroPlayer extends Module {
                 return false;
             }
 
-            for (KeyBinding key : new KeyBinding[]{
-                this.mc.options.forwardKey,
-                this.mc.options.backKey,
-                this.mc.options.leftKey,
-                this.mc.options.rightKey,
-                this.mc.options.jumpKey,
-                this.mc.options.sprintKey
+            for (KeyMapping key : new KeyMapping[]{
+                this.mc.options.keyUp,
+                this.mc.options.keyDown,
+                this.mc.options.keyLeft,
+                this.mc.options.keyRight,
+                this.mc.options.keyJump,
+                this.mc.options.keySprint
             }) {
-                key.setPressed(false);
+                key.setDown(false);
             }
 
             this.mc.player.setSprinting(false);
@@ -770,8 +770,8 @@ public class MacroPlayer extends Module {
 
     @EventHandler
     private void onPacketSent(Sent event) {
-        if (this.mc.getNetworkHandler() != null && event.connection == this.mc.getNetworkHandler().getConnection()) {
-            if (!this.mc.isOnThread()) {
+        if (this.mc.getConnection() != null && event.connection == this.mc.getConnection().getConnection()) {
+            if (!this.mc.isSameThread()) {
                 if (MacroMenuTracker.affectsMenu(event.packet)) {
                     MacroFile playback = this.macroFile;
                     this.mc.execute(() -> {
@@ -787,7 +787,7 @@ public class MacroPlayer extends Module {
                         this.dispatchedPacket = event.packet;
                         this.dispatchedPackets++;
                     }
-                } else if (event.packet instanceof CloseHandledScreenC2SPacket) {
+                } else if (event.packet instanceof ServerboundContainerClosePacket) {
                     this.guiSession.end();
                 }
 
@@ -805,12 +805,12 @@ public class MacroPlayer extends Module {
 
     @EventHandler
     private void onRender(Render3DEvent event) {
-        if ((Boolean)this.renderOrigin.get() && this.macroFile != null && this.mc.world != null) {
-            if (this.macroFile.dimension == null || this.macroFile.dimension.equals(this.mc.world.getRegistryKey().getValue().toString())) {
+        if ((Boolean)this.renderOrigin.get() && this.macroFile != null && this.mc.level != null) {
+            if (this.macroFile.dimension == null || this.macroFile.dimension.equals(this.mc.level.dimension().identifier().toString())) {
                 double x = this.macroFile.startX;
                 double y = this.macroFile.startY;
                 double z = this.macroFile.startZ;
-                Box box = new Box(x - 0.3, y, z - 0.3, x + 0.3, y + 1.8, z + 0.3);
+                AABB box = new AABB(x - 0.3, y, z - 0.3, x + 0.3, y + 1.8, z + 0.3);
                 event.renderer.box(box, (Color)this.originColor.get(), (Color)this.originLineColor.get(), ShapeMode.Both, 0);
             }
         }
@@ -838,7 +838,7 @@ public class MacroPlayer extends Module {
     private boolean startBaritoneToOrigin() {
         if (this.isBaritoneAvailable() && this.macroFile != null) {
             try {
-                BlockPos originBlock = BlockPos.ofFloored(this.macroFile.startX, this.macroFile.startY, this.macroFile.startZ);
+                BlockPos originBlock = BlockPos.containing(this.macroFile.startX, this.macroFile.startY, this.macroFile.startZ);
                 BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(new GoalBlock(originBlock));
                 return true;
             } catch (Exception var2) {
@@ -895,103 +895,103 @@ public class MacroPlayer extends Module {
     }
 
     private void executeAction(MacroAction action) {
-        if (this.mc.player != null && this.mc.interactionManager != null) {
+        if (this.mc.player != null && this.mc.gameMode != null) {
             switch (action.type) {
                 case CLICK_SLOT:
-                    if (this.mc.player.currentScreenHandler == null) {
+                    if (this.mc.player.containerMenu == null) {
                         return;
                     }
 
-                    int syncId = this.mc.player.currentScreenHandler.syncId;
+                    int syncId = this.mc.player.containerMenu.containerId;
 
-                    SlotActionType sat;
+                    ClickType sat;
                     try {
-                        sat = SlotActionType.valueOf(action.actionType);
+                        sat = ClickType.valueOf(action.actionType);
                     } catch (NullPointerException | IllegalArgumentException var22) {
                         this.error("Invalid recorded container input, stopping playback.", new Object[0]);
                         this.toggle();
                         return;
                     }
 
-                    if (!MacroPlaybackRules.validSlot(action.slotId, this.mc.player.currentScreenHandler.slots.size())) {
+                    if (!MacroPlaybackRules.validSlot(action.slotId, this.mc.player.containerMenu.slots.size())) {
                         this.error("Recorded slot is outside the current container, stopping playback.", new Object[0]);
                         this.toggle();
                         return;
                     }
 
-                    this.mc.interactionManager.clickSlot(syncId, action.slotId, action.button, sat, this.mc.player);
+                    this.mc.gameMode.handleInventoryMouseClick(syncId, action.slotId, action.button, sat, this.mc.player);
                     break;
                 case CONTAINER_BUTTON:
-                    if (this.mc.player.currentScreenHandler == null) {
+                    if (this.mc.player.containerMenu == null) {
                         return;
                     }
 
-                    this.mc.interactionManager.clickButton(this.mc.player.currentScreenHandler.syncId, action.button);
+                    this.mc.gameMode.handleInventoryButtonClick(this.mc.player.containerMenu.containerId, action.button);
                     break;
                 case RENAME_ITEM:
-                    if (!(this.mc.player.currentScreenHandler instanceof AnvilScreenHandler anvil) || this.mc.getNetworkHandler() == null || !validRename(action.message)) {
+                    if (!(this.mc.player.containerMenu instanceof AnvilMenu anvil) || this.mc.getConnection() == null || !validRename(action.message)) {
                         this.error("Invalid anvil rename, stopping playback.", new Object[0]);
                         this.toggle();
                         return;
                     }
 
-                    MenuRevision revision = new MenuRevision(anvil.getRevision());
-                    ItemStack before = anvil.getSlot(2).getStack().copy();
-                    anvil.setNewItemName(action.message);
-                    if (MacroPlaybackRules.awaitsRename(before, anvil.getSlot(2).getStack())) {
+                    MenuRevision revision = new MenuRevision(anvil.getStateId());
+                    ItemStack before = anvil.getSlot(2).getItem().copy();
+                    anvil.setItemName(action.message);
+                    if (MacroPlaybackRules.awaitsRename(before, anvil.getSlot(2).getItem())) {
                         this.renameMenu = anvil;
                         this.renameText = action.message;
                         this.renameRevision = revision;
-                        this.renameConnection = this.mc.getNetworkHandler();
+                        this.renameConnection = this.mc.getConnection();
                         this.renameStarted = System.nanoTime();
                     }
 
-                    this.mc.getNetworkHandler().sendPacket(new RenameItemC2SPacket(action.message));
+                    this.mc.getConnection().send(new ServerboundRenameItemPacket(action.message));
                     break;
                 case SELECT_TRADE:
-                    if (this.mc.getNetworkHandler() != null) {
-                        this.mc.getNetworkHandler().sendPacket(new SelectMerchantTradeC2SPacket(action.slotId));
+                    if (this.mc.getConnection() != null) {
+                        this.mc.getConnection().send(new ServerboundSelectTradePacket(action.slotId));
                     }
                     break;
                 case CLOSE_SCREEN:
-                    ContainerSession.closeExact(this.mc.player.currentScreenHandler);
+                    ContainerSession.closeExact(this.mc.player.containerMenu);
                     break;
                 case INTERACT_BLOCK: {
-                    Hand hand = Hand.valueOf(action.hand);
-                    Vec3d hitPos = new Vec3d(action.hitX, action.hitY, action.hitZ);
+                    InteractionHand hand = InteractionHand.valueOf(action.hand);
+                    Vec3 hitPos = new Vec3(action.hitX, action.hitY, action.hitZ);
                     BlockPos blockPos = new BlockPos(action.blockX, action.blockY, action.blockZ);
                     Direction dir = Direction.valueOf(action.direction);
                     BlockHitResult hit = new BlockHitResult(hitPos, dir, blockPos, false);
-                    this.mc.interactionManager.interactBlock(this.mc.player, hand, hit);
+                    this.mc.gameMode.useItemOn(this.mc.player, hand, hit);
                     break;
                 }
                 case ATTACK_BLOCK: {
                     BlockPos pos = new BlockPos(action.blockX, action.blockY, action.blockZ);
                     Direction dir = Direction.valueOf(action.direction);
-                    this.mc.interactionManager.attackBlock(pos, dir);
+                    this.mc.gameMode.startDestroyBlock(pos, dir);
                     break;
                 }
                 case INTERACT_ITEM: {
-                    Hand hand = Hand.valueOf(action.hand);
-                    this.mc.interactionManager.interactItem(this.mc.player, hand);
+                    InteractionHand hand = InteractionHand.valueOf(action.hand);
+                    this.mc.gameMode.useItem(this.mc.player, hand);
                     break;
                 }
                 case SWAP_HOTBAR_SLOT:
                     ((PlayerInventoryAccessor)this.mc.player.getInventory()).setSelectedSlot(action.hotbarSlot);
                     break;
                 case DROP_ITEM:
-                    if (this.mc.getNetworkHandler() == null) {
+                    if (this.mc.getConnection() == null) {
                         return;
                     }
 
-                    this.mc.interactionManager.syncSelectedSlot();
-                    if (this.mc.player.dropSelectedItem(action.dropEntireStack)) {
-                        this.mc.player.swingHand(Hand.MAIN_HAND);
+                    this.mc.gameMode.ensureHasSentCarriedItem();
+                    if (this.mc.player.drop(action.dropEntireStack)) {
+                        this.mc.player.swing(InteractionHand.MAIN_HAND);
                     }
                     break;
                 case INTERACT_ENTITY:
                 case ATTACK_ENTITY: {
-                    if (this.mc.world == null || action.entityType == null) {
+                    if (this.mc.level == null || action.entityType == null) {
                         this.stopEntityAction("missing target data");
                         return;
                     }
@@ -1011,23 +1011,23 @@ public class MacroPlayer extends Module {
 
                     List<Entity> candidates = new ArrayList<>();
 
-                    for (Entity entity : this.mc.world.getEntities()) {
+                    for (Entity entity : this.mc.level.entitiesForRendering()) {
                         if (entity != this.mc.player
                             && entity.isAlive()
-                            && entity.canHit()
+                            && entity.isPickable()
                             && !entity.isSpectator()
-                            && Registries.ENTITY_TYPE.getId(entity.getType()).toString().equals(action.entityType)) {
+                            && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString().equals(action.entityType)) {
                             candidates.add(entity);
                         }
                     }
 
-                    Vec3d recorded = new Vec3d(targetX, targetY, targetZ);
+                    Vec3 recorded = new Vec3(targetX, targetY, targetZ);
                     Entity closest = MacroAction.pickEntityTarget(
                         candidates,
                         action.entityUuid,
-                        Entity::getUuidAsString,
-                        entityx -> entityx instanceof PlayerEntity,
-                        entityx -> entityx.getEntityPos().distanceTo(recorded)
+                        Entity::getStringUUID,
+                        entityx -> entityx instanceof Player,
+                        entityx -> entityx.position().distanceTo(recorded)
                     );
                     if (closest == null) {
                         this.stopEntityAction("recorded target is unavailable");
@@ -1036,30 +1036,30 @@ public class MacroPlayer extends Module {
 
                     boolean attack = action.type == MacroAction.Type.ATTACK_ENTITY;
 
-                    Hand hand;
+                    InteractionHand hand;
                     try {
-                        hand = !attack && action.hand != null ? Hand.valueOf(action.hand) : Hand.MAIN_HAND;
+                        hand = !attack && action.hand != null ? InteractionHand.valueOf(action.hand) : InteractionHand.MAIN_HAND;
                     } catch (IllegalArgumentException var23) {
                         this.stopEntityAction("invalid recorded hand");
                         return;
                     }
 
-                    Box box = closest.getBoundingBox();
-                    double reach = this.mc.player.getEntityInteractionRange();
+                    AABB box = closest.getBoundingBox();
+                    double reach = this.mc.player.entityInteractionRange();
                     if (attack) {
-                        AttackRangeComponent attackRange = this.mc.player.getAttackRange();
-                        reach = Math.min(reach, (double)attackRange.getEffectiveMaxRange(this.mc.player));
-                        if (!closest.isAttackable() || !attackRange.isWithinRange(this.mc.player, box, 0.0)) {
+                        AttackRange attackRange = this.mc.player.entityAttackRange();
+                        reach = Math.min(reach, (double)attackRange.effectiveMaxRange(this.mc.player));
+                        if (!closest.isAttackable() || !attackRange.isInRange(this.mc.player, box, 0.0)) {
                             this.stopEntityAction("target is outside the current attack range");
                             return;
                         }
                     }
 
-                    Vec3d eye = this.mc.player.getEyePos();
+                    Vec3 eye = this.mc.player.getEyePosition();
                     RotationUtils rotations = RotationUtils.getInstance();
                     boolean aimChecked = attack
-                        || !this.mc.player.hasVehicle()
-                            && !closest.hasVehicle()
+                        || !this.mc.player.isPassenger()
+                            && !closest.isPassenger()
                             && (
                                 closest instanceof LivingEntity && closest.getType() != EntityType.SHULKER
                                     || closest.getType() == EntityType.END_CRYSTAL
@@ -1073,12 +1073,12 @@ public class MacroPlayer extends Module {
                     }
 
                     if (attack) {
-                        this.mc.interactionManager.attackEntity(this.mc.player, closest);
-                        this.mc.player.swingHand(Hand.MAIN_HAND);
+                        this.mc.gameMode.attack(this.mc.player, closest);
+                        this.mc.player.swing(InteractionHand.MAIN_HAND);
                     } else {
-                        Vec3d hitx = action.entityHitLocation(closest.getEntityPos(), closest.getHeight());
+                        Vec3 hitx = action.entityHitLocation(closest.position(), closest.getBbHeight());
                         if (action.hasEntityHit
-                            && (!hitx.isFinite() || !box.expand(1.0E-6).contains(hitx) || eye.squaredDistanceTo(hitx) > reach * reach)) {
+                            && (!hitx.isFinite() || !box.inflate(1.0E-6).contains(hitx) || eye.distanceToSqr(hitx) > reach * reach)) {
                             this.stopEntityAction("recorded hit is outside the current hitbox or reach");
                             return;
                         }
@@ -1090,21 +1090,21 @@ public class MacroPlayer extends Module {
                             return;
                         }
 
-                        ActionResult result;
+                        InteractionResult result;
                         if (action.hasEntityHit) {
                             this.lastInteractAt = closest;
                             this.lastInteractAtFrame = this.currentFrame;
                             this.lastInteractAtAction = this.currentAction;
-                            result = this.mc.interactionManager.interactEntityAtLocation(this.mc.player, closest, new EntityHitResult(closest, hitx), hand);
-                            if (!result.isAccepted()) {
-                                result = this.mc.interactionManager.interactEntity(this.mc.player, closest, hand);
+                            result = this.mc.gameMode.interactAt(this.mc.player, closest, new EntityHitResult(closest, hitx), hand);
+                            if (!result.consumesAction()) {
+                                result = this.mc.gameMode.interact(this.mc.player, closest, hand);
                             }
                         } else {
-                            result = this.mc.interactionManager.interactEntity(this.mc.player, closest, hand);
+                            result = this.mc.gameMode.interact(this.mc.player, closest, hand);
                         }
 
                         if (result instanceof Success success && success.swingSource() == SwingSource.CLIENT) {
-                            this.mc.player.swingHand(hand);
+                            this.mc.player.swing(hand);
                         }
                     }
                 }
@@ -1120,15 +1120,15 @@ public class MacroPlayer extends Module {
     private void releaseAllKeys() {
         if (this.keysOverridden && this.mc.options != null) {
             this.keysOverridden = false;
-            this.mc.options.forwardKey.setPressed(false);
-            this.mc.options.backKey.setPressed(false);
-            this.mc.options.leftKey.setPressed(false);
-            this.mc.options.rightKey.setPressed(false);
-            this.mc.options.jumpKey.setPressed(false);
-            this.mc.options.sneakKey.setPressed(false);
-            this.mc.options.sprintKey.setPressed(false);
-            this.mc.options.useKey.setPressed(false);
-            this.mc.options.attackKey.setPressed(false);
+            this.mc.options.keyUp.setDown(false);
+            this.mc.options.keyDown.setDown(false);
+            this.mc.options.keyLeft.setDown(false);
+            this.mc.options.keyRight.setDown(false);
+            this.mc.options.keyJump.setDown(false);
+            this.mc.options.keyShift.setDown(false);
+            this.mc.options.keySprint.setDown(false);
+            this.mc.options.keyUse.setDown(false);
+            this.mc.options.keyAttack.setDown(false);
             if (this.mc.player != null) {
                 this.mc.player.setSprinting(false);
             }

@@ -12,16 +12,16 @@ import meteordevelopment.meteorclient.systems.hud.HudElementInfo;
 import meteordevelopment.meteorclient.systems.hud.HudRenderer;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 
 public class DimensionCoords extends HudElement {
     public static final HudElementInfo<DimensionCoords> INFO = new HudElementInfo(
         Bep.HUD_GROUP, "DimensionCoords", "Displays coordinates for both overworld and nether dimensions.", DimensionCoords::new
     );
-    private static final Identifier OVERWORLD = Identifier.of("minecraft:overworld");
-    private static final Identifier THE_NETHER = Identifier.of("minecraft:the_nether");
-    private static final Identifier THE_END = Identifier.of("minecraft:the_end");
+    private static final Identifier OVERWORLD = Identifier.parse("minecraft:overworld");
+    private static final Identifier THE_NETHER = Identifier.parse("minecraft:the_nether");
+    private static final Identifier THE_END = Identifier.parse("minecraft:the_end");
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
     private final Setting<Boolean> showTitle = this.sgGeneral
         .add(((Builder)((Builder)((Builder)new Builder().name("show-title")).description("Display the HUD title.")).defaultValue(false)).build());
@@ -95,9 +95,9 @@ public class DimensionCoords extends HudElement {
     }
 
     public void render(HudRenderer renderer) {
-        if (MeteorClient.mc.world != null && MeteorClient.mc.player != null) {
-            BlockPos playerPos = MeteorClient.mc.player.getBlockPos();
-            Identifier dimensionId = MeteorClient.mc.world.getRegistryKey().getValue();
+        if (MeteorClient.mc.level != null && MeteorClient.mc.player != null) {
+            BlockPos playerPos = MeteorClient.mc.player.blockPosition();
+            Identifier dimensionId = MeteorClient.mc.level.dimension().identifier();
             double curX = this.x;
             double curY = this.y;
             double maxWidth = 0.0;

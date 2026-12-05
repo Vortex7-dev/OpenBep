@@ -2,7 +2,7 @@ package bep.hax.util;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
-import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
 
 public class PeekNavigationConfig {

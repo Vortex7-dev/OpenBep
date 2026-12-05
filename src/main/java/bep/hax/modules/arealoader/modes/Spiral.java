@@ -10,8 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.meteorclient.utils.player.Rotations;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 
 public class Spiral extends AreaLoaderMode {
     private Spiral.PathingDataSpiral pd;
@@ -38,10 +38,10 @@ public class Spiral extends AreaLoaderMode {
         File file = this.getJsonFile(this.saveFileName());
         if (file == null) {
             this.debugInfo("Error: Cannot create save file path. Check save-name setting.");
-            this.pd = new Spiral.PathingDataSpiral(this.mc.player.getBlockPos(), this.mc.player.getBlockPos(), -90.0F, true, 0, 0);
+            this.pd = new Spiral.PathingDataSpiral(this.mc.player.blockPosition(), this.mc.player.blockPosition(), -90.0F, true, 0, 0);
             this.goingToStart = false;
         } else if (!file.exists()) {
-            this.pd = new Spiral.PathingDataSpiral(this.mc.player.getBlockPos(), this.mc.player.getBlockPos(), -90.0F, true, 0, 0);
+            this.pd = new Spiral.PathingDataSpiral(this.mc.player.blockPosition(), this.mc.player.blockPosition(), -90.0F, true, 0, 0);
             this.goingToStart = false;
             this.debugInfo("Spiral started from origin: " + this.pd.spiralOrigin.toShortString() + " (no save file found at: " + file.getAbsolutePath() + ")");
         } else {
@@ -76,7 +76,7 @@ public class Spiral extends AreaLoaderMode {
                 } else if (this.pd.spiralOrigin != null && this.pd.spiralWidth == 0 && this.pd.spiralHeight == 0) {
                     BlockPos origin = this.pd.spiralOrigin;
                     BlockPos curr = this.pd.currPos;
-                    double distFromOrigin = Math.sqrt(curr.getSquaredDistance(origin));
+                    double distFromOrigin = Math.sqrt(curr.distSqr(origin));
                     if (distFromOrigin > 1000.0) {
                         var11 = true;
                         corruptionReason = String.format(
@@ -151,7 +151,7 @@ public class Spiral extends AreaLoaderMode {
                         this.pd.turn(snappedCorner, blockGap);
                         this.mc
                             .player
-                            .setYaw(this.mc.player.getYaw() + MathHelper.wrapDegrees(this.pd.yawDirection - this.mc.player.getYaw()));
+                            .setYRot(this.mc.player.getYRot() + Mth.wrapDegrees(this.pd.yawDirection - this.mc.player.getYRot()));
                         this.resetDriftDetectors();
                         this.supposedYaw = this.pd.yawDirection;
                         this.nextCornerTarget = null;
@@ -168,9 +168,9 @@ public class Spiral extends AreaLoaderMode {
                             }
                         );
                     } else {
-                        Utils.setPressed(this.mc.options.forwardKey, true);
-                        float yawToTarget = (float)Rotations.getYaw(this.nextCornerTarget.toCenterPos());
-                        this.mc.player.setYaw(yawToTarget);
+                        Utils.setPressed(this.mc.options.keyUp, true);
+                        float yawToTarget = (float)Rotations.getYaw(this.nextCornerTarget.getCenter());
+                        this.mc.player.setYRot(yawToTarget);
                         this.supposedYaw = normalizeYaw(yawToTarget);
                         this.checkTurnDrift(offTrackDistance, expectedPos);
                     }

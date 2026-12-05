@@ -2,11 +2,11 @@ package bep.hax.mixin;
 
 import bep.hax.accessor.PatEntityIdAccess;
 import bep.hax.modules.Proximity;
-import net.minecraft.client.render.entity.state.LivingEntityRenderState;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.state.CameraRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,17 +18,17 @@ public abstract class LivingEntityRendererPatMixin {
     }
 
     @Inject(
-        method = {"render"},
+        method = {"submit"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/util/math/MatrixStack;scale(FFF)V",
+            target = "Lcom/mojang/blaze3d/vertex/PoseStack;scale(FFF)V",
             ordinal = 0
         )}
     )
-    private void bephax$applyPatSquish(LivingEntityRenderState state, MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState camera, CallbackInfo ci) {
+    private void bephax$applyPatSquish(LivingEntityRenderState state, PoseStack matrices, SubmitNodeCollector queue, CameraRenderState camera, CallbackInfo ci) {
         int id = ((PatEntityIdAccess)state).bephax$getPatEntityId();
         if (id != -1) {
-            float squish = Proximity.getSquish(id, state.height);
+            float squish = Proximity.getSquish(id, state.boundingBoxHeight);
             if (squish != 1.0F) {
                 matrices.scale(1.0F, squish, 1.0F);
             }

@@ -3,8 +3,8 @@ package bep.hax.mixin.meteor;
 import bep.hax.util.PeekNavigationConfig;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.gui.screens.ContainerInventoryScreen;
-import net.minecraft.text.Text;
-import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(
@@ -12,11 +12,11 @@ import org.spongepowered.asm.mixin.Mixin;
     remap = false
 )
 public abstract class ContainerInventoryScreenMixin extends Screen {
-    protected ContainerInventoryScreenMixin(Text title) {
+    protected ContainerInventoryScreenMixin(Component title) {
         super(title);
     }
 
-    public void close() {
+    public void onClose() {
         if (PeekNavigationConfig.isEnabled()) {
             Screen parent = PeekNavigationConfig.popScreen();
             if (parent != null) {
@@ -28,6 +28,6 @@ public abstract class ContainerInventoryScreenMixin extends Screen {
         }
 
         PeekNavigationConfig.clearStack();
-        super.close();
+        super.onClose();
     }
 }

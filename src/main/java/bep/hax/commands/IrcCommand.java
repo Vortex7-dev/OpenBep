@@ -10,14 +10,14 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import java.util.List;
 import meteordevelopment.meteorclient.commands.Command;
-import net.minecraft.command.CommandSource;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public class IrcCommand extends Command {
     public IrcCommand() {
         super("irc", "IRC chat commands for LiveMessage", new String[]{"liveirc"});
     }
 
-    public void build(LiteralArgumentBuilder<CommandSource> builder) {
+    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         builder.then(literal("connect").executes(ctx -> {
             IrcWindow window = IrcWindow.getInstance();
             if (window == null) {

@@ -6,11 +6,11 @@ import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.TeleportConfirmC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientTickEndC2SPacket;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
+import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 
 public final class InventoryAutomation {
     private static final InventoryAutomation INSTANCE = new InventoryAutomation();
@@ -39,14 +39,14 @@ public final class InventoryAutomation {
     }
 
     public boolean sendExact(Packet<?> packet) {
-        if (MeteorClient.mc.getNetworkHandler() == null) {
+        if (MeteorClient.mc.getConnection() == null) {
             return false;
         } else {
             this.probe = packet;
             this.probeSent = false;
 
             try {
-                MeteorClient.mc.getNetworkHandler().sendPacket(packet);
+                MeteorClient.mc.getConnection().send(packet);
             } finally {
                 this.probe = null;
             }
@@ -71,18 +71,18 @@ public final class InventoryAutomation {
         priority = 200
     )
     private void onSent(Sent event) {
-        if (MeteorClient.mc.getNetworkHandler() != null && event.connection == MeteorClient.mc.getNetworkHandler().getConnection()) {
+        if (MeteorClient.mc.getConnection() != null && event.connection == MeteorClient.mc.getConnection().getConnection()) {
             if (this.probe != null && event.packet == this.probe) {
                 this.probeSent = true;
             }
 
-            if (event.packet instanceof ClickSlotC2SPacket) {
+            if (event.packet instanceof ServerboundContainerClickPacket) {
                 this.actions.click();
-            } else if (event.packet instanceof PlayerMoveC2SPacket) {
+            } else if (event.packet instanceof ServerboundMovePlayerPacket) {
                 this.actions.movement();
-            } else if (event.packet instanceof ClientTickEndC2SPacket) {
+            } else if (event.packet instanceof ServerboundClientTickEndPacket) {
                 this.actions.tickEnd();
-            } else if (event.packet instanceof TeleportConfirmC2SPacket) {
+            } else if (event.packet instanceof ServerboundAcceptTeleportationPacket) {
                 this.actions.teleportAccepted();
             }
         }

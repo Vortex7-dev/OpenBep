@@ -40,40 +40,39 @@ import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.meteorclient.utils.world.Dir;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResult;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.Block;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.DispenserBlock;
-import net.minecraft.block.DropperBlock;
-import net.minecraft.block.EnderChestBlock;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.block.HopperBlock;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.block.TrappedChestBlock;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.enums.ChestType;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.block.BarrelBlock;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.ActionResult.Success;
-import net.minecraft.util.ActionResult.SwingSource;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResult.Success;
+import net.minecraft.world.InteractionResult.SwingSource;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.DropperBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.TrappedChestBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Vector3d;
 
 public class ChestTrackerModule extends Module {
@@ -87,7 +86,7 @@ public class ChestTrackerModule extends Module {
         .add(
             ((Builder)((Builder)((Builder)new Builder().name("browser-keybind")).description("Open container browser GUI.")).defaultValue(Keybind.fromKey(78)))
                 .action(() -> {
-                    if (this.mc.currentScreen == null && !Input.isKeyPressed(292)) {
+                    if (this.mc.screen == null && !Input.isKeyPressed(292)) {
                         this.mc.setScreen(new ChestTrackerScreen(this));
                     }
                 })
@@ -292,17 +291,17 @@ public class ChestTrackerModule extends Module {
     private long lastRenderCacheUpdate = 0L;
     private boolean shouldAutoClose = false;
     private int ticksUntilClose = 0;
-    private ScreenHandler autoCloseMenu;
+    private AbstractContainerMenu autoCloseMenu;
     private final ChestTrackerOpenState openState = new ChestTrackerOpenState();
     private BlockPos autoOpenTarget;
-    private ClientWorld autoOpenLevel;
+    private ClientLevel autoOpenLevel;
     private int autoOpenTicks;
     private static final int AWAITING_TIMEOUT = 40;
     private static final int AUTO_CLOSE_RETRY_TICKS = 5;
     private final Map<BlockPos, Integer> blockedContainers = new HashMap<>();
     private static final int BLOCKED_COOLDOWN_TICKS = 100;
     private boolean wasInContainerScreen = false;
-    private ScreenHandler lastScreenHandler = null;
+    private AbstractContainerMenu lastScreenHandler = null;
     private BlockPos[] containerPositionsForClose = new BlockPos[2];
 
     public ChestTrackerModule() {
@@ -379,8 +378,8 @@ public class ChestTrackerModule extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null && this.mc.interactionManager != null) {
-            if (!this.mc.player.isAlive() || this.autoOpenLevel != null && this.autoOpenLevel != this.mc.world) {
+        if (this.mc.player != null && this.mc.level != null && this.mc.gameMode != null) {
+            if (!this.mc.player.isAlive() || this.autoOpenLevel != null && this.autoOpenLevel != this.mc.level) {
                 this.clearAutoOpen();
             }
 
@@ -416,8 +415,8 @@ public class ChestTrackerModule extends Module {
             }
 
             if (currentlyInContainer && this.mc.player != null) {
-                ScreenHandler handler = this.mc.player.currentScreenHandler;
-                if (handler != null && handler != this.mc.player.playerScreenHandler) {
+                AbstractContainerMenu handler = this.mc.player.containerMenu;
+                if (handler != null && handler != this.mc.player.inventoryMenu) {
                     this.lastScreenHandler = handler;
                     BlockPos associated = this.openingTracker.position(handler);
                     this.containerPositionsForClose[0] = associated;
@@ -427,7 +426,7 @@ public class ChestTrackerModule extends Module {
 
             this.wasInContainerScreen = currentlyInContainer;
             if (this.shouldAutoClose) {
-                if (!this.isInContainerScreen() || this.mc.player.currentScreenHandler != this.autoCloseMenu) {
+                if (!this.isInContainerScreen() || this.mc.player.containerMenu != this.autoCloseMenu) {
                     this.shouldAutoClose = false;
                     this.ticksUntilClose = 0;
                     this.autoCloseMenu = null;
@@ -444,7 +443,7 @@ public class ChestTrackerModule extends Module {
                 if (this.shouldAutoClose
                     && this.ticksUntilClose == 0
                     && InventoryManager.getInstance().inventoryClickClean()
-                    && this.mc.player.currentScreenHandler.getCursorStack().isEmpty()) {
+                    && this.mc.player.containerMenu.getCarried().isEmpty()) {
                     if (this.closeAutoOpened(this.autoCloseMenu)) {
                         this.shouldAutoClose = false;
                         this.autoCloseMenu = null;
@@ -473,7 +472,7 @@ public class ChestTrackerModule extends Module {
                             this.info("InventoryEvent didn't fire - manually processing container", new Object[0]);
                         }
 
-                        ScreenHandler handler = this.mc.player.currentScreenHandler;
+                        AbstractContainerMenu handler = this.mc.player.containerMenu;
                         BlockPos trackPos = this.openingTracker.position(handler);
                         if (handler != null && trackPos != null) {
                             this.awaiting = false;
@@ -488,7 +487,7 @@ public class ChestTrackerModule extends Module {
 
                             for (int i = 0; i < containerSlots && i < handler.slots.size(); i++) {
                                 Slot slot = (Slot)handler.slots.get(i);
-                                ItemStack stack = slot.getStack();
+                                ItemStack stack = slot.getItem();
                                 if (!stack.isEmpty()) {
                                     items.add(stack.copy());
                                 }
@@ -538,14 +537,14 @@ public class ChestTrackerModule extends Module {
                 }
             }
 
-            if (this.mc.currentScreen != null || !(Boolean)this.autoOpenEnabled.get() || externalPathing()) {
+            if (this.mc.screen != null || !(Boolean)this.autoOpenEnabled.get() || externalPathing()) {
                 this.clearAutoOpenTarget();
             } else if (!this.awaiting) {
                 if (this.autoOpenTarget != null) {
                     this.stepAutoOpen();
-                } else if (!this.mc.player.shouldCancelInteraction()
-                    && this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler
-                    && this.mc.player.playerScreenHandler.getCursorStack().isEmpty()
+                } else if (!this.mc.player.isSecondaryUseActive()
+                    && this.mc.player.containerMenu == this.mc.player.inventoryMenu
+                    && this.mc.player.inventoryMenu.getCarried().isEmpty()
                     && this.getData() != null) {
                     if (!this.userMovementInput() && InventoryManager.getInstance().inventoryClickClean()) {
                         if (this.tickCounter < (Integer)this.autoOpenDelay.get()) {
@@ -553,23 +552,23 @@ public class ChestTrackerModule extends Module {
                         } else {
                             this.tickCounter = 0;
                             int range = (int)Math.ceil((Double)this.autoOpenRange.get());
-                            BlockPos playerPos = this.mc.player.getBlockPos();
+                            BlockPos playerPos = this.mc.player.blockPosition();
                             String currentDim = this.getCurrentDimension();
 
                             for (int x = -range; x <= range; x++) {
                                 for (int y = -range; y <= range; y++) {
                                     for (int z = -range; z <= range; z++) {
-                                        BlockPos blockPos = playerPos.add(x, y, z);
-                                        BlockState blockState = this.mc.world.getBlockState(blockPos);
+                                        BlockPos blockPos = playerPos.offset(x, y, z);
+                                        BlockState blockState = this.mc.level.getBlockState(blockPos);
                                         Block block = blockState.getBlock();
                                         if (this.isTrackableContainer(block)) {
                                             boolean isAlreadyTracked = this.getData().getContainer(blockPos, currentDim) != null;
                                             if (!isAlreadyTracked && block instanceof ChestBlock) {
-                                                ChestType chestType = (ChestType)blockState.get(ChestBlock.CHEST_TYPE);
+                                                ChestType chestType = (ChestType)blockState.getValue(ChestBlock.TYPE);
                                                 if (chestType == ChestType.LEFT || chestType == ChestType.RIGHT) {
-                                                    Direction facing = (Direction)blockState.get(ChestBlock.FACING);
-                                                    BlockPos otherHalf = blockPos.offset(
-                                                        chestType == ChestType.LEFT ? facing.rotateYClockwise() : facing.rotateYCounterclockwise()
+                                                    Direction facing = (Direction)blockState.getValue(ChestBlock.FACING);
+                                                    BlockPos otherHalf = blockPos.relative(
+                                                        chestType == ChestType.LEFT ? facing.getClockWise() : facing.getCounterClockWise()
                                                     );
                                                     if (this.getData().getContainer(otherHalf, currentDim) != null) {
                                                         isAlreadyTracked = true;
@@ -581,10 +580,10 @@ public class ChestTrackerModule extends Module {
                                                 double reach = this.interactionReach();
                                                 BlockHitResult hit = this.openHit(blockPos, reach);
                                                 if (hit != null
-                                                    && !(this.mc.player.getEyePos().squaredDistanceTo(hit.getPos()) > reach * reach)
+                                                    && !(this.mc.player.getEyePosition().distanceToSqr(hit.getLocation()) > reach * reach)
                                                     && !this.blockedContainers.containsKey(hit.getBlockPos())) {
-                                                    this.autoOpenTarget = hit.getBlockPos().toImmutable();
-                                                    this.autoOpenLevel = this.mc.world;
+                                                    this.autoOpenTarget = hit.getBlockPos().immutable();
+                                                    this.autoOpenLevel = this.mc.level;
                                                     this.autoOpenTicks = 0;
                                                     this.openState.reset();
                                                     return;
@@ -609,37 +608,37 @@ public class ChestTrackerModule extends Module {
             }
 
             this.clearAutoOpenTarget();
-        } else if (this.isTrackableContainer(this.mc.world.getBlockState(this.autoOpenTarget).getBlock())
-            && this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler
-            && this.mc.player.playerScreenHandler.getCursorStack().isEmpty()) {
+        } else if (this.isTrackableContainer(this.mc.level.getBlockState(this.autoOpenTarget).getBlock())
+            && this.mc.player.containerMenu == this.mc.player.inventoryMenu
+            && this.mc.player.inventoryMenu.getCarried().isEmpty()) {
             double reach = this.interactionReach();
             BlockHitResult visible = this.openHit(this.autoOpenTarget, reach);
-            if (visible != null && !(this.mc.player.getEyePos().squaredDistanceTo(visible.getPos()) > reach * reach)) {
+            if (visible != null && !(this.mc.player.getEyePosition().distanceToSqr(visible.getLocation()) > reach * reach)) {
                 if (!visible.getBlockPos().equals(this.autoOpenTarget)) {
                     if (this.blockedContainers.containsKey(visible.getBlockPos())) {
                         this.clearAutoOpenTarget();
                         return;
                     }
 
-                    this.autoOpenTarget = visible.getBlockPos().toImmutable();
+                    this.autoOpenTarget = visible.getBlockPos().immutable();
                     this.openState.reset();
                 }
 
                 boolean clean = InventoryManager.getInstance().inventoryClickClean()
                     && !this.mc.player.isSprinting()
-                    && !this.mc.player.shouldCancelInteraction()
+                    && !this.mc.player.isSecondaryUseActive()
                     && !this.mc.player.isUsingItem();
                 if (this.openState.settle(clean)) {
-                    boolean turned = this.turnTowards(visible.getPos());
-                    BlockHitResult cameraHit = this.aimedHit(this.mc.player.getYaw(), this.mc.player.getPitch(), reach);
+                    boolean turned = this.turnTowards(visible.getLocation());
+                    BlockHitResult cameraHit = this.aimedHit(this.mc.player.getYRot(), this.mc.player.getXRot(), reach);
                     RotationUtils rotations = RotationUtils.getInstance();
                     BlockHitResult sentHit = this.aimedHit(rotations.getServerYaw(), rotations.getServerPitch(), reach);
                     boolean aligned = turned && this.hitsTarget(cameraHit) && this.hitsTarget(sentHit);
                     if (this.openState.aim(aligned)) {
                         BlockPos target = this.autoOpenTarget;
-                        ActionResult result = this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, cameraHit);
+                        InteractionResult result = this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, cameraHit);
                         this.clearAutoOpenTarget();
-                        if (result.isAccepted()) {
+                        if (result.consumesAction()) {
                             this.blockedContainers.remove(target);
                             this.awaiting = true;
                             this.awaitingTicks = 0;
@@ -647,7 +646,7 @@ public class ChestTrackerModule extends Module {
                             this.currentOpenPositions[0] = target;
                             this.currentOpenPositions[1] = this.findDoubleChestOtherHalf(target);
                             if (result instanceof Success success && success.swingSource() == SwingSource.CLIENT) {
-                                this.mc.player.swingHand(Hand.MAIN_HAND);
+                                this.mc.player.swing(InteractionHand.MAIN_HAND);
                             }
 
                             if (BepSettings.debug()) {
@@ -670,11 +669,11 @@ public class ChestTrackerModule extends Module {
     }
 
     private double interactionReach() {
-        return ChestTrackerOpenState.reach((Double)this.autoOpenRange.get(), this.mc.player.getBlockInteractionRange());
+        return ChestTrackerOpenState.reach((Double)this.autoOpenRange.get(), this.mc.player.blockInteractionRange());
     }
 
     private BlockHitResult openHit(BlockPos canonical, double reach) {
-        Vec3d eye = this.mc.player.getEyePos();
+        Vec3 eye = this.mc.player.getEyePosition();
         BlockPos other = this.findDoubleChestOtherHalf(canonical);
         BlockHitResult best = null;
         double bestDistance = Double.MAX_VALUE;
@@ -695,38 +694,38 @@ public class ChestTrackerModule extends Module {
         return best;
     }
 
-    private BlockHitResult traceHalf(Vec3d eye, BlockPos pos) {
-        VoxelShape shape = this.mc.world.getBlockState(pos).getOutlineShape(this.mc.world, pos);
-        Box box = shape.isEmpty() ? new Box(pos) : shape.getBoundingBox().offset(pos.getX(), pos.getY(), pos.getZ());
-        Vec3d aim = new Vec3d(
-            MathHelper.clamp(eye.x, box.minX, box.maxX),
-            MathHelper.clamp(eye.y, box.minY, box.maxY),
-            MathHelper.clamp(eye.z, box.minZ, box.maxZ)
+    private BlockHitResult traceHalf(Vec3 eye, BlockPos pos) {
+        VoxelShape shape = this.mc.level.getBlockState(pos).getShape(this.mc.level, pos);
+        AABB box = shape.isEmpty() ? new AABB(pos) : shape.bounds().move(pos.getX(), pos.getY(), pos.getZ());
+        Vec3 aim = new Vec3(
+            Mth.clamp(eye.x, box.minX, box.maxX),
+            Mth.clamp(eye.y, box.minY, box.maxY),
+            Mth.clamp(eye.z, box.minZ, box.maxZ)
         );
-        Vec3d direction = aim.subtract(eye);
+        Vec3 direction = aim.subtract(eye);
         double length = direction.length();
         if (length < 1.0E-4) {
             return null;
         } else {
             BlockHitResult hit = this.mc
-                .world
-                .raycast(
-                    new RaycastContext(eye, aim.add(direction.multiply(0.1 / length)), ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player)
+                .level
+                .clip(
+                    new ClipContext(eye, aim.add(direction.scale(0.1 / length)), net.minecraft.world.level.ClipContext.Block.OUTLINE, Fluid.NONE, this.mc.player)
                 );
             return hit.getType() == Type.BLOCK && hit.getBlockPos().equals(pos) ? hit : null;
         }
     }
 
     private BlockHitResult aimedHit(float yaw, float pitch, double reach) {
-        Vec3d eye = this.mc.player.getEyePos();
+        Vec3 eye = this.mc.player.getEyePosition();
         return this.mc
-            .world
-            .raycast(
-                new RaycastContext(
+            .level
+            .clip(
+                new ClipContext(
                     eye,
-                    eye.add(RotationUtils.getRotationVector(pitch, yaw).multiply(reach)),
-                    ShapeType.OUTLINE,
-                    FluidHandling.NONE,
+                    eye.add(RotationUtils.getRotationVector(pitch, yaw).scale(reach)),
+                    net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                    Fluid.NONE,
                     this.mc.player
                 )
             );
@@ -736,21 +735,21 @@ public class ChestTrackerModule extends Module {
         return hit.getType() == Type.BLOCK && hit.getBlockPos().equals(this.autoOpenTarget);
     }
 
-    private boolean turnTowards(Vec3d point) {
-        float[] rotation = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), point);
+    private boolean turnTowards(Vec3 point) {
+        float[] rotation = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), point);
         float maxStep = (float)BepConfig.getRotationTurnSpeed();
         if (maxStep <= 0.0F) {
             maxStep = 45.0F;
         }
 
-        float yawDelta = MathHelper.wrapDegrees(rotation[0] - this.mc.player.getYaw());
-        float pitchDelta = rotation[1] - this.mc.player.getPitch();
-        float yaw = this.mc.player.getYaw() + MathHelper.clamp(yawDelta, -maxStep, maxStep);
-        this.mc.player.setYaw(yaw);
-        this.mc.player.setHeadYaw(yaw);
+        float yawDelta = Mth.wrapDegrees(rotation[0] - this.mc.player.getYRot());
+        float pitchDelta = rotation[1] - this.mc.player.getXRot();
+        float yaw = this.mc.player.getYRot() + Mth.clamp(yawDelta, -maxStep, maxStep);
+        this.mc.player.setYRot(yaw);
+        this.mc.player.setYHeadRot(yaw);
         this.mc
             .player
-            .setPitch(MathHelper.clamp(this.mc.player.getPitch() + MathHelper.clamp(pitchDelta, -maxStep, maxStep), -90.0F, 90.0F));
+            .setXRot(Mth.clamp(this.mc.player.getXRot() + Mth.clamp(pitchDelta, -maxStep, maxStep), -90.0F, 90.0F));
         return Math.abs(yawDelta) <= 3.0F && Math.abs(pitchDelta) <= 3.0F;
     }
 
@@ -760,22 +759,22 @@ public class ChestTrackerModule extends Module {
     }
 
     private boolean userMovementInput() {
-        return Input.isPressed(this.mc.options.forwardKey)
-            || Input.isPressed(this.mc.options.backKey)
-            || Input.isPressed(this.mc.options.leftKey)
-            || Input.isPressed(this.mc.options.rightKey)
-            || Input.isPressed(this.mc.options.jumpKey)
-            || Input.isPressed(this.mc.options.sneakKey);
+        return Input.isPressed(this.mc.options.keyUp)
+            || Input.isPressed(this.mc.options.keyDown)
+            || Input.isPressed(this.mc.options.keyLeft)
+            || Input.isPressed(this.mc.options.keyRight)
+            || Input.isPressed(this.mc.options.keyJump)
+            || Input.isPressed(this.mc.options.keyShift);
     }
 
     private void releaseAutoOpenMovement() {
-        this.mc.options.forwardKey.setPressed(false);
-        this.mc.options.backKey.setPressed(false);
-        this.mc.options.leftKey.setPressed(false);
-        this.mc.options.rightKey.setPressed(false);
-        this.mc.options.jumpKey.setPressed(false);
-        this.mc.options.sneakKey.setPressed(false);
-        this.mc.options.sprintKey.setPressed(false);
+        this.mc.options.keyUp.setDown(false);
+        this.mc.options.keyDown.setDown(false);
+        this.mc.options.keyLeft.setDown(false);
+        this.mc.options.keyRight.setDown(false);
+        this.mc.options.keyJump.setDown(false);
+        this.mc.options.keyShift.setDown(false);
+        this.mc.options.keySprint.setDown(false);
         this.mc.player.setSprinting(false);
     }
 
@@ -793,11 +792,11 @@ public class ChestTrackerModule extends Module {
         this.autoCloseMenu = null;
     }
 
-    private boolean closeAutoOpened(ScreenHandler menu) {
+    private boolean closeAutoOpened(AbstractContainerMenu menu) {
         return menu != null && !InventoryAutomation.get().owned() ? ContainerSession.closeExact(menu) : false;
     }
 
-    private void scheduleAutoClose(ScreenHandler menu) {
+    private void scheduleAutoClose(AbstractContainerMenu menu) {
         this.autoCloseMenu = menu;
         this.shouldAutoClose = true;
         this.ticksUntilClose = BepSettings.containerContentsDelay();
@@ -806,15 +805,15 @@ public class ChestTrackerModule extends Module {
     @EventHandler
     private void onInventory(InventoryEvent event) {
         if (this.isActive()) {
-            if (this.mc.player != null && this.mc.world != null) {
-                ScreenHandler handler = this.mc.player.currentScreenHandler;
-                if (handler != null && handler != this.mc.player.playerScreenHandler) {
-                    if (event.packet.syncId() == handler.syncId) {
+            if (this.mc.player != null && this.mc.level != null) {
+                AbstractContainerMenu handler = this.mc.player.containerMenu;
+                if (handler != null && handler != this.mc.player.inventoryMenu) {
+                    if (event.packet.containerId() == handler.containerId) {
                         BlockPos trackPos = this.openingTracker.position(handler);
                         if (trackPos == null) {
                             this.awaiting = false;
                             this.awaitingTicks = 0;
-                        } else if (!this.isTrackableContainer(this.mc.world.getBlockState(trackPos).getBlock())) {
+                        } else if (!this.isTrackableContainer(this.mc.level.getBlockState(trackPos).getBlock())) {
                             this.awaiting = false;
                             this.awaitingTicks = 0;
                             this.currentOpenPositions = new BlockPos[2];
@@ -836,7 +835,7 @@ public class ChestTrackerModule extends Module {
 
                             for (int i = 0; i < containerSlots && i < handler.slots.size(); i++) {
                                 Slot slot = (Slot)handler.slots.get(i);
-                                ItemStack stack = slot.getStack();
+                                ItemStack stack = slot.getItem();
                                 if (!stack.isEmpty()) {
                                     items.add(stack.copy());
                                 }
@@ -868,10 +867,10 @@ public class ChestTrackerModule extends Module {
         if (this.lastScreenHandler == null || this.containerPositionsForClose[0] == null) {
             this.lastScreenHandler = null;
             this.containerPositionsForClose = new BlockPos[2];
-        } else if (this.mc.player != null && this.mc.world != null) {
+        } else if (this.mc.player != null && this.mc.level != null) {
             BlockPos trackPos = this.openingTracker.closedPosition(this.lastScreenHandler);
             if (trackPos != null && trackPos.equals(this.containerPositionsForClose[0])) {
-                Block block = this.mc.world.getBlockState(trackPos).getBlock();
+                Block block = this.mc.level.getBlockState(trackPos).getBlock();
                 if (!this.isTrackableContainer(block)) {
                     if (!this.isContainerBlock(block)) {
                         this.getData().removeContainer(trackPos, this.getCurrentDimension());
@@ -889,7 +888,7 @@ public class ChestTrackerModule extends Module {
 
                     for (int i = 0; i < containerSlots && i < this.lastScreenHandler.slots.size(); i++) {
                         Slot slot = (Slot)this.lastScreenHandler.slots.get(i);
-                        ItemStack stack = slot.getStack();
+                        ItemStack stack = slot.getItem();
                         if (!stack.isEmpty()) {
                             items.add(stack.copy());
                         }
@@ -915,8 +914,8 @@ public class ChestTrackerModule extends Module {
         }
     }
 
-    private void trackContents(BlockPos pos, String dimension, String type, List<ItemStack> items, ScreenHandler menu) {
-        BlockPos other = menu instanceof GenericContainerScreenHandler chest && chest.getRows() == 6 ? this.findDoubleChestOtherHalf(pos) : null;
+    private void trackContents(BlockPos pos, String dimension, String type, List<ItemStack> items, AbstractContainerMenu menu) {
+        BlockPos other = menu instanceof ChestMenu chest && chest.getRowCount() == 6 ? this.findDoubleChestOtherHalf(pos) : null;
         this.getData().trackContainer(pos, dimension, type, items, other);
         this.lastRenderCacheUpdate = 0L;
     }
@@ -928,7 +927,7 @@ public class ChestTrackerModule extends Module {
 
             for (TrackedContainer container : this.getData().getAllContainers(currentDim)) {
                 BlockPos pos = container.getPosition();
-                if (this.mc.world.isPosLoaded(pos) && !this.isContainerBlock(this.mc.world.getBlockState(pos).getBlock())) {
+                if (this.mc.level.isLoaded(pos) && !this.isContainerBlock(this.mc.level.getBlockState(pos).getBlock())) {
                     this.getData().removeContainer(pos, currentDim);
                 }
             }
@@ -949,7 +948,7 @@ public class ChestTrackerModule extends Module {
 
     @EventHandler
     private void onRender(Render3DEvent event) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             this.updateRenderCache();
             if ((Boolean)this.renderTracked.get() || (Boolean)this.renderSearchResults.get()) {
                 double maxDist = ((Integer)this.renderDistance.get()).intValue();
@@ -957,7 +956,7 @@ public class ChestTrackerModule extends Module {
 
                 for (TrackedContainer container : this.renderCache) {
                     BlockPos pos = container.getPosition();
-                    double distSq = this.mc.player.squaredDistanceTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+                    double distSq = this.mc.player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
                     if (!(distSq > maxDistSq)) {
                         boolean isSearchResult = this.currentSearchItemId != null && container.getItemCount(this.currentSearchItemId) > 0;
                         boolean shouldRender = false;
@@ -978,7 +977,7 @@ public class ChestTrackerModule extends Module {
                             event.renderer.box(pos, sideCol, lineCol, (ShapeMode)this.shapeMode.get(), connected == null ? 0 : Dir.get(connected));
                             if (connected != null) {
                                 event.renderer
-                                    .box(pos.offset(connected), sideCol, lineCol, (ShapeMode)this.shapeMode.get(), Dir.get(connected.getOpposite()));
+                                    .box(pos.relative(connected), sideCol, lineCol, (ShapeMode)this.shapeMode.get(), Dir.get(connected.getOpposite()));
                             }
 
                             if (isSearchResult && (Boolean)this.renderSearchResults.get() && (Boolean)this.searchTracers.get()) {
@@ -1002,19 +1001,19 @@ public class ChestTrackerModule extends Module {
 
     @EventHandler
     private void onRender2D(Render2DEvent event) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             if ((Boolean)this.renderLabels.get()) {
                 if (this.currentSearchItem != null) {
                     this.updateRenderCache();
                     double maxDist = ((Integer)this.labelMaxDistance.get()).intValue();
                     double maxDistSq = maxDist * maxDist;
-                    double iconScale = (Double)this.labelScale.get() * this.mc.getWindow().getScaleFactor();
+                    double iconScale = (Double)this.labelScale.get() * this.mc.getWindow().getGuiScale();
                     Vector3d tempVec = new Vector3d();
                     ItemStack icon = new ItemStack(this.currentSearchItem);
 
                     for (TrackedContainer container : this.renderCache) {
                         BlockPos pos = container.getPosition();
-                        double distSq = this.mc.player.squaredDistanceTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+                        double distSq = this.mc.player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
                         if (!(distSq > maxDistSq) && container.getItemCount(this.currentSearchItemId) > 0) {
                             tempVec.set(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
                             if (NametagUtils.to2D(tempVec, iconScale, false)) {
@@ -1031,11 +1030,11 @@ public class ChestTrackerModule extends Module {
 
     private BlockPos findDoubleChestOtherHalf(BlockPos pos) {
         Direction connected = this.findDoubleChestDirection(pos);
-        return connected == null ? null : pos.offset(connected);
+        return connected == null ? null : pos.relative(connected);
     }
 
     private Direction findDoubleChestDirection(BlockPos pos) {
-        return ChestTrackerDataV2.otherHalf(this.mc.world, pos) == null ? null : ChestBlock.getFacing(this.mc.world.getBlockState(pos));
+        return ChestTrackerDataV2.otherHalf(this.mc.level, pos) == null ? null : ChestBlock.getConnectedDirection(this.mc.level.getBlockState(pos));
     }
 
     public WWidget getWidget(GuiTheme theme) {
@@ -1069,7 +1068,7 @@ public class ChestTrackerModule extends Module {
 
     private void searchHeldItem() {
         if (this.mc.player != null) {
-            ItemStack held = this.mc.player.getMainHandStack();
+            ItemStack held = this.mc.player.getMainHandItem();
             if (held.isEmpty()) {
                 if (BepSettings.debug()) {
                     this.warning("No item in hand", new Object[0]);
@@ -1121,10 +1120,10 @@ public class ChestTrackerModule extends Module {
     }
 
     private String getContainerType(BlockPos pos) {
-        if (this.mc.world == null) {
+        if (this.mc.level == null) {
             return "container";
         } else {
-            Block block = this.mc.world.getBlockState(pos).getBlock();
+            Block block = this.mc.level.getBlockState(pos).getBlock();
             if (block == Blocks.COPPER_CHEST
                 || block == Blocks.EXPOSED_COPPER_CHEST
                 || block == Blocks.WEATHERED_COPPER_CHEST
@@ -1153,15 +1152,15 @@ public class ChestTrackerModule extends Module {
     }
 
     private boolean isInContainerScreen() {
-        if (this.mc.currentScreen == null) {
+        if (this.mc.screen == null) {
             return false;
         } else {
-            return this.mc.player == null ? false : this.mc.player.currentScreenHandler != this.mc.player.playerScreenHandler;
+            return this.mc.player == null ? false : this.mc.player.containerMenu != this.mc.player.inventoryMenu;
         }
     }
 
     private String getCurrentDimension() {
-        return this.mc.world == null ? "unknown" : this.mc.world.getRegistryKey().getValue().toString();
+        return this.mc.level == null ? "unknown" : this.mc.level.dimension().identifier().toString();
     }
 
     public void searchItem(Item item) {
@@ -1170,7 +1169,7 @@ public class ChestTrackerModule extends Module {
 
     private void setSearchItem(Item item) {
         this.currentSearchItem = item;
-        this.currentSearchItemId = item == null ? null : Registries.ITEM.getId(item).toString();
+        this.currentSearchItemId = item == null ? null : BuiltInRegistries.ITEM.getKey(item).toString();
     }
 
     public double getRenderDistance() {

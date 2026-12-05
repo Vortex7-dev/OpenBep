@@ -8,7 +8,7 @@ import java.io.File;
 import java.io.FileReader;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.meteorclient.utils.player.Rotations;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
 
 public class SpiralCircle extends AreaLoaderMode {
     private static final double TWO_PI = Math.PI * 2;
@@ -44,10 +44,10 @@ public class SpiralCircle extends AreaLoaderMode {
         File file = this.getJsonFile(this.saveFileName());
         if (file == null) {
             this.debugInfo("Error: Cannot create save file path. Check save-name setting.");
-            this.pd = new SpiralCircle.PathingDataSpiralCircle(this.mc.player.getBlockPos(), this.mc.player.getBlockPos(), 0.0, 0.0);
+            this.pd = new SpiralCircle.PathingDataSpiralCircle(this.mc.player.blockPosition(), this.mc.player.blockPosition(), 0.0, 0.0);
             this.goingToStart = false;
         } else if (!file.exists()) {
-            this.pd = new SpiralCircle.PathingDataSpiralCircle(this.mc.player.getBlockPos(), this.mc.player.getBlockPos(), 0.0, 0.0);
+            this.pd = new SpiralCircle.PathingDataSpiralCircle(this.mc.player.blockPosition(), this.mc.player.blockPosition(), 0.0, 0.0);
             this.goingToStart = false;
             this.debugInfo(
                 "Circle spiral started from origin: " + this.pd.spiralOrigin.toShortString() + " (no save file found at: " + file.getAbsolutePath() + ")"
@@ -84,7 +84,7 @@ public class SpiralCircle extends AreaLoaderMode {
                 } else if (!Double.isNaN(this.pd.theta) && !Double.isNaN(this.pd.legStartTheta) && !(this.pd.theta < 0.0) && !(this.pd.legStartTheta < 0.0)) {
                     BlockPos origin = this.pd.spiralOrigin != null ? this.pd.spiralOrigin : this.pd.initialPos;
                     if (this.pd.legStartTheta == 0.0 && this.pd.theta == 0.0) {
-                        double distFromOrigin = Math.sqrt(this.pd.currPos.getSquaredDistance(origin));
+                        double distFromOrigin = Math.sqrt(this.pd.currPos.distSqr(origin));
                         if (distFromOrigin > 1000.0) {
                             var10 = true;
                             corruptionReason = String.format("theta is 0 but currPos is %.0f blocks from origin - save may have been reset", distFromOrigin);
@@ -186,9 +186,9 @@ public class SpiralCircle extends AreaLoaderMode {
                     );
                     this.startRecovery(expectedPos);
                 } else {
-                    Utils.setPressed(this.mc.options.forwardKey, true);
-                    float yawToTarget = (float)Rotations.getYaw(this.nextWaypoint.toCenterPos());
-                    this.mc.player.setYaw(yawToTarget);
+                    Utils.setPressed(this.mc.options.keyUp, true);
+                    float yawToTarget = (float)Rotations.getYaw(this.nextWaypoint.getCenter());
+                    this.mc.player.setYRot(yawToTarget);
                     this.pd.yawDirection = normalizeYaw(yawToTarget);
                     this.supposedYaw = this.pd.yawDirection;
                     if (radiusPerRadian(blockGap) * this.pd.legStartTheta >= 100.0) {
@@ -270,8 +270,8 @@ public class SpiralCircle extends AreaLoaderMode {
         double distToWaypoint = Math.sqrt(
             this.mc
                 .player
-                .getBlockPos()
-                .getSquaredDistance(this.nextWaypoint.getX(), this.mc.player.getY(), this.nextWaypoint.getZ())
+                .blockPosition()
+                .distToLowCornerSqr(this.nextWaypoint.getX(), this.mc.player.getY(), this.nextWaypoint.getZ())
         );
         if (distToWaypoint > Math.max((double)((Integer)this.searchArea.spiralMaxOffTrackDistance.get()).intValue(), chord * 1.5)) {
             return false;

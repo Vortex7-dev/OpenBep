@@ -8,8 +8,8 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
 
 public class YawLock extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -52,8 +52,8 @@ public class YawLock extends Module {
     public void onActivate() {
         this.tickCounter = 0;
         this.jitter = 0.0F;
-        if (this.mc.player != null && this.mc.player.age != 0) {
-            this.lockedYaw = snap(this.mc.player.getYaw());
+        if (this.mc.player != null && this.mc.player.tickCount != 0) {
+            this.lockedYaw = snap(this.mc.player.getYRot());
         }
     }
 
@@ -74,13 +74,13 @@ public class YawLock extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             if (Float.isNaN(this.lockedYaw)) {
-                if (this.mc.player.age == 0) {
+                if (this.mc.player.tickCount == 0) {
                     return;
                 }
 
-                this.lockedYaw = snap(this.mc.player.getYaw());
+                this.lockedYaw = snap(this.mc.player.getYRot());
             }
 
             float yawToSet = this.lockedYaw;
@@ -94,9 +94,9 @@ public class YawLock extends Module {
                 yawToSet = this.lockedYaw + this.jitter;
             }
 
-            this.mc.player.setYaw(yawToSet);
-            if (this.mc.player.hasVehicle()) {
-                this.mc.player.getVehicle().setYaw(yawToSet);
+            this.mc.player.setYRot(yawToSet);
+            if (this.mc.player.isPassenger()) {
+                this.mc.player.getVehicle().setYRot(yawToSet);
             }
         }
     }
@@ -110,11 +110,11 @@ public class YawLock extends Module {
     }
 
     private static float snap(float yaw) {
-        return MathHelper.wrapDegrees(Math.round(yaw / 45.0F) * 45.0F);
+        return Mth.wrapDegrees(Math.round(yaw / 45.0F) * 45.0F);
     }
 
-    public NbtCompound toTag() {
-        NbtCompound tag = super.toTag();
+    public CompoundTag toTag() {
+        CompoundTag tag = super.toTag();
         if (!Float.isNaN(this.lockedYaw)) {
             tag.putFloat("lockedYaw", this.lockedYaw);
         }
@@ -122,8 +122,8 @@ public class YawLock extends Module {
         return tag;
     }
 
-    public Module fromTag(NbtCompound tag) {
-        this.lockedYaw = tag.getFloat("lockedYaw", Float.NaN);
+    public Module fromTag(CompoundTag tag) {
+        this.lockedYaw = tag.getFloatOr("lockedYaw", Float.NaN);
         return super.fromTag(tag);
     }
 }

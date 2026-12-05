@@ -3,8 +3,8 @@ package bep.hax.mixin;
 import bep.hax.util.WordFilter;
 import bep.hax.util.WordFilterText;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import net.minecraft.text.Text;
-import net.minecraft.client.render.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -14,13 +14,13 @@ public abstract class WordFilterNameTagMixin {
     }
 
     @ModifyExpressionValue(
-        method = {"updateRenderState"},
+        method = {"extractRenderState"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/render/entity/EntityRenderer;getDisplayName(Lnet/minecraft/entity/Entity;)Lnet/minecraft/text/Text;"
+            target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;getNameTag(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/network/chat/Component;"
         )}
     )
-    private Text bephax$filterNameTag(Text name) {
+    private Component bephax$filterNameTag(Component name) {
         return WordFilterText.component(WordFilter.Surface.NAMETAGS, name);
     }
 }

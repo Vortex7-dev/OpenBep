@@ -7,7 +7,7 @@ import com.google.gson.Gson;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
-import net.minecraft.command.CommandSource;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public class SessionLimit2b2t extends Command {
     private static final String API_ENDPOINT = "/limits/session-time-limit";
@@ -16,7 +16,7 @@ public class SessionLimit2b2t extends Command {
         super("sessionlimit2b2t", "Check non-priority session kick time on 2b2t.", new String[]{"sessionlimit", "kicktime", "limit"});
     }
 
-    public void build(LiteralArgumentBuilder<CommandSource> builder) {
+    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         builder.executes(ctx -> {
             this.executeSessionLimit();
             return 1;

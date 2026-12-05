@@ -6,37 +6,36 @@ import java.util.List;
 import java.util.UUID;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.utils.render.color.Color;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.client.sound.SoundInstance;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.client.toast.Toast;
-import net.minecraft.client.toast.ToastManager;
-import net.minecraft.text.OrderedText;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.client.gui.PlayerSkinDrawer;
-import net.minecraft.client.toast.Toast.Visibility;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.gui.components.toasts.Toast;
+import net.minecraft.client.gui.components.toasts.ToastManager;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class PlayerToast implements Toast {
     private static final int TITLE_COLOR = Color.fromRGBA(145, 209, 62, 255);
     private static final int TEXT_COLOR = Color.fromRGBA(220, 220, 220, 255);
-    private static final Identifier TEXTURE = Identifier.of("toast/advancement");
-    private static final SoundInstance DEFAULT_SOUND = PositionedSoundInstance.ui((SoundEvent)SoundEvents.BLOCK_NOTE_BLOCK_CHIME.value(), 1.2F, 1.0F);
+    private static final Identifier TEXTURE = Identifier.parse("toast/advancement");
+    private static final SoundInstance DEFAULT_SOUND = SimpleSoundInstance.forUI((SoundEvent)SoundEvents.NOTE_BLOCK_CHIME.value(), 1.2F, 1.0F);
     private static final int MAX_WIDTH = 320;
     private static final int RIGHT_PADDING = 12;
     @NotNull
-    private final Text title;
+    private final Component title;
     @Nullable
-    private final List<OrderedText> textLines;
+    private final List<FormattedCharSequence> textLines;
     @Nullable
-    private final PlayerListEntry playerEntry;
+    private final PlayerInfo playerEntry;
     private final long duration;
     private boolean playedSound;
     private long start = -1L;
@@ -44,20 +43,20 @@ public class PlayerToast implements Toast {
 
     private PlayerToast(String title, String text, UUID playerUuid, long duration) {
         String finalTitle = title != null && !title.trim().isEmpty() ? title : Lang.tr("2b2t API");
-        this.title = Text.literal(finalTitle);
-        this.playerEntry = playerUuid != null && MeteorClient.mc.getNetworkHandler() != null ? MeteorClient.mc.getNetworkHandler().getPlayerListEntry(playerUuid) : null;
+        this.title = Component.literal(finalTitle);
+        this.playerEntry = playerUuid != null && MeteorClient.mc.getConnection() != null ? MeteorClient.mc.getConnection().getPlayerInfo(playerUuid) : null;
         if (text != null && !text.trim().isEmpty()) {
             int wrapWidth = 320 - this.iconWidth() - 12;
-            List<OrderedText> lines = new ArrayList<>();
+            List<FormattedCharSequence> lines = new ArrayList<>();
 
             for (String line : text.split("\n")) {
                 String trimmed = line.trim();
                 if (!trimmed.isEmpty()) {
-                    Text lineText = Text.literal(trimmed);
-                    if (MeteorClient.mc.textRenderer != null) {
-                        lines.addAll(MeteorClient.mc.textRenderer.wrapLines(lineText, wrapWidth));
+                    Component lineText = Component.literal(trimmed);
+                    if (MeteorClient.mc.font != null) {
+                        lines.addAll(MeteorClient.mc.font.split(lineText, wrapWidth));
                     } else {
-                        lines.add(lineText.asOrderedText());
+                        lines.add(lineText.getVisualOrderText());
                     }
                 }
             }
@@ -76,8 +75,8 @@ public class PlayerToast implements Toast {
     }
 
     private static UUID getPlayerUuidByName(String name) {
-        if (MeteorClient.mc.getNetworkHandler() != null && name != null) {
-            PlayerListEntry entry = MeteorClient.mc.getNetworkHandler().getPlayerListEntry(name);
+        if (MeteorClient.mc.getConnection() != null && name != null) {
+            PlayerInfo entry = MeteorClient.mc.getConnection().getPlayerInfo(name);
             return entry != null ? entry.getProfile().id() : null;
         } else {
             return null;
@@ -88,15 +87,15 @@ public class PlayerToast implements Toast {
         return this.playerEntry != null ? 28 : 12;
     }
 
-    public int getWidth() {
-        if (MeteorClient.mc.textRenderer == null) {
+    public int width() {
+        if (MeteorClient.mc.font == null) {
             return 160;
         } else {
-            int titleWidth = MeteorClient.mc.textRenderer.getWidth(this.title);
+            int titleWidth = MeteorClient.mc.font.width(this.title);
             int maxTextWidth = 0;
             if (this.textLines != null) {
-                for (OrderedText line : this.textLines) {
-                    int lineWidth = MeteorClient.mc.textRenderer.getWidth(line);
+                for (FormattedCharSequence line : this.textLines) {
+                    int lineWidth = MeteorClient.mc.font.width(line);
                     maxTextWidth = Math.max(maxTextWidth, lineWidth);
                 }
             }
@@ -106,7 +105,7 @@ public class PlayerToast implements Toast {
         }
     }
 
-    public int getHeight() {
+    public int height() {
         int height = 20;
         if (this.textLines != null) {
             height += this.textLines.size() * 11;
@@ -115,7 +114,7 @@ public class PlayerToast implements Toast {
         return Math.max(32, height);
     }
 
-    public Visibility getVisibility() {
+    public Visibility getWantedVisibility() {
         return this.visibility;
     }
 
@@ -131,11 +130,11 @@ public class PlayerToast implements Toast {
         }
     }
 
-    public void draw(DrawContext context, TextRenderer textRenderer, long startTime) {
-        context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, TEXTURE, 0, 0, this.getWidth(), this.getHeight());
+    public void render(GuiGraphics context, Font textRenderer, long startTime) {
+        context.blitSprite(RenderPipelines.GUI_TEXTURED, TEXTURE, 0, 0, this.width(), this.height());
         boolean hasIcon = this.playerEntry != null;
         if (hasIcon) {
-            PlayerSkinDrawer.draw(context, this.playerEntry.getSkinTextures(), 8, 8, 16);
+            PlayerFaceRenderer.draw(context, this.playerEntry.getSkin(), 8, 8, 16);
         }
 
         int textX = hasIcon ? 28 : 12;
@@ -146,12 +145,12 @@ public class PlayerToast implements Toast {
             titleY = 12;
         }
 
-        context.drawText(textRenderer, this.title, textX, titleY, TITLE_COLOR, false);
+        context.drawString(textRenderer, this.title, textX, titleY, TITLE_COLOR, false);
         if (this.textLines != null) {
             int lineY = 18;
 
-            for (OrderedText line : this.textLines) {
-                context.drawText(textRenderer, line, textX, lineY, TEXT_COLOR, false);
+            for (FormattedCharSequence line : this.textLines) {
+                context.drawString(textRenderer, line, textX, lineY, TEXT_COLOR, false);
                 lineY += 11;
             }
         }

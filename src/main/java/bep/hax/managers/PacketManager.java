@@ -6,7 +6,7 @@ import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.network.packet.s2c.play.OverlayMessageS2CPacket;
+import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 
 public class PacketManager {
     public PacketManager() {
@@ -19,7 +19,7 @@ public class PacketManager {
     private void onReceivePacket(Receive event) {
         if (Utils.canUpdate()) {
             if ((Boolean)BepConfig.ignoreOverlayMessages.get()) {
-                if (event.packet instanceof OverlayMessageS2CPacket packet) {
+                if (event.packet instanceof ClientboundSetActionBarTextPacket packet) {
                     if (!((List<String>)BepConfig.overlayMessageFilter.get()).isEmpty()
                         && !((List<String>)BepConfig.overlayMessageFilter.get()).stream().allMatch(String::isBlank)) {
                         for (String filter : (List<String>)BepConfig.overlayMessageFilter.get()) {

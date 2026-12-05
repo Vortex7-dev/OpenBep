@@ -8,14 +8,14 @@ import java.util.List;
 import java.util.UUID;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.command.CommandSource;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public class EmoteCommand extends Command {
     public EmoteCommand() {
         super("emote", "Play an emote, visible to nearby ProxChat users.", new String[]{"e"});
     }
 
-    public void build(LiteralArgumentBuilder<CommandSource> builder) {
+    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         builder.then(literal("list").executes(ctx -> {
             this.list();
             return 1;
@@ -33,7 +33,7 @@ public class EmoteCommand extends Command {
         }));
         builder.then(
             argument("name", StringArgumentType.greedyString())
-                .suggests((ctx, suggestionsBuilder) -> CommandSource.suggestMatching(EmoteManager.getInstance().emoteNames(), suggestionsBuilder))
+                .suggests((ctx, suggestionsBuilder) -> SharedSuggestionProvider.suggest(EmoteManager.getInstance().emoteNames(), suggestionsBuilder))
                 .executes(ctx -> {
                     this.play((String)ctx.getArgument("name", String.class));
                     return 1;

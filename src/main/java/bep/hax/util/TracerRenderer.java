@@ -3,7 +3,7 @@ package bep.hax.util;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.renderer.Renderer3D;
 import meteordevelopment.meteorclient.utils.render.color.Color;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3fc;
 
 public final class TracerRenderer {
@@ -31,17 +31,17 @@ public final class TracerRenderer {
             cot = 1.0 / Math.tan(Math.toRadians(70.0) * 0.5);
         }
 
-        return MeteorClient.mc.getWindow().getFramebufferHeight() / 2.0 * cot;
+        return MeteorClient.mc.getWindow().getHeight() / 2.0 * cot;
     }
 
     public static double guiScale() {
-        double scale = MeteorClient.mc.getWindow().getScaleFactor();
+        double scale = MeteorClient.mc.getWindow().getGuiScale();
         return scale > 0.0 ? scale : 1.0;
     }
 
     public static double viewDepth(double x, double y, double z) {
-        Vec3d cam = MeteorClient.mc.gameRenderer.getCamera().getCameraPos();
-        Vector3fc fwd = MeteorClient.mc.gameRenderer.getCamera().getHorizontalPlane();
+        Vec3 cam = MeteorClient.mc.gameRenderer.getMainCamera().position();
+        Vector3fc fwd = MeteorClient.mc.gameRenderer.getMainCamera().forwardVector();
         return (x - cam.x) * fwd.x() + (y - cam.y) * fwd.y() + (z - cam.z) * fwd.z();
     }
 
@@ -52,8 +52,8 @@ public final class TracerRenderer {
     public static void segment(
         Renderer3D renderer, double ax, double ay, double az, double bx, double by, double bz, Color startColor, Color endColor, double widthPx
     ) {
-        Vec3d cam = MeteorClient.mc.gameRenderer.getCamera().getCameraPos();
-        Vector3fc fwd = MeteorClient.mc.gameRenderer.getCamera().getHorizontalPlane();
+        Vec3 cam = MeteorClient.mc.gameRenderer.getMainCamera().position();
+        Vector3fc fwd = MeteorClient.mc.gameRenderer.getMainCamera().forwardVector();
         double depthA = (ax - cam.x) * fwd.x() + (ay - cam.y) * fwd.y() + (az - cam.z) * fwd.z();
         double depthB = (bx - cam.x) * fwd.x() + (by - cam.y) * fwd.y() + (bz - cam.z) * fwd.z();
         if (!(depthA < 0.05) || !(depthB < 0.05)) {
@@ -96,10 +96,10 @@ public final class TracerRenderer {
     }
 
     public static void tracer(Renderer3D renderer, double tx, double ty, double tz, Color color, double widthPx, double gapPx, int fadeSegments) {
-        Vec3d center = meteordevelopment.meteorclient.utils.render.RenderUtils.center;
+        Vec3 center = meteordevelopment.meteorclient.utils.render.RenderUtils.center;
         if (center != null) {
-            Vec3d cam = MeteorClient.mc.gameRenderer.getCamera().getCameraPos();
-            Vector3fc fwd = MeteorClient.mc.gameRenderer.getCamera().getHorizontalPlane();
+            Vec3 cam = MeteorClient.mc.gameRenderer.getMainCamera().position();
+            Vector3fc fwd = MeteorClient.mc.gameRenderer.getMainCamera().forwardVector();
             double ox = center.x - cam.x;
             double oy = center.y - cam.y;
             double oz = center.z - cam.z;
@@ -173,8 +173,8 @@ public final class TracerRenderer {
     }
 
     private static double screenRadius() {
-        double w = MeteorClient.mc.getWindow().getFramebufferWidth() * 0.5;
-        double h = MeteorClient.mc.getWindow().getFramebufferHeight() * 0.5;
+        double w = MeteorClient.mc.getWindow().getWidth() * 0.5;
+        double h = MeteorClient.mc.getWindow().getHeight() * 0.5;
         return Math.sqrt(w * w + h * h);
     }
 

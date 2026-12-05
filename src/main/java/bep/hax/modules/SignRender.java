@@ -26,14 +26,14 @@ import meteordevelopment.meteorclient.utils.render.NametagUtils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.text.Text;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.SignBlockEntity;
-import net.minecraft.block.entity.HangingSignBlockEntity;
-import net.minecraft.block.entity.SignText;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.HangingSignBlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 
 public class SignRender extends Module {
@@ -263,14 +263,14 @@ public class SignRender extends Module {
 
     @EventHandler
     private void onTick(Post event) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             this.updateTicker++;
         }
     }
 
     @EventHandler
     private void onRender2D(Render2DEvent event) {
-        if (this.mc.world != null && this.mc.player != null) {
+        if (this.mc.level != null && this.mc.player != null) {
             boolean fullUpdate = !(Boolean)this.cacheSignText.get() || this.updateTicker >= (Integer)this.updateInterval.get();
             if (fullUpdate) {
                 this.updateTicker = 0;
@@ -290,15 +290,15 @@ public class SignRender extends Module {
 
     private void collectSigns() {
         this.allSigns.clear();
-        Vec3d playerPos = this.mc.player.getEntityPos();
+        Vec3 playerPos = this.mc.player.position();
         double maxDist = (Double)this.maxDistance.get();
         List<SignRender.SignRenderData> tempSignList = new ArrayList<>();
 
         for (BlockEntity blockEntity : Utils.blockEntities()) {
             try {
                 if (blockEntity instanceof SignBlockEntity || blockEntity instanceof HangingSignBlockEntity) {
-                    BlockPos signPos = blockEntity.getPos();
-                    Vec3d signVec = Vec3d.ofCenter(signPos);
+                    BlockPos signPos = blockEntity.getBlockPos();
+                    Vec3 signVec = Vec3.atCenterOf(signPos);
                     double distance = playerPos.distanceTo(signVec);
                     if (!(distance > maxDist)) {
                         List<String> lines = this.extractSignLines(blockEntity);
@@ -344,7 +344,7 @@ public class SignRender extends Module {
 
     private void updateSignPositions() {
         if (this.mc.player != null) {
-            Vec3d playerPos = this.mc.player.getEntityPos();
+            Vec3 playerPos = this.mc.player.position();
 
             for (SignRender.SignRenderData sign : this.allSigns) {
                 sign.distance = playerPos.distanceTo(sign.worldPos);
@@ -384,7 +384,7 @@ public class SignRender extends Module {
             } else {
                 int x = (int)Math.floor(sign.screenX / radius);
                 int y = (int)Math.floor(sign.screenY / radius);
-                this.clusterNext[i] = this.clusterCells.put(ChunkPos.toLong(x, y), i + 1);
+                this.clusterNext[i] = this.clusterCells.put(ChunkPos.asLong(x, y), i + 1);
             }
         }
 
@@ -398,7 +398,7 @@ public class SignRender extends Module {
 
                 for (int x = -1; x <= 1; x++) {
                     for (int y = -1; y <= 1; y++) {
-                        int entry = this.clusterCells.get(ChunkPos.toLong(cellX + x, cellY + y));
+                        int entry = this.clusterCells.get(ChunkPos.asLong(cellX + x, cellY + y));
 
                         while (entry != 0) {
                             int j = entry - 1;
@@ -771,9 +771,9 @@ public class SignRender extends Module {
         List<String> lines = new ArrayList<>();
 
         try {
-            Text[] messages = signText.getMessages(false);
+            Component[] messages = signText.getMessages(false);
             if (messages != null) {
-                for (Text message : messages) {
+                for (Component message : messages) {
                     if (message != null) {
                         String line = this.safeExtractString(message);
                         if (!line.isEmpty()) {
@@ -788,7 +788,7 @@ public class SignRender extends Module {
         return lines;
     }
 
-    private String safeExtractString(Text text) {
+    private String safeExtractString(Component text) {
         if (text == null) {
             return "";
         } else {
@@ -797,7 +797,7 @@ public class SignRender extends Module {
                 return result == null ? "" : WordFilter.apply(WordFilter.Surface.SIGNS, this.cleanSignText(result));
             } catch (Exception var5) {
                 try {
-                    String literal = text.getLiteralString();
+                    String literal = text.tryCollapseToString();
                     if (literal != null) {
                         return WordFilter.apply(WordFilter.Surface.SIGNS, this.cleanSignText(literal));
                     }
@@ -890,14 +890,14 @@ public class SignRender extends Module {
     private static class SignRenderData {
         final List<String> lines;
         final String fullText;
-        final Vec3d worldPos;
+        final Vec3 worldPos;
         double distance;
         double screenX;
         double screenY;
         boolean onScreen = false;
         double scale;
 
-        SignRenderData(List<String> lines, Vec3d worldPos) {
+        SignRenderData(List<String> lines, Vec3 worldPos) {
             this.lines = new ArrayList<>(lines);
             this.fullText = String.join(" ", lines).trim();
             this.worldPos = worldPos;

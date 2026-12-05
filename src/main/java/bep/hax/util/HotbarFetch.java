@@ -8,10 +8,10 @@ import java.util.function.IntConsumer;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public final class HotbarFetch {
     private static final int FAILURE_BACKOFF_TICKS = 20;
@@ -39,7 +39,7 @@ public final class HotbarFetch {
             return false;
         } else if (!InventoryManager.getInstance().inventoryClickClean()) {
             this.pendingSlot = invSlot;
-            this.pendingStack = MeteorClient.mc.player.getInventory().getStack(invSlot).copy();
+            this.pendingStack = MeteorClient.mc.player.getInventory().getItem(invSlot).copy();
             DeepSwapManager.getInstance().requestSettleFor(this.owner);
             return false;
         } else {
@@ -52,7 +52,7 @@ public final class HotbarFetch {
         int slot = this.pendingSlot;
         this.pendingSlot = -1;
         if (slot >= 0 && MeteorClient.mc.player != null && DeepSwapManager.getInstance().settledFor(this.owner)) {
-            if (ItemStack.areEqual(MeteorClient.mc.player.getInventory().getStack(slot), this.pendingStack) && this.mayClick(slot)) {
+            if (ItemStack.matches(MeteorClient.mc.player.getInventory().getItem(slot), this.pendingStack) && this.mayClick(slot)) {
                 this.click(slot);
             }
         }
@@ -70,7 +70,7 @@ public final class HotbarFetch {
         if (MeteorClient.mc.player == null) {
             return -1;
         } else {
-            PlayerInventory inventory = MeteorClient.mc.player.getInventory();
+            Inventory inventory = MeteorClient.mc.player.getInventory();
             int selected = inventory.getSelectedSlot();
             int pair = ChestSwapGlide.reservedPairSlot();
             DeepSwapManager deep = DeepSwapManager.getInstance();
@@ -78,7 +78,7 @@ public final class HotbarFetch {
             boolean[] blocked = new boolean[9];
 
             for (int slot = 0; slot < 9; slot++) {
-                ItemStack stack = inventory.getStack(slot);
+                ItemStack stack = inventory.getItem(slot);
                 empty[slot] = stack.isEmpty();
                 blocked[slot] = slot == selected
                     || slot == pair
@@ -120,23 +120,23 @@ public final class HotbarFetch {
     }
 
     private static boolean kept(ItemStack stack) {
-        return stack.isOf(Items.FIREWORK_ROCKET)
-            || stack.isOf(Items.TOTEM_OF_UNDYING)
-            || stack.isOf(Items.MACE)
+        return stack.is(Items.FIREWORK_ROCKET)
+            || stack.is(Items.TOTEM_OF_UNDYING)
+            || stack.is(Items.MACE)
             || ChestPieces.isGlider(stack)
             || ChestPieces.isChestEquippable(stack);
     }
 
     private boolean mayClick(int invSlot) {
         if (MeteorClient.mc.player != null
-            && MeteorClient.mc.interactionManager != null
-            && MeteorClient.mc.getNetworkHandler() != null
+            && MeteorClient.mc.gameMode != null
+            && MeteorClient.mc.getConnection() != null
             && MeteorClient.mc.player.isAlive()
             && !MeteorClient.mc.player.isSpectator()) {
-            if (invSlot < 0 || invSlot >= 36 || MeteorClient.mc.player.getInventory().getStack(invSlot).isEmpty()) {
+            if (invSlot < 0 || invSlot >= 36 || MeteorClient.mc.player.getInventory().getItem(invSlot).isEmpty()) {
                 return false;
-            } else if (MeteorClient.mc.player.currentScreenHandler != MeteorClient.mc.player.playerScreenHandler
-                || !MeteorClient.mc.player.currentScreenHandler.getCursorStack().isEmpty()
+            } else if (MeteorClient.mc.player.containerMenu != MeteorClient.mc.player.inventoryMenu
+                || !MeteorClient.mc.player.containerMenu.getCarried().isEmpty()
                 || MeteorClient.mc.player.isUsingItem()) {
                 return false;
             } else if (TickPacer.clientTick() < this.backoffUntil || InventoryAutomation.get().owned() || !ChestSwapReconciler.get().ready()) {
@@ -156,12 +156,12 @@ public final class HotbarFetch {
     private boolean click(int invSlot) {
         int room = room(this.emptyOnly);
         if (room >= 0 && DeepSwapManager.getInstance().reserveInventoryClick(false)) {
-            PlayerInventory inventory = MeteorClient.mc.player.getInventory();
-            ItemStack moving = inventory.getStack(invSlot).copy();
-            int menuSlot = PlayerInventory.isValidHotbarIndex(invSlot) ? 36 + invSlot : invSlot;
-            if (!InventoryManager.getInstance().click(MeteorClient.mc.player.playerScreenHandler, menuSlot, room, SlotActionType.SWAP)) {
+            Inventory inventory = MeteorClient.mc.player.getInventory();
+            ItemStack moving = inventory.getItem(invSlot).copy();
+            int menuSlot = Inventory.isHotbarSlot(invSlot) ? 36 + invSlot : invSlot;
+            if (!InventoryManager.getInstance().click(MeteorClient.mc.player.inventoryMenu, menuSlot, room, ClickType.SWAP)) {
                 return false;
-            } else if (!ItemStack.areEqual(inventory.getStack(room), moving)) {
+            } else if (!ItemStack.matches(inventory.getItem(room), moving)) {
                 this.backoffUntil = TickPacer.clientTick() + 20;
                 LogUtil.warn("Hotbar fetch: the click did not move the stack into hotbar slot " + (room + 1) + " - leaving the inventory alone.");
                 return false;

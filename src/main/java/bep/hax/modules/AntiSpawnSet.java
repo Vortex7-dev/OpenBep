@@ -9,14 +9,14 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.block.BedBlock;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.block.RespawnAnchorBlock;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.RespawnAnchorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 
 public class AntiSpawnSet extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -40,21 +40,21 @@ public class AntiSpawnSet extends Module {
 
     @EventHandler
     private void onInteractBlock(InteractBlockEvent event) {
-        if (this.mc.player != null && this.mc.world != null) {
-            Hand hand = this.mc.player.getMainHandStack().isEmpty() ? Hand.MAIN_HAND : event.hand;
-            if (this.blocksInteraction(event.result, hand, this.mc.player.getMainHandStack(), this.mc.player.getOffHandStack())) {
+        if (this.mc.player != null && this.mc.level != null) {
+            InteractionHand hand = this.mc.player.getMainHandItem().isEmpty() ? InteractionHand.MAIN_HAND : event.hand;
+            if (this.blocksInteraction(event.result, hand, this.mc.player.getMainHandItem(), this.mc.player.getOffhandItem())) {
                 event.cancel();
             }
         }
     }
 
-    public boolean blocksInteraction(BlockHitResult hit, Hand hand, ItemStack mainHand, ItemStack offhand) {
-        if (this.isActive() && this.mc.player != null && this.mc.world != null && hand == Hand.MAIN_HAND) {
-            if (ScaffoldPlacementRules.suppressesBlockUse(this.mc.player.shouldCancelInteraction(), mainHand.isEmpty(), offhand.isEmpty())) {
+    public boolean blocksInteraction(BlockHitResult hit, InteractionHand hand, ItemStack mainHand, ItemStack offhand) {
+        if (this.isActive() && this.mc.player != null && this.mc.level != null && hand == InteractionHand.MAIN_HAND) {
+            if (ScaffoldPlacementRules.suppressesBlockUse(this.mc.player.isSecondaryUseActive(), mainHand.isEmpty(), offhand.isEmpty())) {
                 return false;
             } else {
                 BlockPos pos = hit.getBlockPos();
-                BlockState state = this.mc.world.getBlockState(pos);
+                BlockState state = this.mc.level.getBlockState(pos);
                 if ((Boolean)this.blockBeds.get() && state.getBlock() instanceof BedBlock) {
                     if ((Boolean)this.notify.get()) {
                         MsgUtil.sendModuleMsg(Lang.tr("Blocked bed spawn set."), this.name);
@@ -64,9 +64,9 @@ public class AntiSpawnSet extends Module {
                 } else if ((Boolean)this.blockAnchors.get()
                     && state.getBlock() instanceof RespawnAnchorBlock
                     && ScaffoldPlacementRules.anchorMaySetSpawn(
-                        (Integer)state.get(RespawnAnchorBlock.CHARGES),
-                        mainHand.isOf(Items.GLOWSTONE),
-                        offhand.isOf(Items.GLOWSTONE)
+                        (Integer)state.getValue(RespawnAnchorBlock.CHARGE),
+                        mainHand.is(Items.GLOWSTONE),
+                        offhand.is(Items.GLOWSTONE)
                     )) {
                     if ((Boolean)this.notify.get()) {
                         MsgUtil.sendModuleMsg(Lang.tr("Blocked respawn anchor interaction."), this.name);

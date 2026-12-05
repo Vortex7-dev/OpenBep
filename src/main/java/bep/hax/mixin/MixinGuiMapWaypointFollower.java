@@ -5,9 +5,9 @@ import bep.hax.util.Lang;
 import java.util.ArrayList;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.misc.Keybind;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.gui.Element;
-import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -76,8 +76,8 @@ public abstract class MixinGuiMapWaypointFollower implements IRightClickableElem
     public void onKeyPress(@Coerce Object type, int code, CallbackInfoReturnable<Boolean> cir) {
         if ("KEYSYM".equals(type.toString())) {
             Screen screen = (Screen)(Object)this;
-            Element focused = screen.getFocused();
-            if (!(focused instanceof TextFieldWidget)) {
+            GuiEventListener focused = screen.getFocused();
+            if (!(focused instanceof EditBox)) {
                 if (focused == null || !focused.getClass().getName().contains("TextField")) {
                     WaypointFollower waypointFollower = (WaypointFollower)Modules.get().get(WaypointFollower.class);
                     if (waypointFollower != null) {

@@ -3,28 +3,28 @@ package bep.hax.mixin;
 import bep.hax.modules.GrimScaffold;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.util.PlayerInput;
-import net.minecraft.entity.MovementType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin({PlayerEntity.class})
+@Mixin({Player.class})
 public class GrimScaffoldMixin {
     public GrimScaffoldMixin() {
     }
 
     @ModifyExpressionValue(
-        method = {"adjustMovementForSneaking"},
+        method = {"maybeBackOffFromEdge"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/entity/player/PlayerEntity;clipAtLedge()Z"
+            target = "Lnet/minecraft/world/entity/player/Player;isStayingOnGroundSurface()Z"
         )}
     )
     private boolean bephax$clipAtLedge(boolean original) {
@@ -32,16 +32,16 @@ public class GrimScaffoldMixin {
     }
 
     @Inject(
-        method = {"adjustMovementForSneaking"},
+        method = {"maybeBackOffFromEdge"},
         at = {@At("RETURN")}
     )
-    private void bephax$sneakOnClamp(Vec3d delta, MovementType movementType, CallbackInfoReturnable<Vec3d> cir) {
-        Vec3d moved = (Vec3d)cir.getReturnValue();
+    private void bephax$sneakOnClamp(Vec3 delta, MoverType movementType, CallbackInfoReturnable<Vec3> cir) {
+        Vec3 moved = (Vec3)cir.getReturnValue();
         if ((moved.x != delta.x || moved.z != delta.z) && this.bephax$safeWalking()) {
-            ClientPlayerEntity player = MinecraftClient.getInstance().player;
-            PlayerInput keys = player.input.playerInput;
-            if (!keys.sneak()) {
-                player.input.playerInput = new PlayerInput(
+            LocalPlayer player = Minecraft.getInstance().player;
+            Input keys = player.input.keyPresses;
+            if (!keys.shift()) {
+                player.input.keyPresses = new Input(
                     keys.forward(), keys.backward(), keys.left(), keys.right(), keys.jump(), true, keys.sprint()
                 );
             }
@@ -50,7 +50,7 @@ public class GrimScaffoldMixin {
 
     @Unique
     private boolean bephax$safeWalking() {
-        if ((Object)this != MinecraftClient.getInstance().player) {
+        if ((Object)this != Minecraft.getInstance().player) {
             return false;
         } else {
             GrimScaffold scaffold = (GrimScaffold)Modules.get().get(GrimScaffold.class);

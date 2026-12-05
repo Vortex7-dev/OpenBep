@@ -12,16 +12,16 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 
 public class DisconnectSound extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
     private final Setting<List<SoundEvent>> sound = this.sgGeneral
         .add(
             ((Builder)((Builder)((Builder)new Builder().name("sound")).description("Sound to play."))
-                    .defaultValue(List.of((SoundEvent)SoundEvents.BLOCK_NOTE_BLOCK_PLING.value())))
+                    .defaultValue(List.of((SoundEvent)SoundEvents.NOTE_BLOCK_PLING.value())))
                 .build()
         );
     private final Setting<Double> soundPitch = this.sgGeneral
@@ -55,7 +55,7 @@ public class DisconnectSound extends Module {
             this.mc
                 .getSoundManager()
                 .play(
-                    PositionedSoundInstance.ui(
+                    SimpleSoundInstance.forUI(
                         (SoundEvent)((List)this.sound.get()).getFirst(),
                         ((Double)this.soundPitch.get()).floatValue(),
                         ((Double)this.soundVolume.get()).floatValue()

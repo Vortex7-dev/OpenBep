@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.command.CommandSource;
+import net.minecraft.commands.SharedSuggestionProvider;
 import xaero.common.minimap.waypoints.Waypoint;
 import xaero.hud.minimap.BuiltInHudModules;
 import xaero.hud.minimap.module.MinimapSession;
@@ -21,7 +21,7 @@ public class WaypointFollowerCommand extends Command {
         super("wf", "Waypoint Follower commands", new String[]{"waypointfollower"});
     }
 
-    public void build(LiteralArgumentBuilder<CommandSource> builder) {
+    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         builder.then(literal("add").then(argument("x", IntegerArgumentType.integer()).then(argument("z", IntegerArgumentType.integer()).executes(context -> {
             int x = (Integer)context.getArgument("x", Integer.class);
             int z = (Integer)context.getArgument("z", Integer.class);

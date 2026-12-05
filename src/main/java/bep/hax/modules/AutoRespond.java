@@ -174,7 +174,7 @@ public class AutoRespond extends Module {
 
     @EventHandler
     private void onReceiveMessage(ReceiveMessageEvent event) {
-        if (this.mc.player != null && this.mc.world != null && event.getMessage() != null) {
+        if (this.mc.player != null && this.mc.level != null && event.getMessage() != null) {
             String messageText = event.getMessage().getString();
             AutoRespond.ChatMessage parsedMessage = this.parseMessage(messageText);
             if (parsedMessage == null) {
@@ -213,8 +213,8 @@ public class AutoRespond extends Module {
                                     this.responseScheduledTime = currentTime + delayMs;
                                     this.pendingResponse = selectedResponse;
                                     this.pendingTargetPlayer = target;
-                                    this.pendingConnection = this.mc.getNetworkHandler();
-                                    this.pendingLevel = this.mc.world;
+                                    this.pendingConnection = this.mc.getConnection();
+                                    this.pendingLevel = this.mc.level;
                                     this.lastResponseTime = currentTime;
                                     if ((Boolean)this.logTriggers.get()) {
                                         String targetInfo = this.pendingTargetPlayer != null ? Lang.f(" to %s", this.pendingTargetPlayer) : "";
@@ -268,10 +268,10 @@ public class AutoRespond extends Module {
         if (this.pendingResponse == null) {
             return false;
         } else if (this.mc.player != null
-            && this.mc.world != null
+            && this.mc.level != null
             && this.mc.player.isAlive()
-            && this.pendingConnection == this.mc.getNetworkHandler()
-            && this.pendingLevel == this.mc.world) {
+            && this.pendingConnection == this.mc.getConnection()
+            && this.pendingLevel == this.mc.level) {
             return System.currentTimeMillis() >= this.responseScheduledTime;
         } else {
             this.clearPending();

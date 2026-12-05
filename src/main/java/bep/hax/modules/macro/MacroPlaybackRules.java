@@ -4,13 +4,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.ButtonClickC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.network.packet.c2s.play.RenameItemC2SPacket;
-import net.minecraft.network.packet.c2s.play.SelectMerchantTradeC2SPacket;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.network.protocol.game.ServerboundRenameItemPacket;
+import net.minecraft.network.protocol.game.ServerboundSelectTradePacket;
+import net.minecraft.world.item.ItemStack;
 
 final class MacroPlaybackRules {
     static final int ACTION_ANSWER_FRAMES = 20;
@@ -175,49 +175,49 @@ final class MacroPlaybackRules {
     }
 
     static boolean countsAsDispatch(MacroAction.Type type, Packet<?> packet) {
-        return MacroMenuTracker.affectsMenu(packet) && (type != MacroAction.Type.CLICK_SLOT || !(packet instanceof RenameItemC2SPacket));
+        return MacroMenuTracker.affectsMenu(packet) && (type != MacroAction.Type.CLICK_SLOT || !(packet instanceof ServerboundRenameItemPacket));
     }
 
     static boolean awaitsRename(ItemStack before, ItemStack predicted) {
-        return !predicted.isEmpty() && !ItemStack.areEqual(before, predicted);
+        return !predicted.isEmpty() && !ItemStack.matches(before, predicted);
     }
 
     static boolean dispatched(MacroAction action, int containerId, Packet<?> packet) {
         return switch (action.type) {
             case CLICK_SLOT -> {
-                if (packet instanceof ClickSlotC2SPacket click
-                    && click.syncId() == containerId
-                    && click.slot() == action.slotId
-                    && click.button() == action.button
-                    && click.actionType().name().equals(action.actionType)) {
+                if (packet instanceof ServerboundContainerClickPacket click
+                    && click.containerId() == containerId
+                    && click.slotNum() == action.slotId
+                    && click.buttonNum() == action.button
+                    && click.clickType().name().equals(action.actionType)) {
                     yield true;
                 }
 
                 yield false;
             }
             case CONTAINER_BUTTON -> {
-                if (packet instanceof ButtonClickC2SPacket button && button.syncId() == containerId && button.buttonId() == action.button) {
+                if (packet instanceof ServerboundContainerButtonClickPacket button && button.containerId() == containerId && button.buttonId() == action.button) {
                     yield true;
                 }
 
                 yield false;
             }
             case RENAME_ITEM -> {
-                if (packet instanceof RenameItemC2SPacket rename && rename.getName().equals(action.message)) {
+                if (packet instanceof ServerboundRenameItemPacket rename && rename.getName().equals(action.message)) {
                     yield true;
                 }
 
                 yield false;
             }
             case SELECT_TRADE -> {
-                if (packet instanceof SelectMerchantTradeC2SPacket trade && trade.getTradeId() == action.slotId) {
+                if (packet instanceof ServerboundSelectTradePacket trade && trade.getItem() == action.slotId) {
                     yield true;
                 }
 
                 yield false;
             }
             case CLOSE_SCREEN -> {
-                if (packet instanceof CloseHandledScreenC2SPacket close && close.getSyncId() == containerId) {
+                if (packet instanceof ServerboundContainerClosePacket close && close.getContainerId() == containerId) {
                     yield true;
                 }
 

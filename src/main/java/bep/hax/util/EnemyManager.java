@@ -8,9 +8,9 @@ import java.util.List;
 import meteordevelopment.meteorclient.systems.System;
 import meteordevelopment.meteorclient.systems.Systems;
 import meteordevelopment.meteorclient.utils.misc.NbtUtils;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
 
 public class EnemyManager extends System<EnemyManager> implements Iterable<Enemy> {
@@ -68,11 +68,11 @@ public class EnemyManager extends System<EnemyManager> implements Iterable<Enemy
         return null;
     }
 
-    public Enemy get(PlayerEntity player) {
+    public Enemy get(Player player) {
         return this.get(player.getName().getString());
     }
 
-    public boolean isEnemy(PlayerEntity player) {
+    public boolean isEnemy(Player player) {
         return player != null && this.get(player) != null;
     }
 
@@ -105,21 +105,21 @@ public class EnemyManager extends System<EnemyManager> implements Iterable<Enemy
         return this.enemies.iterator();
     }
 
-    public NbtCompound toTag() {
-        NbtCompound tag = new NbtCompound();
+    public CompoundTag toTag() {
+        CompoundTag tag = new CompoundTag();
         tag.put("enemies", NbtUtils.listToTag(this.enemies));
         return tag;
     }
 
-    public EnemyManager fromTag(NbtCompound tag) {
+    public EnemyManager fromTag(CompoundTag tag) {
         this.enemies.clear();
 
-        for (NbtElement itemTag : tag.getListOrEmpty("enemies")) {
-            NbtCompound enemyTag = (NbtCompound)itemTag;
+        for (Tag itemTag : tag.getListOrEmpty("enemies")) {
+            CompoundTag enemyTag = (CompoundTag)itemTag;
             if (enemyTag.contains("name")) {
-                String name = enemyTag.getString("name", "");
+                String name = enemyTag.getStringOr("name", "");
                 if (this.get(name) == null) {
-                    String uuid = enemyTag.getString("id", "");
+                    String uuid = enemyTag.getStringOr("id", "");
                     Enemy enemy = !uuid.isBlank() ? new Enemy(name, UndashedUuid.fromStringLenient(uuid)) : new Enemy(name);
                     this.enemies.add(enemy);
                 }

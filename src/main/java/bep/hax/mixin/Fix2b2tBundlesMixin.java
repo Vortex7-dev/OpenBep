@@ -6,13 +6,13 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import java.util.List;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.item.ItemStack;
-import net.minecraft.client.gui.tooltip.BundleTooltipComponent;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientBundleTooltip;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin({BundleTooltipComponent.class})
+@Mixin({ClientBundleTooltip.class})
 public abstract class Fix2b2tBundlesMixin {
     @Unique
     private boolean bephax$reversed;
@@ -23,7 +23,7 @@ public abstract class Fix2b2tBundlesMixin {
     }
 
     @ModifyReturnValue(
-        method = {"firstStacksInContents"},
+        method = {"getShownItems"},
         at = {@At("RETURN")}
     )
     private List<ItemStack> bephax$previewOrder(List<ItemStack> items) {
@@ -34,10 +34,10 @@ public abstract class Fix2b2tBundlesMixin {
     }
 
     @ModifyExpressionValue(
-        method = {"drawItem"},
+        method = {"renderSlot"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/component/type/BundleContentsComponent;getSelectedStackIndex()I"
+            target = "Lnet/minecraft/world/item/component/BundleContents;getSelectedItem()I"
         )}
     )
     private int bephax$previewSelection(int index) {

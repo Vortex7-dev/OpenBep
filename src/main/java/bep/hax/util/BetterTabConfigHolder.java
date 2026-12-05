@@ -3,7 +3,7 @@ package bep.hax.util;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.render.BetterTab;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
 
 public class BetterTabConfigHolder {
     private static Setting<Boolean> hidePingSetting;
@@ -104,7 +104,7 @@ public class BetterTabConfigHolder {
         long now = System.nanoTime();
         float dt = lastNanos == 0L ? 0.0F : (float)(now - lastNanos) / 1.0E9F;
         lastNanos = now;
-        dt = MathHelper.clamp(dt, 0.0F, 0.1F);
+        dt = Mth.clamp(dt, 0.0F, 0.1F);
         if (!isFadeActive()) {
             fadeAlpha = targetVisible ? 1.0F : 0.0F;
         } else {
@@ -129,7 +129,7 @@ public class BetterTabConfigHolder {
             a = 255;
         }
 
-        a = MathHelper.clamp(Math.round(a * fadeAlpha), 0, 255);
+        a = Mth.clamp(Math.round(a * fadeAlpha), 0, 255);
         return a << 24 | color & 16777215;
     }
 }

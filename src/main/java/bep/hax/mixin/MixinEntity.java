@@ -9,8 +9,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.render.FreeLook;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -23,7 +23,7 @@ public abstract class MixinEntity {
     }
 
     @Inject(
-        method = {"changeLookDirection"},
+        method = {"turn"},
         at = {@At("HEAD")},
         cancellable = true
     )
@@ -38,29 +38,29 @@ public abstract class MixinEntity {
                     float yawDelta = (float)(cursorDeltaX / (Double)yCam.sensitivity.get());
                     if ((Boolean)yCam.syncYaw.get()) {
                         if (!yawLocked) {
-                            MeteorClient.mc.player.setYaw(MeteorClient.mc.player.getYaw() + yawDelta);
-                            MeteorClient.mc.player.lastYaw += yawDelta;
+                            MeteorClient.mc.player.setYRot(MeteorClient.mc.player.getYRot() + yawDelta);
+                            MeteorClient.mc.player.yRotO += yawDelta;
                             Entity vehicle = MeteorClient.mc.player.getVehicle();
                             if (vehicle != null) {
-                                vehicle.onPassengerLookAround(MeteorClient.mc.player);
+                                vehicle.onPassengerTurned(MeteorClient.mc.player);
                             }
                         }
 
-                        yCam.cameraYaw = MeteorClient.mc.player.getYaw();
+                        yCam.cameraYaw = MeteorClient.mc.player.getYRot();
                     } else {
                         yCam.cameraYaw += yawDelta;
                     }
 
                     yCam.cameraPitch = yCam.cameraPitch + (float)(cursorDeltaY / (Double)yCam.sensitivity.get());
-                    yCam.cameraPitch = MathHelper.clamp(yCam.cameraPitch, -90.0F, 90.0F);
+                    yCam.cameraPitch = Mth.clamp(yCam.cameraPitch, -90.0F, 90.0F);
                     ci.cancel();
                 } else {
                     ElytraBounce elytraBounce = (ElytraBounce)Modules.get().get(ElytraBounce.class);
                     if (elytraBounce != null && elytraBounce.isFreePitchEnabled()) {
                         elytraBounce.cameraPitch += (float)(cursorDeltaY * 0.15);
-                        elytraBounce.cameraPitch = MathHelper.clamp(elytraBounce.cameraPitch, -90.0F, 90.0F);
+                        elytraBounce.cameraPitch = Mth.clamp(elytraBounce.cameraPitch, -90.0F, 90.0F);
                         if (!yawLocked) {
-                            MeteorClient.mc.player.setYaw(MeteorClient.mc.player.getYaw() + (float)(cursorDeltaX * 0.15));
+                            MeteorClient.mc.player.setYRot(MeteorClient.mc.player.getYRot() + (float)(cursorDeltaX * 0.15));
                         }
 
                         ci.cancel();
@@ -69,8 +69,8 @@ public abstract class MixinEntity {
                             float pitchDelta = (float)(cursorDeltaY * 0.15);
                             MeteorClient.mc
                                 .player
-                                .setPitch(MathHelper.clamp(MeteorClient.mc.player.getPitch() + pitchDelta, -90.0F, 90.0F));
-                            MeteorClient.mc.player.lastPitch = MathHelper.clamp(MeteorClient.mc.player.lastPitch + pitchDelta, -90.0F, 90.0F);
+                                .setXRot(Mth.clamp(MeteorClient.mc.player.getXRot() + pitchDelta, -90.0F, 90.0F));
+                            MeteorClient.mc.player.xRotO = Mth.clamp(MeteorClient.mc.player.xRotO + pitchDelta, -90.0F, 90.0F);
                             ci.cancel();
                         }
                     }
@@ -80,10 +80,10 @@ public abstract class MixinEntity {
     }
 
     @WrapOperation(
-        method = {"updateVelocity"},
+        method = {"moveRelative"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/entity/Entity;getYaw()F"
+            target = "Lnet/minecraft/world/entity/Entity;getYRot()F"
         )}
     )
     private float bephax$velocityYaw(Entity entity, Operation<Float> original) {
@@ -96,7 +96,7 @@ public abstract class MixinEntity {
     }
 
     @ModifyVariable(
-        method = {"updateVelocity"},
+        method = {"moveRelative"},
         at = @At("HEAD"),
         argsOnly = true,
         ordinal = 0
@@ -106,10 +106,10 @@ public abstract class MixinEntity {
     }
 
     @WrapOperation(
-        method = {"getRotationVector()Lnet/minecraft/util/math/Vec3d;"},
+        method = {"getLookAngle()Lnet/minecraft/world/phys/Vec3;"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/entity/Entity;getYaw()F"
+            target = "Lnet/minecraft/world/entity/Entity;getYRot()F"
         )}
     )
     private float bephax$rotationVectorYaw(Entity entity, Operation<Float> original) {
@@ -122,10 +122,10 @@ public abstract class MixinEntity {
     }
 
     @WrapOperation(
-        method = {"getRotationVector()Lnet/minecraft/util/math/Vec3d;"},
+        method = {"getLookAngle()Lnet/minecraft/world/phys/Vec3;"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/entity/Entity;getPitch()F"
+            target = "Lnet/minecraft/world/entity/Entity;getXRot()F"
         )}
     )
     private float bephax$rotationVectorPitch(Entity entity, Operation<Float> original) {
@@ -138,10 +138,10 @@ public abstract class MixinEntity {
     }
 
     @WrapOperation(
-        method = {"getRotationVec(F)Lnet/minecraft/util/math/Vec3d;"},
+        method = {"getViewVector(F)Lnet/minecraft/world/phys/Vec3;"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/entity/Entity;getYaw(F)F"
+            target = "Lnet/minecraft/world/entity/Entity;getViewYRot(F)F"
         )}
     )
     private float bephax$rotationVecYaw(Entity entity, float tickDelta, Operation<Float> original) {
@@ -154,10 +154,10 @@ public abstract class MixinEntity {
     }
 
     @WrapOperation(
-        method = {"getRotationVec(F)Lnet/minecraft/util/math/Vec3d;"},
+        method = {"getViewVector(F)Lnet/minecraft/world/phys/Vec3;"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/entity/Entity;getPitch(F)F"
+            target = "Lnet/minecraft/world/entity/Entity;getViewXRot(F)F"
         )}
     )
     private float bephax$rotationVecPitch(Entity entity, float tickDelta, Operation<Float> original) {

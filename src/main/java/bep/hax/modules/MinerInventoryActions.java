@@ -13,12 +13,12 @@ import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
-import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 final class MinerInventoryActions {
     static final int STRIKE_LIMIT = 3;
@@ -27,8 +27,8 @@ final class MinerInventoryActions {
     private final ArrayDeque<Integer> strikes = new ArrayDeque<>();
     private final InventoryAutomation automation = InventoryAutomation.get();
     private MinerInventoryActions.Request pending;
-    private ScreenHandler menu;
-    private ScreenHandler closeMenu;
+    private AbstractContainerMenu menu;
+    private AbstractContainerMenu closeMenu;
     private Object player;
     private Object level;
     private ItemStack source;
@@ -58,22 +58,22 @@ final class MinerInventoryActions {
         return this.pending != null || this.closeMenu != null;
     }
 
-    boolean click(int menuId, int slot, int button, SlotActionType type) {
+    boolean click(int menuId, int slot, int button, ClickType type) {
         return this.request(new MinerInventoryActions.Request(MinerInventoryActions.Kind.CLICK, menuId, slot, -1, button, type, 0, null));
     }
 
     boolean move(int menuId, int from, int to) {
         return from == to
             ? true
-            : this.request(new MinerInventoryActions.Request(MinerInventoryActions.Kind.MOVE, menuId, from, to, 0, SlotActionType.PICKUP, 0, null));
+            : this.request(new MinerInventoryActions.Request(MinerInventoryActions.Kind.MOVE, menuId, from, to, 0, ClickType.PICKUP, 0, null));
     }
 
     boolean disperse(int menuId, int home, int drops) {
-        return this.request(new MinerInventoryActions.Request(MinerInventoryActions.Kind.DISPERSE, menuId, home, -1, 0, SlotActionType.PICKUP, drops, null));
+        return this.request(new MinerInventoryActions.Request(MinerInventoryActions.Kind.DISPERSE, menuId, home, -1, 0, ClickType.PICKUP, drops, null));
     }
 
     boolean restore(int menuId, int slot, int hotbar, Runnable done) {
-        if (!this.request(new MinerInventoryActions.Request(MinerInventoryActions.Kind.CLICK, menuId, slot, -1, hotbar, SlotActionType.SWAP, 0, done))) {
+        if (!this.request(new MinerInventoryActions.Request(MinerInventoryActions.Kind.CLICK, menuId, slot, -1, hotbar, ClickType.SWAP, 0, done))) {
             return false;
         } else {
             this.restoreOwed = true;
@@ -84,22 +84,22 @@ final class MinerInventoryActions {
     private boolean request(MinerInventoryActions.Request request) {
         if (this.busy()) {
             return false;
-        } else if (MeteorClient.mc.player != null && MeteorClient.mc.interactionManager != null) {
-            ScreenHandler current = MeteorClient.mc.player.currentScreenHandler;
-            if (current.syncId == request.menuId && validSlot(current, request.from) && (request.to < 0 || validSlot(current, request.to))) {
+        } else if (MeteorClient.mc.player != null && MeteorClient.mc.gameMode != null) {
+            AbstractContainerMenu current = MeteorClient.mc.player.containerMenu;
+            if (current.containerId == request.menuId && validSlot(current, request.from) && (request.to < 0 || validSlot(current, request.to))) {
                 if (!this.automation.acquire(this)) {
                     return false;
-                } else if (!current.getCursorStack().isEmpty()) {
+                } else if (!current.getCarried().isEmpty()) {
                     this.automation.release(this);
                     this.report("Clear the inventory cursor before moving stacks.", true);
                     return false;
                 } else {
                     this.menu = current;
                     this.player = MeteorClient.mc.player;
-                    this.level = MeteorClient.mc.world;
+                    this.level = MeteorClient.mc.level;
                     this.pending = request;
-                    this.source = this.menu.getSlot(request.from).getStack().copy();
-                    this.destination = request.to < 0 ? ItemStack.EMPTY : this.menu.getSlot(request.to).getStack().copy();
+                    this.source = this.menu.getSlot(request.from).getItem().copy();
+                    this.destination = request.to < 0 ? ItemStack.EMPTY : this.menu.getSlot(request.to).getItem().copy();
                     this.cursor = ItemStack.EMPTY;
                     this.expected.clear();
                     if (request.to >= 0) {
@@ -124,11 +124,11 @@ final class MinerInventoryActions {
 
     void close() {
         if (MeteorClient.mc.player != null
-            && (MeteorClient.mc.player.currentScreenHandler != MeteorClient.mc.player.playerScreenHandler || MeteorClient.mc.currentScreen != null)) {
-            this.closeMenu = MeteorClient.mc.player.currentScreenHandler;
+            && (MeteorClient.mc.player.containerMenu != MeteorClient.mc.player.inventoryMenu || MeteorClient.mc.screen != null)) {
+            this.closeMenu = MeteorClient.mc.player.containerMenu;
             if (this.pending == null) {
                 this.player = MeteorClient.mc.player;
-                this.level = MeteorClient.mc.world;
+                this.level = MeteorClient.mc.level;
                 this.requestedAt = this.ticks;
                 this.pausedAt = -1;
             }
@@ -143,7 +143,7 @@ final class MinerInventoryActions {
         }
     }
 
-    private static boolean validSlot(ScreenHandler menu, int slot) {
+    private static boolean validSlot(AbstractContainerMenu menu, int slot) {
         return slot >= 0 && slot < menu.slots.size();
     }
 
@@ -176,18 +176,18 @@ final class MinerInventoryActions {
     }
 
     private static boolean accepts(ItemStack slot, ItemStack carried) {
-        return slot.isEmpty() || ItemStack.areItemsAndComponentsEqual(slot, carried) && slot.getCount() < slot.getMaxCount();
+        return slot.isEmpty() || ItemStack.isSameItemSameComponents(slot, carried) && slot.getCount() < slot.getMaxStackSize();
     }
 
     private int[] playerSlots(boolean mainOnly) {
         return IntStream.range(0, this.menu.slots.size()).filter(i -> {
             Slot slot = this.menu.getSlot(i);
-            return slot.inventory == MeteorClient.mc.player.getInventory() && slot.getIndex() < 36 && (!mainOnly || slot.getIndex() >= 9);
+            return slot.container == MeteorClient.mc.player.getInventory() && slot.getContainerSlot() < 36 && (!mainOnly || slot.getContainerSlot() >= 9);
         }).toArray();
     }
 
     private ItemStack itemAt(int slot) {
-        return this.menu.getSlot(slot).getStack();
+        return this.menu.getSlot(slot).getItem();
     }
 
     private boolean pause() {
@@ -199,13 +199,13 @@ final class MinerInventoryActions {
             }
 
             BaritoneAPI.getProvider().getPrimaryBaritone().getInputOverrideHandler().clearAllKeys();
-            MeteorClient.mc.options.forwardKey.setPressed(false);
-            MeteorClient.mc.options.backKey.setPressed(false);
-            MeteorClient.mc.options.leftKey.setPressed(false);
-            MeteorClient.mc.options.rightKey.setPressed(false);
-            MeteorClient.mc.options.jumpKey.setPressed(false);
-            MeteorClient.mc.options.sneakKey.setPressed(false);
-            MeteorClient.mc.options.sprintKey.setPressed(false);
+            MeteorClient.mc.options.keyUp.setDown(false);
+            MeteorClient.mc.options.keyDown.setDown(false);
+            MeteorClient.mc.options.keyLeft.setDown(false);
+            MeteorClient.mc.options.keyRight.setDown(false);
+            MeteorClient.mc.options.keyJump.setDown(false);
+            MeteorClient.mc.options.keyShift.setDown(false);
+            MeteorClient.mc.options.keySprint.setDown(false);
             MeteorClient.mc.player.setSprinting(false);
             return true;
         }
@@ -219,20 +219,20 @@ final class MinerInventoryActions {
         if (!this.busy()) {
             this.finishIdle();
         } else if (MeteorClient.mc.player == null
-            || MeteorClient.mc.world == null
-            || MeteorClient.mc.interactionManager == null
+            || MeteorClient.mc.level == null
+            || MeteorClient.mc.gameMode == null
             || MeteorClient.mc.player != this.player
-            || MeteorClient.mc.world != this.level
+            || MeteorClient.mc.level != this.level
             || !MeteorClient.mc.player.isAlive()) {
             this.clear();
         } else if (this.pending == null) {
-            if (MeteorClient.mc.player.currentScreenHandler != this.closeMenu) {
+            if (MeteorClient.mc.player.containerMenu != this.closeMenu) {
                 this.clear();
             } else if (this.ticks - this.requestedAt > 200) {
                 this.fail("Container close could not settle; close it after stopping movement.", false);
             } else if (this.automation.acquire(this) && this.pause()) {
                 if (settled(this.ticks - this.pausedAt, GrimUtils.inventoryClickClean(), MeteorClient.mc.player.isUsingItem())) {
-                    if (!this.closeMenu.getCursorStack().isEmpty()) {
+                    if (!this.closeMenu.getCarried().isEmpty()) {
                         this.fail("Put down the inventory cursor stack before closing the container.", false);
                     } else if (!ContainerSession.closeExact(this.closeMenu)) {
                         this.fail(
@@ -243,7 +243,7 @@ final class MinerInventoryActions {
                     }
                 }
             }
-        } else if (MeteorClient.mc.player.currentScreenHandler != this.menu) {
+        } else if (MeteorClient.mc.player.containerMenu != this.menu) {
             this.fail("The inventory changed while a move was pending; check the cursor before resuming.", true);
         } else if (this.ticks - this.requestedAt > 200) {
             this.abort("Inventory movement could not settle; check the cursor before resuming.");
@@ -252,7 +252,7 @@ final class MinerInventoryActions {
                 this.wait--;
                 this.requestedAt = this.ticks;
             } else if (this.recovery == null && !this.matchesExpected()) {
-                if (this.menu.getCursorStack().isEmpty()) {
+                if (this.menu.getCarried().isEmpty()) {
                     this.complete();
                 } else {
                     this.recovery = "";
@@ -262,15 +262,15 @@ final class MinerInventoryActions {
                 if (settled(this.ticks - this.pausedAt, GrimUtils.inventoryClickClean(), MeteorClient.mc.player.isUsingItem())) {
                     if (this.recovery != null
                         || this.step != 0
-                        || ItemStack.areEqual(this.source, this.itemAt(this.pending.from))
-                            && ItemStack.areEqual(this.cursor, this.menu.getCursorStack())
-                            && (this.pending.to < 0 || ItemStack.areEqual(this.destination, this.itemAt(this.pending.to)))) {
+                        || ItemStack.matches(this.source, this.itemAt(this.pending.from))
+                            && ItemStack.matches(this.cursor, this.menu.getCarried())
+                            && (this.pending.to < 0 || ItemStack.matches(this.destination, this.itemAt(this.pending.to)))) {
                         int button = 0;
-                        SlotActionType type = SlotActionType.PICKUP;
+                        ClickType type = ClickType.PICKUP;
                         boolean drop = false;
                         int slot;
                         if (this.recovery != null) {
-                            slot = depositSlot(this.menu.getCursorStack(), this.cursorHome, this::itemAt, this.playerSlots(false));
+                            slot = depositSlot(this.menu.getCarried(), this.cursorHome, this::itemAt, this.playerSlots(false));
                             if (slot < 0) {
                                 this.fail("No inventory slot can take the cursor stack; put it down before resuming.", false);
                                 return;
@@ -280,7 +280,7 @@ final class MinerInventoryActions {
                             button = this.pending.button;
                             type = this.pending.type;
                         } else if (this.pending.kind == MinerInventoryActions.Kind.MOVE) {
-                            slot = nextMoveSlot(this.step, !this.menu.getCursorStack().isEmpty(), this.pending.from, this.pending.to);
+                            slot = nextMoveSlot(this.step, !this.menu.getCarried().isEmpty(), this.pending.from, this.pending.to);
                             if (slot < 0 || this.step >= 3) {
                                 this.abort("Could not finish the inventory move; put down the cursor stack before resuming.");
                                 return;
@@ -288,7 +288,7 @@ final class MinerInventoryActions {
                         } else if (this.step == 0) {
                             slot = this.pending.from;
                         } else {
-                            int empty = this.placed < this.pending.count && this.menu.getCursorStack().getCount() > 1
+                            int empty = this.placed < this.pending.count && this.menu.getCarried().getCount() > 1
                                 ? emptySlot(this.pending.from, this::itemAt, this.playerSlots(true))
                                 : -1;
                             drop = empty >= 0;
@@ -296,7 +296,7 @@ final class MinerInventoryActions {
                                 slot = empty;
                                 button = 1;
                             } else {
-                                slot = depositSlot(this.menu.getCursorStack(), this.pending.from, this::itemAt, this.playerSlots(false));
+                                slot = depositSlot(this.menu.getCarried(), this.pending.from, this::itemAt, this.playerSlots(false));
                                 if (slot < 0) {
                                     this.fail("No inventory slot can take the cursor stack; put it down before resuming.", false);
                                     return;
@@ -305,22 +305,22 @@ final class MinerInventoryActions {
                         }
 
                         if (this.automation.reserve(this)) {
-                            List<ItemStack> before = this.menu.slots.stream().map(s -> s.getStack().copy()).toList();
-                            boolean emptyCursor = this.menu.getCursorStack().isEmpty();
+                            List<ItemStack> before = this.menu.slots.stream().map(s -> s.getItem().copy()).toList();
+                            boolean emptyCursor = this.menu.getCarried().isEmpty();
                             int sentBefore = this.sentClicks;
                             this.sentMenu = this.sentSlot = -1;
-                            MeteorClient.mc.interactionManager.clickSlot(this.menu.syncId, slot, button, type, MeteorClient.mc.player);
-                            if (this.sentClicks != sentBefore && this.sentMenu == this.menu.syncId && this.sentSlot == slot) {
+                            MeteorClient.mc.gameMode.handleInventoryMouseClick(this.menu.containerId, slot, button, type, MeteorClient.mc.player);
+                            if (this.sentClicks != sentBefore && this.sentMenu == this.menu.containerId && this.sentSlot == slot) {
                                 for (int i = 0; i < before.size(); i++) {
                                     ItemStack now = this.itemAt(i);
-                                    if (!ItemStack.areEqual(before.get(i), now)) {
+                                    if (!ItemStack.matches(before.get(i), now)) {
                                         int index = i;
                                         this.expected.removeIf(expectedSlot -> expectedSlot.slot == index);
                                         this.expected.add(new MinerInventoryActions.ExpectedSlot(i, now.copy()));
                                     }
                                 }
 
-                                this.cursor = this.menu.getCursorStack().copy();
+                                this.cursor = this.menu.getCarried().copy();
                                 if (this.cursor.isEmpty()) {
                                     this.cursorHome = -1;
                                 } else if (emptyCursor) {
@@ -333,7 +333,7 @@ final class MinerInventoryActions {
 
                                 this.step++;
                                 this.requestedAt = this.ticks;
-                                PlayerListEntry info = MeteorClient.mc.getNetworkHandler().getPlayerListEntry(MeteorClient.mc.player.getUuid());
+                                PlayerInfo info = MeteorClient.mc.getConnection().getPlayerInfo(MeteorClient.mc.player.getUUID());
                                 int latency = info == null ? 0 : Math.max(0, info.getLatency());
                                 this.wait = Math.max(BepSettings.containerClickDelay(), latency / 50 + 2);
                             } else {
@@ -349,7 +349,7 @@ final class MinerInventoryActions {
     }
 
     private boolean finished() {
-        boolean carrying = !this.menu.getCursorStack().isEmpty();
+        boolean carrying = !this.menu.getCarried().isEmpty();
         if (this.recovery != null) {
             if (carrying) {
                 return false;
@@ -364,8 +364,8 @@ final class MinerInventoryActions {
             }
         } else if (this.step != 0 && (this.pending.kind == MinerInventoryActions.Kind.CLICK || !carrying)) {
             if (this.pending.kind == MinerInventoryActions.Kind.MOVE
-                && ItemStack.areEqual(this.source, this.itemAt(this.pending.from))
-                && ItemStack.areEqual(this.destination, this.itemAt(this.pending.to))) {
+                && ItemStack.matches(this.source, this.itemAt(this.pending.from))
+                && ItemStack.matches(this.destination, this.itemAt(this.pending.to))) {
                 this.fail("The stack move made no progress; check the destination before resuming.", true);
                 return true;
             } else if (carrying) {
@@ -398,11 +398,11 @@ final class MinerInventoryActions {
     }
 
     private boolean matchesExpected() {
-        if (!ItemStack.areEqual(this.cursor, this.menu.getCursorStack())) {
+        if (!ItemStack.matches(this.cursor, this.menu.getCarried())) {
             return false;
         } else {
             for (MinerInventoryActions.ExpectedSlot slot : this.expected) {
-                if (!ItemStack.areEqual(slot.stack, this.itemAt(slot.slot))) {
+                if (!ItemStack.matches(slot.stack, this.itemAt(slot.slot))) {
                     return false;
                 }
             }
@@ -412,11 +412,11 @@ final class MinerInventoryActions {
     }
 
     private void abort(String message) {
-        if (this.recovery == null && !this.menu.getCursorStack().isEmpty()) {
+        if (this.recovery == null && !this.menu.getCarried().isEmpty()) {
             this.recovery = message;
             this.requestedAt = this.ticks;
         } else {
-            this.fail(this.recovery != null && !this.recovery.isEmpty() ? this.recovery : message, this.menu.getCursorStack().isEmpty());
+            this.fail(this.recovery != null && !this.recovery.isEmpty() ? this.recovery : message, this.menu.getCarried().isEmpty());
         }
     }
 
@@ -424,8 +424,8 @@ final class MinerInventoryActions {
         if (this.pending == null || !this.restoreOwed && this.recovery == null) {
             if (this.pending != null
                 && MeteorClient.mc.player != null
-                && MeteorClient.mc.player.currentScreenHandler == this.menu
-                && !this.menu.getCursorStack().isEmpty()) {
+                && MeteorClient.mc.player.containerMenu == this.menu
+                && !this.menu.getCarried().isEmpty()) {
                 this.recovery = "";
                 this.requestedAt = this.ticks;
                 this.closeMenu = null;
@@ -481,18 +481,18 @@ final class MinerInventoryActions {
 
     @EventHandler
     private void onSent(Sent event) {
-        if (MeteorClient.mc.isOnThread() && MeteorClient.mc.getNetworkHandler() != null && event.connection == MeteorClient.mc.getNetworkHandler().getConnection()) {
-            if (event.packet instanceof ClickSlotC2SPacket click) {
+        if (MeteorClient.mc.isSameThread() && MeteorClient.mc.getConnection() != null && event.connection == MeteorClient.mc.getConnection().getConnection()) {
+            if (event.packet instanceof ServerboundContainerClickPacket click) {
                 this.sentClicks++;
-                this.sentMenu = click.syncId();
-                this.sentSlot = click.slot();
+                this.sentMenu = click.containerId();
+                this.sentSlot = click.slotNum();
             }
         }
     }
 
     @EventHandler
     private void onGameLeft(GameLeftEvent event) {
-        if (!MeteorClient.mc.isOnThread()) {
+        if (!MeteorClient.mc.isSameThread()) {
             MeteorClient.mc.execute(() -> this.onGameLeft(event));
         } else {
             this.clear();
@@ -516,6 +516,6 @@ final class MinerInventoryActions {
         }
     }
 
-    private record Request(MinerInventoryActions.Kind kind, int menuId, int from, int to, int button, SlotActionType type, int count, Runnable done) {
+    private record Request(MinerInventoryActions.Kind kind, int menuId, int from, int to, int button, ClickType type, int count, Runnable done) {
     }
 }

@@ -17,7 +17,7 @@ import bep.hax.util.Lang;
 import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.render.color.Color;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.ItemStack;
 
 public class WCommandRow extends WBepModuleBase {
     private static final double SIDE = 12.0;

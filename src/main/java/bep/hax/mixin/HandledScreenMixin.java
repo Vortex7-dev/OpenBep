@@ -8,20 +8,20 @@ import bep.hax.util.InventoryTweaksConfigHolder;
 import bep.hax.util.Lang;
 import java.util.Set;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.client.gui.Click;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.gui.tooltip.Tooltip;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix3x2fStack;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -32,27 +32,27 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin({HandledScreen.class})
+@Mixin({AbstractContainerScreen.class})
 public abstract class HandledScreenMixin extends Screen {
     @Shadow
-    protected int x;
+    protected int leftPos;
     @Shadow
-    protected int y;
+    protected int topPos;
     @Shadow
-    protected int backgroundWidth;
+    protected int imageWidth;
     @Shadow
-    protected Slot focusedSlot;
+    protected Slot hoveredSlot;
     @Shadow
-    protected boolean cursorDragging;
+    protected boolean isQuickCrafting;
     @Shadow
     @Final
-    protected Set<Slot> cursorDragSlots;
+    protected Set<Slot> quickCraftSlots;
     @Unique
-    private TextFieldWidget itemSearchField;
+    private EditBox itemSearchField;
     @Unique
     private ItemSearchBar itemSearchModule;
     @Unique
-    private ButtonWidget bephax$ghostButton;
+    private Button bephax$ghostButton;
     @Unique
     private boolean bephax$fadeInit;
     @Unique
@@ -62,12 +62,12 @@ public abstract class HandledScreenMixin extends Screen {
     @Unique
     private long bephax$hoverNanos;
 
-    protected HandledScreenMixin(Text title) {
+    protected HandledScreenMixin(Component title) {
         super(title);
     }
 
     @Shadow
-    public abstract ScreenHandler getScreenHandler();
+    public abstract AbstractContainerMenu getMenu();
 
     @Inject(
         method = {"init"},
@@ -76,15 +76,15 @@ public abstract class HandledScreenMixin extends Screen {
     private void bephax$addGhostButton(CallbackInfo ci) {
         GhostContainer ghost = (GhostContainer)Modules.get().get(GhostContainer.class);
         if (ghost != null && ghost.isActive() && ghost.canGhost()) {
-            int bx = this.x + (Integer)ghost.offsetX.get();
-            int by = this.y + (Integer)ghost.offsetY.get();
-            this.bephax$ghostButton = ButtonWidget.builder(Text.of((String)ghost.buttonText.get()), b -> {
+            int bx = this.leftPos + (Integer)ghost.offsetX.get();
+            int by = this.topPos + (Integer)ghost.offsetY.get();
+            this.bephax$ghostButton = Button.builder(Component.nullToEmpty((String)ghost.buttonText.get()), b -> {
                 GhostContainer g = (GhostContainer)Modules.get().get(GhostContainer.class);
                 if (g != null && g.isActive()) {
                     g.ghostClose();
                 }
-            }).dimensions(bx, by, (Integer)ghost.buttonWidth.get(), 20).build();
-            this.addDrawableChild(this.bephax$ghostButton);
+            }).bounds(bx, by, (Integer)ghost.buttonWidth.get(), 20).build();
+            this.addRenderableWidget(this.bephax$ghostButton);
         }
     }
 
@@ -94,24 +94,24 @@ public abstract class HandledScreenMixin extends Screen {
     )
     private void bephax$addLayoutButtons(CallbackInfo ci) {
         if (InventoryTweaksConfigHolder.layoutButtonsEnabled()) {
-            ScreenHandler menu = this.getScreenHandler();
-            MinecraftClient client = MinecraftClient.getInstance();
-            boolean playerInv = client.player != null && menu == client.player.playerScreenHandler;
+            AbstractContainerMenu menu = this.getMenu();
+            Minecraft client = Minecraft.getInstance();
+            boolean playerInv = client.player != null && menu == client.player.inventoryMenu;
             if (playerInv ? InventoryTweaksConfigHolder.layoutButtonsInInventory() : InventoryLayout.supportsMenu(menu)) {
-                int bx = this.x + this.backgroundWidth + 2 + InventoryTweaksConfigHolder.layoutOffsetX();
-                int by = this.y + InventoryTweaksConfigHolder.layoutOffsetY();
-                this.addDrawableChild(
-                    ButtonWidget.builder(Text.literal("\ud83d\udcbe"), b -> InventoryLayout.get().saveLayout())
-                        .dimensions(bx, by, 20, 20)
-                        .tooltip(Tooltip.of(Text.literal(Lang.tr("Save your current inventory (armor + offhand) as the layout"))))
+                int bx = this.leftPos + this.imageWidth + 2 + InventoryTweaksConfigHolder.layoutOffsetX();
+                int by = this.topPos + InventoryTweaksConfigHolder.layoutOffsetY();
+                this.addRenderableWidget(
+                    Button.builder(Component.literal("\ud83d\udcbe"), b -> InventoryLayout.get().saveLayout())
+                        .bounds(bx, by, 20, 20)
+                        .tooltip(Tooltip.create(Component.literal(Lang.tr("Save your current inventory (armor + offhand) as the layout"))))
                         .build()
                 );
-                this.addDrawableChild(
-                    ButtonWidget.builder(Text.literal("\u267b"), b -> InventoryLayout.get().startRestock(menu))
-                        .dimensions(bx, by + 22, 20, 20)
+                this.addRenderableWidget(
+                    Button.builder(Component.literal("\u267b"), b -> InventoryLayout.get().startRestock(menu))
+                        .bounds(bx, by + 22, 20, 20)
                         .tooltip(
-                            Tooltip.of(
-                                Text.literal(
+                            Tooltip.create(
+                                Component.literal(
                                     Lang.tr(
                                         playerInv
                                             ? "Rearrange your inventory into the saved slots and equip saved armor"
@@ -133,22 +133,22 @@ public abstract class HandledScreenMixin extends Screen {
     private void onInit(CallbackInfo ci) {
         this.itemSearchModule = (ItemSearchBar)Modules.get().get(ItemSearchBar.class);
         if (this.itemSearchModule != null && this.itemSearchModule.isActive() && this.itemSearchModule.shouldShowSearchField()) {
-            this.itemSearchField = new TextFieldWidget(
-                MinecraftClient.getInstance().textRenderer,
-                this.x + this.itemSearchModule.getOffsetX(),
-                this.y + this.itemSearchModule.getOffsetY(),
+            this.itemSearchField = new EditBox(
+                Minecraft.getInstance().font,
+                this.leftPos + this.itemSearchModule.getOffsetX(),
+                this.topPos + this.itemSearchModule.getOffsetY(),
                 this.itemSearchModule.getFieldWidth(),
                 this.itemSearchModule.getFieldHeight(),
-                Text.of(Lang.tr("Search items..."))
+                Component.nullToEmpty(Lang.tr("Search items..."))
             );
-            this.itemSearchField.setPlaceholder(Text.of(Lang.tr("Search items...")));
+            this.itemSearchField.setHint(Component.nullToEmpty(Lang.tr("Search items...")));
             this.itemSearchField.setMaxLength(100);
             String currentQuery = (String)this.itemSearchModule.searchQuery.get();
             if (currentQuery != null && !currentQuery.isEmpty()) {
-                this.itemSearchField.setText(currentQuery);
+                this.itemSearchField.setValue(currentQuery);
             }
 
-            this.itemSearchField.setChangedListener(text -> {
+            this.itemSearchField.setResponder(text -> {
                 if (this.itemSearchModule != null) {
                     this.itemSearchModule.updateSearchQuery(text);
                 }
@@ -156,7 +156,7 @@ public abstract class HandledScreenMixin extends Screen {
             this.itemSearchField.setFocused(false);
             this.itemSearchField.setEditable(true);
             this.itemSearchField.setVisible(true);
-            this.addDrawableChild(this.itemSearchField);
+            this.addRenderableWidget(this.itemSearchField);
         }
     }
 
@@ -164,11 +164,11 @@ public abstract class HandledScreenMixin extends Screen {
         method = {"render"},
         at = {@At("TAIL")}
     )
-    private void onRender(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void onRender(GuiGraphics context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (this.itemSearchModule != null && this.itemSearchModule.isActive() && this.itemSearchModule.shouldShowSearchField()) {
             if (this.itemSearchField != null) {
-                this.itemSearchField.setX(this.x + this.itemSearchModule.getOffsetX());
-                this.itemSearchField.setY(this.y + this.itemSearchModule.getOffsetY());
+                this.itemSearchField.setX(this.leftPos + this.itemSearchModule.getOffsetX());
+                this.itemSearchField.setY(this.topPos + this.itemSearchModule.getOffsetY());
                 this.itemSearchField.setVisible(true);
             }
         }
@@ -179,7 +179,7 @@ public abstract class HandledScreenMixin extends Screen {
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void onKeyPressed(KeyInput input, CallbackInfoReturnable<Boolean> cir) {
+    private void onKeyPressed(KeyEvent input, CallbackInfoReturnable<Boolean> cir) {
         if (this.itemSearchModule != null && this.itemSearchModule.isActive() && this.itemSearchModule.shouldShowSearchField()) {
             if (this.itemSearchField != null) {
                 int keyCode = input.key();
@@ -209,7 +209,7 @@ public abstract class HandledScreenMixin extends Screen {
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void onMouseClicked(Click click, boolean pressed, CallbackInfoReturnable<Boolean> cir) {
+    private void onMouseClicked(MouseButtonEvent click, boolean pressed, CallbackInfoReturnable<Boolean> cir) {
         if (this.itemSearchModule != null && this.itemSearchModule.isActive() && this.itemSearchModule.shouldShowSearchField()) {
             if (this.itemSearchField != null) {
                 double mouseX = click.x();
@@ -236,7 +236,7 @@ public abstract class HandledScreenMixin extends Screen {
         }
     }
 
-    public boolean charTyped(CharInput input) {
+    public boolean charTyped(CharacterEvent input) {
         return this.itemSearchModule != null
                 && this.itemSearchModule.isActive()
                 && this.itemSearchModule.shouldShowSearchField()
@@ -249,28 +249,28 @@ public abstract class HandledScreenMixin extends Screen {
 
     @Unique
     private boolean bephax$inQuickCraft(Slot slot) {
-        return this.cursorDragging && this.cursorDragSlots.contains(slot);
+        return this.isQuickCrafting && this.quickCraftSlots.contains(slot);
     }
 
     @Inject(
-        method = {"drawSlot"},
+        method = {"renderSlot"},
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void onDrawSlotHead(DrawContext context, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
-        if (InventoryTweaksConfigHolder.hoverEffectEnabled() && this.focusedSlot == slot && slot.hasStack() && !this.bephax$inQuickCraft(slot)) {
+    private void onDrawSlotHead(GuiGraphics context, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
+        if (InventoryTweaksConfigHolder.hoverEffectEnabled() && this.hoveredSlot == slot && slot.hasItem() && !this.bephax$inQuickCraft(slot)) {
             ci.cancel();
         }
     }
 
     @Inject(
-        method = {"drawSlot"},
+        method = {"renderSlot"},
         at = {@At("TAIL")}
     )
-    private void onDrawSlotTail(DrawContext context, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
+    private void onDrawSlotTail(GuiGraphics context, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
         ShulkerOverviewModule shulkerModule = (ShulkerOverviewModule)Modules.get().get(ShulkerOverviewModule.class);
         if (shulkerModule != null && shulkerModule.isActive()) {
-            shulkerModule.renderShulkerOverlay(context, slot.x, slot.y, slot.getStack());
+            shulkerModule.renderShulkerOverlay(context, slot.x, slot.y, slot.getItem());
         }
     }
 
@@ -288,20 +288,20 @@ public abstract class HandledScreenMixin extends Screen {
     }
 
     @Inject(
-        method = {"renderMain"},
+        method = {"renderContents"},
         at = {@At("TAIL")}
     )
-    private void bephax$afterContainer(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void bephax$afterContainer(GuiGraphics context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         this.bephax$drawHoverEffect(context);
     }
 
     @Unique
-    private void bephax$drawHoverEffect(DrawContext context) {
+    private void bephax$drawHoverEffect(GuiGraphics context) {
         if (InventoryTweaksConfigHolder.hoverEffectEnabled()
-            && this.focusedSlot != null
-            && this.focusedSlot.hasStack()
-            && !this.bephax$inQuickCraft(this.focusedSlot)) {
-            int id = this.focusedSlot.id;
+            && this.hoveredSlot != null
+            && this.hoveredSlot.hasItem()
+            && !this.bephax$inQuickCraft(this.hoveredSlot)) {
+            int id = this.hoveredSlot.index;
             long now = System.nanoTime();
             float dt = this.bephax$hoverNanos == 0L ? 0.0F : (float)(now - this.bephax$hoverNanos) / 1.0E9F;
             this.bephax$hoverNanos = now;
@@ -314,16 +314,16 @@ public abstract class HandledScreenMixin extends Screen {
             this.bephax$hoverAnim = Math.min(1.0F, this.bephax$hoverAnim + dt / 0.12F);
             float t = 1.0F - (1.0F - this.bephax$hoverAnim) * (1.0F - this.bephax$hoverAnim);
             float s = 1.0F + t * (InventoryTweaksConfigHolder.hoverEffectScale() - 1.0F);
-            int sx = this.x + this.focusedSlot.x;
-            int sy = this.y + this.focusedSlot.y;
-            ItemStack stack = this.focusedSlot.getStack();
-            Matrix3x2fStack m = context.getMatrices();
+            int sx = this.leftPos + this.hoveredSlot.x;
+            int sy = this.topPos + this.hoveredSlot.y;
+            ItemStack stack = this.hoveredSlot.getItem();
+            Matrix3x2fStack m = context.pose();
             m.pushMatrix();
             m.translate(sx + 8.0F, sy + 8.0F);
             m.scale(s, s);
             m.translate(-8.0F, -8.0F);
-            context.drawItem(stack, 0, 0);
-            context.drawStackOverlay(MinecraftClient.getInstance().textRenderer, stack, 0, 0);
+            context.renderItem(stack, 0, 0);
+            context.renderItemDecorations(Minecraft.getInstance().font, stack, 0, 0);
             ShulkerOverviewModule shulkerModule = (ShulkerOverviewModule)Modules.get().get(ShulkerOverviewModule.class);
             if (shulkerModule != null && shulkerModule.isActive()) {
                 shulkerModule.renderShulkerOverlay(context, 0, 0, stack);

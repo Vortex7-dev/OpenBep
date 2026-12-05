@@ -16,8 +16,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
 
 public class LiveProfileCache {
     public static Map<UUID, LiveProfileCache.LiveProfile> cachedProfiles = new ConcurrentHashMap<>();
@@ -41,12 +41,12 @@ public class LiveProfileCache {
 
     private static UUID getUUIDFromTab(String username) {
         try {
-            MinecraftClient mc = MinecraftClient.getInstance();
-            if (mc.getNetworkHandler() == null) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.getConnection() == null) {
                 return null;
             }
 
-            for (PlayerListEntry entry : mc.getNetworkHandler().getPlayerList()) {
+            for (PlayerInfo entry : mc.getConnection().getOnlinePlayers()) {
                 GameProfile profile = entry.getProfile();
                 if (profile.name().equals(username)) {
                     return profile.id();
@@ -61,12 +61,12 @@ public class LiveProfileCache {
 
     private static String getUsernameFromTab(UUID uuid) {
         try {
-            MinecraftClient mc = MinecraftClient.getInstance();
-            if (mc.getNetworkHandler() == null) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.getConnection() == null) {
                 return null;
             }
 
-            PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(uuid);
+            PlayerInfo entry = mc.getConnection().getPlayerInfo(uuid);
             if (entry != null) {
                 return entry.getProfile().name();
             }

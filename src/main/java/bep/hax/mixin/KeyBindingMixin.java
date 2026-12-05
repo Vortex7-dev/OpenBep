@@ -3,7 +3,7 @@ package bep.hax.mixin;
 import bep.hax.modules.ElytraBounce;
 import bep.hax.util.ChestSwapGlide;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.KeyMapping;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -12,11 +12,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin({KeyBinding.class})
+@Mixin({KeyMapping.class})
 public abstract class KeyBindingMixin {
     @Final
     @Shadow
-    private String id;
+    private String name;
     @Unique
     ElytraBounce efly = null;
 
@@ -25,13 +25,13 @@ public abstract class KeyBindingMixin {
 
     @Inject(
         at = {@At("RETURN")},
-        method = {"isPressed"},
+        method = {"isDown"},
         cancellable = true
     )
     public void isPressed(CallbackInfoReturnable<Boolean> cir) {
         if (Modules.get() != null) {
             if (!ElytraBounce.isQuietInput()) {
-                if (this.id.equals("key.jump")) {
+                if (this.name.equals("key.jump")) {
                     Boolean jump = ChestSwapGlide.jumpKeyOverride();
                     if (jump != null) {
                         cir.setReturnValue(jump);
@@ -41,20 +41,20 @@ public abstract class KeyBindingMixin {
 
                 this.efly = this.efly == null ? (ElytraBounce)Modules.get().get(ElytraBounce.class) : this.efly;
                 if (this.efly != null && this.efly.isActive() && this.efly.enabled()) {
-                    if (this.id.equals("key.forward")) {
+                    if (this.name.equals("key.forward")) {
                         cir.setReturnValue(true);
-                    } else if (this.id.equals("key.jump") && this.efly.shouldAutoJump()) {
+                    } else if (this.name.equals("key.jump") && this.efly.shouldAutoJump()) {
                         cir.setReturnValue(this.efly.isJumpKeyForcedDown());
                     }
                 }
             } else {
-                if (this.id.equals("key.forward")
-                    || this.id.equals("key.back")
-                    || this.id.equals("key.left")
-                    || this.id.equals("key.right")
-                    || this.id.equals("key.jump")
-                    || this.id.equals("key.sprint")
-                    || this.id.equals("key.sneak")) {
+                if (this.name.equals("key.forward")
+                    || this.name.equals("key.back")
+                    || this.name.equals("key.left")
+                    || this.name.equals("key.right")
+                    || this.name.equals("key.jump")
+                    || this.name.equals("key.sprint")
+                    || this.name.equals("key.sneak")) {
                     cir.setReturnValue(false);
                 }
             }

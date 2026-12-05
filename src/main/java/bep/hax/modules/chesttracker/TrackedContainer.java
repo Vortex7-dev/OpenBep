@@ -12,14 +12,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemConvertible;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.Identifier;
-import net.minecraft.registry.Registries;
-import net.minecraft.component.type.ContainerComponent;
-import net.minecraft.component.DataComponentTypes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.ItemLike;
 
 public class TrackedContainer {
     private static final int SHULKER_SLOTS = 27;
@@ -54,7 +54,7 @@ public class TrackedContainer {
 
         for (ItemStack stack : stacks) {
             if (stack != null && !stack.isEmpty()) {
-                String itemId = Registries.ITEM.getId(stack.getItem()).toString();
+                String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
                 this.items.put(itemId, this.items.getOrDefault(itemId, 0) + stack.getCount());
                 String sig = ItemSignature.of(stack);
                 this.sigCounts.merge(sig, stack.getCount(), Integer::sum);
@@ -72,7 +72,7 @@ public class TrackedContainer {
         if (ContainerGeometry.isShulkerItem(stack)) {
             for (ItemStack nested : ShulkerDataParser.parseShulkerContentsAsList(stack)) {
                 if (nested != null && !nested.isEmpty()) {
-                    String itemId = Registries.ITEM.getId(nested.getItem()).toString();
+                    String itemId = BuiltInRegistries.ITEM.getKey(nested.getItem()).toString();
                     this.items.put(itemId, this.items.getOrDefault(itemId, 0) + nested.getCount());
                     this.sigCounts.merge(ItemSignature.of(nested), nested.getCount(), Integer::sum);
                 }
@@ -81,7 +81,7 @@ public class TrackedContainer {
     }
 
     public boolean containsItem(Item item) {
-        String itemId = Registries.ITEM.getId(item).toString();
+        String itemId = BuiltInRegistries.ITEM.getKey(item).toString();
         return this.items.containsKey(itemId);
     }
 
@@ -170,7 +170,7 @@ public class TrackedContainer {
 
             for (ItemStack stack : this.itemStacks) {
                 JsonObject s = new JsonObject();
-                s.addProperty("id", Registries.ITEM.getId(stack.getItem()).toString());
+                s.addProperty("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
                 s.addProperty("count", stack.getCount());
                 if (ContainerGeometry.isShulkerItem(stack)) {
                     JsonArray nestedJson = new JsonArray();
@@ -178,7 +178,7 @@ public class TrackedContainer {
                     for (ItemStack nested : ShulkerDataParser.parseShulkerContentsAsList(stack)) {
                         if (nested != null && !nested.isEmpty()) {
                             JsonObject n = new JsonObject();
-                            n.addProperty("id", Registries.ITEM.getId(nested.getItem()).toString());
+                            n.addProperty("id", BuiltInRegistries.ITEM.getKey(nested.getItem()).toString());
                             n.addProperty("count", nested.getCount());
                             nestedJson.add(n);
                         }
@@ -231,10 +231,10 @@ public class TrackedContainer {
             for (JsonElement el : json.getAsJsonArray("stacks")) {
                 JsonObject s = el.getAsJsonObject();
                 Identifier id = Identifier.tryParse(s.get("id").getAsString());
-                if (id != null && Registries.ITEM.containsId(id)) {
+                if (id != null && BuiltInRegistries.ITEM.containsKey(id)) {
                     int count = s.get("count").getAsInt();
                     if (count > 0) {
-                        ItemStack stack = new ItemStack((ItemConvertible)Registries.ITEM.get(id), count);
+                        ItemStack stack = new ItemStack((ItemLike)BuiltInRegistries.ITEM.getValue(id), count);
                         if (s.has("nested")) {
                             List<ItemStack> nested = new ArrayList<>();
 
@@ -245,16 +245,16 @@ public class TrackedContainer {
 
                                 JsonObject n = ne.getAsJsonObject();
                                 Identifier nid = Identifier.tryParse(n.get("id").getAsString());
-                                if (nid != null && Registries.ITEM.containsId(nid)) {
+                                if (nid != null && BuiltInRegistries.ITEM.containsKey(nid)) {
                                     int ncount = n.get("count").getAsInt();
                                     if (ncount > 0) {
-                                        nested.add(new ItemStack((ItemConvertible)Registries.ITEM.get(nid), ncount));
+                                        nested.add(new ItemStack((ItemLike)BuiltInRegistries.ITEM.getValue(nid), ncount));
                                     }
                                 }
                             }
 
                             if (!nested.isEmpty()) {
-                                stack.set(DataComponentTypes.CONTAINER, ContainerComponent.fromStacks(nested));
+                                stack.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(nested));
                             }
                         }
 

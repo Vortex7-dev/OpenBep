@@ -2,12 +2,12 @@ package bep.hax.mixin;
 
 import bep.hax.modules.InvFix2b2t;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.item.BannerItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.FilledMapItem;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.BannerItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MapItem;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -15,11 +15,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin({HandledScreen.class})
-public class Fix2b2tGhostItemsMixin<T extends ScreenHandler> {
+@Mixin({AbstractContainerScreen.class})
+public class Fix2b2tGhostItemsMixin<T extends AbstractContainerMenu> {
     @Shadow
     @Final
-    protected T handler;
+    protected T menu;
 
     public Fix2b2tGhostItemsMixin() {
     }
@@ -32,11 +32,11 @@ public class Fix2b2tGhostItemsMixin<T extends ScreenHandler> {
     public void onMouseDragged(CallbackInfoReturnable<Boolean> cir) {
         InvFix2b2t module = (InvFix2b2t)Modules.get().get(InvFix2b2t.class);
         if (module != null && module.isActive() && (Boolean)module.fixGhostItems.get()) {
-            MinecraftClient client = MinecraftClient.getInstance();
+            Minecraft client = Minecraft.getInstance();
             if (client.player == null || !client.player.isCreative()) {
-                ItemStack cursorStack = this.handler.getCursorStack();
+                ItemStack cursorStack = this.menu.getCarried();
                 if (cursorStack != null && !cursorStack.isEmpty()) {
-                    if (!cursorStack.isStackable() || cursorStack.getItem() instanceof FilledMapItem || cursorStack.getItem() instanceof BannerItem) {
+                    if (!cursorStack.isStackable() || cursorStack.getItem() instanceof MapItem || cursorStack.getItem() instanceof BannerItem) {
                         cir.setReturnValue(true);
                     }
                 }

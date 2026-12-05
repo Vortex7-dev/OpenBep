@@ -10,19 +10,19 @@ import java.util.Date;
 import java.util.List;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.command.CommandSource;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.Identifier;
-import net.minecraft.registry.Registries;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 public class ChestTrackerCommand extends Command {
     public ChestTrackerCommand() {
         super("chesttracker", "Search for items in tracked containers.", new String[]{"ct", "track"});
     }
 
-    public void build(LiteralArgumentBuilder<CommandSource> builder) {
+    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         builder.then(((LiteralArgumentBuilder)literal("search").then(literal("hand").executes(context -> {
             ChestTrackerModule module = (ChestTrackerModule)Modules.get().get(ChestTrackerModule.class);
             if (module == null || !module.isActive()) {
@@ -32,7 +32,7 @@ public class ChestTrackerCommand extends Command {
                 this.error("\u00a7cNot in-game!", new Object[0]);
                 return 1;
             } else {
-                ItemStack held = mc.player.getMainHandStack();
+                ItemStack held = mc.player.getMainHandItem();
                 if (held.isEmpty()) {
                     this.error("\u00a7cHand empty!", new Object[0]);
                     return 1;
@@ -116,7 +116,7 @@ public class ChestTrackerCommand extends Command {
                                         for (TrackedContainer c : all) {
                                             BlockPos p = c.getPosition();
                                             double d = Math.sqrt(
-                                                mc.player.squaredDistanceTo(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5)
+                                                mc.player.distanceToSqr(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5)
                                             );
                                             if (d <= r) {
                                                 String col = d <= module.getRenderDistance() ? "\u00a7a" : "\u00a77";
@@ -155,7 +155,7 @@ public class ChestTrackerCommand extends Command {
         if (results.isEmpty()) {
             this.info("\u00a7cNone found: \u00a7f%s", new Object[]{name});
         } else {
-            String itemId = Registries.ITEM.getId(item).toString();
+            String itemId = BuiltInRegistries.ITEM.getKey(item).toString();
             int total = 0;
             int near = 0;
             double rd = module.getRenderDistance();
@@ -165,7 +165,7 @@ public class ChestTrackerCommand extends Command {
                 total += c.getItemCount(itemId);
                 if (mc.player != null) {
                     BlockPos p = c.getPosition();
-                    if (mc.player.squaredDistanceTo(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5) <= rdSq) {
+                    if (mc.player.distanceToSqr(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5) <= rdSq) {
                         near++;
                     }
                 }
@@ -188,13 +188,13 @@ public class ChestTrackerCommand extends Command {
     private Item findItem(String query) {
         query = query.toLowerCase().replace(" ", "_");
         Identifier id = Identifier.tryParse("minecraft:" + query);
-        if (id != null && Registries.ITEM.containsId(id)) {
-            return (Item)Registries.ITEM.get(id);
+        if (id != null && BuiltInRegistries.ITEM.containsKey(id)) {
+            return (Item)BuiltInRegistries.ITEM.getValue(id);
         } else {
-            for (Identifier itemId : Registries.ITEM.getIds()) {
+            for (Identifier itemId : BuiltInRegistries.ITEM.keySet()) {
                 String path = itemId.getPath();
                 if (path.contains(query)) {
-                    return (Item)Registries.ITEM.get(itemId);
+                    return (Item)BuiltInRegistries.ITEM.getValue(itemId);
                 }
             }
 

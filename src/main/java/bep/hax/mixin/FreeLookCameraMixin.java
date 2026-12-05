@@ -2,12 +2,12 @@ package bep.hax.mixin;
 
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.render.FreeLook;
-import net.minecraft.entity.Entity;
-import net.minecraft.world.World;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.option.Perspective;
+import net.minecraft.client.Camera;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -33,17 +33,17 @@ public class FreeLookCameraMixin {
     }
 
     @Inject(
-        method = {"update"},
+        method = {"setup"},
         at = {@At("HEAD")}
     )
     private void bephax$advanceFreeLookZoom(
-        World area, Entity focusedEntity, boolean thirdPerson, boolean inverseView, float tickProgress, CallbackInfo ci
+        Level area, Entity focusedEntity, boolean thirdPerson, boolean inverseView, float tickProgress, CallbackInfo ci
     ) {
         boolean active = this.bephax$freeLookThirdPerson();
         long now = System.nanoTime();
         float dt = this.bephax$lastNanos == 0L ? 0.0F : (float)(now - this.bephax$lastNanos) / 1.0E9F;
         this.bephax$lastNanos = now;
-        dt = MathHelper.clamp(dt, 0.0F, 0.1F);
+        dt = Mth.clamp(dt, 0.0F, 0.1F);
         if (active && !this.bephax$wasActive) {
             this.bephax$zoom = 0.0F;
         }
@@ -59,10 +59,10 @@ public class FreeLookCameraMixin {
     }
 
     @ModifyArg(
-        method = {"update"},
+        method = {"setup"},
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/render/Camera;moveBy(FFF)V",
+            target = "Lnet/minecraft/client/Camera;move(FFF)V",
             ordinal = 0
         ),
         index = 0
@@ -74,7 +74,7 @@ public class FreeLookCameraMixin {
     @Unique
     private boolean bephax$freeLookThirdPerson() {
         FreeLook freeLook = (FreeLook)Modules.get().get(FreeLook.class);
-        return freeLook != null && freeLook.isActive() && MinecraftClient.getInstance().options.getPerspective() == Perspective.THIRD_PERSON_BACK;
+        return freeLook != null && freeLook.isActive() && Minecraft.getInstance().options.getCameraType() == CameraType.THIRD_PERSON_BACK;
     }
 
     @Unique

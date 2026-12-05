@@ -6,12 +6,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
 public class XaeroWaypointManager {
-    private static final MinecraftClient mc = MinecraftClient.getInstance();
+    private static final Minecraft mc = Minecraft.getInstance();
     private static final Map<String, Set<XaeroWaypointManager.WaypointKey>> categoryWaypoints = new HashMap<>();
 
     public XaeroWaypointManager() {
@@ -86,7 +86,7 @@ public class XaeroWaypointManager {
 
     @Nullable
     public static String getCurrentDimension() {
-        return mc.world == null ? null : mc.world.getRegistryKey().getValue().getPath();
+        return mc.level == null ? null : mc.level.dimension().identifier().getPath();
     }
 
     private record WaypointKey(int x, int y, int z, String category, @Nullable String dimension) {

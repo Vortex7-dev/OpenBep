@@ -8,26 +8,26 @@ import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
-import net.minecraft.entity.passive.TropicalFishEntity;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.Generic3x3ContainerScreenHandler;
-import net.minecraft.screen.AbstractFurnaceScreenHandler;
-import net.minecraft.screen.HopperScreenHandler;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.screen.HorseScreenHandler;
-import net.minecraft.screen.ShulkerBoxScreenHandler;
-import net.minecraft.util.DyeColor;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.component.type.FireworksComponent;
-import net.minecraft.component.type.ItemEnchantmentsComponent;
-import net.minecraft.component.ComponentMap;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.entity.passive.TropicalFishEntity.Pattern;
-import net.minecraft.entity.passive.TropicalFishEntity.Variant;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.animal.fish.TropicalFish;
+import net.minecraft.world.entity.animal.fish.TropicalFish.Pattern;
+import net.minecraft.world.entity.animal.fish.TropicalFish.Variant;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.AbstractFurnaceMenu;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.DispenserMenu;
+import net.minecraft.world.inventory.HopperMenu;
+import net.minecraft.world.inventory.HorseInventoryMenu;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.ShulkerBoxMenu;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.Fireworks;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 public class LoreLocator extends Module {
     private final SettingGroup sgRares = this.settings.createGroup("Rares Settings");
@@ -129,28 +129,28 @@ public class LoreLocator extends Module {
         int count = 0;
         if (!stack.isEmpty()) {
             count = stack.getItem() == Items.ENCHANTED_BOOK
-                ? ((ItemEnchantmentsComponent)stack.getOrDefault(DataComponentTypes.STORED_ENCHANTMENTS, ItemEnchantmentsComponent.DEFAULT)).getEnchantments().size()
-                : stack.getEnchantments().getSize();
+                ? ((ItemEnchantments)stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY)).keySet().size()
+                : stack.getEnchantments().size();
         }
 
         return count;
     }
 
-    private boolean shouldIgnoreCurrentScreenHandler(ClientPlayerEntity player) {
-        if (this.mc.currentScreen == null) {
+    private boolean shouldIgnoreCurrentScreenHandler(LocalPlayer player) {
+        if (this.mc.screen == null) {
             return true;
-        } else if (player.currentScreenHandler == null) {
+        } else if (player.containerMenu == null) {
             return true;
         } else {
-            ScreenHandler handler = player.currentScreenHandler;
-            return handler instanceof PlayerScreenHandler
+            AbstractContainerMenu handler = player.containerMenu;
+            return handler instanceof InventoryMenu
                 ? !(Boolean)this.ownInventory.get()
-                : !(handler instanceof AbstractFurnaceScreenHandler)
-                    && !(handler instanceof GenericContainerScreenHandler)
-                    && !(handler instanceof Generic3x3ContainerScreenHandler)
-                    && !(handler instanceof ShulkerBoxScreenHandler)
-                    && !(handler instanceof HopperScreenHandler)
-                    && !(handler instanceof HorseScreenHandler);
+                : !(handler instanceof AbstractFurnaceMenu)
+                    && !(handler instanceof ChestMenu)
+                    && !(handler instanceof DispenserMenu)
+                    && !(handler instanceof ShulkerBoxMenu)
+                    && !(handler instanceof HopperMenu)
+                    && !(handler instanceof HorseInventoryMenu);
         }
     }
 
@@ -230,7 +230,7 @@ public class LoreLocator extends Module {
     }
 
     private boolean matchesMetadataSearch(ItemStack stack) {
-        ComponentMap metadata = stack.getComponents();
+        DataComponentMap metadata = stack.getComponents();
         if (metadata != null) {
             String components = metadata.toString().toLowerCase();
 
@@ -241,8 +241,8 @@ public class LoreLocator extends Module {
             }
         }
 
-        String name = stack.getName().getString().toLowerCase();
-        String defaultName = stack.getItem().getDefaultStack().getName().getString().toLowerCase();
+        String name = stack.getHoverName().getString().toLowerCase();
+        String defaultName = stack.getItem().getDefaultInstance().getHoverName().getString().toLowerCase();
 
         for (String query : this.cachedQueries) {
             if (name.contains(query) || defaultName.contains(query)) {
@@ -257,21 +257,21 @@ public class LoreLocator extends Module {
         if (this.cachedQueries.length > 0 && this.matchesMetadataSearch(stack)) {
             return true;
         } else {
-            if ((Boolean)this.lagRockets.get() && stack.contains(DataComponentTypes.FIREWORKS)) {
-                FireworksComponent firework = (FireworksComponent)stack.get(DataComponentTypes.FIREWORKS);
+            if ((Boolean)this.lagRockets.get() && stack.has(DataComponents.FIREWORKS)) {
+                Fireworks firework = (Fireworks)stack.get(DataComponents.FIREWORKS);
                 if (firework.explosions().size() > 7) {
                     return true;
                 }
             }
 
-            if ((Boolean)this.illegalFish.get() && stack.isOf(Items.TROPICAL_FISH_BUCKET)) {
-                Pattern pattern = (Pattern)stack.get(DataComponentTypes.TROPICAL_FISH_PATTERN);
-                DyeColor baseColor = (DyeColor)stack.get(DataComponentTypes.TROPICAL_FISH_BASE_COLOR);
-                DyeColor patternColor = (DyeColor)stack.get(DataComponentTypes.TROPICAL_FISH_PATTERN_COLOR);
+            if ((Boolean)this.illegalFish.get() && stack.is(Items.TROPICAL_FISH_BUCKET)) {
+                Pattern pattern = (Pattern)stack.get(DataComponents.TROPICAL_FISH_PATTERN);
+                DyeColor baseColor = (DyeColor)stack.get(DataComponents.TROPICAL_FISH_BASE_COLOR);
+                DyeColor patternColor = (DyeColor)stack.get(DataComponents.TROPICAL_FISH_PATTERN_COLOR);
                 if (pattern != null
                     && baseColor != null
                     && patternColor != null
-                    && !TropicalFishEntity.COMMON_VARIANTS.contains(new Variant(pattern, baseColor, patternColor))
+                    && !TropicalFish.COMMON_VARIANTS.contains(new Variant(pattern, baseColor, patternColor))
                     && (baseColor == DyeColor.BLACK || patternColor == DyeColor.BLACK)) {
                     return true;
                 }
@@ -281,14 +281,14 @@ public class LoreLocator extends Module {
                 return true;
             } else if ((Boolean)this.petrifiedSlabs.get() && stack.getItem() == Items.PETRIFIED_OAK_SLAB) {
                 return true;
-            } else if ((Boolean)this.renamedItems.get() && stack.contains(DataComponentTypes.CUSTOM_NAME)) {
+            } else if ((Boolean)this.renamedItems.get() && stack.has(DataComponents.CUSTOM_NAME)) {
                 return true;
             } else if ((Boolean)this.negativeDurability.get()
-                && stack.isDamageable()
-                && (Integer)stack.getOrDefault(DataComponentTypes.DAMAGE, stack.getDamage()) >= stack.getMaxDamage()) {
+                && stack.isDamageableItem()
+                && (Integer)stack.getOrDefault(DataComponents.DAMAGE, stack.getDamageValue()) >= stack.getMaxDamage()) {
                 return true;
             } else {
-                if ((Boolean)this.illegalEnchants.get() && (stack.getItem() == Items.ENCHANTED_BOOK || stack.hasEnchantments())) {
+                if ((Boolean)this.illegalEnchants.get() && (stack.getItem() == Items.ENCHANTED_BOOK || stack.isEnchanted())) {
                     int enchantmentsCount = this.enchantmentsCount(stack);
                     if (stack.getItem() == Items.SHEARS && Utils.hasEnchantment(stack, Enchantments.SILK_TOUCH)) {
                         return enchantmentsCount == 1 || !(Boolean)this.onlySilkyShears.get();

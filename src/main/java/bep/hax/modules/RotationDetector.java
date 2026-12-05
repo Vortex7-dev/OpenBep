@@ -22,17 +22,17 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.Block;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.block.BlockState;
-import net.minecraft.state.property.Properties;
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.chunk.ChunkStatus;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.math.BlockPos.Mutable;
-import net.minecraft.util.math.Direction.Axis;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.BlockPos.MutableBlockPos;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 public class RotationDetector extends Module {
     private final SettingGroup sgBlocks = this.settings.getDefaultGroup();
@@ -149,7 +149,7 @@ public class RotationDetector extends Module {
     private final Map<Long, Set<BlockPos>> chunkCache = new ConcurrentHashMap<>();
     private final Set<Long> pendingChunks = Collections.synchronizedSet(new LinkedHashSet<>());
     private int totalDetected = 0;
-    private ClientWorld cacheLevel;
+    private ClientLevel cacheLevel;
 
     public RotationDetector() {
         super(Bep.HUNT_CATEGORY, "rotation-detector", "Detects horizontal blocks that only spawn vertical naturally.");
@@ -159,17 +159,17 @@ public class RotationDetector extends Module {
         this.chunkCache.clear();
         this.pendingChunks.clear();
         this.totalDetected = 0;
-        this.cacheLevel = this.mc.world;
-        if (this.mc.world != null && this.mc.player != null) {
-            int viewDist = (Integer)this.mc.options.getViewDistance().getValue();
-            ChunkPos playerChunk = new ChunkPos(this.mc.player.getBlockPos());
+        this.cacheLevel = this.mc.level;
+        if (this.mc.level != null && this.mc.player != null) {
+            int viewDist = (Integer)this.mc.options.renderDistance().get();
+            ChunkPos playerChunk = new ChunkPos(this.mc.player.blockPosition());
 
             for (int dx = -viewDist; dx <= viewDist; dx++) {
                 for (int dz = -viewDist; dz <= viewDist; dz++) {
                     int cx = playerChunk.x + dx;
                     int cz = playerChunk.z + dz;
-                    if (this.mc.world.getChunk(cx, cz, ChunkStatus.FULL, false) != null) {
-                        this.pendingChunks.add(ChunkPos.toLong(cx, cz));
+                    if (this.mc.level.getChunk(cx, cz, ChunkStatus.FULL, false) != null) {
+                        this.pendingChunks.add(ChunkPos.asLong(cx, cz));
                     }
                 }
             }
@@ -186,7 +186,7 @@ public class RotationDetector extends Module {
     @EventHandler
     private void onChunkData(ChunkDataEvent event) {
         this.syncLevel();
-        long key = ChunkPos.toLong(event.chunk().getPos().x, event.chunk().getPos().z);
+        long key = ChunkPos.asLong(event.chunk().getPos().x, event.chunk().getPos().z);
         this.chunkCache.remove(key);
         this.pendingChunks.add(key);
     }
@@ -194,14 +194,14 @@ public class RotationDetector extends Module {
     @EventHandler
     private void onTick(Post event) {
         this.syncLevel();
-        if (this.mc.world != null && this.mc.player != null && !this.pendingChunks.isEmpty()) {
+        if (this.mc.level != null && this.mc.player != null && !this.pendingChunks.isEmpty()) {
             int processed = 0;
             Iterator<Long> iter = this.pendingChunks.iterator();
 
             while (iter.hasNext() && processed < this.chunksPerTick.get()) {
                 long key = iter.next();
                 iter.remove();
-                Chunk chunk = this.mc.world.getChunk(ChunkPos.getPackedX(key), ChunkPos.getPackedZ(key), ChunkStatus.FULL, false);
+                ChunkAccess chunk = this.mc.level.getChunk(ChunkPos.getX(key), ChunkPos.getZ(key), ChunkStatus.FULL, false);
                 if (chunk != null) {
                     Set<BlockPos> detected = this.scanChunk(chunk);
                     if (!detected.isEmpty()) {
@@ -219,17 +219,17 @@ public class RotationDetector extends Module {
         }
     }
 
-    private Set<BlockPos> scanChunk(Chunk chunk) {
+    private Set<BlockPos> scanChunk(ChunkAccess chunk) {
         Set<BlockPos> detected = new HashSet<>();
-        if (this.mc.world == null) {
+        if (this.mc.level == null) {
             return detected;
         } else {
             ChunkPos chunkPos = chunk.getPos();
-            int startX = chunkPos.getStartX();
-            int startZ = chunkPos.getStartZ();
-            int scanMinY = Math.max((Integer)this.minY.get(), this.mc.world.getBottomY());
-            int scanMaxY = Math.min((Integer)this.maxY.get(), this.mc.world.getTopYInclusive());
-            Mutable pos = new Mutable();
+            int startX = chunkPos.getMinBlockX();
+            int startZ = chunkPos.getMinBlockZ();
+            int scanMinY = Math.max((Integer)this.minY.get(), this.mc.level.getMinY());
+            int scanMaxY = Math.min((Integer)this.maxY.get(), this.mc.level.getMaxY());
+            MutableBlockPos pos = new MutableBlockPos();
 
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
@@ -237,7 +237,7 @@ public class RotationDetector extends Module {
                         pos.set(startX + x, y, startZ + z);
                         BlockState state = chunk.getBlockState(pos);
                         if (!state.isAir() && this.isHorizontalUnnatural(state) && (!(Boolean)this.ignoreNearAir.get() || !this.hasAirAbove(pos))) {
-                            detected.add(pos.toImmutable());
+                            detected.add(pos.immutable());
                         }
                     }
                 }
@@ -248,10 +248,10 @@ public class RotationDetector extends Module {
     }
 
     private boolean isHorizontalUnnatural(BlockState state) {
-        if (!state.contains(Properties.AXIS)) {
+        if (!state.hasProperty(BlockStateProperties.AXIS)) {
             return false;
         } else {
-            Axis axis = (Axis)state.get(Properties.AXIS);
+            Axis axis = (Axis)state.getValue(BlockStateProperties.AXIS);
             if (axis == Axis.Y) {
                 return false;
             } else {
@@ -287,15 +287,15 @@ public class RotationDetector extends Module {
     }
 
     private boolean hasAirAbove(BlockPos pos) {
-        if (this.mc.world == null) {
+        if (this.mc.level == null) {
             return false;
         } else {
-            Mutable check = new Mutable();
+            MutableBlockPos check = new MutableBlockPos();
             int distance = (Integer)this.airCheckDistance.get();
 
             for (int dy = 1; dy <= distance; dy++) {
                 check.set(pos.getX(), pos.getY() + dy, pos.getZ());
-                if (this.mc.world.getBlockState(check).isAir()) {
+                if (this.mc.level.getBlockState(check).isAir()) {
                     return true;
                 }
             }
@@ -305,8 +305,8 @@ public class RotationDetector extends Module {
     }
 
     private double chunkDistSq(long key, double px, double pz) {
-        double dx = ChunkPos.getPackedX(key) * 16 + 8 - px;
-        double dz = ChunkPos.getPackedZ(key) * 16 + 8 - pz;
+        double dx = ChunkPos.getX(key) * 16 + 8 - px;
+        double dz = ChunkPos.getZ(key) * 16 + 8 - pz;
         return dx * dx + dz * dz;
     }
 
@@ -340,8 +340,8 @@ public class RotationDetector extends Module {
     }
 
     private void syncLevel() {
-        if (this.mc.world != this.cacheLevel) {
-            this.cacheLevel = this.mc.world;
+        if (this.mc.level != this.cacheLevel) {
+            this.cacheLevel = this.mc.level;
             this.chunkCache.clear();
             this.pendingChunks.clear();
             this.totalDetected = 0;
@@ -359,7 +359,7 @@ public class RotationDetector extends Module {
     @EventHandler
     private void onRender(Render3DEvent event) {
         this.syncLevel();
-        if (this.mc.world != null && this.mc.player != null) {
+        if (this.mc.level != null && this.mc.player != null) {
             double maxDistSq = (Integer)this.renderDistance.get() * (Integer)this.renderDistance.get();
             double chunkCullDist = (Integer)this.renderDistance.get() + 16;
             double chunkCullDistSq = chunkCullDist * chunkCullDist;

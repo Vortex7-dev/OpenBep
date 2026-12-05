@@ -1,6 +1,6 @@
 package bep.hax.util.combat;
 
-import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.world.entity.player.Inventory;
 
 public final class TotemRefill {
     private TotemRefill() {
@@ -14,7 +14,7 @@ public final class TotemRefill {
         } else if (reserved) {
             return 2;
         } else {
-            return PlayerInventory.isValidHotbarIndex(slot) ? 1 : 0;
+            return Inventory.isHotbarSlot(slot) ? 1 : 0;
         }
     }
 }

@@ -1,6 +1,6 @@
 package bep.hax.mixin.accessor;
 
-import net.minecraft.client.realms.Request;
+import com.mojang.realmsclient.client.Request;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 

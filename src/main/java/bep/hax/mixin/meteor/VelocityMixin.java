@@ -30,31 +30,31 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.movement.Velocity;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.projectile.FishingBobberEntity;
-import net.minecraft.entity.projectile.FireworkRocketEntity;
-import net.minecraft.item.Items;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
-import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
-import net.minecraft.block.BlockState;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.network.packet.s2c.common.CommonPingS2CPacket;
-import net.minecraft.network.packet.c2s.common.CommonPongC2SPacket;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.math.BlockPos.Mutable;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.BlockPos.MutableBlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.common.ClientboundPingPacket;
+import net.minecraft.network.protocol.common.ServerboundPongPacket;
+import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
+import net.minecraft.network.protocol.game.ClientboundExplodePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -140,9 +140,9 @@ public abstract class VelocityMixin extends Module {
     @Unique
     private boolean bephax$pending = false;
     @Unique
-    private Vec3d bephax$pendingSet = null;
+    private Vec3 bephax$pendingSet = null;
     @Unique
-    private Vec3d bephax$pendingAdd = Vec3d.ZERO;
+    private Vec3 bephax$pendingAdd = Vec3.ZERO;
     @Unique
     private boolean bephax$pendingApplyNow = false;
     @Unique
@@ -285,7 +285,7 @@ public abstract class VelocityMixin extends Module {
         this.bephax$skipHold = false;
         this.bephax$lastPositionTick = Integer.MIN_VALUE;
         this.bephax$trackedPlayer = this.mc.player;
-        this.bephax$trackedWorld = this.mc.world;
+        this.bephax$trackedWorld = this.mc.level;
         synchronized (this.bephax$pendingLock) {
             this.bephax$clearPendingLocked();
         }
@@ -334,39 +334,39 @@ public abstract class VelocityMixin extends Module {
         priority = 100
     )
     private void onReceivePacket(Receive event) {
-        if (!event.isCancelled() && this.mc.player != null && this.mc.world != null) {
-            if (this.mc.getNetworkHandler() != null && event.connection == this.mc.getNetworkHandler().getConnection()) {
-                if (event.packet instanceof CommonPingS2CPacket ping) {
-                    this.bephax$onPingReceived(ping.getParameter());
-                } else if (event.packet instanceof PlayerPositionLookS2CPacket) {
+        if (!event.isCancelled() && this.mc.player != null && this.mc.level != null) {
+            if (this.mc.getConnection() != null && event.connection == this.mc.getConnection().getConnection()) {
+                if (event.packet instanceof ClientboundPingPacket ping) {
+                    this.bephax$onPingReceived(ping.getId());
+                } else if (event.packet instanceof ClientboundPlayerPositionPacket) {
                     this.bephax$onTeleport();
-                } else if (event.packet instanceof EntityVelocityUpdateS2CPacket packet && (Boolean)this.knockback.get()) {
+                } else if (event.packet instanceof ClientboundSetEntityMotionPacket packet && (Boolean)this.knockback.get()) {
                     EntityVelocityUpdateS2CPacketAccessor accessor = (EntityVelocityUpdateS2CPacketAccessor)packet;
                     if (accessor.getEntityId() != this.mc.player.getId()) {
                         return;
                     }
 
-                    Vec3d velocity = accessor.getVelocity();
-                    Vec3d resolved = this.bephax$resolveKnockback(velocity);
+                    Vec3 velocity = accessor.getVelocity();
+                    Vec3 resolved = this.bephax$resolveKnockback(velocity);
                     if (resolved == null) {
                         event.cancel();
                     } else {
                         this.bephax$takeKnockback(packet, velocity, resolved);
                     }
-                } else if (event.packet instanceof ExplosionS2CPacket packet && (Boolean)this.explosions.get()) {
-                    Vec3d knockback = packet.playerKnockback().orElse(Vec3d.ZERO);
-                    Vec3d resolved = this.bephax$resolveExplosion(knockback);
+                } else if (event.packet instanceof ClientboundExplodePacket packet && (Boolean)this.explosions.get()) {
+                    Vec3 knockback = packet.playerKnockback().orElse(Vec3.ZERO);
+                    Vec3 resolved = this.bephax$resolveExplosion(knockback);
                     if (resolved == null) {
                         event.cancel();
                         this.bephax$playExplosionSound(packet);
                     } else {
                         this.bephax$takeExplosion(packet, knockback, resolved);
                     }
-                } else if (event.packet instanceof EntityStatusS2CPacket packetx
-                    && packetx.getStatus() == 31
+                } else if (event.packet instanceof ClientboundEntityEventPacket packetx
+                    && packetx.getEventId() == 31
                     && (Boolean)this.bephax$pushFishhook.get()
-                    && packetx.getEntity(this.mc.world) instanceof FishingBobberEntity hook
-                    && hook.getHookedEntity() == this.mc.player) {
+                    && packetx.getEntity(this.mc.level) instanceof FishingHook hook
+                    && hook.getHookedIn() == this.mc.player) {
                     event.cancel();
                 }
             }
@@ -374,7 +374,7 @@ public abstract class VelocityMixin extends Module {
     }
 
     @Unique
-    private Vec3d bephax$resolveKnockback(Vec3d velocity) {
+    private Vec3 bephax$resolveKnockback(Vec3 velocity) {
         if (this.bephax$concealVelocity && this.bephax$isZero(velocity)) {
             this.bephax$concealVelocity = false;
             return velocity;
@@ -397,7 +397,7 @@ public abstract class VelocityMixin extends Module {
     }
 
     @Unique
-    private Vec3d bephax$resolveExplosion(Vec3d knockback) {
+    private Vec3 bephax$resolveExplosion(Vec3 knockback) {
         return switch ((InventoryManager.VelocityMode)this.bephax$mode.get()) {
             case NORMAL -> knockback;
             case WALLS -> this.bephax$isPhased()
@@ -410,37 +410,37 @@ public abstract class VelocityMixin extends Module {
                     this.bephax$armPending(null, knockback);
                     yield null;
                 } else {
-                    yield this.bephax$foldTaken(null, knockback) ? Vec3d.ZERO : knockback;
+                    yield this.bephax$foldTaken(null, knockback) ? Vec3.ZERO : knockback;
                 }
             }
         };
     }
 
     @Unique
-    private boolean bephax$isZero(Vec3d velocity) {
+    private boolean bephax$isZero(Vec3 velocity) {
         return velocity.x == 0.0 && velocity.y == 0.0 && velocity.z == 0.0;
     }
 
     @Unique
-    private Vec3d bephax$scale(Vec3d velocity, double horizontal, double vertical) {
+    private Vec3 bephax$scale(Vec3 velocity, double horizontal, double vertical) {
         if (horizontal == 0.0 && vertical == 0.0) {
             return null;
         } else {
             return horizontal == 1.0 && vertical == 1.0
                 ? velocity
-                : new Vec3d(velocity.x * horizontal, velocity.y * vertical, velocity.z * horizontal);
+                : new Vec3(velocity.x * horizontal, velocity.y * vertical, velocity.z * horizontal);
         }
     }
 
     @Unique
-    private void bephax$takeKnockback(EntityVelocityUpdateS2CPacket packet, Vec3d original, Vec3d resolved) {
+    private void bephax$takeKnockback(ClientboundSetEntityMotionPacket packet, Vec3 original, Vec3 resolved) {
         if (resolved != original) {
             ((meteordevelopment.meteorclient.mixin.EntityVelocityUpdateS2CPacketAccessor)packet).meteor$setVelocity(resolved);
         }
     }
 
     @Unique
-    private void bephax$takeExplosion(ExplosionS2CPacket packet, Vec3d original, Vec3d resolved) {
+    private void bephax$takeExplosion(ClientboundExplodePacket packet, Vec3 original, Vec3 resolved) {
         if (resolved != original) {
             IExplosionS2CPacket explosionPacket = (IExplosionS2CPacket)(Object)packet;
             explosionPacket.meteor$setVelocityX((float)resolved.x);
@@ -470,20 +470,20 @@ public abstract class VelocityMixin extends Module {
     }
 
     @Unique
-    private void bephax$playExplosionSound(ExplosionS2CPacket packet) {
-        Vec3d center = ((ExplosionS2CPacketAccessor)(Object)packet).getCenter();
-        ClientWorld world = this.mc.world;
+    private void bephax$playExplosionSound(ClientboundExplodePacket packet) {
+        Vec3 center = ((ExplosionS2CPacketAccessor)(Object)packet).getCenter();
+        ClientLevel world = this.mc.level;
         this.mc
-            .executeSync(
+            .executeIfPossible(
                 () -> {
-                    if (world != null && this.mc.world == world) {
+                    if (world != null && this.mc.level == world) {
                         ((AccessorClientWorld)world)
                             .hookPlaySound(
                                 center.x,
                                 center.y,
                                 center.z,
-                                (SoundEvent)SoundEvents.ENTITY_GENERIC_EXPLODE.value(),
-                                SoundCategory.BLOCKS,
+                                (SoundEvent)SoundEvents.GENERIC_EXPLODE.value(),
+                                SoundSource.BLOCKS,
                                 4.0F,
                                 (1.0F + (RANDOM.nextFloat() - RANDOM.nextFloat()) * 0.2F) * 0.7F,
                                 false,
@@ -497,7 +497,7 @@ public abstract class VelocityMixin extends Module {
     @Unique
     private boolean bephax$wallsApplies() {
         return this.bephax$isPhased() || this.bephax$wallsTrapped.get() && this.bephax$isWallsTrapped()
-            ? !(Boolean)this.bephax$wallsGroundOnly.get() || this.mc.player.isOnGround()
+            ? !(Boolean)this.bephax$wallsGroundOnly.get() || this.mc.player.onGround()
             : false;
     }
 
@@ -507,11 +507,11 @@ public abstract class VelocityMixin extends Module {
     )
     private void onTick(Pre event) {
         this.bephax$clientTick++;
-        if (this.mc.player != this.bephax$trackedPlayer || this.mc.world != this.bephax$trackedWorld) {
+        if (this.mc.player != this.bephax$trackedPlayer || this.mc.level != this.bephax$trackedWorld) {
             this.bephax$resetState();
         }
 
-        if (this.mc.player != null && this.mc.world != null && this.mc.player.isAlive()) {
+        if (this.mc.player != null && this.mc.level != null && this.mc.player.isAlive()) {
             this.bephax$concealVelocity = false;
             boolean skip = this.bephax$mode.get() == InventoryManager.VelocityMode.GRIM_SKIP;
             this.bephax$skipHold = skip && this.bephax$computeSkipHold();
@@ -538,10 +538,10 @@ public abstract class VelocityMixin extends Module {
         priority = -200
     )
     private void onSentPacket(Sent event) {
-        if (this.mc.getNetworkHandler() != null && event.connection == this.mc.getNetworkHandler().getConnection()) {
-            if (event.packet instanceof CommonPongC2SPacket pong) {
-                this.bephax$onPongSent(pong.getParameter());
-            } else if (event.packet instanceof PlayerMoveC2SPacket move && move.changesPosition()) {
+        if (this.mc.getConnection() != null && event.connection == this.mc.getConnection().getConnection()) {
+            if (event.packet instanceof ServerboundPongPacket pong) {
+                this.bephax$onPongSent(pong.getId());
+            } else if (event.packet instanceof ServerboundMovePlayerPacket move && move.hasPosition()) {
                 this.bephax$onPositionSent();
             }
         }
@@ -578,13 +578,13 @@ public abstract class VelocityMixin extends Module {
 
     @Unique
     private boolean bephax$canEatVelocity() {
-        if (this.mc.player == null || this.mc.world == null) {
+        if (this.mc.player == null || this.mc.level == null) {
             return false;
-        } else if (this.mc.player != this.bephax$trackedPlayer || this.mc.world != this.bephax$trackedWorld) {
+        } else if (this.mc.player != this.bephax$trackedPlayer || this.mc.level != this.bephax$trackedWorld) {
             return false;
         } else if (this.bephax$miningNeedsPosition()) {
             return this.bephax$refuse("mining requires position packets");
-        } else if (this.mc.player.hasVehicle()) {
+        } else if (this.mc.player.isPassenger()) {
             return this.bephax$refuse("in vehicle");
         } else if (this.bephax$teleportRefuseTicks.get() > 0) {
             return this.bephax$refuse("teleport - the ack sends a position packet and a setback velocity must be applied");
@@ -597,8 +597,8 @@ public abstract class VelocityMixin extends Module {
 
     @Unique
     private boolean bephax$computeSkipHold() {
-        return !this.mc.player.isGliding() && !this.bephax$miningNeedsPosition()
-            ? this.mc.player.isOnGround() || this.mc.player.isClimbing() && this.mc.player.isSneaking()
+        return !this.mc.player.isFallFlying() && !this.bephax$miningNeedsPosition()
+            ? this.mc.player.onGround() || this.mc.player.onClimbable() && this.mc.player.isShiftKeyDown()
             : false;
     }
 
@@ -621,13 +621,13 @@ public abstract class VelocityMixin extends Module {
 
     @Unique
     private boolean bephax$grimWouldPushOutOfBlock() {
-        if (!this.mc.player.noClip && !this.mc.player.hasVehicle()) {
+        if (!this.mc.player.noPhysics && !this.mc.player.isPassenger()) {
             LocalPlayerAccessor last = (LocalPlayerAccessor)this.mc.player;
             double x = last.getXLast();
             double y = last.getYLast();
             double z = last.getZLast();
-            float width = this.mc.player.getWidth();
-            float height = this.mc.player.getHeight();
+            float width = this.mc.player.getBbWidth();
+            float height = this.mc.player.getBbHeight();
             return !this.bephax$pushesAt(x, y, z, width, height) ? false : height == 1.8F || this.bephax$pushesAt(x, y, z, width, 1.8F);
         } else {
             return false;
@@ -642,11 +642,11 @@ public abstract class VelocityMixin extends Module {
         double[][] samples = new double[][]{{x - off, z + off}, {x - off, z - off}, {x + off, z - off}, {x + off, z + off}};
 
         for (double[] sample : samples) {
-            int bx = MathHelper.floor(sample[0]);
-            int bz = MathHelper.floor(sample[1]);
+            int bx = Mth.floor(sample[0]);
+            int bz = Mth.floor(sample[1]);
             if (this.bephax$grimSuffocatesOwn(bx, bz, minY, maxY)) {
                 for (Direction dir : HORIZONTALS) {
-                    if (!this.bephax$grimSuffocatesNeighbour(bx + dir.getOffsetX(), bz + dir.getOffsetZ(), minY, maxY)) {
+                    if (!this.bephax$grimSuffocatesNeighbour(bx + dir.getStepX(), bz + dir.getStepZ(), minY, maxY)) {
                         return true;
                     }
                 }
@@ -658,12 +658,12 @@ public abstract class VelocityMixin extends Module {
 
     @Unique
     private boolean bephax$grimSuffocatesOwn(int bx, int bz, double minY, double maxY) {
-        Mutable pos = new Mutable();
+        MutableBlockPos pos = new MutableBlockPos();
 
-        for (int y = MathHelper.floor(minY + 1.0E-7); y < MathHelper.ceil(maxY - 1.0E-7); y++) {
+        for (int y = Mth.floor(minY + 1.0E-7); y < Mth.ceil(maxY - 1.0E-7); y++) {
             pos.set(bx, y, bz);
-            BlockState state = this.mc.world.getBlockState(pos);
-            if (state.shouldSuffocate(this.mc.world, pos) && state.isFullCube(this.mc.world, pos)) {
+            BlockState state = this.mc.level.getBlockState(pos);
+            if (state.isSuffocating(this.mc.level, pos) && state.isCollisionShapeFullBlock(this.mc.level, pos)) {
                 return true;
             }
         }
@@ -673,19 +673,19 @@ public abstract class VelocityMixin extends Module {
 
     @Unique
     private boolean bephax$grimSuffocatesNeighbour(int nx, int nz, double minY, double maxY) {
-        Box column = new Box(nx, minY, nz, nx + 1.0, maxY, nz + 1.0).contract(1.0E-7);
-        if (this.mc.world.canCollide(this.mc.player, column)) {
+        AABB column = new AABB(nx, minY, nz, nx + 1.0, maxY, nz + 1.0).deflate(1.0E-7);
+        if (this.mc.level.collidesWithSuffocatingBlock(this.mc.player, column)) {
             return true;
         } else {
-            Mutable pos = new Mutable();
+            MutableBlockPos pos = new MutableBlockPos();
 
-            for (int y = MathHelper.floor(minY + 1.0E-7); y < MathHelper.ceil(maxY - 1.0E-7); y++) {
+            for (int y = Mth.floor(minY + 1.0E-7); y < Mth.ceil(maxY - 1.0E-7); y++) {
                 pos.set(nx, y, nz);
-                BlockState state = this.mc.world.getBlockState(pos);
-                if (state.blocksMovement()
-                    && state.isFullCube(this.mc.world, pos)
-                    && !state.isIn(BlockTags.LEAVES)
-                    && !state.isIn(BlockTags.IMPERMEABLE)) {
+                BlockState state = this.mc.level.getBlockState(pos);
+                if (state.blocksMotion()
+                    && state.isCollisionShapeFullBlock(this.mc.level, pos)
+                    && !state.is(BlockTags.LEAVES)
+                    && !state.is(BlockTags.IMPERMEABLE)) {
                     return true;
                 }
             }
@@ -696,21 +696,21 @@ public abstract class VelocityMixin extends Module {
 
     @Unique
     private boolean bephax$isNearClimbable() {
-        return PositionUtil.getAllInBox(this.mc.player.getBoundingBox().offset(0.0, -2.0E-4, 0.0))
+        return PositionUtil.getAllInBox(this.mc.player.getBoundingBox().move(0.0, -2.0E-4, 0.0))
             .stream()
             .anyMatch(
                 blockPos -> {
-                    BlockState state = this.mc.world.getBlockState(blockPos);
-                    return state.isIn(BlockTags.CLIMBABLE)
-                        || state.isOf(Blocks.POWDER_SNOW)
-                            && this.mc.player.getEquippedStack(EquipmentSlot.FEET).isOf(Items.LEATHER_BOOTS);
+                    BlockState state = this.mc.level.getBlockState(blockPos);
+                    return state.is(BlockTags.CLIMBABLE)
+                        || state.is(Blocks.POWDER_SNOW)
+                            && this.mc.player.getItemBySlot(EquipmentSlot.FEET).is(Items.LEATHER_BOOTS);
                 }
             );
     }
 
     @Unique
     private boolean bephax$hasAttachedFirework() {
-        for (Entity entity : this.mc.world.getEntities()) {
+        for (Entity entity : this.mc.level.entitiesForRendering()) {
             if (entity instanceof FireworkRocketEntity firework
                 && firework.isAlive()
                 && ((FireworkRocketEntityAccessor)firework).getAttachedToEntity() == this.mc.player) {
@@ -730,12 +730,12 @@ public abstract class VelocityMixin extends Module {
     @Unique
     private void bephax$skipLog(String message) {
         if ((Boolean)this.bephax$skipDebug.get()) {
-            this.mc.executeSync(() -> this.info(message, new Object[0]));
+            this.mc.executeIfPossible(() -> this.info(message, new Object[0]));
         }
     }
 
     @Unique
-    private void bephax$armPending(Vec3d set, Vec3d add) {
+    private void bephax$armPending(Vec3 set, Vec3 add) {
         synchronized (this.bephax$pendingLock) {
             this.bephax$foldLocked(set, add);
             this.bephax$pendingApplyNow = false;
@@ -747,7 +747,7 @@ public abstract class VelocityMixin extends Module {
     }
 
     @Unique
-    private boolean bephax$foldTaken(Vec3d set, Vec3d add) {
+    private boolean bephax$foldTaken(Vec3 set, Vec3 add) {
         synchronized (this.bephax$pendingLock) {
             if (!this.bephax$pending) {
                 return false;
@@ -762,10 +762,10 @@ public abstract class VelocityMixin extends Module {
     }
 
     @Unique
-    private void bephax$foldLocked(Vec3d set, Vec3d add) {
+    private void bephax$foldLocked(Vec3 set, Vec3 add) {
         if (set != null) {
             this.bephax$pendingSet = set;
-            this.bephax$pendingAdd = Vec3d.ZERO;
+            this.bephax$pendingAdd = Vec3.ZERO;
         } else {
             this.bephax$pendingAdd = this.bephax$pendingAdd.add(add);
         }
@@ -778,7 +778,7 @@ public abstract class VelocityMixin extends Module {
     private void bephax$clearPendingLocked() {
         this.bephax$pending = false;
         this.bephax$pendingSet = null;
-        this.bephax$pendingAdd = Vec3d.ZERO;
+        this.bephax$pendingAdd = Vec3.ZERO;
         this.bephax$pendingApplyNow = false;
         this.bephax$transaction.reset();
     }
@@ -854,8 +854,8 @@ public abstract class VelocityMixin extends Module {
 
     @Unique
     private void bephax$applyPending(String reason) {
-        Vec3d set;
-        Vec3d add;
+        Vec3 set;
+        Vec3 add;
         synchronized (this.bephax$pendingLock) {
             if (!this.bephax$pending) {
                 return;
@@ -867,9 +867,9 @@ public abstract class VelocityMixin extends Module {
         }
 
         this.bephax$releaseFreeze(reason);
-        if (this.mc.player != null && this.mc.player == this.bephax$trackedPlayer && this.mc.world == this.bephax$trackedWorld) {
-            Vec3d base = set != null ? set : this.mc.player.getVelocity();
-            this.mc.player.setVelocity(base.add(add));
+        if (this.mc.player != null && this.mc.player == this.bephax$trackedPlayer && this.mc.level == this.bephax$trackedWorld) {
+            Vec3 base = set != null ? set : this.mc.player.getDeltaMovement();
+            this.mc.player.setDeltaMovement(base.add(add));
             this.bephax$skipLog("Applied held velocity: " + reason);
         }
     }
@@ -899,22 +899,22 @@ public abstract class VelocityMixin extends Module {
         } else {
             this.bephax$frozenTicks++;
             VelocityFreeze.set(true);
-            Vec3d delta = this.mc.player.getVelocity();
-            this.mc.player.setVelocity(0.0, this.mc.player.isOnGround() ? Math.min(delta.y, 0.0) : delta.y, 0.0);
+            Vec3 delta = this.mc.player.getDeltaMovement();
+            this.mc.player.setDeltaMovement(0.0, this.mc.player.onGround() ? Math.min(delta.y, 0.0) : delta.y, 0.0);
         }
     }
 
     @Unique
     private boolean bephax$isWallsTrapped() {
-        if (this.mc.player != null && this.mc.world != null) {
-            BlockPos headPos = this.mc.player.getBlockPos().up(this.mc.player.isCrawling() ? 1 : 2);
-            if (this.mc.world.getBlockState(headPos).isReplaceable()) {
+        if (this.mc.player != null && this.mc.level != null) {
+            BlockPos headPos = this.mc.player.blockPosition().above(this.mc.player.isVisuallyCrawling() ? 1 : 2);
+            if (this.mc.level.getBlockState(headPos).canBeReplaced()) {
                 return false;
             } else {
-                List<BlockPos> surroundPos = this.bephax$getSurroundNoDown(this.mc.player.getBlockPos());
+                List<BlockPos> surroundPos = this.bephax$getSurroundNoDown(this.mc.player.blockPosition());
                 return surroundPos.stream()
                     .noneMatch(
-                        blockPos -> this.mc.world.getBlockState(this.mc.player.isCrawling() ? blockPos : blockPos.up()).isReplaceable()
+                        blockPos -> this.mc.level.getBlockState(this.mc.player.isVisuallyCrawling() ? blockPos : blockPos.above()).canBeReplaced()
                     );
             }
         } else {
@@ -934,10 +934,10 @@ public abstract class VelocityMixin extends Module {
 
     @Unique
     private boolean bephax$isPhased() {
-        return this.mc.player != null && this.mc.world != null
+        return this.mc.player != null && this.mc.level != null
             ? PositionUtil.getAllInBox(this.mc.player.getBoundingBox())
                 .stream()
-                .anyMatch(blockPos -> !this.mc.world.getBlockState(blockPos).isReplaceable())
+                .anyMatch(blockPos -> !this.mc.level.getBlockState(blockPos).canBeReplaced())
             : false;
     }
 }

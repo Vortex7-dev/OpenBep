@@ -13,38 +13,38 @@ import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.network.packet.s2c.play.PlayerRotationS2CPacket;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ExperienceOrbEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.ClientConnection;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
-import net.minecraft.network.packet.s2c.play.UpdateSelectedSlotS2CPacket;
-import net.minecraft.network.packet.s2c.play.EntityTrackerUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
-import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.network.packet.c2s.play.ClientTickEndC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
-import net.minecraft.entity.data.DataTracker.SerializedEntry;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundExplodePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerRotationPacket;
+import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.network.syncher.SynchedEntityData.DataValue;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 
 public final class SprintAnimationReset {
     private static SprintAnimationReset instance;
@@ -61,9 +61,9 @@ public final class SprintAnimationReset {
     private final SprintAnimationReset.Trace trace = new SprintAnimationReset.Trace();
     private final AtomicInteger notices = new AtomicInteger();
     private final AtomicInteger forcedSlot = new AtomicInteger(-1);
-    private volatile ClientConnection connection;
-    private volatile ClientPlayerEntity player;
-    private ClientWorld level;
+    private volatile Connection connection;
+    private volatile LocalPlayer player;
+    private ClientLevel level;
     private volatile boolean serverUsing;
     private boolean selected;
     private int teleportMoves;
@@ -93,15 +93,15 @@ public final class SprintAnimationReset {
     }
 
     public static boolean applied() {
-        return instance != null && MeteorClient.mc.isOnThread() && instance.sync() && instance.selected && instance.state.applied();
+        return instance != null && MeteorClient.mc.isSameThread() && instance.sync() && instance.selected && instance.state.applied();
     }
 
-    public static boolean beforeSend(ClientConnection connection, Packet<?> packet) {
+    public static boolean beforeSend(Connection connection, Packet<?> packet) {
         if (isAttack(packet) && VanillaCrystalAttack.isActive()) {
             return true;
         } else if (instance == null) {
             return true;
-        } else if (!MeteorClient.mc.isOnThread()) {
+        } else if (!MeteorClient.mc.isSameThread()) {
             if (isAttack(packet)) {
                 invalidate();
             }
@@ -111,16 +111,16 @@ public final class SprintAnimationReset {
             SprintAnimationReset.State.Attempt sending = instance.sending;
             if (sending != null && packet == sending.extra) {
                 instance.sync();
-                return instance.state.allowExtra(sending, instance.conditions(connection, (PlayerInteractEntityC2SPacket)sending.attack));
+                return instance.state.allowExtra(sending, instance.conditions(connection, (ServerboundInteractPacket)sending.attack));
             } else {
-                return isAttack(packet) ? instance.attack(connection, (PlayerInteractEntityC2SPacket)packet) : true;
+                return isAttack(packet) ? instance.attack(connection, (ServerboundInteractPacket)packet) : true;
             }
         }
     }
 
     public static void withLocalAttack(Packet<?> packet, Runnable send) {
         SprintAnimationReset current = instance;
-        if (current != null && MeteorClient.mc.isOnThread()) {
+        if (current != null && MeteorClient.mc.isSameThread()) {
             Object previous = current.localAttack;
             current.localAttack = packet;
 
@@ -134,18 +134,18 @@ public final class SprintAnimationReset {
         }
     }
 
-    public static void forwarded(ClientConnection connection, Packet<?> packet) {
-        if (instance != null && MeteorClient.mc.isOnThread()) {
+    public static void forwarded(Connection connection, Packet<?> packet) {
+        if (instance != null && MeteorClient.mc.isSameThread()) {
             SprintAnimationReset.State.forwarded(instance.sending, connection, packet);
         }
     }
 
     private boolean sync() {
-        ClientConnection live = MeteorClient.mc.getNetworkHandler() == null ? null : MeteorClient.mc.getNetworkHandler().getConnection();
-        if (live != this.connection || MeteorClient.mc.player != this.player || MeteorClient.mc.world != this.level) {
+        Connection live = MeteorClient.mc.getConnection() == null ? null : MeteorClient.mc.getConnection().getConnection();
+        if (live != this.connection || MeteorClient.mc.player != this.player || MeteorClient.mc.level != this.level) {
             this.connection = live;
             this.player = MeteorClient.mc.player;
-            this.level = MeteorClient.mc.world;
+            this.level = MeteorClient.mc.level;
             this.serverUsing = false;
             this.teleportMoves = 0;
             this.wireSlot = live == null ? -1 : InventoryManager.getInstance().getServerSlot();
@@ -194,7 +194,7 @@ public final class SprintAnimationReset {
         return this.connection != null && this.player != null && this.level != null;
     }
 
-    private boolean attack(ClientConnection outbound, PlayerInteractEntityC2SPacket attack) {
+    private boolean attack(Connection outbound, ServerboundInteractPacket attack) {
         this.sync();
         if (!this.selected && !this.trace.enabled) {
             return true;
@@ -213,14 +213,14 @@ public final class SprintAnimationReset {
                     this.reportReason = SprintAnimationReset.Reason.REENTRANT;
                     return SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
                 } else {
-                    HandSwingC2SPacket extra = new HandSwingC2SPacket(Hand.MAIN_HAND);
+                    ServerboundSwingPacket extra = new ServerboundSwingPacket(InteractionHand.MAIN_HAND);
                     this.reportReason = this.state.begin(outbound, attack, extra, conditions);
                     if (this.reportReason != SprintAnimationReset.Reason.READY) {
                         return SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
                     } else {
                         SprintAnimationReset.State.Attempt attempt = this.state.attempt();
-                        ClientPlayerEntity attackingPlayer = this.player;
-                        ClientWorld attackingLevel = this.level;
+                        LocalPlayer attackingPlayer = this.player;
+                        ClientLevel attackingLevel = this.level;
                         this.sending = attempt;
 
                         boolean var9;
@@ -228,10 +228,10 @@ public final class SprintAnimationReset {
                             outbound.send(extra);
                             this.sync();
                             boolean sameContext = MeteorClient.mc.player == attackingPlayer
-                                && MeteorClient.mc.world == attackingLevel
-                                && MeteorClient.mc.getNetworkHandler() != null
-                                && MeteorClient.mc.getNetworkHandler().getConnection() == outbound;
-                            this.reportReason = this.state.finishExtra(attempt, sameContext, attackingPlayer::resetTicksSinceLastAttack);
+                                && MeteorClient.mc.level == attackingLevel
+                                && MeteorClient.mc.getConnection() != null
+                                && MeteorClient.mc.getConnection().getConnection() == outbound;
+                            this.reportReason = this.state.finishExtra(attempt, sameContext, attackingPlayer::resetOnlyAttackStrengthTicker);
                             var9 = SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
                         } finally {
                             this.sending = null;
@@ -244,25 +244,25 @@ public final class SprintAnimationReset {
         }
     }
 
-    private SprintAnimationReset.Conditions conditions(ClientConnection outbound, PlayerInteractEntityC2SPacket attack) {
+    private SprintAnimationReset.Conditions conditions(Connection outbound, ServerboundInteractPacket attack) {
         boolean context = this.connection != null && this.player != null && this.level != null;
-        Entity target = context ? this.level.getEntityById(((InventoryManager.IPlayerInteractEntityC2SPacket)attack).getTargetEntityId()) : null;
+        Entity target = context ? this.level.getEntity(((InventoryManager.IPlayerInteractEntityC2SPacket)attack).getTargetEntityId()) : null;
         boolean eligible = target != null
             && target != this.player
             && !target.isRemoved()
             && target.isAttackable()
             && !(target instanceof ItemEntity)
-            && !(target instanceof ExperienceOrbEntity)
-            && (!(target instanceof LivingEntity) || target instanceof PlayerEntity);
+            && !(target instanceof ExperienceOrb)
+            && (!(target instanceof LivingEntity) || target instanceof Player);
         boolean protocol = !ViaProtocolUtil.isPresent() || ViaProtocolUtil.targetProtocol() >= 768;
-        double speed = context ? this.player.getAttributeValue(EntityAttributes.ATTACK_SPEED) : 0.0;
+        double speed = context ? this.player.getAttributeValue(Attributes.ATTACK_SPEED) : 0.0;
         boolean ready = context
             && outbound == this.connection
-            && outbound.isOpen()
-            && MeteorClient.mc.getNetworkHandler().isLoaded()
+            && outbound.isConnected()
+            && MeteorClient.mc.getConnection().hasClientLoaded()
             && this.player.isAlive()
             && !this.player.isSpectator()
-            && !this.player.hasVehicle();
+            && !this.player.isPassenger();
         return new SprintAnimationReset.Conditions(
             this.selected,
             ready,
@@ -279,7 +279,7 @@ public final class SprintAnimationReset {
             return true;
         } else {
             int slot = SwapManager.getInstance().getServerSlot();
-            return slot < 0 || slot > 8 || this.player.getInventory().getStack(slot).contains(DataComponentTypes.PIERCING_WEAPON);
+            return slot < 0 || slot > 8 || this.player.getInventory().getItem(slot).has(DataComponents.PIERCING_WEAPON);
         }
     }
 
@@ -287,7 +287,7 @@ public final class SprintAnimationReset {
         priority = 201
     )
     private void onSend(Send event) {
-        if (MeteorClient.mc.isOnThread()) {
+        if (MeteorClient.mc.isSameThread()) {
             if (this.sync() && event.connection == this.connection) {
                 if (this.selected || this.trace.enabled) {
                     SprintAnimationReset.Token token = token(event.packet);
@@ -311,7 +311,7 @@ public final class SprintAnimationReset {
         priority = 201
     )
     private void onSent(Sent event) {
-        if (!MeteorClient.mc.isOnThread()) {
+        if (!MeteorClient.mc.isSameThread()) {
             if (event.connection == this.connection) {
                 invalidate();
             }
@@ -319,11 +319,11 @@ public final class SprintAnimationReset {
             SprintAnimationReset.State.observe(this.sending, event.connection, event.packet);
             if (this.sending == null || event.packet != this.sending.extra || this.sending.forwarded) {
                 if (this.sync() && event.connection == this.connection) {
-                    if (event.packet instanceof UpdateSelectedSlotC2SPacket slot) {
-                        this.wireSlot = slot.getSelectedSlot();
+                    if (event.packet instanceof ServerboundSetCarriedItemPacket slot) {
+                        this.wireSlot = slot.getSlot();
                     }
 
-                    if (event.packet instanceof PlayerActionC2SPacket action && action.getAction() == Action.RELEASE_USE_ITEM) {
+                    if (event.packet instanceof ServerboundPlayerActionPacket action && action.getAction() == Action.RELEASE_USE_ITEM) {
                         this.serverUsing = false;
                     }
 
@@ -402,22 +402,22 @@ public final class SprintAnimationReset {
         priority = 200
     )
     private void onReceive(Receive event) {
-        ClientPlayerEntity currentPlayer = this.player;
+        LocalPlayer currentPlayer = this.player;
         if (event.connection == this.connection && currentPlayer != null) {
             int signal = 0;
-            if (event.packet instanceof PlayerPositionLookS2CPacket) {
+            if (event.packet instanceof ClientboundPlayerPositionPacket) {
                 signal = 1;
-            } else if (event.packet instanceof PlayerRotationS2CPacket) {
+            } else if (event.packet instanceof ClientboundPlayerRotationPacket) {
                 signal = 8;
-            } else if (event.packet instanceof PlayerRespawnS2CPacket) {
+            } else if (event.packet instanceof ClientboundRespawnPacket) {
                 signal = 8;
-            } else if (event.packet instanceof UpdateSelectedSlotS2CPacket slot) {
+            } else if (event.packet instanceof ClientboundSetHeldSlotPacket slot) {
                 this.forcedSlot.set(slot.slot());
                 signal = 16;
-            } else if (event.packet instanceof ExplosionS2CPacket || event.packet instanceof EntityVelocityUpdateS2CPacket motion && motion.getEntityId() == currentPlayer.getId()) {
+            } else if (event.packet instanceof ClientboundExplodePacket || event.packet instanceof ClientboundSetEntityMotionPacket motion && motion.getId() == currentPlayer.getId()) {
                 signal = 2;
-            } else if (event.packet instanceof EntityTrackerUpdateS2CPacket metadata && metadata.id() == currentPlayer.getId()) {
-                for (SerializedEntry<?> value : metadata.trackedValues()) {
+            } else if (event.packet instanceof ClientboundSetEntityDataPacket metadata && metadata.id() == currentPlayer.getId()) {
+                for (DataValue<?> value : metadata.packedItems()) {
                     if (value.id() == 8 && value.value() instanceof Byte flags) {
                         this.serverUsing = (flags & 1) != 0;
                         signal = 4;
@@ -433,30 +433,30 @@ public final class SprintAnimationReset {
     }
 
     private static boolean isAttack(Packet<?> packet) {
-        return packet instanceof PlayerInteractEntityC2SPacket && ((InventoryManager.IPlayerInteractEntityC2SPacket)packet).isAttackPacket();
+        return packet instanceof ServerboundInteractPacket && ((InventoryManager.IPlayerInteractEntityC2SPacket)packet).isAttackPacket();
     }
 
     private static SprintAnimationReset.Token token(Packet<?> packet) {
         if (isAttack(packet)) {
             return SprintAnimationReset.Token.A;
-        } else if (packet instanceof HandSwingC2SPacket swing) {
-            return swing.getHand() == Hand.MAIN_HAND ? SprintAnimationReset.Token.M : SprintAnimationReset.Token.O;
-        } else if (packet instanceof PlayerMoveC2SPacket) {
+        } else if (packet instanceof ServerboundSwingPacket swing) {
+            return swing.getHand() == InteractionHand.MAIN_HAND ? SprintAnimationReset.Token.M : SprintAnimationReset.Token.O;
+        } else if (packet instanceof ServerboundMovePlayerPacket) {
             return SprintAnimationReset.Token.F;
-        } else if (packet instanceof ClientTickEndC2SPacket) {
+        } else if (packet instanceof ServerboundClientTickEndPacket) {
             return SprintAnimationReset.Token.E;
-        } else if (packet instanceof PlayerInteractItemC2SPacket || packet instanceof PlayerInteractBlockC2SPacket) {
+        } else if (packet instanceof ServerboundUseItemPacket || packet instanceof ServerboundUseItemOnPacket) {
             return SprintAnimationReset.Token.U;
-        } else if (packet instanceof UpdateSelectedSlotC2SPacket) {
+        } else if (packet instanceof ServerboundSetCarriedItemPacket) {
             return SprintAnimationReset.Token.S;
-        } else if (packet instanceof PlayerInteractEntityC2SPacket) {
+        } else if (packet instanceof ServerboundInteractPacket) {
             return SprintAnimationReset.Token.I;
-        } else if (packet instanceof ClientCommandC2SPacket) {
+        } else if (packet instanceof ServerboundPlayerCommandPacket) {
             return SprintAnimationReset.Token.C;
-        } else if (packet instanceof PlayerActionC2SPacket action) {
+        } else if (packet instanceof ServerboundPlayerActionPacket action) {
             return action.getAction() == Action.RELEASE_USE_ITEM ? SprintAnimationReset.Token.R : SprintAnimationReset.Token.D;
         } else {
-            return !(packet instanceof ClickSlotC2SPacket) && !(packet instanceof CloseHandledScreenC2SPacket) ? null : SprintAnimationReset.Token.INV;
+            return !(packet instanceof ServerboundContainerClickPacket) && !(packet instanceof ServerboundContainerClosePacket) ? null : SprintAnimationReset.Token.INV;
         }
     }
 

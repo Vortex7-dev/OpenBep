@@ -26,23 +26,23 @@ import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.item.Items;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.ActionResult.Success;
-import net.minecraft.util.ActionResult.SwingSource;
-import net.minecraft.util.math.Direction.Axis;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult.Success;
+import net.minecraft.world.InteractionResult.SwingSource;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 public class AutoPortal extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -97,20 +97,20 @@ public class AutoPortal extends Module {
     private BlockPos breakingPos;
     private int breakTicks;
     private boolean breakingThisTick;
-    private ClientWorld portalLevel;
+    private ClientLevel portalLevel;
 
     public AutoPortal() {
         super(Bep.HUNT_CATEGORY, "auto-portal", "For the Base Hunter who has places to be. By Stash Hunt Addon (Jeff)");
     }
 
     public void onActivate() {
-        if (this.mc.player != null && this.mc.world != null && this.mc.player.isAlive()) {
-            this.portalLevel = this.mc.world;
+        if (this.mc.player != null && this.mc.level != null && this.mc.player.isAlive()) {
+            this.portalLevel = this.mc.level;
             int obsidianCount = 0;
 
             for (int i = 0; i < 9; i++) {
-                if (this.mc.player.getInventory().getStack(i).getItem() == Items.OBSIDIAN) {
-                    obsidianCount += this.mc.player.getInventory().getStack(i).getCount();
+                if (this.mc.player.getInventory().getItem(i).getItem() == Items.OBSIDIAN) {
+                    obsidianCount += this.mc.player.getInventory().getItem(i).getCount();
                 }
             }
 
@@ -131,36 +131,36 @@ public class AutoPortal extends Module {
                 this.delay = 0;
                 this.lightCooldown = 0;
                 this.lightAttempts = 0;
-                Direction forward = this.mc.player.getHorizontalFacing();
-                Direction right = forward.rotateYClockwise();
-                BlockPos standingPos = this.mc.player.getBlockPos();
-                BlockPos blockBelow = standingPos.down();
+                Direction forward = this.mc.player.getDirection();
+                Direction right = forward.getClockWise();
+                BlockPos standingPos = this.mc.player.blockPosition();
+                BlockPos blockBelow = standingPos.below();
                 double blockHeight = this.mc
-                    .world
+                    .level
                     .getBlockState(blockBelow)
-                    .getCollisionShape(this.mc.world, blockBelow)
-                    .getMax(Axis.Y);
+                    .getCollisionShape(this.mc.level, blockBelow)
+                    .max(Axis.Y);
                 if (blockHeight < 1.0) {
-                    standingPos = standingPos.up();
+                    standingPos = standingPos.above();
                 }
 
-                BlockPos base = standingPos.offset(forward, 2).offset(right, -1);
+                BlockPos base = standingPos.relative(forward, 2).relative(right, -1);
                 int obsidianCheck = 0;
                 List<BlockPos> checkPositions = List.of(
-                    base.offset(right, 1),
-                    base.offset(right, 2),
-                    base.offset(right, 0).up(1),
-                    base.offset(right, 0).up(2),
-                    base.offset(right, 0).up(3),
-                    base.offset(right, 3).up(1),
-                    base.offset(right, 3).up(2),
-                    base.offset(right, 3).up(3),
-                    base.offset(right, 1).up(4),
-                    base.offset(right, 2).up(4)
+                    base.relative(right, 1),
+                    base.relative(right, 2),
+                    base.relative(right, 0).above(1),
+                    base.relative(right, 0).above(2),
+                    base.relative(right, 0).above(3),
+                    base.relative(right, 3).above(1),
+                    base.relative(right, 3).above(2),
+                    base.relative(right, 3).above(3),
+                    base.relative(right, 1).above(4),
+                    base.relative(right, 2).above(4)
                 );
 
                 for (BlockPos checkPos : checkPositions) {
-                    if (this.mc.world.getBlockState(checkPos).getBlock().asItem() == Items.OBSIDIAN) {
+                    if (this.mc.level.getBlockState(checkPos).getBlock().asItem() == Items.OBSIDIAN) {
                         obsidianCheck++;
                     }
                 }
@@ -169,23 +169,23 @@ public class AutoPortal extends Module {
                     this.error("A portal already exists here!", new Object[0]);
                     this.toggle();
                 } else {
-                    this.portalBlocks.add(base.offset(right, 1));
-                    this.portalBlocks.add(base.offset(right, 2));
+                    this.portalBlocks.add(base.relative(right, 1));
+                    this.portalBlocks.add(base.relative(right, 2));
 
                     for (int ix = 1; ix <= 3; ix++) {
-                        this.portalBlocks.add(base.offset(right, 0).up(ix));
+                        this.portalBlocks.add(base.relative(right, 0).above(ix));
                     }
 
                     for (int ix = 1; ix <= 3; ix++) {
-                        this.portalBlocks.add(base.offset(right, 3).up(ix));
+                        this.portalBlocks.add(base.relative(right, 3).above(ix));
                     }
 
-                    this.portalBlocks.add(base.offset(right, 1).up(4));
-                    this.portalBlocks.add(base.offset(right, 2).up(4));
+                    this.portalBlocks.add(base.relative(right, 1).above(4));
+                    this.portalBlocks.add(base.relative(right, 2).above(4));
 
                     for (int ix = 1; ix <= 3; ix++) {
-                        this.interiorBlocks.add(base.offset(right, 1).up(ix));
-                        this.interiorBlocks.add(base.offset(right, 2).up(ix));
+                        this.interiorBlocks.add(base.relative(right, 1).above(ix));
+                        this.interiorBlocks.add(base.relative(right, 2).above(ix));
                     }
                 }
             }
@@ -222,16 +222,16 @@ public class AutoPortal extends Module {
 
     private void tickBreaking() {
         this.breakingThisTick = this.breakingPos != null;
-        if (this.breakingThisTick && this.mc.player != null && this.mc.world != null && this.mc.interactionManager != null) {
-            BlockState state = this.mc.world.getBlockState(this.breakingPos);
-            if (!state.isReplaceable() && !state.isOf(Blocks.OBSIDIAN)) {
+        if (this.breakingThisTick && this.mc.player != null && this.mc.level != null && this.mc.gameMode != null) {
+            BlockState state = this.mc.level.getBlockState(this.breakingPos);
+            if (!state.canBeReplaced() && !state.is(Blocks.OBSIDIAN)) {
                 if (BepMine.isBreakableState(state) && ++this.breakTicks <= 200) {
                     if (!this.mc.player.isUsingItem()) {
                         BlockHitResult hit = PlacementUtils.getBlockHit(this.breakingPos, this.interactionRange());
                         if (hit != null) {
                             BepMine mine = (BepMine)Modules.get().get(BepMine.class);
                             if (mine != null && mine.canDelegateMining() && !this.mc.player.isCreative() && !this.mc.player.isSpectator()) {
-                                mine.mineBlock(this, this.breakingPos, hit.getSide());
+                                mine.mineBlock(this, this.breakingPos, hit.getDirection());
                             } else if (mine == null || !mine.cancelMining(this)) {
                                 if (PlacementUtils.isBreakFaceVisible(this.breakingPos, BlockUtils.getDirection(this.breakingPos))) {
                                     int slot = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
@@ -268,10 +268,10 @@ public class AutoPortal extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null) {
-            if (!this.mc.player.isAlive() || this.portalLevel != this.mc.world) {
+        if (this.mc.player != null && this.mc.level != null) {
+            if (!this.mc.player.isAlive() || this.portalLevel != this.mc.level) {
                 this.toggle();
-            } else if (this.mc.interactionManager != null && !this.portalBlocks.isEmpty()) {
+            } else if (this.mc.gameMode != null && !this.portalBlocks.isEmpty()) {
                 this.tickCooldowns();
                 this.tickBreaking();
                 if (this.isActive()) {
@@ -284,7 +284,7 @@ public class AutoPortal extends Module {
                             if (this.delay >= BepSettings.placeDelay()) {
                                 for (BlockPos pos : missing) {
                                     if (!this.placeCooldown.containsKey(pos)) {
-                                        if (!this.mc.world.getBlockState(pos).isReplaceable()) {
+                                        if (!this.mc.level.getBlockState(pos).canBeReplaced()) {
                                             if (this.breakAttempts.merge(pos, 1, Integer::sum) > 3) {
                                                 this.error("Portal obstruction at %s keeps returning.", new Object[]{pos.toShortString()});
                                                 this.toggle();
@@ -303,11 +303,11 @@ public class AutoPortal extends Module {
                                         }
 
                                         if (hit != null
-                                            && this.mc.world.getWorldBorder().contains(pos)
-                                            && this.mc.world.getWorldBorder().contains(hit.getBlockPos())
+                                            && this.mc.level.getWorldBorder().isWithinBounds(pos)
+                                            && this.mc.level.getWorldBorder().isWithinBounds(hit.getBlockPos())
                                             && this.mc
-                                                .world
-                                                .canPlace(Blocks.OBSIDIAN.getDefaultState(), pos, ShapeContext.ofPlacement(this.mc.player))) {
+                                                .level
+                                                .isUnobstructed(Blocks.OBSIDIAN.defaultBlockState(), pos, CollisionContext.placementContext(this.mc.player))) {
                                             if (!this.selectObsidian()) {
                                                 return;
                                             }
@@ -352,7 +352,7 @@ public class AutoPortal extends Module {
         List<BlockPos> missing = new ArrayList<>();
 
         for (BlockPos pos : this.portalBlocks) {
-            if (this.mc.world.getBlockState(pos).getBlock() != Blocks.OBSIDIAN) {
+            if (this.mc.level.getBlockState(pos).getBlock() != Blocks.OBSIDIAN) {
                 missing.add(pos);
             }
         }
@@ -361,12 +361,12 @@ public class AutoPortal extends Module {
     }
 
     private boolean hasObsidianSelected() {
-        return this.mc.player.getMainHandStack().getItem() == Items.OBSIDIAN;
+        return this.mc.player.getMainHandItem().getItem() == Items.OBSIDIAN;
     }
 
     private boolean selectObsidian() {
         for (int i = 0; i < 9; i++) {
-            if (this.mc.player.getInventory().getStack(i).getItem() == Items.OBSIDIAN) {
+            if (this.mc.player.getInventory().getItem(i).getItem() == Items.OBSIDIAN) {
                 if (!SwapManager.getInstance().hold(this, i, 35, false, 2)) {
                     return false;
                 }
@@ -407,16 +407,16 @@ public class AutoPortal extends Module {
                     this.lightCooldown = 5;
                 } else if (SwapManager.getInstance().hold(this, slot, 35, false, 2)) {
                     this.mc.player.getInventory().setSelectedSlot(slot);
-                    if (this.mc.player.getMainHandStack().getItem() == Items.FLINT_AND_STEEL) {
+                    if (this.mc.player.getMainHandItem().getItem() == Items.FLINT_AND_STEEL) {
                         if (this.aimAt(hit, true, 35)) {
                             RotationUtils rotation = RotationUtils.getInstance();
-                            Vec3d eye = this.mc.player.getEyePos();
-                            Vec3d end = eye.add(
-                                RotationUtils.getRotationVector(rotation.getServerPitch(), rotation.getServerYaw()).multiply(this.interactionRange())
+                            Vec3 eye = this.mc.player.getEyePosition();
+                            Vec3 end = eye.add(
+                                RotationUtils.getRotationVector(rotation.getServerPitch(), rotation.getServerYaw()).scale(this.interactionRange())
                             );
                             BlockHitResult sentHit = this.mc
-                                .world
-                                .raycast(new RaycastContext(eye, end, ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
+                                .level
+                                .clip(new ClipContext(eye, end, Block.OUTLINE, Fluid.NONE, this.mc.player));
                             if (this.isIgnitionHit(sentHit, hit.getBlockPos())) {
                                 this.lightPortal(sentHit);
                                 this.lightAttempts++;
@@ -430,11 +430,11 @@ public class AutoPortal extends Module {
     }
 
     private double interactionRange() {
-        return ScaffoldPlacementRules.reach(4.5, this.mc.player.getBlockInteractionRange());
+        return ScaffoldPlacementRules.reach(4.5, this.mc.player.blockInteractionRange());
     }
 
     private boolean aimAt(BlockHitResult hit, boolean requestRotation, int priority) {
-        if (this.mc.player.getEyePos().squaredDistanceTo(hit.getPos()) > this.interactionRange() * this.interactionRange()) {
+        if (this.mc.player.getEyePosition().distanceToSqr(hit.getLocation()) > this.interactionRange() * this.interactionRange()) {
             return false;
         } else {
             RotationUtils rotation = RotationUtils.getInstance();
@@ -444,18 +444,18 @@ public class AutoPortal extends Module {
                 }
 
                 return true;
-            } else if (this.mc.player.isGliding()
+            } else if (this.mc.player.isFallFlying()
                 || this.mc.player.isSwimming()
-                || this.mc.player.hasVehicle()
-                || this.mc.player.isUsingRiptide()
-                || this.mc.player.isSprinting() && this.mc.player.isOnGround() && this.mc.options.jumpKey.isPressed()) {
+                || this.mc.player.isPassenger()
+                || this.mc.player.isAutoSpinAttack()
+                || this.mc.player.isSprinting() && this.mc.player.onGround() && this.mc.options.keyJump.isDown()) {
                 if (rotation.isOwner(this)) {
                     rotation.clearRotations(this);
                 }
 
                 return false;
             } else {
-                float[] rotations = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), hit.getPos());
+                float[] rotations = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), hit.getLocation());
                 return rotation.setRotationSilent(this, priority, rotations[0], rotations[1], BepSettings.aimTurnSpeed())
                         && rotation.isRotating()
                         && rotation.isAlignedFor(this)
@@ -466,20 +466,20 @@ public class AutoPortal extends Module {
     }
 
     private BlockHitResult findIgnitionHit() {
-        Vec3d eye = this.mc.player.getEyePos();
+        Vec3 eye = this.mc.player.getEyePosition();
         double bestDistance = this.interactionRange() * this.interactionRange();
         BlockHitResult best = null;
 
         for (int i = 0; i < 2; i++) {
             BlockPos pos = this.portalBlocks.get(i);
-            if (this.mc.world.getBlockState(pos).isOf(Blocks.OBSIDIAN) && this.mc.world.getBlockState(pos.up()).isReplaceable()) {
-                Vec3d top = Vec3d.ofCenter(pos).add(0.0, 0.5, 0.0);
-                if (!(eye.y <= top.y) && !(eye.squaredDistanceTo(top) > bestDistance)) {
+            if (this.mc.level.getBlockState(pos).is(Blocks.OBSIDIAN) && this.mc.level.getBlockState(pos.above()).canBeReplaced()) {
+                Vec3 top = Vec3.atCenterOf(pos).add(0.0, 0.5, 0.0);
+                if (!(eye.y <= top.y) && !(eye.distanceToSqr(top) > bestDistance)) {
                     BlockHitResult hit = this.mc
-                        .world
-                        .raycast(new RaycastContext(eye, top.add(0.0, -1.0E-4, 0.0), ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
-                    if (this.isIgnitionHit(hit, pos) && !(eye.squaredDistanceTo(hit.getPos()) > bestDistance)) {
-                        bestDistance = eye.squaredDistanceTo(hit.getPos());
+                        .level
+                        .clip(new ClipContext(eye, top.add(0.0, -1.0E-4, 0.0), Block.OUTLINE, Fluid.NONE, this.mc.player));
+                    if (this.isIgnitionHit(hit, pos) && !(eye.distanceToSqr(hit.getLocation()) > bestDistance)) {
+                        bestDistance = eye.distanceToSqr(hit.getLocation());
                         best = hit;
                     }
                 }
@@ -490,16 +490,16 @@ public class AutoPortal extends Module {
     }
 
     private boolean isIgnitionHit(BlockHitResult hit, BlockPos pos) {
-        Vec3d eye = this.mc.player.getEyePos();
+        Vec3 eye = this.mc.player.getEyePosition();
         return hit.getType() == Type.BLOCK
             && hit.getBlockPos().equals(pos)
-            && hit.getSide() == Direction.UP
-            && ScaffoldPlacementRules.ignitionGeometry(eye.y, pos.getY() + 1, eye.squaredDistanceTo(hit.getPos()), this.interactionRange());
+            && hit.getDirection() == Direction.UP
+            && ScaffoldPlacementRules.ignitionGeometry(eye.y, pos.getY() + 1, eye.distanceToSqr(hit.getLocation()), this.interactionRange());
     }
 
     private boolean isPortalLit() {
         for (BlockPos pos : this.interiorBlocks) {
-            if (this.mc.world.getBlockState(pos).getBlock() == Blocks.NETHER_PORTAL) {
+            if (this.mc.level.getBlockState(pos).getBlock() == Blocks.NETHER_PORTAL) {
                 return true;
             }
         }
@@ -509,7 +509,7 @@ public class AutoPortal extends Module {
 
     private int findFlintAndSteel() {
         for (int i = 0; i < 9; i++) {
-            if (this.mc.player.getInventory().getStack(i).getItem() == Items.FLINT_AND_STEEL) {
+            if (this.mc.player.getInventory().getItem(i).getItem() == Items.FLINT_AND_STEEL) {
                 return i;
             }
         }
@@ -518,13 +518,13 @@ public class AutoPortal extends Module {
     }
 
     private boolean placeObsidian(BlockHitResult hit, BlockPos pos) {
-        return AirPlaceExecutor.place(hit, pos, Hand.MAIN_HAND, Blocks.OBSIDIAN.getDefaultState());
+        return AirPlaceExecutor.place(hit, pos, InteractionHand.MAIN_HAND, Blocks.OBSIDIAN.defaultBlockState());
     }
 
     private void lightPortal(BlockHitResult hit) {
-        if (this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, hit) instanceof Success success
+        if (this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit) instanceof Success success
             && success.swingSource() == SwingSource.CLIENT) {
-            this.mc.player.swingHand(Hand.MAIN_HAND);
+            this.mc.player.swing(InteractionHand.MAIN_HAND);
         }
     }
 
@@ -532,7 +532,7 @@ public class AutoPortal extends Module {
     private void onRender(Render3DEvent event) {
         if ((Boolean)this.render.get()) {
             for (BlockPos pos : this.portalBlocks) {
-                if (this.mc.world == null || this.mc.world.getBlockState(pos).getBlock() != Blocks.OBSIDIAN) {
+                if (this.mc.level == null || this.mc.level.getBlockState(pos).getBlock() != Blocks.OBSIDIAN) {
                     event.renderer.box(pos, (Color)this.sideColor.get(), (Color)this.lineColor.get(), (ShapeMode)this.shapeMode.get(), 0);
                 }
             }

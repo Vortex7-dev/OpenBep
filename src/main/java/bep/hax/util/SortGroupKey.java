@@ -6,13 +6,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
 import java.util.Map.Entry;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.ItemConvertible;
-import net.minecraft.util.Identifier;
-import net.minecraft.registry.Registries;
 
 public final class SortGroupKey {
     public static final String SHULKER_PREFIX = "shulker#";
@@ -60,12 +60,12 @@ public final class SortGroupKey {
                     List<String> ids = new ArrayList<>();
 
                     for (Item item : stackShare.keySet()) {
-                        ids.add(Registries.ITEM.getId(item).toString());
+                        ids.add(BuiltInRegistries.ITEM.getKey(item).toString());
                     }
 
                     return format(ids);
                 } else {
-                    return "shulker#" + Registries.ITEM.getId(top);
+                    return "shulker#" + BuiltInRegistries.ITEM.getKey(top);
                 }
             }
         }
@@ -166,8 +166,8 @@ public final class SortGroupKey {
 
     private static ItemStack stackFromId(String id) {
         Identifier ident = Identifier.tryParse(id);
-        return ident != null && Registries.ITEM.containsId(ident)
-            ? new ItemStack((ItemConvertible)Registries.ITEM.get(ident))
+        return ident != null && BuiltInRegistries.ITEM.containsKey(ident)
+            ? new ItemStack((ItemLike)BuiltInRegistries.ITEM.getValue(ident))
             : ItemStack.EMPTY;
     }
 

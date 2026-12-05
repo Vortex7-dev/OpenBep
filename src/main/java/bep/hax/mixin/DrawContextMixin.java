@@ -4,10 +4,10 @@ import bep.hax.modules.ItemSearchBar;
 import bep.hax.modules.LoreLocator;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.world.World;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin({DrawContext.class})
+@Mixin({GuiGraphics.class})
 public abstract class DrawContextMixin {
     @Unique
     private static LoreLocator bephax$loreLocator;
@@ -29,10 +29,10 @@ public abstract class DrawContextMixin {
     public abstract void fill(int var1, int var2, int var3, int var4, int var5);
 
     @Inject(
-        method = {"drawItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;III)V"},
+        method = {"renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;III)V"},
         at = {@At("HEAD")}
     )
-    private void bephax$highlightItem(LivingEntity entity, World world, ItemStack stack, int x, int y, int seed, CallbackInfo ci) {
+    private void bephax$highlightItem(LivingEntity entity, Level world, ItemStack stack, int x, int y, int seed, CallbackInfo ci) {
         if (stack != null && !stack.isEmpty()) {
             int color = this.bephax$highlightColor(stack);
             if (color != 0) {

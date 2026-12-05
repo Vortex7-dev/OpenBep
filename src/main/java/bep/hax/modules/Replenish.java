@@ -25,26 +25,26 @@ import meteordevelopment.meteorclient.settings.IntSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.item.AxeItem;
-import net.minecraft.item.ArrowItem;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.HoeItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.PotionItem;
-import net.minecraft.item.ShovelItem;
-import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.component.type.FireworksComponent;
-import net.minecraft.component.DataComponentTypes;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ArrowItem;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.HoeItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PotionItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.component.Fireworks;
 
 public class Replenish extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -249,13 +249,13 @@ public class Replenish extends Module {
     @EventHandler
     private void onSent(Sent event) {
         if (!this.clicking && this.mc.player != null) {
-            if (event.packet instanceof ClickSlotC2SPacket packet) {
-                if (packet.syncId() != 0) {
+            if (event.packet instanceof ServerboundContainerClickPacket packet) {
+                if (packet.containerId() != 0) {
                     this.hotbarItems.clear();
                 } else {
-                    this.forget(touchedHotbarSlots(packet.slot(), packet.button(), packet.actionType(), packet.modifiedStacks().keySet()));
+                    this.forget(touchedHotbarSlots(packet.slotNum(), packet.buttonNum(), packet.clickType(), packet.changedSlots().keySet()));
                 }
-            } else if (event.packet instanceof PlayerActionC2SPacket packetx) {
+            } else if (event.packet instanceof ServerboundPlayerActionPacket packetx) {
                 switch (packetx.getAction()) {
                     case DROP_ITEM:
                     case DROP_ALL_ITEMS:
@@ -274,7 +274,7 @@ public class Replenish extends Module {
         }
     }
 
-    static int touchedHotbarSlots(int slotNum, int button, SlotActionType input, IntCollection changed) {
+    static int touchedHotbarSlots(int slotNum, int button, ClickType input, IntCollection changed) {
         int mask = hotbarBit(slotNum);
         IntIterator it = changed.iterator();
 
@@ -282,7 +282,7 @@ public class Replenish extends Module {
             mask |= hotbarBit(it.nextInt());
         }
 
-        if (input == SlotActionType.SWAP && button >= 0 && button < 9) {
+        if (input == ClickType.SWAP && button >= 0 && button < 9) {
             mask |= 1 << button;
         }
 
@@ -295,16 +295,16 @@ public class Replenish extends Module {
 
     private int heldSlot() {
         int server = InventoryManager.getInstance().getServerSlot();
-        return PlayerInventory.isValidHotbarIndex(server) ? server : ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+        return Inventory.isHotbarSlot(server) ? server : ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
     }
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null && this.mc.interactionManager != null && !this.mc.player.isDead()) {
-            if (this.inventory != this.mc.player.getInventory() || this.world != this.mc.world) {
+        if (this.mc.player != null && this.mc.level != null && this.mc.gameMode != null && !this.mc.player.isDeadOrDying()) {
+            if (this.inventory != this.mc.player.getInventory() || this.world != this.mc.level) {
                 this.reset();
                 this.inventory = this.mc.player.getInventory();
-                this.world = this.mc.world;
+                this.world = this.mc.level;
             }
 
             this.rememberHotbar();
@@ -330,9 +330,9 @@ public class Replenish extends Module {
     @EventHandler
     private void onPostTick(Post event) {
         if (this.mc.player != null
-            && this.mc.world != null
-            && this.mc.interactionManager != null
-            && !this.mc.player.isDead()
+            && this.mc.level != null
+            && this.mc.gameMode != null
+            && !this.mc.player.isDeadOrDying()
             && this.inventory == this.mc.player.getInventory()) {
             if (DeepSwapManager.getInstance().settledFor(this) && !this.session.closing() && this.delayTicks <= 0 && !startOwed()) {
                 Replenish.RefillOperation refill = this.plan();
@@ -348,11 +348,11 @@ public class Replenish extends Module {
     }
 
     private Replenish.RefillOperation plan() {
-        if (this.mc.player.currentScreenHandler != this.mc.player.playerScreenHandler || InventoryAutomation.get().owned()) {
+        if (this.mc.player.containerMenu != this.mc.player.inventoryMenu || InventoryAutomation.get().owned()) {
             return null;
         } else if ((Boolean)this.pauseOnUse.get() && this.mc.player.isUsingItem()) {
             return null;
-        } else if (!this.mc.player.playerScreenHandler.getCursorStack().isEmpty()) {
+        } else if (!this.mc.player.inventoryMenu.getCarried().isEmpty()) {
             return null;
         } else if (!diving() && ChestSwapReconciler.get().ready()) {
             DeepSwapManager deepSwap = DeepSwapManager.getInstance();
@@ -366,16 +366,16 @@ public class Replenish extends Module {
                     return null;
                 }
 
-                live = this.mc.player.getInventory().getStack(target);
+                live = this.mc.player.getInventory().getItem(target);
                 ItemStack identity = live.isEmpty() ? this.hotbarItems.get(target) : live;
                 if (identity != null
                     && !this.unanswered(target)
                     && !deepSwap.isReservedByOther(this, target)
                     && this.shouldRefillItem(identity)
-                    && needsTrackedRefill(live.getCount(), identity.getMaxCount(), (Boolean)this.smartRefill.get(), (Integer)this.threshold.get(), true)) {
+                    && needsTrackedRefill(live.getCount(), identity.getMaxStackSize(), (Boolean)this.smartRefill.get(), (Integer)this.threshold.get(), true)) {
                     source = this.findSourceSlot(identity, live.isEmpty(), 0, (Replenish.StackPreference)this.stackPreference.get());
                     if (source >= 0) {
-                        quickMove = this.quickMoves(this.mc.player.playerScreenHandler, this.mc.player.getInventory().getStack(source), target + 36);
+                        quickMove = this.quickMoves(this.mc.player.inventoryMenu, this.mc.player.getInventory().getItem(source), target + 36);
                         if (quickMove) {
                             break;
                         }
@@ -393,10 +393,10 @@ public class Replenish extends Module {
             }
 
             return new Replenish.RefillOperation(
-                this.mc.player.playerScreenHandler,
+                this.mc.player.inventoryMenu,
                 source,
                 target + 36,
-                this.mc.player.getInventory().getStack(source).copy(),
+                this.mc.player.getInventory().getItem(source).copy(),
                 live.copy(),
                 quickMove
             );
@@ -416,13 +416,13 @@ public class Replenish extends Module {
 
     private void rememberHotbar() {
         for (int slot = 0; slot < 9; slot++) {
-            ItemStack stack = this.mc.player.getInventory().getStack(slot);
+            ItemStack stack = this.mc.player.getInventory().getItem(slot);
             if (!stack.isEmpty()) {
                 ItemStack remembered = this.hotbarItems.get(slot);
-                if (remembered == null || !ItemStack.areItemsAndComponentsEqual(remembered, stack)) {
+                if (remembered == null || !ItemStack.isSameItemSameComponents(remembered, stack)) {
                     this.hotbarItems.put(slot, stack.copy());
                 }
-            } else if (this.mc.currentScreen instanceof HandledScreen) {
+            } else if (this.mc.screen instanceof AbstractContainerScreen) {
                 this.hotbarItems.remove(slot);
             }
         }
@@ -440,7 +440,7 @@ public class Replenish extends Module {
         Item item = stack.getItem();
         if (((List)this.blacklist.get()).contains(item)) {
             return false;
-        } else if ((Boolean)this.refillAllStackable.get() && stack.getMaxCount() > 1) {
+        } else if ((Boolean)this.refillAllStackable.get() && stack.getMaxStackSize() > 1) {
             return true;
         } else if ((Boolean)this.refillTotems.get() && item == Items.TOTEM_OF_UNDYING) {
             return true;
@@ -451,7 +451,7 @@ public class Replenish extends Module {
                 return true;
             } else if ((Boolean)this.refillBlocks.get() && item instanceof BlockItem) {
                 return true;
-            } else if ((Boolean)this.refillFood.get() && item.getComponents().contains(DataComponentTypes.FOOD)) {
+            } else if ((Boolean)this.refillFood.get() && item.components().has(DataComponents.FOOD)) {
                 return true;
             } else if (!(Boolean)this.refillTools.get()
                 || !(item instanceof ShovelItem)
@@ -481,7 +481,7 @@ public class Replenish extends Module {
 
         for (int i = 0; i < ranks.length; i++) {
             int slot = 9 + i;
-            ItemStack source = this.mc.player.getInventory().getStack(slot);
+            ItemStack source = this.mc.player.getInventory().getItem(slot);
             boolean free = !source.isEmpty() && !this.unanswered(slot) && !deepSwap.isReservedByOther(this, slot);
             ranks[i] = free ? sourceRank(identity, source, emptyTarget, (Boolean)this.respectCustomNames.get(), (Boolean)this.maintainTool.get()) : -1;
             counts[i] = source.getCount();
@@ -492,14 +492,14 @@ public class Replenish extends Module {
     }
 
     static int sourceRank(ItemStack identity, ItemStack source, boolean emptyTarget, boolean respectNames, boolean maintainTool) {
-        if (emptyTarget && identity.contains(DataComponentTypes.MAX_DAMAGE)) {
+        if (emptyTarget && identity.has(DataComponents.MAX_DAMAGE)) {
             return source.getItem() != identity.getItem()
                 ? -1
-                : (Objects.equals(identity.get(DataComponentTypes.ENCHANTMENTS), source.get(DataComponentTypes.ENCHANTMENTS)) ? 0 : 1);
+                : (Objects.equals(identity.get(DataComponents.ENCHANTMENTS), source.get(DataComponents.ENCHANTMENTS)) ? 0 : 1);
         } else if (!sameSelection(identity, source, emptyTarget || !respectNames)
-            || !emptyTarget && !ItemStack.areItemsAndComponentsEqual(identity, source) && !canReplaceName(respectNames, true, identity.getCount(), source.getCount())
+            || !emptyTarget && !ItemStack.isSameItemSameComponents(identity, source) && !canReplaceName(respectNames, true, identity.getCount(), source.getCount())
             || maintainTool && source.getItem() != identity.getItem()) {
-            return !emptyTarget && respectNames && identity.contains(DataComponentTypes.CUSTOM_NAME) ? -1 : rocketRank(identity, source);
+            return !emptyTarget && respectNames && identity.has(DataComponents.CUSTOM_NAME) ? -1 : rocketRank(identity, source);
         } else {
             return 0;
         }
@@ -514,16 +514,16 @@ public class Replenish extends Module {
     }
 
     public static boolean flightRocket(ItemStack stack) {
-        if (!stack.isOf(Items.FIREWORK_ROCKET)) {
+        if (!stack.is(Items.FIREWORK_ROCKET)) {
             return false;
         } else {
-            FireworksComponent fireworks = (FireworksComponent)stack.get(DataComponentTypes.FIREWORKS);
+            Fireworks fireworks = (Fireworks)stack.get(DataComponents.FIREWORKS);
             return fireworks == null || fireworks.explosions().isEmpty();
         }
     }
 
     private static int flightDuration(ItemStack stack) {
-        FireworksComponent fireworks = (FireworksComponent)stack.get(DataComponentTypes.FIREWORKS);
+        Fireworks fireworks = (Fireworks)stack.get(DataComponents.FIREWORKS);
         return fireworks == null ? -1 : fireworks.flightDuration();
     }
 
@@ -550,13 +550,13 @@ public class Replenish extends Module {
 
     static boolean sameSelection(ItemStack first, ItemStack second, boolean ignoreName) {
         if (!ignoreName) {
-            return ItemStack.areItemsAndComponentsEqual(first, second);
+            return ItemStack.isSameItemSameComponents(first, second);
         } else {
             ItemStack a = first.copy();
             ItemStack b = second.copy();
-            a.remove(DataComponentTypes.CUSTOM_NAME);
-            b.remove(DataComponentTypes.CUSTOM_NAME);
-            return ItemStack.areItemsAndComponentsEqual(a, b);
+            a.remove(DataComponents.CUSTOM_NAME);
+            b.remove(DataComponents.CUSTOM_NAME);
+            return ItemStack.isSameItemSameComponents(a, b);
         }
     }
 
@@ -580,29 +580,29 @@ public class Replenish extends Module {
         return -1;
     }
 
-    private static boolean quickMoveTargets(PlayerScreenHandler menu, ItemStack source, int targetSlot) {
-        if (source.getMaxCount() > 1 && !source.contains(DataComponentTypes.EQUIPPABLE)) {
+    private static boolean quickMoveTargets(InventoryMenu menu, ItemStack source, int targetSlot) {
+        if (source.getMaxStackSize() > 1 && !source.has(DataComponents.EQUIPPABLE)) {
             int[] counts = new int[9];
             boolean[] compatible = new boolean[9];
 
             for (int i = 0; i < 9; i++) {
-                ItemStack stack = menu.getSlot(i + 36).getStack();
+                ItemStack stack = menu.getSlot(i + 36).getItem();
                 counts[i] = stack.getCount();
-                compatible[i] = ItemStack.areItemsAndComponentsEqual(stack, source);
+                compatible[i] = ItemStack.isSameItemSameComponents(stack, source);
             }
 
-            return firstDestination(counts, compatible, source.getMaxCount()) == targetSlot - 36;
+            return firstDestination(counts, compatible, source.getMaxStackSize()) == targetSlot - 36;
         } else {
             return false;
         }
     }
 
-    private static boolean spills(PlayerScreenHandler menu, ItemStack source, int targetSlot) {
-        if (source.getCount() <= source.getMaxCount() - menu.getSlot(targetSlot).getStack().getCount()) {
+    private static boolean spills(InventoryMenu menu, ItemStack source, int targetSlot) {
+        if (source.getCount() <= source.getMaxStackSize() - menu.getSlot(targetSlot).getItem().getCount()) {
             return false;
         } else {
             for (int i = 36; i < 45; i++) {
-                if (menu.getSlot(i).getStack().isEmpty()) {
+                if (menu.getSlot(i).getItem().isEmpty()) {
                     return true;
                 }
             }
@@ -611,15 +611,15 @@ public class Replenish extends Module {
         }
     }
 
-    private boolean quickMoves(PlayerScreenHandler menu, ItemStack source, int targetSlot) {
+    private boolean quickMoves(InventoryMenu menu, ItemStack source, int targetSlot) {
         return (Boolean)this.useShiftClick.get() && quickMoveTargets(menu, source, targetSlot) && !spills(menu, source, targetSlot);
     }
 
     private void processRefill(Replenish.RefillOperation op) {
         if (this.session.bind(op.menu, false)) {
             boolean sent = op.quickMove
-                ? this.click(op.sourceSlot, 0, SlotActionType.QUICK_MOVE)
-                : this.click(op.sourceSlot, op.targetSlot - 36, SlotActionType.SWAP);
+                ? this.click(op.sourceSlot, 0, ClickType.QUICK_MOVE)
+                : this.click(op.sourceSlot, op.targetSlot - 36, ClickType.SWAP);
             if (sent) {
                 this.completeRefill(op);
             } else if (this.session.failure() != null) {
@@ -630,7 +630,7 @@ public class Replenish extends Module {
         }
     }
 
-    private boolean click(int slot, int button, SlotActionType action) {
+    private boolean click(int slot, int button, ClickType action) {
         this.clicking = true;
 
         boolean var4;
@@ -646,8 +646,8 @@ public class Replenish extends Module {
     private void completeRefill(Replenish.RefillOperation op) {
         this.delayTicks = BepSettings.containerClickDelay();
         this.answeredAt[op.sourceSlot] = this.answeredAt[op.targetSlot - 36] = TickPacer.clientTick() + this.roundTripTicks();
-        ItemStack target = op.menu.getSlot(op.targetSlot).getStack();
-        if (ItemStack.areItemsAndComponentsEqual(target, op.sourceStack) && target.getCount() > op.targetStack.getCount()) {
+        ItemStack target = op.menu.getSlot(op.targetSlot).getItem();
+        if (ItemStack.isSameItemSameComponents(target, op.sourceStack) && target.getCount() > op.targetStack.getCount()) {
             this.hotbarItems.put(op.targetSlot - 36, target.copy());
             this.session.release();
         } else {
@@ -656,7 +656,7 @@ public class Replenish extends Module {
     }
 
     private int roundTripTicks() {
-        PlayerListEntry info = this.mc.getNetworkHandler() == null ? null : this.mc.getNetworkHandler().getPlayerListEntry(this.mc.player.getUuid());
+        PlayerInfo info = this.mc.getConnection() == null ? null : this.mc.getConnection().getPlayerInfo(this.mc.player.getUUID());
         return Math.max(0, info == null ? 0 : info.getLatency()) / 50 + 2;
     }
 
@@ -667,14 +667,14 @@ public class Replenish extends Module {
     }
 
     private static class RefillOperation {
-        final PlayerScreenHandler menu;
+        final InventoryMenu menu;
         final int sourceSlot;
         final int targetSlot;
         final ItemStack sourceStack;
         final ItemStack targetStack;
         final boolean quickMove;
 
-        RefillOperation(PlayerScreenHandler menu, int sourceSlot, int targetSlot, ItemStack sourceStack, ItemStack targetStack, boolean quickMove) {
+        RefillOperation(InventoryMenu menu, int sourceSlot, int targetSlot, ItemStack sourceStack, ItemStack targetStack, boolean quickMove) {
             this.menu = menu;
             this.sourceSlot = sourceSlot;
             this.targetSlot = targetSlot;

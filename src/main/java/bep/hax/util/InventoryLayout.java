@@ -16,25 +16,25 @@ import meteordevelopment.meteorclient.systems.System;
 import meteordevelopment.meteorclient.systems.Systems;
 import meteordevelopment.meteorclient.utils.player.SlotUtils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.screen.Generic3x3ContainerScreenHandler;
-import net.minecraft.screen.HopperScreenHandler;
-import net.minecraft.screen.ShulkerBoxScreenHandler;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.component.type.PotionContentsComponent;
-import net.minecraft.item.ItemConvertible;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.util.Identifier;
-import net.minecraft.registry.Registries;
-import net.minecraft.component.type.FireworksComponent;
-import net.minecraft.component.DataComponentTypes;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.DispenserMenu;
+import net.minecraft.world.inventory.HopperMenu;
+import net.minecraft.world.inventory.ShulkerBoxMenu;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.component.Fireworks;
+import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
 
 public class InventoryLayout extends System<InventoryLayout> {
     public static final int SLOTS = 41;
@@ -55,7 +55,7 @@ public class InventoryLayout extends System<InventoryLayout> {
     private static final int KEY_MAKE_ROOM = 500;
     private final InventoryLayout.SavedSlot[] layout = new InventoryLayout.SavedSlot[41];
     private InventoryLayout.Phase phase = InventoryLayout.Phase.IDLE;
-    private ScreenHandler menu;
+    private AbstractContainerMenu menu;
     private Object restockPlayer;
     private Object restockWorld;
     private Object restockConnection;
@@ -83,8 +83,8 @@ public class InventoryLayout extends System<InventoryLayout> {
         return (InventoryLayout)Systems.get(InventoryLayout.class);
     }
 
-    public static boolean supportsMenu(ScreenHandler handler) {
-        return handler instanceof GenericContainerScreenHandler || handler instanceof ShulkerBoxScreenHandler || handler instanceof Generic3x3ContainerScreenHandler || handler instanceof HopperScreenHandler;
+    public static boolean supportsMenu(AbstractContainerMenu handler) {
+        return handler instanceof ChestMenu || handler instanceof ShulkerBoxMenu || handler instanceof DispenserMenu || handler instanceof HopperMenu;
     }
 
     public boolean hasLayout() {
@@ -113,12 +113,12 @@ public class InventoryLayout extends System<InventoryLayout> {
         }
     }
 
-    public void startRestock(ScreenHandler handler) {
+    public void startRestock(AbstractContainerMenu handler) {
         if (MeteorClient.mc.player != null && handler != null) {
-            if (handler == MeteorClient.mc.player.playerScreenHandler || supportsMenu(handler)) {
+            if (handler == MeteorClient.mc.player.inventoryMenu || supportsMenu(handler)) {
                 if (!this.hasLayout()) {
                     msg(Lang.tr("No layout saved. Set up your inventory how you want it, then press Save."));
-                } else if (handler != MeteorClient.mc.player.currentScreenHandler) {
+                } else if (handler != MeteorClient.mc.player.containerMenu) {
                     msg(Lang.tr("Restock not started - that container is no longer open."));
                 } else {
                     InventoryAutomation automation = InventoryAutomation.get();
@@ -131,9 +131,9 @@ public class InventoryLayout extends System<InventoryLayout> {
                         }
 
                         this.restockPlayer = MeteorClient.mc.player;
-                        this.restockWorld = MeteorClient.mc.world;
-                        this.restockConnection = MeteorClient.mc.getNetworkHandler();
-                        this.expectedCursor = handler.getCursorStack().copy();
+                        this.restockWorld = MeteorClient.mc.level;
+                        this.restockConnection = MeteorClient.mc.getConnection();
+                        this.expectedCursor = handler.getCarried().copy();
                         this.menu = handler;
                         this.phase = InventoryLayout.Phase.CONTAINER;
                         this.timer = clickDelay();
@@ -154,13 +154,13 @@ public class InventoryLayout extends System<InventoryLayout> {
         if (this.phase != InventoryLayout.Phase.IDLE) {
             this.dispatchBlocked = false;
             if (MeteorClient.mc.player != null
-                && MeteorClient.mc.world != null
+                && MeteorClient.mc.level != null
                 && MeteorClient.mc.player == this.restockPlayer
-                && MeteorClient.mc.world == this.restockWorld
-                && MeteorClient.mc.getNetworkHandler() == this.restockConnection
+                && MeteorClient.mc.level == this.restockWorld
+                && MeteorClient.mc.getConnection() == this.restockConnection
                 && MeteorClient.mc.player.isAlive()) {
-                if (MeteorClient.mc.player.currentScreenHandler != this.menu) {
-                    if (MeteorClient.mc.player.currentScreenHandler != MeteorClient.mc.player.playerScreenHandler || !this.menu.getCursorStack().isEmpty()) {
+                if (MeteorClient.mc.player.containerMenu != this.menu) {
+                    if (MeteorClient.mc.player.containerMenu != MeteorClient.mc.player.inventoryMenu || !this.menu.getCarried().isEmpty()) {
                         this.abort("container replaced");
                         return;
                     }
@@ -171,8 +171,8 @@ public class InventoryLayout extends System<InventoryLayout> {
                         return;
                     }
 
-                    this.menu = MeteorClient.mc.player.playerScreenHandler;
-                    this.expectedCursor = this.menu.getCursorStack().copy();
+                    this.menu = MeteorClient.mc.player.inventoryMenu;
+                    this.expectedCursor = this.menu.getCarried().copy();
                     this.endJob();
                     this.enterArmorPhase(false);
                     if (this.phase == InventoryLayout.Phase.IDLE) {
@@ -180,8 +180,8 @@ public class InventoryLayout extends System<InventoryLayout> {
                     }
                 }
 
-                if (!ItemStack.areEqual(this.expectedCursor, this.menu.getCursorStack())) {
-                    this.expectedCursor = this.menu.getCursorStack().copy();
+                if (!ItemStack.matches(this.expectedCursor, this.menu.getCarried())) {
+                    this.expectedCursor = this.menu.getCarried().copy();
                     this.endJob();
                     this.looked = false;
                     this.timer = Math.max(this.timer, clickDelay());
@@ -195,7 +195,7 @@ public class InventoryLayout extends System<InventoryLayout> {
                         msg(
                             held.isEmpty()
                                 ? Lang.tr("Restock paused - stand still (no movement, sprint or sneak) to finish it.")
-                                : Lang.f("Restock paused holding %s on the cursor - stand still to put it down.", held.getName().getString())
+                                : Lang.f("Restock paused holding %s on the cursor - stand still to put it down.", held.getHoverName().getString())
                         );
                     }
                 } else {
@@ -213,7 +213,7 @@ public class InventoryLayout extends System<InventoryLayout> {
     }
 
     private void tickContainer() {
-        if (MeteorClient.mc.player.currentScreenHandler != this.menu) {
+        if (MeteorClient.mc.player.containerMenu != this.menu) {
             this.endJob();
             this.enterArmorPhase(false);
         } else if (mode() == InventoryLayout.RestockMode.CLICK) {
@@ -247,7 +247,7 @@ public class InventoryLayout extends System<InventoryLayout> {
     }
 
     private void tickArmor() {
-        if (MeteorClient.mc.player.currentScreenHandler == MeteorClient.mc.player.playerScreenHandler) {
+        if (MeteorClient.mc.player.containerMenu == MeteorClient.mc.player.inventoryMenu) {
             if (mode() == InventoryLayout.RestockMode.CLICK) {
                 if (!this.chainStep() && !this.dispatchBlocked) {
                     if (this.phase != InventoryLayout.Phase.IDLE) {
@@ -299,7 +299,7 @@ public class InventoryLayout extends System<InventoryLayout> {
         }
 
         if (dst < 0) {
-            this.abort(Lang.f("holding %s with nowhere to put it", held.getName().getString()));
+            this.abort(Lang.f("holding %s with nowhere to put it", held.getHoverName().getString()));
             return false;
         } else {
             return this.click(dst);
@@ -329,7 +329,7 @@ public class InventoryLayout extends System<InventoryLayout> {
                         if (occupied == -1) {
                             occupied = id;
                         }
-                    } else if (merge == -1 && ItemStack.areItemsAndComponentsEqual(there, held) && there.getCount() < Math.min(target.count(), there.getMaxCount())) {
+                    } else if (merge == -1 && ItemStack.isSameItemSameComponents(there, held) && there.getCount() < Math.min(target.count(), there.getMaxStackSize())) {
                         merge = id;
                     }
                 }
@@ -350,12 +350,12 @@ public class InventoryLayout extends System<InventoryLayout> {
             int containerSlots = this.containerSlots();
 
             for (int c = 0; c < containerSlots; c++) {
-                ItemStack there = open().getSlot(c).getStack();
+                ItemStack there = open().getSlot(c).getItem();
                 if (there.isEmpty()) {
                     return c;
                 }
 
-                if (ItemStack.areItemsAndComponentsEqual(there, held) && there.getCount() < there.getMaxCount()) {
+                if (ItemStack.isSameItemSameComponents(there, held) && there.getCount() < there.getMaxStackSize()) {
                     return c;
                 }
             }
@@ -394,7 +394,7 @@ public class InventoryLayout extends System<InventoryLayout> {
                 int key = 300 + px;
                 if (target != null && this.isSatisfied(px) && !this.blocked(key)) {
                     ItemStack current = inv(px);
-                    if (current.getCount() < target.count() && current.getCount() < current.getMaxCount()) {
+                    if (current.getCount() < target.count() && current.getCount() < current.getMaxStackSize()) {
                         int c = this.findMergeSource(current, target.count(), containerSlots);
                         if (c >= 0) {
                             return this.pickUp(key, c);
@@ -432,7 +432,7 @@ public class InventoryLayout extends System<InventoryLayout> {
                 int key = 340;
                 if (this.blocked(key)) {
                     return false;
-                } else if (current.getCount() < target.count() && current.getCount() < current.getMaxCount()) {
+                } else if (current.getCount() < target.count() && current.getCount() < current.getMaxStackSize()) {
                     int c = this.findBiggerContainerStack(current, containerSlots);
                     return c < 0 ? false : this.swapNow(key, 40, c);
                 } else {
@@ -473,7 +473,7 @@ public class InventoryLayout extends System<InventoryLayout> {
     }
 
     private boolean swapNow(int key, int button, int slotId) {
-        if (!this.dispatch(slotId, button, SlotActionType.SWAP)) {
+        if (!this.dispatch(slotId, button, ClickType.SWAP)) {
             return false;
         } else {
             this.attempts.merge(key, 1, Integer::sum);
@@ -483,15 +483,15 @@ public class InventoryLayout extends System<InventoryLayout> {
     }
 
     private boolean click(int slotId) {
-        return this.dispatch(slotId, 0, SlotActionType.PICKUP);
+        return this.dispatch(slotId, 0, ClickType.PICKUP);
     }
 
-    private boolean dispatch(int slotId, int button, SlotActionType action) {
+    private boolean dispatch(int slotId, int button, ClickType action) {
         if (MeteorClient.mc.player == null
-            || this.menu != MeteorClient.mc.player.currentScreenHandler
+            || this.menu != MeteorClient.mc.player.containerMenu
             || slotId < 0
             || slotId >= this.menu.slots.size()
-            || !ItemStack.areEqual(this.expectedCursor, this.menu.getCursorStack())
+            || !ItemStack.matches(this.expectedCursor, this.menu.getCarried())
             || !InventoryAutomation.get().reserve(this)) {
             this.dispatchBlocked = true;
             return false;
@@ -499,7 +499,7 @@ public class InventoryLayout extends System<InventoryLayout> {
             this.abort("click was cancelled locally; inspect the inventory");
             return false;
         } else {
-            this.expectedCursor = this.menu.getCursorStack().copy();
+            this.expectedCursor = this.menu.getCarried().copy();
             this.moves++;
             this.timer = clickDelay();
             if (this.moves > 300) {
@@ -513,32 +513,32 @@ public class InventoryLayout extends System<InventoryLayout> {
 
     private static int menuSlotFor(int index) {
         if (index >= 36 && index <= 39) {
-            return open() == MeteorClient.mc.player.playerScreenHandler ? 44 - index : -1;
+            return open() == MeteorClient.mc.player.inventoryMenu ? 44 - index : -1;
         } else {
             return SlotUtils.indexToId(index);
         }
     }
 
-    private static ScreenHandler open() {
-        return MeteorClient.mc.player.currentScreenHandler;
+    private static AbstractContainerMenu open() {
+        return MeteorClient.mc.player.containerMenu;
     }
 
     private int containerSlots() {
-        ScreenHandler handler = open();
-        return handler == MeteorClient.mc.player.playerScreenHandler ? 0 : Math.max(0, handler.slots.size() - 36);
+        AbstractContainerMenu handler = open();
+        return handler == MeteorClient.mc.player.inventoryMenu ? 0 : Math.max(0, handler.slots.size() - 36);
     }
 
     private void advanceJob() {
         if (this.stepAt < this.stepCount) {
             switch (this.stepNeed[this.stepAt]) {
                 case 1:
-                    if (!carried().isOf(this.jobItem)) {
+                    if (!carried().is(this.jobItem)) {
                         this.endMove();
                         return;
                     }
                     break;
                 case 2:
-                    if (!inv(this.stepButton[this.stepAt]).isOf(this.jobItem)) {
+                    if (!inv(this.stepButton[this.stepAt]).is(this.jobItem)) {
                         this.endMove();
                         return;
                     }
@@ -552,7 +552,7 @@ public class InventoryLayout extends System<InventoryLayout> {
             if (this.stepAt < this.stepCount) {
                 int button = this.stepButton[this.stepAt];
                 int slotId = this.stepSlot[this.stepAt];
-                if (!this.dispatch(slotId, button < 0 ? 0 : button, button < 0 ? SlotActionType.PICKUP : SlotActionType.SWAP)) {
+                if (!this.dispatch(slotId, button < 0 ? 0 : button, button < 0 ? ClickType.PICKUP : ClickType.SWAP)) {
                     return;
                 }
 
@@ -714,7 +714,7 @@ public class InventoryLayout extends System<InventoryLayout> {
     }
 
     private boolean closeContainer() {
-        if (this.menu != MeteorClient.mc.player.currentScreenHandler || !this.menu.getCursorStack().isEmpty() || !InventoryAutomation.get().clean()) {
+        if (this.menu != MeteorClient.mc.player.containerMenu || !this.menu.getCarried().isEmpty() || !InventoryAutomation.get().clean()) {
             return false;
         } else if (ContainerSession.closeExact(this.menu)) {
             return true;
@@ -726,7 +726,7 @@ public class InventoryLayout extends System<InventoryLayout> {
 
     private void enterArmorPhase(boolean containerCompleted) {
         if (InventoryTweaksConfigHolder.restockArmor() && this.armorEquipPending()) {
-            if (containerCompleted && MeteorClient.mc.player.currentScreenHandler == this.menu && this.menu != MeteorClient.mc.player.playerScreenHandler) {
+            if (containerCompleted && MeteorClient.mc.player.containerMenu == this.menu && this.menu != MeteorClient.mc.player.inventoryMenu) {
                 if (InventoryTweaksConfigHolder.restockAutoClose()) {
                     if (!this.closeContainer()) {
                         return;
@@ -784,7 +784,7 @@ public class InventoryLayout extends System<InventoryLayout> {
                 int key = 300 + pxx;
                 if (target != null && this.isSatisfied(pxx) && !this.blocked(key)) {
                     ItemStack current = inv(pxx);
-                    if (current.getCount() < target.count() && current.getCount() < current.getMaxCount()) {
+                    if (current.getCount() < target.count() && current.getCount() < current.getMaxStackSize()) {
                         int c = mode() == InventoryLayout.RestockMode.CLICK
                             ? this.findMergeSource(current, target.count(), containerSlots)
                             : this.findBiggerContainerStack(current, containerSlots);
@@ -833,19 +833,19 @@ public class InventoryLayout extends System<InventoryLayout> {
 
     private boolean containerRefuses(ItemStack outgoing) {
         return !outgoing.isEmpty()
-            && open() instanceof ShulkerBoxScreenHandler
+            && open() instanceof ShulkerBoxMenu
             && outgoing.getItem() instanceof BlockItem block
             && block.getBlock() instanceof ShulkerBoxBlock;
     }
 
     private boolean recoverCursor() {
-        ItemStack carried = MeteorClient.mc.player.currentScreenHandler.getCursorStack();
+        ItemStack carried = MeteorClient.mc.player.containerMenu.getCarried();
         if (carried.isEmpty()) {
             return true;
         } else {
             int empty = this.findEmptyPlayerSlot();
             if (empty == -1) {
-                this.abort(Lang.f("holding %s with no free slot to put it", carried.getName().getString()));
+                this.abort(Lang.f("holding %s with no free slot to put it", carried.getHoverName().getString()));
                 return false;
             } else {
                 this.click(menuSlotFor(empty));
@@ -895,7 +895,7 @@ public class InventoryLayout extends System<InventoryLayout> {
         boolean bestEnough = false;
 
         for (int c = 0; c < containerSlots; c++) {
-            ItemStack stack = open().getSlot(c).getStack();
+            ItemStack stack = open().getSlot(c).getItem();
             if (target.matches(stack)) {
                 int count = stack.getCount();
                 boolean enough = count >= target.count();
@@ -911,14 +911,14 @@ public class InventoryLayout extends System<InventoryLayout> {
     }
 
     private int findMergeSource(ItemStack current, int want, int containerSlots) {
-        int deficit = Math.min(want, current.getMaxCount()) - current.getCount();
+        int deficit = Math.min(want, current.getMaxStackSize()) - current.getCount();
         int best = -1;
         int bestCount = 0;
         boolean bestEnough = false;
 
         for (int c = 0; c < containerSlots; c++) {
-            ItemStack stack = open().getSlot(c).getStack();
-            if (ItemStack.areItemsAndComponentsEqual(stack, current)) {
+            ItemStack stack = open().getSlot(c).getItem();
+            if (ItemStack.isSameItemSameComponents(stack, current)) {
                 int count = stack.getCount();
                 boolean enough = count >= deficit;
                 if (best == -1 || enough && !bestEnough || enough == bestEnough && (enough ? count < bestCount : count > bestCount)) {
@@ -937,8 +937,8 @@ public class InventoryLayout extends System<InventoryLayout> {
         int bestCount = current.getCount();
 
         for (int c = 0; c < containerSlots; c++) {
-            ItemStack stack = open().getSlot(c).getStack();
-            if (ItemStack.areItemsAndComponentsEqual(stack, current) && stack.getCount() > bestCount) {
+            ItemStack stack = open().getSlot(c).getItem();
+            if (ItemStack.isSameItemSameComponents(stack, current) && stack.getCount() > bestCount) {
                 best = c;
                 bestCount = stack.getCount();
             }
@@ -997,7 +997,7 @@ public class InventoryLayout extends System<InventoryLayout> {
                     }
 
                     first = false;
-                    sb.append(e.getValue()).append("x ").append(new ItemStack((ItemConvertible)e.getKey()).getName().getString());
+                    sb.append(e.getValue()).append("x ").append(new ItemStack((ItemLike)e.getKey()).getHoverName().getString());
                 }
 
                 msg(sb.toString());
@@ -1036,32 +1036,32 @@ public class InventoryLayout extends System<InventoryLayout> {
     }
 
     private static ItemStack carried() {
-        return MeteorClient.mc.player.currentScreenHandler.getCursorStack();
+        return MeteorClient.mc.player.containerMenu.getCarried();
     }
 
     private static ItemStack inv(int i) {
-        return MeteorClient.mc.player.getInventory().getStack(i);
+        return MeteorClient.mc.player.getInventory().getItem(i);
     }
 
     private static ItemStack slotItem(int slotId) {
-        ScreenHandler open = MeteorClient.mc.player.currentScreenHandler;
-        return slotId >= 0 && slotId < open.slots.size() ? open.getSlot(slotId).getStack() : ItemStack.EMPTY;
+        AbstractContainerMenu open = MeteorClient.mc.player.containerMenu;
+        return slotId >= 0 && slotId < open.slots.size() ? open.getSlot(slotId).getItem() : ItemStack.EMPTY;
     }
 
     private static void msg(String text) {
         MsgUtil.sendModuleMsg(text, "inventory-layout");
     }
 
-    public NbtCompound toTag() {
-        NbtCompound tag = new NbtCompound();
-        NbtList list = new NbtList();
+    public CompoundTag toTag() {
+        CompoundTag tag = new CompoundTag();
+        ListTag list = new ListTag();
 
         for (int i = 0; i < 41; i++) {
             InventoryLayout.SavedSlot slot = this.layout[i];
             if (slot != null) {
-                NbtCompound t = new NbtCompound();
+                CompoundTag t = new CompoundTag();
                 t.putInt("slot", i);
-                t.putString("item", Registries.ITEM.getId(slot.item()).toString());
+                t.putString("item", BuiltInRegistries.ITEM.getKey(slot.item()).toString());
                 t.putInt("count", slot.count());
                 if (slot.potion() != null) {
                     t.putString("potion", slot.potion());
@@ -1079,20 +1079,20 @@ public class InventoryLayout extends System<InventoryLayout> {
         return tag;
     }
 
-    public InventoryLayout fromTag(NbtCompound tag) {
+    public InventoryLayout fromTag(CompoundTag tag) {
         Arrays.fill(this.layout, null);
 
-        for (NbtElement element : tag.getListOrEmpty("slots")) {
-            if (element instanceof NbtCompound t) {
-                int slot = t.getInt("slot", -1);
+        for (Tag element : tag.getListOrEmpty("slots")) {
+            if (element instanceof CompoundTag t) {
+                int slot = t.getIntOr("slot", -1);
                 if (slot >= 0 && slot < 41) {
-                    Identifier id = Identifier.tryParse(t.getString("item", ""));
-                    if (id != null && Registries.ITEM.containsId(id)) {
+                    Identifier id = Identifier.tryParse(t.getStringOr("item", ""));
+                    if (id != null && BuiltInRegistries.ITEM.containsKey(id)) {
                         this.layout[slot] = new InventoryLayout.SavedSlot(
-                            (Item)Registries.ITEM.get(id),
-                            Math.max(1, t.getInt("count", 1)),
-                            t.getString("potion", null),
-                            t.getInt("flight", -1)
+                            (Item)BuiltInRegistries.ITEM.getValue(id),
+                            Math.max(1, t.getIntOr("count", 1)),
+                            t.getStringOr("potion", null),
+                            t.getIntOr("flight", -1)
                         );
                     }
                 }
@@ -1134,18 +1134,18 @@ public class InventoryLayout extends System<InventoryLayout> {
 
         boolean matches(ItemStack stack) {
             return !stack.isEmpty()
-                && stack.isOf(this.item)
+                && stack.is(this.item)
                 && Objects.equals(this.potion, potionId(stack))
                 && this.flight == flightDuration(stack);
         }
 
         private static String potionId(ItemStack stack) {
-            PotionContentsComponent contents = (PotionContentsComponent)stack.get(DataComponentTypes.POTION_CONTENTS);
-            return contents == null ? null : contents.potion().flatMap(h -> h.getKey()).map(k -> k.getValue().toString()).orElse(null);
+            PotionContents contents = (PotionContents)stack.get(DataComponents.POTION_CONTENTS);
+            return contents == null ? null : contents.potion().flatMap(h -> h.unwrapKey()).map(k -> k.identifier().toString()).orElse(null);
         }
 
         private static int flightDuration(ItemStack stack) {
-            FireworksComponent fireworks = (FireworksComponent)stack.get(DataComponentTypes.FIREWORKS);
+            Fireworks fireworks = (Fireworks)stack.get(DataComponents.FIREWORKS);
             return fireworks == null ? -1 : fireworks.flightDuration();
         }
     }

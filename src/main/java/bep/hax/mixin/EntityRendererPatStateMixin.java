@@ -1,9 +1,9 @@
 package bep.hax.mixin;
 
 import bep.hax.accessor.PatEntityIdAccess;
-import net.minecraft.client.render.entity.state.EntityRenderState;
-import net.minecraft.entity.Entity;
-import net.minecraft.client.render.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -15,7 +15,7 @@ public abstract class EntityRendererPatStateMixin {
     }
 
     @Inject(
-        method = {"updateRenderState"},
+        method = {"extractRenderState"},
         at = {@At("TAIL")}
     )
     private void bephax$captureEntityId(Entity entity, EntityRenderState state, float tickDelta, CallbackInfo ci) {

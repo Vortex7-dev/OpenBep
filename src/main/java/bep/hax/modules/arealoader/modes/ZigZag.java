@@ -8,7 +8,7 @@ import java.io.File;
 import java.io.FileReader;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.meteorclient.utils.player.Rotations;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
 
 public class ZigZag extends AreaLoaderMode {
     private ZigZag.PathingDataZigZag pd;
@@ -95,9 +95,9 @@ public class ZigZag extends AreaLoaderMode {
     }
 
     private ZigZag.PathingDataZigZag freshState() {
-        float mainYaw = this.normalizeToCardinal(this.mc.player.getYaw());
+        float mainYaw = this.normalizeToCardinal(this.mc.player.getYRot());
         float sideYaw = normalizeYaw(mainYaw + 90.0F);
-        return new ZigZag.PathingDataZigZag(this.mc.player.getBlockPos(), this.mc.player.getBlockPos(), mainYaw, mainYaw, sideYaw, true, true, 0);
+        return new ZigZag.PathingDataZigZag(this.mc.player.blockPosition(), this.mc.player.blockPosition(), mainYaw, mainYaw, sideYaw, true, true, 0);
     }
 
     @Override
@@ -119,8 +119,8 @@ public class ZigZag extends AreaLoaderMode {
                 this.turnAtWaypoint(this.nextWaypointTarget);
                 this.calculateNextWaypoint(legLength, rowGap);
             } else {
-                Utils.setPressed(this.mc.options.forwardKey, true);
-                this.mc.player.setYaw((float)Rotations.getYaw(this.nextWaypointTarget.toCenterPos()));
+                Utils.setPressed(this.mc.options.keyUp, true);
+                this.mc.player.setYRot((float)Rotations.getYaw(this.nextWaypointTarget.getCenter()));
             }
         }
     }
@@ -166,7 +166,7 @@ public class ZigZag extends AreaLoaderMode {
     @Override
     protected void onTickNether() {
         if (this.searchArea.netherPathMode.get() != AreaLoader.NetherPathMode.BARITONE_ELYTRA) {
-            this.mc.player.setYaw(this.pd.yawDirection);
+            this.mc.player.setYRot(this.pd.yawDirection);
         } else {
             int legLength = (Integer)this.searchArea.zigzagLegLength.get();
             int rowGap = (Integer)this.searchArea.zigzagRowGap.get();
@@ -215,7 +215,7 @@ public class ZigZag extends AreaLoaderMode {
 
     private void calculateNextWaypoint(int legLength, int rowGap) {
         int distance = this.pd.onMainLeg ? legLength : rowGap;
-        BlockPos startRef = this.pd.legStartPos != null ? this.pd.legStartPos : this.mc.player.getBlockPos();
+        BlockPos startRef = this.pd.legStartPos != null ? this.pd.legStartPos : this.mc.player.blockPosition();
         this.nextWaypointTarget = this.offsetByYaw(startRef, this.pd.yawDirection, distance);
         this.updateGoalWaypoint(this.nextWaypointTarget);
     }
@@ -260,7 +260,7 @@ public class ZigZag extends AreaLoaderMode {
 
     private double getZigZagOffTrackDistance() {
         if (this.pd != null && this.pd.legStartPos != null && this.nextWaypointTarget != null) {
-            BlockPos currentPos = this.mc.player.getBlockPos();
+            BlockPos currentPos = this.mc.player.blockPosition();
             float yaw = normalizeYaw(this.pd.yawDirection);
             boolean movingNS = yaw >= 315.0F || yaw < 45.0F || yaw >= 135.0F && yaw < 225.0F;
             return movingNS

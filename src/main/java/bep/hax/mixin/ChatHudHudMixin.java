@@ -2,8 +2,8 @@ package bep.hax.mixin;
 
 import bep.hax.util.BetterChatConfigHolder;
 import bep.hax.util.ChatFontRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.OrderedText;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.FormattedCharSequence;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -13,23 +13,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(
-    targets = {"net/minecraft/client/gui/hud/ChatHud$Hud"}
+    targets = {"net/minecraft/client/gui/components/ChatComponent$DrawingBackgroundGraphicsAccess"}
 )
 public class ChatHudHudMixin {
     @Shadow
     @Final
-    private DrawContext context;
+    private GuiGraphics graphics;
 
     public ChatHudHudMixin() {
     }
 
     @Inject(
-        method = {"text"},
+        method = {"handleMessage"},
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void bephax$customFontChat(int y, float opacity, OrderedText text, CallbackInfoReturnable<Boolean> cir) {
-        if (ChatFontRenderer.tryCapture(this.context, y, opacity, text)) {
+    private void bephax$customFontChat(int y, float opacity, FormattedCharSequence text, CallbackInfoReturnable<Boolean> cir) {
+        if (ChatFontRenderer.tryCapture(this.graphics, y, opacity, text)) {
             cir.setReturnValue(false);
         }
     }

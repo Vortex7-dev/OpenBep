@@ -14,47 +14,47 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.movement.NoSlow;
 import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.PlayerInput;
-import net.minecraft.component.type.UseEffectsComponent;
 import net.minecraft.SharedConstants;
-import net.minecraft.item.ItemStack;
-import net.minecraft.block.BedBlock;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec2f;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.function.BooleanBiFunction;
-import net.minecraft.network.ClientConnection;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.network.packet.s2c.play.BlockEventS2CPacket;
-import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.ChunkDeltaUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.InventoryS2CPacket;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.network.packet.s2c.play.ScreenHandlerSlotUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
-import net.minecraft.network.packet.s2c.play.UnloadChunkS2CPacket;
-import net.minecraft.network.packet.s2c.play.ChunkDataS2CPacket;
-import net.minecraft.block.BlockState;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.network.packet.s2c.play.EntityTrackerUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.EntityAttributesS2CPacket;
-import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInputC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.client.input.KeyboardInput;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.util.math.Direction.Axis;
+import net.minecraft.client.player.KeyboardInput;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.game.ClientboundBlockEventPacket;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundExplodePacket;
+import net.minecraft.network.protocol.game.ClientboundForgetLevelChunkPacket;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.UseEffects;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class NoSlowConfigHolder {
     private static Setting<NoSlowConfigHolder.Mode> modeSetting;
@@ -108,11 +108,11 @@ public class NoSlowConfigHolder {
         BED.budget.enable(enabled);
     }
 
-    public static void beginBedInput(ClientPlayerEntity player, Vec2f input) {
+    public static void beginBedInput(LocalPlayer player, Vec2 input) {
         BED.beginInput(player, input);
     }
 
-    public static void endBedInput(Vec2f output) {
+    public static void endBedInput(Vec2 output) {
         BED.endInput(output);
     }
 
@@ -217,15 +217,15 @@ public class NoSlowConfigHolder {
         final AtomicLong corrections = new AtomicLong();
         final AtomicLong velocities = new AtomicLong();
         final AtomicLong impulses = new AtomicLong();
-        volatile ClientConnection connection;
+        volatile Connection connection;
         volatile int entityId = -1;
         boolean subscribed;
         boolean inputScope;
         boolean sending;
         boolean wireSprint;
         NoSlowConfigHolder.BedFrame frame;
-        Vec3d lastSent;
-        PlayerInput wireInput;
+        Vec3 lastSent;
+        Input wireInput;
         float wireYaw = Float.NaN;
         float wirePitch = Float.NaN;
         ItemStack main = ItemStack.EMPTY;
@@ -268,14 +268,14 @@ public class NoSlowConfigHolder {
             this.inputScope = this.sending = false;
         }
 
-        void beginInput(ClientPlayerEntity player, Vec2f input) {
+        void beginInput(LocalPlayer player, Vec2 input) {
             this.inputScope = false;
             if (this.enabled != null) {
                 NoSlow noSlow = (NoSlow)Modules.get().get(NoSlow.class);
                 NoSlowConfigHolder.BedConfig config = this.config();
-                ClientConnection nowConnection = MeteorClient.mc.getNetworkHandler() == null ? null : MeteorClient.mc.getNetworkHandler().getConnection();
+                Connection nowConnection = MeteorClient.mc.getConnection() == null ? null : MeteorClient.mc.getConnection().getConnection();
                 long nowRevision = this.revision.get();
-                if (this.state.context(player, MeteorClient.mc.world, nowConnection, config, nowRevision)) {
+                if (this.state.context(player, MeteorClient.mc.level, nowConnection, config, nowRevision)) {
                     this.clearWire();
                 }
 
@@ -293,42 +293,42 @@ public class NoSlowConfigHolder {
 
                     NoSlowConfigHolder.BedUse nowUse = new NoSlowConfigHolder.BedUse(
                         ((PlayerInventoryAccessor)player.getInventory()).getSelectedSlot(),
-                        player.isUsingItem() ? player.getActiveHand().ordinal() : -1,
-                        player.getItemUseTime()
+                        player.isUsingItem() ? player.getUsedItemHand().ordinal() : -1,
+                        player.getTicksUsingItem()
                     );
                     if (this.use
-                        .changed(nowUse, ItemStack.areEqual(this.main, player.getMainHandStack()), ItemStack.areEqual(this.off, player.getOffHandStack()))) {
+                        .changed(nowUse, ItemStack.matches(this.main, player.getMainHandItem()), ItemStack.matches(this.off, player.getOffhandItem()))) {
                         this.session++;
-                        this.main = player.getMainHandStack().copy();
-                        this.off = player.getOffHandStack().copy();
+                        this.main = player.getMainHandItem().copy();
+                        this.off = player.getOffhandItem().copy();
                     }
 
                     this.use = nowUse;
                     this.state.session(player.isUsingItem(), this.session);
                     this.frame = new NoSlowConfigHolder.BedFrame();
                     this.frame.player = player;
-                    this.frame.world = MeteorClient.mc.world;
+                    this.frame.world = MeteorClient.mc.level;
                     this.frame.config = config;
-                    this.frame.start = player.getEntityPos();
-                    this.frame.keys = player.input.playerInput;
+                    this.frame.start = player.position();
+                    this.frame.keys = player.input.keyPresses;
                     this.frame.input = new NoSlowConfigHolder.BedInput(input.x, input.y);
-                    this.frame.yaw = player.getYaw();
-                    this.frame.pitch = player.getPitch();
+                    this.frame.yaw = player.getYRot();
+                    this.frame.pitch = player.getXRot();
                     this.frame.using = player.isUsingItem();
                     this.frame.slowInput = NoSlowConfigHolder.BedModel.transform(
                         this.frame.input,
-                        this.frame.using && !player.hasVehicle()
-                            ? ((UseEffectsComponent)player.getActiveItem().getOrDefault(DataComponentTypes.USE_EFFECTS, UseEffectsComponent.DEFAULT)).speedMultiplier()
+                        this.frame.using && !player.isPassenger()
+                            ? ((UseEffects)player.getUseItem().getOrDefault(DataComponents.USE_EFFECTS, UseEffects.DEFAULT)).speedMultiplier()
                             : 1.0F,
-                        player.shouldSlowDown() ? (float)player.getAttributeValue(EntityAttributes.SNEAKING_SPEED) : 1.0F
+                        player.isMovingSlowly() ? (float)player.getAttributeValue(Attributes.SNEAKING_SPEED) : 1.0F
                     );
                     this.frame.sprinting = player.isSprinting();
                     this.frame.revision = nowRevision;
-                    Box box = player.getBoundingBox();
-                    if (MeteorClient.mc.world != null
-                        && box.getLengthX() <= 0.61
-                        && box.getLengthZ() <= 0.61
-                        && box.getLengthY() <= 1.81
+                    AABB box = player.getBoundingBox();
+                    if (MeteorClient.mc.level != null
+                        && box.getXsize() <= 0.61
+                        && box.getZsize() <= 0.61
+                        && box.getYsize() <= 1.81
                         && Math.abs(player.getX()) < 2.999998E7
                         && Math.abs(player.getZ()) < 2.999998E7) {
                         this.frame.terrain = this.bedContact(box);
@@ -354,8 +354,8 @@ public class NoSlowConfigHolder {
             }
         }
 
-        String eligibility(ClientPlayerEntity player, NoSlow noSlow, NoSlowConfigHolder.BedConfig config) {
-            if (MeteorClient.mc.world == null || this.connection == null || player != MeteorClient.mc.player) {
+        String eligibility(LocalPlayer player, NoSlow noSlow, NoSlowConfigHolder.BedConfig config) {
+            if (MeteorClient.mc.level == null || this.connection == null || player != MeteorClient.mc.player) {
                 return "context";
             } else if (!config.active || !config.duty || !config.items || config.span != 1) {
                 return "mode-items-span";
@@ -376,49 +376,49 @@ public class NoSlowConfigHolder {
                     && !RotationUtils.getInstance().isWireFresh()
                     && RotationUtils.getInstance().getSentYaw() == this.frame.yaw
                     && RotationUtils.getInstance().getSentPitch() == this.frame.pitch) {
-                    PlayerInput keys = this.frame.keys;
+                    Input keys = this.frame.keys;
                     NoSlowConfigHolder.BedInput keyboard = NoSlowConfigHolder.BedModel.keyboard(
                         (keys.left() ? 1 : 0) - (keys.right() ? 1 : 0), (keys.forward() ? 1 : 0) - (keys.backward() ? 1 : 0)
                     );
                     if (keyboard.equals(this.frame.input)
                         && !keys.jump()
-                        && !keys.sneak()
+                        && !keys.shift()
                         && (!player.isSprinting() || keys.forward() && !keys.backward())) {
                         if (!this.frame.using
-                            || ((UseEffectsComponent)player.getActiveItem().getOrDefault(DataComponentTypes.USE_EFFECTS, UseEffectsComponent.DEFAULT)).speedMultiplier() != 0.2F
-                            || !ItemStack.areEqual(player.getActiveItem(), player.getStackInHand(player.getActiveHand()))) {
+                            || ((UseEffects)player.getUseItem().getOrDefault(DataComponents.USE_EFFECTS, UseEffects.DEFAULT)).speedMultiplier() != 0.2F
+                            || !ItemStack.matches(player.getUseItem(), player.getItemInHand(player.getUsedItemHand()))) {
                             return "item-multiplier";
-                        } else if (player.isOnGround()
-                            && player.getPose() == EntityPose.STANDING
-                            && !player.hasVehicle()
-                            && !player.isGliding()
+                        } else if (player.onGround()
+                            && player.getPose() == Pose.STANDING
+                            && !player.isPassenger()
+                            && !player.isFallFlying()
                             && !player.getAbilities().flying
                             && !player.isSpectator()
                             && !player.isCreative()
                             && !player.isSwimming()
-                            && !player.isTouchingWater()
+                            && !player.isInWater()
                             && !player.isInLava()
-                            && !player.isClimbing()
-                            && !player.isSneaking()
+                            && !player.onClimbable()
+                            && !player.isShiftKeyDown()
                             && !player.horizontalCollision
-                            && !player.noClip
+                            && !player.noPhysics
                             && player.isAlive()
                             && player.hurtTime <= 0
-                            && player.getStatusEffects().isEmpty()) {
-                            float speed = player.getMovementSpeed();
+                            && player.getActiveEffects().isEmpty()) {
+                            float speed = player.getSpeed();
                             if (!(Math.abs(speed - (this.frame.sprinting ? 0.13F : 0.1F)) > 1.0E-6)
-                                && !(Math.abs(player.getAttributeValue(EntityAttributes.MOVEMENT_SPEED) - speed) > 1.0E-6)
-                                && player.getAttributeValue(EntityAttributes.SCALE) == 1.0
-                                && !(Math.abs(player.getAttributeValue(EntityAttributes.GRAVITY) - 0.08) > 1.0E-9)) {
-                                Vec3d velocity = player.getVelocity();
-                                float friction = MeteorClient.mc.world.getBlockState(player.getVelocityAffectingPos()).getBlock().getSlipperiness();
+                                && !(Math.abs(player.getAttributeValue(Attributes.MOVEMENT_SPEED) - speed) > 1.0E-6)
+                                && player.getAttributeValue(Attributes.SCALE) == 1.0
+                                && !(Math.abs(player.getAttributeValue(Attributes.GRAVITY) - 0.08) > 1.0E-9)) {
+                                Vec3 velocity = player.getDeltaMovement();
+                                float friction = MeteorClient.mc.level.getBlockState(player.getBlockPosBelowThatAffectsMyMovement()).getBlock().getFriction();
                                 float radians = this.frame.yaw * (float) (Math.PI / 180.0);
                                 this.frame.pair = NoSlowConfigHolder.BedModel.pair(
                                     this.frame.input,
                                     speed,
                                     friction,
-                                    MathHelper.sin(radians),
-                                    MathHelper.cos(radians),
+                                    Mth.sin(radians),
+                                    Mth.cos(radians),
                                     velocity.x,
                                     velocity.y,
                                     velocity.z
@@ -426,10 +426,10 @@ public class NoSlowConfigHolder {
                                 if (this.frame.pair == null) {
                                     return "physics-budget";
                                 } else {
-                                    Box box = player.getBoundingBox();
-                                    if (Math.abs(box.getLengthX() - 0.6F) > 1.0E-7
-                                        || Math.abs(box.getLengthZ() - 0.6F) > 1.0E-7
-                                        || Math.abs(box.getLengthY() - 1.8F) > 1.0E-7
+                                    AABB box = player.getBoundingBox();
+                                    if (Math.abs(box.getXsize() - 0.6F) > 1.0E-7
+                                        || Math.abs(box.getZsize() - 0.6F) > 1.0E-7
+                                        || Math.abs(box.getYsize() - 1.8F) > 1.0E-7
                                         || Math.abs(box.minY - player.getY()) > 1.0E-9) {
                                         return "dimensions";
                                     } else if (!this.frame.terrain) {
@@ -437,9 +437,9 @@ public class NoSlowConfigHolder {
                                     } else if (!NoSlowConfigHolder.BedWire.samePosition(this.lastSent, this.frame.start)) {
                                         return "start-not-sent";
                                     } else {
-                                        Box sweep = box.stretch(this.frame.pair.fastMove.x, 0.0, this.frame.pair.fastMove.z)
-                                            .union(box.stretch(this.frame.pair.slowMove.x, 0.0, this.frame.pair.slowMove.z))
-                                            .expand(0.02, 0.0, 0.02);
+                                        AABB sweep = box.expandTowards(this.frame.pair.fastMove.x, 0.0, this.frame.pair.fastMove.z)
+                                            .minmax(box.expandTowards(this.frame.pair.slowMove.x, 0.0, this.frame.pair.slowMove.z))
+                                            .inflate(0.02, 0.0, 0.02);
                                         return !this.clearBedSurface(player, sweep) ? "surface-collision" : "ready";
                                     }
                                 }
@@ -460,7 +460,7 @@ public class NoSlowConfigHolder {
             }
         }
 
-        void endInput(Vec2f output) {
+        void endInput(Vec2 output) {
             if (this.inputScope && this.frame != null) {
                 this.frame.output = new NoSlowConfigHolder.BedInput(output.x, output.y);
                 this.frame.slowed = this.frame.using && NoSlowConfigHolder.BedModel.finite(this.frame.output) && this.frame.output.equals(this.frame.slowInput);
@@ -485,7 +485,7 @@ public class NoSlowConfigHolder {
             priority = -200
         )
         private void onSend(Send event) {
-            if (MeteorClient.mc.isOnThread() && event.connection == this.connection && this.frame != null && event.packet instanceof PlayerMoveC2SPacket) {
+            if (MeteorClient.mc.isSameThread() && event.connection == this.connection && this.frame != null && event.packet instanceof ServerboundMovePlayerPacket) {
                 this.frame.attempts++;
             }
         }
@@ -493,26 +493,26 @@ public class NoSlowConfigHolder {
         @EventHandler
         private void onSent(Sent event) {
             if (event.connection == this.connection) {
-                if (!MeteorClient.mc.isOnThread()) {
-                    if (event.packet instanceof PlayerMoveC2SPacket || event.packet instanceof PlayerInputC2SPacket) {
+                if (!MeteorClient.mc.isSameThread()) {
+                    if (event.packet instanceof ServerboundMovePlayerPacket || event.packet instanceof ServerboundPlayerInputPacket) {
                         this.revision.incrementAndGet();
                     }
                 } else {
-                    if (event.packet instanceof PlayerInputC2SPacket packet) {
+                    if (event.packet instanceof ServerboundPlayerInputPacket packet) {
                         this.wireInput = packet.input();
-                    } else if (event.packet instanceof ClientCommandC2SPacket packet) {
-                        if (packet.getMode() == ClientCommandC2SPacket.Mode.START_SPRINTING) {
+                    } else if (event.packet instanceof ServerboundPlayerCommandPacket packet) {
+                        if (packet.getAction() == ServerboundPlayerCommandPacket.Action.START_SPRINTING) {
                             this.wireSprint = true;
-                        } else if (packet.getMode() == ClientCommandC2SPacket.Mode.STOP_SPRINTING) {
+                        } else if (packet.getAction() == ServerboundPlayerCommandPacket.Action.STOP_SPRINTING) {
                             this.wireSprint = false;
                         }
-                    } else if (event.packet instanceof PlayerMoveC2SPacket packetx) {
-                        if (packetx.changesLook()) {
-                            this.wireYaw = packetx.getYaw(0.0F);
-                            this.wirePitch = packetx.getPitch(0.0F);
+                    } else if (event.packet instanceof ServerboundMovePlayerPacket packetx) {
+                        if (packetx.hasRotation()) {
+                            this.wireYaw = packetx.getYRot(0.0F);
+                            this.wirePitch = packetx.getXRot(0.0F);
                         }
 
-                        if (!packetx.changesPosition()) {
+                        if (!packetx.hasPosition()) {
                             this.state.invalidate();
                             if (this.frame != null) {
                                 this.frame.phase = "no-position";
@@ -521,7 +521,7 @@ public class NoSlowConfigHolder {
                             return;
                         }
 
-                        Vec3d sent = new Vec3d(packetx.getX(0.0), packetx.getY(0.0), packetx.getZ(0.0));
+                        Vec3 sent = new Vec3(packetx.getX(0.0), packetx.getY(0.0), packetx.getZ(0.0));
                         if (this.frame == null) {
                             this.state.invalidate();
                         } else {
@@ -534,19 +534,19 @@ public class NoSlowConfigHolder {
                             NoSlowConfigHolder.BedWire evidence = new NoSlowConfigHolder.BedWire(
                                 NoSlowConfigHolder.BedWire.physicalReport(
                                     this.sending && this.frame.completed && this.frame.reports == 1,
-                                    this.frame.player == MeteorClient.mc.player && this.frame.world == MeteorClient.mc.world,
+                                    this.frame.player == MeteorClient.mc.player && this.frame.world == MeteorClient.mc.level,
                                     packetx,
-                                    this.frame.player.getEntityPos(),
-                                    this.frame.player.isOnGround(),
+                                    this.frame.player.position(),
+                                    this.frame.player.onGround(),
                                     this.frame.player.horizontalCollision
                                 ),
                                 NoSlowConfigHolder.BedWire.samePosition(this.frame.start, this.lastSent),
                                 this.frame.keys.equals(this.wireInput),
                                 this.wireSprint == this.frame.sprinting && this.frame.sprinting == this.frame.player.isSprinting(),
                                 this.frame.using == this.frame.player.isUsingItem()
-                                    && (!this.frame.using || this.frame.player.getActiveHand().ordinal() == this.use.hand)
-                                    && ItemStack.areEqual(this.main, this.frame.player.getMainHandStack())
-                                    && ItemStack.areEqual(this.off, this.frame.player.getOffHandStack())
+                                    && (!this.frame.using || this.frame.player.getUsedItemHand().ordinal() == this.use.hand)
+                                    && ItemStack.matches(this.main, this.frame.player.getMainHandItem())
+                                    && ItemStack.matches(this.off, this.frame.player.getOffhandItem())
                                     && ((PlayerInventoryAccessor)this.frame.player.getInventory()).getSelectedSlot() == this.use.slot,
                                 this.frame.config.equals(this.config()),
                                 this.frame.yaw,
@@ -586,10 +586,10 @@ public class NoSlowConfigHolder {
                         }
 
                         this.lastSent = sent;
-                    } else if (event.packet instanceof UpdateSelectedSlotC2SPacket
-                        || event.packet instanceof PlayerInteractItemC2SPacket
-                        || event.packet instanceof PlayerActionC2SPacket
-                        || event.packet instanceof ClickSlotC2SPacket) {
+                    } else if (event.packet instanceof ServerboundSetCarriedItemPacket
+                        || event.packet instanceof ServerboundUseItemPacket
+                        || event.packet instanceof ServerboundPlayerActionPacket
+                        || event.packet instanceof ServerboundContainerClickPacket) {
                         this.revision.incrementAndGet();
                         this.state.invalidate();
                     }
@@ -600,26 +600,26 @@ public class NoSlowConfigHolder {
         @EventHandler
         private void onReceive(Receive event) {
             if (event.connection == this.connection) {
-                if (event.packet instanceof PlayerPositionLookS2CPacket) {
+                if (event.packet instanceof ClientboundPlayerPositionPacket) {
                     this.corrections.incrementAndGet();
                     this.impulses.incrementAndGet();
                     this.revision.incrementAndGet();
-                } else if (event.packet instanceof EntityVelocityUpdateS2CPacket motion && motion.getEntityId() == this.entityId
-                    || event.packet instanceof ExplosionS2CPacket explosion && explosion.playerKnockback().isPresent()) {
+                } else if (event.packet instanceof ClientboundSetEntityMotionPacket motion && motion.getId() == this.entityId
+                    || event.packet instanceof ClientboundExplodePacket explosion && explosion.playerKnockback().isPresent()) {
                     this.velocities.incrementAndGet();
                     this.impulses.incrementAndGet();
                     this.revision.incrementAndGet();
-                } else if (event.packet instanceof BlockEventS2CPacket) {
+                } else if (event.packet instanceof ClientboundBlockEventPacket) {
                     this.impulses.incrementAndGet();
                     this.revision.incrementAndGet();
-                } else if (event.packet instanceof BlockUpdateS2CPacket
-                    || event.packet instanceof ChunkDeltaUpdateS2CPacket
-                    || event.packet instanceof ChunkDataS2CPacket
-                    || event.packet instanceof UnloadChunkS2CPacket
-                    || event.packet instanceof ScreenHandlerSlotUpdateS2CPacket
-                    || event.packet instanceof InventoryS2CPacket
-                    || event.packet instanceof EntityTrackerUpdateS2CPacket packet && packet.id() == this.entityId
-                    || event.packet instanceof EntityAttributesS2CPacket) {
+                } else if (event.packet instanceof ClientboundBlockUpdatePacket
+                    || event.packet instanceof ClientboundSectionBlocksUpdatePacket
+                    || event.packet instanceof ClientboundLevelChunkWithLightPacket
+                    || event.packet instanceof ClientboundForgetLevelChunkPacket
+                    || event.packet instanceof ClientboundContainerSetSlotPacket
+                    || event.packet instanceof ClientboundContainerSetContentPacket
+                    || event.packet instanceof ClientboundSetEntityDataPacket packet && packet.id() == this.entityId
+                    || event.packet instanceof ClientboundUpdateAttributesPacket) {
                     this.revision.incrementAndGet();
                 }
             }
@@ -676,21 +676,21 @@ public class NoSlowConfigHolder {
             this.inputScope = false;
         }
 
-        private boolean bedContact(Box box) {
+        private boolean bedContact(AABB box) {
             NoSlowConfigHolder.BedBox playerBox = bounds(box);
-            int y = MathHelper.floor(box.minY);
+            int y = Mth.floor(box.minY);
 
-            for (int x = MathHelper.floor(box.minX - 2.0E-4); x <= MathHelper.floor(box.maxX + 2.0E-4); x++) {
-                for (int z = MathHelper.floor(box.minZ - 2.0E-4); z <= MathHelper.floor(box.maxZ + 2.0E-4); z++) {
+            for (int x = Mth.floor(box.minX - 2.0E-4); x <= Mth.floor(box.maxX + 2.0E-4); x++) {
+                for (int z = Mth.floor(box.minZ - 2.0E-4); z <= Mth.floor(box.maxZ + 2.0E-4); z++) {
                     BlockPos pos = new BlockPos(x, y, z);
-                    if (!MeteorClient.mc.world.getChunkManager().isChunkLoaded(x >> 4, z >> 4)) {
+                    if (!MeteorClient.mc.level.getChunkSource().hasChunk(x >> 4, z >> 4)) {
                         return false;
                     }
 
-                    BlockState block = MeteorClient.mc.world.getBlockState(pos);
+                    BlockState block = MeteorClient.mc.level.getBlockState(pos);
                     if (block.getBlock() instanceof BedBlock) {
-                        for (Box shape : block.getCollisionShape(MeteorClient.mc.world, pos, ShapeContext.of(this.frame.player)).getBoundingBoxes()) {
-                            if (playerBox.bedContact(y, bounds(shape.offset(pos)))) {
+                        for (AABB shape : block.getCollisionShape(MeteorClient.mc.level, pos, CollisionContext.of(this.frame.player)).toAabbs()) {
+                            if (playerBox.bedContact(y, bounds(shape.move(pos)))) {
                                 return true;
                             }
                         }
@@ -701,20 +701,20 @@ public class NoSlowConfigHolder {
             return false;
         }
 
-        private boolean clearBedSurface(ClientPlayerEntity player, Box sweep) {
-            int bedY = MathHelper.floor(sweep.minY);
+        private boolean clearBedSurface(LocalPlayer player, AABB sweep) {
+            int bedY = Mth.floor(sweep.minY);
             if (Math.abs(sweep.minY - (bedY + 0.5625)) > 1.0E-7) {
                 return false;
             } else {
-                for (int x = MathHelper.floor(sweep.minX); x <= MathHelper.floor(sweep.maxX); x++) {
-                    for (int z = MathHelper.floor(sweep.minZ); z <= MathHelper.floor(sweep.maxZ); z++) {
-                        for (int y = bedY; y <= MathHelper.floor(sweep.maxY); y++) {
+                for (int x = Mth.floor(sweep.minX); x <= Mth.floor(sweep.maxX); x++) {
+                    for (int z = Mth.floor(sweep.minZ); z <= Mth.floor(sweep.maxZ); z++) {
+                        for (int y = bedY; y <= Mth.floor(sweep.maxY); y++) {
                             BlockPos pos = new BlockPos(x, y, z);
-                            if (!MeteorClient.mc.world.getChunkManager().isChunkLoaded(x >> 4, z >> 4)) {
+                            if (!MeteorClient.mc.level.getChunkSource().hasChunk(x >> 4, z >> 4)) {
                                 return false;
                             }
 
-                            BlockState block = MeteorClient.mc.world.getBlockState(pos);
+                            BlockState block = MeteorClient.mc.level.getBlockState(pos);
                             if (!block.getFluidState().isEmpty()) {
                                 return false;
                             }
@@ -729,7 +729,7 @@ public class NoSlowConfigHolder {
                                 }
 
                                 if (!NoSlowConfigHolder.BedGeometry.coversBedTop(
-                                    block.getCollisionShape(MeteorClient.mc.world, pos, ShapeContext.of(player))
+                                    block.getCollisionShape(MeteorClient.mc.level, pos, CollisionContext.of(player))
                                 )) {
                                     return false;
                                 }
@@ -738,25 +738,25 @@ public class NoSlowConfigHolder {
                     }
                 }
 
-                Box above = new Box(
+                AABB above = new AABB(
                     sweep.minX, sweep.minY + 1.0E-6, sweep.minZ, sweep.maxX, sweep.maxY, sweep.maxZ
                 );
-                return MeteorClient.mc.world.isSpaceEmpty(player, above)
-                    && MeteorClient.mc.world.getOtherEntities(player, sweep.expand(1.0)).isEmpty();
+                return MeteorClient.mc.level.noCollision(player, above)
+                    && MeteorClient.mc.level.getEntities(player, sweep.inflate(1.0)).isEmpty();
             }
         }
 
-        private static NoSlowConfigHolder.BedBox bounds(Box box) {
+        private static NoSlowConfigHolder.BedBox bounds(AABB box) {
             return new NoSlowConfigHolder.BedBox(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
         }
     }
 
     private static final class BedFrame {
-        ClientPlayerEntity player;
+        LocalPlayer player;
         Object world;
         NoSlowConfigHolder.BedConfig config;
-        Vec3d start;
-        PlayerInput keys;
+        Vec3 start;
+        Input keys;
         NoSlowConfigHolder.BedInput input;
         NoSlowConfigHolder.BedInput output;
         NoSlowConfigHolder.BedInput slowInput;
@@ -793,8 +793,8 @@ public class NoSlowConfigHolder {
 
         static boolean coversBedTop(VoxelShape shape) {
             return !shape.isEmpty()
-                && shape.getMax(Axis.Y) == 0.5625
-                && !VoxelShapes.matchesAnywhere(VoxelShapes.cuboid(0.0, 0.5, 0.0, 1.0, 0.5625, 1.0), shape, BooleanBiFunction.ONLY_FIRST);
+                && shape.max(Axis.Y) == 0.5625
+                && !Shapes.joinIsNotEmpty(Shapes.box(0.0, 0.5, 0.0, 1.0, 0.5625, 1.0), shape, BooleanOp.ONLY_FIRST);
         }
     }
 
@@ -1069,11 +1069,11 @@ public class NoSlowConfigHolder {
         float pitch,
         float wirePitch
     ) {
-        static boolean physicalReport(boolean ordered, boolean sameContext, PlayerMoveC2SPacket packet, Vec3d actual, boolean grounded, boolean horizontalCollision) {
+        static boolean physicalReport(boolean ordered, boolean sameContext, ServerboundMovePlayerPacket packet, Vec3 actual, boolean grounded, boolean horizontalCollision) {
             return ordered
                 && sameContext
-                && packet.changesPosition()
-                && samePosition(new Vec3d(packet.getX(0.0), packet.getY(0.0), packet.getZ(0.0)), actual)
+                && packet.hasPosition()
+                && samePosition(new Vec3(packet.getX(0.0), packet.getY(0.0), packet.getZ(0.0)), actual)
                 && packet.isOnGround() == grounded
                 && packet.horizontalCollision() == horizontalCollision;
         }
@@ -1097,8 +1097,8 @@ public class NoSlowConfigHolder {
             return this.matchesRecovery() && itemSlowApplied && NoSlowConfigHolder.BedModel.finite(output);
         }
 
-        static boolean samePosition(Vec3d a, Vec3d b) {
-            return a != null && b != null && a.squaredDistanceTo(b) < 1.0E-16;
+        static boolean samePosition(Vec3 a, Vec3 b) {
+            return a != null && b != null && a.distanceToSqr(b) < 1.0E-16;
         }
     }
 

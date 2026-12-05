@@ -11,18 +11,18 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.EnumSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LightningEntity;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.particle.ParticleType;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.phys.Vec3;
 
 public class KillEffects extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -75,7 +75,7 @@ public class KillEffects extends Module {
             ((meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder)((meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder)((meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder)new meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder()
                             .name("sound-events"))
                         .description("Sound to play on kill. Only the first sound in the list is used."))
-                    .defaultValue(new SoundEvent[]{SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER})
+                    .defaultValue(new SoundEvent[]{SoundEvents.LIGHTNING_BOLT_THUNDER})
                     .visible(() -> this.effectType.get() == KillEffects.EffectType.PARTICLE))
                 .build()
         );
@@ -133,11 +133,11 @@ public class KillEffects extends Module {
 
     @EventHandler
     private void onPacketReceive(Receive event) {
-        if (event.packet instanceof EntityStatusS2CPacket packet && packet.getStatus() == 3) {
-            ClientWorld level = this.mc.world;
+        if (event.packet instanceof ClientboundEntityEventPacket packet && packet.getEventId() == 3) {
+            ClientLevel level = this.mc.level;
             if (level != null) {
                 this.mc.execute(() -> {
-                    if (this.isActive() && this.mc.player != null && this.mc.world == level) {
+                    if (this.isActive() && this.mc.player != null && this.mc.level == level) {
                         try {
                             Entity entity = packet.getEntity(level);
                             if (entity == null || entity == this.mc.player || !this.isValidEntity(entity)) {
@@ -145,7 +145,7 @@ public class KillEffects extends Module {
                             }
 
                             int maxDist = (Integer)this.maxDistance.get();
-                            if (this.mc.player.squaredDistanceTo(entity) > maxDist * maxDist) {
+                            if (this.mc.player.distanceToSqr(entity) > maxDist * maxDist) {
                                 return;
                             }
 
@@ -166,7 +166,7 @@ public class KillEffects extends Module {
     }
 
     private void triggerKillEffect(Entity entity) {
-        Vec3d pos = entity.getEntityPos();
+        Vec3 pos = entity.position();
         switch ((KillEffects.EffectType)this.effectType.get()) {
             case ENTITY:
                 this.spawnEntityEffect(pos);
@@ -176,8 +176,8 @@ public class KillEffects extends Module {
         }
     }
 
-    private void spawnEntityEffect(Vec3d pos) {
-        if (this.mc.world != null) {
+    private void spawnEntityEffect(Vec3 pos) {
+        if (this.mc.level != null) {
             switch ((KillEffects.EntityEffectType)this.entityEffect.get()) {
                 case LIGHTNING_BOLT:
                     for (int i = 0; i < this.entityAmount.get(); i++) {
@@ -187,17 +187,17 @@ public class KillEffects extends Module {
         }
     }
 
-    private void spawnRealLightning(Vec3d pos) {
-        if (this.mc.world != null) {
-            LightningEntity lightning = new LightningEntity(EntityType.LIGHTNING_BOLT, this.mc.world);
-            lightning.refreshPositionAfterTeleport(pos.x, pos.y - 0.5, pos.z);
-            lightning.setCosmetic(true);
-            this.mc.world.addEntity(lightning);
+    private void spawnRealLightning(Vec3 pos) {
+        if (this.mc.level != null) {
+            LightningBolt lightning = new LightningBolt(EntityType.LIGHTNING_BOLT, this.mc.level);
+            lightning.snapTo(pos.x, pos.y - 0.5, pos.z);
+            lightning.setVisualOnly(true);
+            this.mc.level.addEntity(lightning);
         }
     }
 
-    private void spawnParticleEffect(Vec3d pos) {
-        if (this.mc.world != null) {
+    private void spawnParticleEffect(Vec3 pos) {
+        if (this.mc.level != null) {
             ThreadLocalRandom random = ThreadLocalRandom.current();
             List<ParticleType<?>> selectedParticles = (List<ParticleType<?>>)this.particleTypes.get();
             if (!selectedParticles.isEmpty()) {
@@ -206,10 +206,10 @@ public class KillEffects extends Module {
                     double offsetX = (random.nextDouble() - 0.5) * 4.0;
                     double offsetY = random.nextDouble() * 2.0;
                     double offsetZ = (random.nextDouble() - 0.5) * 4.0;
-                    if (particleType instanceof ParticleEffect particleEffect) {
+                    if (particleType instanceof ParticleOptions particleEffect) {
                         this.mc
-                            .world
-                            .addParticle(
+                            .level
+                            .doAddParticle(
                                 particleEffect,
                                 false,
                                 false,
@@ -229,8 +229,8 @@ public class KillEffects extends Module {
                 float volume = ((Integer)this.soundVolume.get()).intValue() / 100.0F;
                 SoundEvent sound = selectedSounds.get(0);
                 this.mc
-                    .world
-                    .playSound(this.mc.player, pos.x, pos.y, pos.z, sound, SoundCategory.AMBIENT, volume, 1.0F);
+                    .level
+                    .playSound(this.mc.player, pos.x, pos.y, pos.z, sound, SoundSource.AMBIENT, volume, 1.0F);
             }
         }
     }

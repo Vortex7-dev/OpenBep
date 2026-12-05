@@ -45,42 +45,41 @@ import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.meteorclient.utils.world.TickRate;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResult;
-import net.minecraft.entity.projectile.thrown.EnderPearlEntity;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.block.Block;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.EnderChestBlock;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.TrappedChestBlock;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.block.BlockState;
-import net.minecraft.state.property.Properties;
-import net.minecraft.block.enums.ChestType;
-import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.block.BarrelBlock;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.ActionResult.Success;
-import net.minecraft.util.ActionResult.SwingSource;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket.Mode;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResult.Success;
+import net.minecraft.world.InteractionResult.SwingSource;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.TrappedChestBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class StashMover extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -454,13 +453,13 @@ public class StashMover extends Module {
     private StashMover.ContainerInfo currentContainer = null;
     private BlockPos enderChestPos = null;
     private BlockPos enderChestPlacePos;
-    private ClientPlayerEntity enderChestPlacePlayer;
-    private ClientWorld enderChestPlaceLevel;
+    private LocalPlayer enderChestPlacePlayer;
+    private ClientLevel enderChestPlaceLevel;
     private boolean containerCursorWarned;
     private final StashMover.ContainerCloser containerCloser = new StashMover.ContainerCloser();
     private final StashMoverGuards.InventoryLock baritoneInventoryLock = new StashMoverGuards.InventoryLock();
     private BlockPos openTarget;
-    private ScreenHandler openedMenu;
+    private AbstractContainerMenu openedMenu;
     private BlockPos lastBaritoneGoal = null;
     private int approachHandoffs = 0;
     private final Set<Item> ownItems = new HashSet<>();
@@ -470,7 +469,7 @@ public class StashMover extends Module {
     private long lastPearlMessageTime = 0L;
     private boolean waitingForPearl = false;
     private int pearlRetryCount = 0;
-    private Vec3d initialPlayerPos = null;
+    private Vec3 initialPlayerPos = null;
     private boolean hasThrownPearl = false;
     private long pearlThrowTime = 0L;
     private boolean hasPlacedShulker = false;
@@ -517,11 +516,11 @@ public class StashMover extends Module {
     private static final int ENDERCHEST_SLOTS = 27;
 
     private double effectiveContainerReach() {
-        return ScaffoldPlacementRules.reach((Double)this.containerReach.get(), this.mc.player.getBlockInteractionRange());
+        return ScaffoldPlacementRules.reach((Double)this.containerReach.get(), this.mc.player.blockInteractionRange());
     }
 
     private double openReach() {
-        return ScaffoldPlacementRules.reach((Double)this.containerReach.get() + 0.5, this.mc.player.getBlockInteractionRange());
+        return ScaffoldPlacementRules.reach((Double)this.containerReach.get() + 0.5, this.mc.player.blockInteractionRange());
     }
 
     private static boolean checkBaritonePresent() {
@@ -584,7 +583,7 @@ public class StashMover extends Module {
                 this.ownItems.clear();
                 if (this.mc.player != null) {
                     for (int i = 0; i < 36; i++) {
-                        Item item = this.mc.player.getInventory().getStack(i).getItem();
+                        Item item = this.mc.player.getInventory().getItem(i).getItem();
                         if (item != Items.AIR
                             && !this.isShulkerBox(item)
                             && item != Items.ENDER_PEARL
@@ -630,8 +629,8 @@ public class StashMover extends Module {
         this.unlockBaritoneInventory();
         this.openTarget = null;
         this.openedMenu = null;
-        if (this.breakingStarted && this.mc.interactionManager != null) {
-            this.mc.interactionManager.cancelBlockBreaking();
+        if (this.breakingStarted && this.mc.gameMode != null) {
+            this.mc.gameMode.stopDestroyBlock();
         }
 
         this.breakingStarted = false;
@@ -714,7 +713,7 @@ public class StashMover extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             if (this.isActive()) {
                 if (BARITONE_PRESENT) {
                     Settings baritoneSettings = BaritoneAPI.getSettings();
@@ -726,7 +725,7 @@ public class StashMover extends Module {
                     if (this.containerCloser.menu == null) {
                         if (this.currentState != StashMover.ProcessState.KILL_POSITION_APPROACH
                                 && this.currentState != StashMover.ProcessState.KILL_POSITION_WALK
-                            || this.mc.player.isDead()
+                            || this.mc.player.isDeadOrDying()
                             || !(this.mc.player.getHealth() > 0.0F)
                             || this.cargoSafeForDeath()) {
                             if (this.stateTimer > 0) {
@@ -748,11 +747,11 @@ public class StashMover extends Module {
 
     @EventHandler
     private void onRender3D(Render3DEvent event) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             if (this.isActive() || selectionMode != StashMover.SelectionMode.NONE) {
                 if ((Boolean)this.renderSelection.get()) {
                     if (inputAreaPos1 != null && inputAreaPos2 != null) {
-                        Box inputBox = new Box(
+                        AABB inputBox = new AABB(
                             inputAreaPos1.getX(),
                             inputAreaPos1.getY(),
                             inputAreaPos1.getZ(),
@@ -764,7 +763,7 @@ public class StashMover extends Module {
                     }
 
                     if (outputAreaPos1 != null && outputAreaPos2 != null) {
-                        Box outputBox = new Box(
+                        AABB outputBox = new AABB(
                             outputAreaPos1.getX(),
                             outputAreaPos1.getY(),
                             outputAreaPos1.getZ(),
@@ -776,11 +775,11 @@ public class StashMover extends Module {
                     }
 
                     if (this.isActive()) {
-                        BlockPos playerPos = this.mc.player.getBlockPos();
-                        double maxDist = ((Integer)this.mc.options.getViewDistance().getValue()).intValue() * 16.0;
+                        BlockPos playerPos = this.mc.player.blockPosition();
+                        double maxDist = ((Integer)this.mc.options.renderDistance().get()).intValue() * 16.0;
 
                         for (StashMover.ContainerInfo container : inputContainers) {
-                            if (!container.isEmpty && container.pos.isWithinDistance(playerPos, maxDist)) {
+                            if (!container.isEmpty && container.pos.closerThan(playerPos, maxDist)) {
                                 SettingColor color = this.currentContainer != null && container.pos.equals(this.currentContainer.pos)
                                     ? (SettingColor)this.activeContainerColor.get()
                                     : (SettingColor)this.inputContainerColor.get();
@@ -789,7 +788,7 @@ public class StashMover extends Module {
                         }
 
                         for (StashMover.ContainerInfo containerx : outputContainers) {
-                            if (!containerx.isFull && containerx.pos.isWithinDistance(playerPos, maxDist)) {
+                            if (!containerx.isFull && containerx.pos.closerThan(playerPos, maxDist)) {
                                 SettingColor color = this.currentContainer != null && containerx.pos.equals(this.currentContainer.pos)
                                     ? (SettingColor)this.activeContainerColor.get()
                                     : (SettingColor)this.outputContainerColor.get();
@@ -800,10 +799,10 @@ public class StashMover extends Module {
                 }
 
                 if (selectionMode != StashMover.SelectionMode.NONE && selectionPos1 != null) {
-                    BlockPos currentPos = this.mc.crosshairTarget != null && this.mc.crosshairTarget.getType() == Type.BLOCK
-                        ? ((BlockHitResult)this.mc.crosshairTarget).getBlockPos()
-                        : this.mc.player.getBlockPos();
-                    Box selectionBox = new Box(
+                    BlockPos currentPos = this.mc.hitResult != null && this.mc.hitResult.getType() == Type.BLOCK
+                        ? ((BlockHitResult)this.mc.hitResult).getBlockPos()
+                        : this.mc.player.blockPosition();
+                    AABB selectionBox = new AABB(
                         Math.min(selectionPos1.getX(), currentPos.getX()),
                         Math.min(selectionPos1.getY(), currentPos.getY()),
                         Math.min(selectionPos1.getZ(), currentPos.getZ()),
@@ -815,7 +814,7 @@ public class StashMover extends Module {
                         ? new SettingColor(0, 100, 255, 100)
                         : new SettingColor(0, 255, 0, 100);
                     event.renderer.box(selectionBox, color, color, ShapeMode.Both, 0);
-                    Box corner1 = new Box(
+                    AABB corner1 = new AABB(
                         selectionPos1.getX(),
                         selectionPos1.getY(),
                         selectionPos1.getZ(),
@@ -989,26 +988,26 @@ public class StashMover extends Module {
                 for (int z = pos1.getZ(); z <= pos2.getZ(); z++) {
                     BlockPos pos = new BlockPos(x, y, z);
                     if (!processedPositions.contains(pos)) {
-                        BlockState state = this.mc.world.getBlockState(pos);
+                        BlockState state = this.mc.level.getBlockState(pos);
                         Block block = state.getBlock();
                         StashMover.ContainerInfo container = null;
                         if (block instanceof ChestBlock && !(block instanceof TrappedChestBlock)) {
-                            if (state.contains(Properties.CHEST_TYPE)) {
-                                ChestType chestType = (ChestType)state.get(Properties.CHEST_TYPE);
+                            if (state.hasProperty(BlockStateProperties.CHEST_TYPE)) {
+                                ChestType chestType = (ChestType)state.getValue(BlockStateProperties.CHEST_TYPE);
                                 if (chestType != ChestType.SINGLE) {
-                                    Direction facing = (Direction)state.get(Properties.HORIZONTAL_FACING);
+                                    Direction facing = (Direction)state.getValue(BlockStateProperties.HORIZONTAL_FACING);
                                     BlockPos otherPos = null;
                                     if (chestType == ChestType.LEFT) {
-                                        otherPos = pos.offset(facing.rotateYClockwise());
+                                        otherPos = pos.relative(facing.getClockWise());
                                     } else {
-                                        otherPos = pos.offset(facing.rotateYCounterclockwise());
+                                        otherPos = pos.relative(facing.getCounterClockWise());
                                     }
 
                                     processedPositions.add(otherPos);
                                     container = new StashMover.ContainerInfo(pos, StashMover.ContainerType.DOUBLE_CHEST);
                                     container.renderBox = container.renderBox
-                                        .union(
-                                            new Box(
+                                        .minmax(
+                                            new AABB(
                                                 otherPos.getX(),
                                                 otherPos.getY(),
                                                 otherPos.getZ(),
@@ -1024,22 +1023,22 @@ public class StashMover extends Module {
                                 container = new StashMover.ContainerInfo(pos, StashMover.ContainerType.CHEST);
                             }
                         } else if (block instanceof TrappedChestBlock) {
-                            if (state.contains(Properties.CHEST_TYPE)) {
-                                ChestType chestType = (ChestType)state.get(Properties.CHEST_TYPE);
+                            if (state.hasProperty(BlockStateProperties.CHEST_TYPE)) {
+                                ChestType chestType = (ChestType)state.getValue(BlockStateProperties.CHEST_TYPE);
                                 if (chestType != ChestType.SINGLE) {
-                                    Direction facing = (Direction)state.get(Properties.HORIZONTAL_FACING);
+                                    Direction facing = (Direction)state.getValue(BlockStateProperties.HORIZONTAL_FACING);
                                     BlockPos otherPos = null;
                                     if (chestType == ChestType.LEFT) {
-                                        otherPos = pos.offset(facing.rotateYClockwise());
+                                        otherPos = pos.relative(facing.getClockWise());
                                     } else {
-                                        otherPos = pos.offset(facing.rotateYCounterclockwise());
+                                        otherPos = pos.relative(facing.getCounterClockWise());
                                     }
 
                                     processedPositions.add(otherPos);
                                     container = new StashMover.ContainerInfo(pos, StashMover.ContainerType.DOUBLE_TRAPPED_CHEST);
                                     container.renderBox = container.renderBox
-                                        .union(
-                                            new Box(
+                                        .minmax(
+                                            new AABB(
                                                 otherPos.getX(),
                                                 otherPos.getY(),
                                                 otherPos.getZ(),
@@ -1074,7 +1073,7 @@ public class StashMover extends Module {
         }
 
         for (StashMover.ContainerInfo prev : known.values()) {
-            if (!this.mc.world.getChunkManager().isChunkLoaded(prev.pos.getX() >> 4, prev.pos.getZ() >> 4)) {
+            if (!this.mc.level.getChunkSource().hasChunk(prev.pos.getX() >> 4, prev.pos.getZ() >> 4)) {
                 prev.skipped = false;
                 containers.add(prev);
             }
@@ -1143,7 +1142,7 @@ public class StashMover extends Module {
     private void findNextInputContainer() {
         this.currentContainer = inputContainers.stream()
             .filter(c -> !c.isEmpty && !c.skipped)
-            .min(Comparator.comparingDouble(c -> this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(c.pos))))
+            .min(Comparator.comparingDouble(c -> this.mc.player.position().distanceTo(Vec3.atCenterOf(c.pos))))
             .orElse(null);
         if (this.currentContainer == null) {
             if (!this.hasItemsToTransfer() && (!this.useEnderChest() || !this.hasItemsInEnderChest())) {
@@ -1151,7 +1150,7 @@ public class StashMover extends Module {
                 this.detectContainersInArea(inputAreaPos1, inputAreaPos2, true);
                 this.currentContainer = inputContainers.stream()
                     .filter(c -> !c.isEmpty && !c.skipped)
-                    .min(Comparator.comparingDouble(c -> this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(c.pos))))
+                    .min(Comparator.comparingDouble(c -> this.mc.player.position().distanceTo(Vec3.atCenterOf(c.pos))))
                     .orElse(null);
                 if (this.currentContainer != null) {
                     this.info("Found container after rescan", new Object[0]);
@@ -1179,7 +1178,7 @@ public class StashMover extends Module {
                 this.resetContainerCounters();
             }
 
-            Vec3d eyePos = this.mc.player.getEyePos();
+            Vec3 eyePos = this.mc.player.getEyePosition();
             BlockHitResult hit = this.findVisibleHit(container, eyePos);
             this.standTargets.clear();
             this.standTargets.addAll(this.findValidStandingPositionsNear(container.pos));
@@ -1191,9 +1190,9 @@ public class StashMover extends Module {
             } else {
                 this.cancelBaritone();
                 this.setBaritoneGoal(this.containerGoal(container));
-                this.pathStartPos = this.mc.player.getBlockPos();
+                this.pathStartPos = this.mc.player.blockPosition();
                 this.currentState = StashMover.ProcessState.MOVING_TO_CONTAINER;
-                double distance = eyePos.distanceTo(Vec3d.ofCenter(container.pos));
+                double distance = eyePos.distanceTo(Vec3.atCenterOf(container.pos));
                 this.moveTimeoutTicks = distance > 20.0 ? 200 : (distance > 10.0 ? 120 : 80);
                 this.pathGraceTicks = 10;
                 this.stateTimer = 0;
@@ -1216,8 +1215,8 @@ public class StashMover extends Module {
 
     private List<BlockPos> findValidStandingPositionsNear(BlockPos containerPos) {
         BlockPos otherHalf = this.getOtherHalf(containerPos);
-        Vec3d playerPos = this.mc.player.getEntityPos();
-        int r = MathHelper.ceil(this.effectiveContainerReach());
+        Vec3 playerPos = this.mc.player.position();
+        int r = Mth.ceil(this.effectiveContainerReach());
 
         record Scored(BlockPos pos, double score) {
         }
@@ -1227,11 +1226,11 @@ public class StashMover extends Module {
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                 for (int dy = -2; dy <= 2; dy++) {
-                    BlockPos checkPos = containerPos.add(dx, dy, dz);
+                    BlockPos checkPos = containerPos.offset(dx, dy, dz);
                     if (this.isValidStandingSpot(checkPos)) {
                         double reach = this.openReachFrom(checkPos, containerPos, otherHalf);
                         if (!(reach < 0.0)) {
-                            scored.add(new Scored(checkPos, reach + Vec3d.ofCenter(checkPos).distanceTo(playerPos) * 0.05));
+                            scored.add(new Scored(checkPos, reach + Vec3.atCenterOf(checkPos).distanceTo(playerPos) * 0.05));
                         }
                     }
                 }
@@ -1243,18 +1242,18 @@ public class StashMover extends Module {
     }
 
     private double openReachFrom(BlockPos standBlock, BlockPos target, BlockPos other) {
-        Vec3d eye = Vec3d.of(standBlock).add(0.5, 1.62, 0.5);
+        Vec3 eye = Vec3.atLowerCornerOf(standBlock).add(0.5, 1.62, 0.5);
         double best = -1.0;
         BlockPos[] halves = other == null ? new BlockPos[]{target} : new BlockPos[]{target, other};
 
         for (BlockPos half : halves) {
-            Vec3d aim = this.containerAimPoint(half, eye);
+            Vec3 aim = this.containerAimPoint(half, eye);
             if (aim != null) {
                 double d = eye.distanceTo(aim);
                 if (!(d > this.effectiveContainerReach())) {
                     BlockHitResult clip = this.mc
-                        .world
-                        .raycast(new RaycastContext(eye, aim, ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
+                        .level
+                        .clip(new ClipContext(eye, aim, net.minecraft.world.level.ClipContext.Block.OUTLINE, Fluid.NONE, this.mc.player));
                     boolean clear;
                     if (clip.getType() != Type.BLOCK) {
                         clear = true;
@@ -1274,20 +1273,20 @@ public class StashMover extends Module {
     }
 
     private boolean isValidStandingSpot(BlockPos pos) {
-        BlockState at = this.mc.world.getBlockState(pos);
-        BlockState above = this.mc.world.getBlockState(pos.up());
-        BlockState below = this.mc.world.getBlockState(pos.down());
-        return at.getCollisionShape(this.mc.world, pos).isEmpty()
+        BlockState at = this.mc.level.getBlockState(pos);
+        BlockState above = this.mc.level.getBlockState(pos.above());
+        BlockState below = this.mc.level.getBlockState(pos.below());
+        return at.getCollisionShape(this.mc.level, pos).isEmpty()
             && at.getFluidState().isEmpty()
-            && above.getCollisionShape(this.mc.world, pos.up()).isEmpty()
-            && Block.isFaceFullSquare(below.getCollisionShape(this.mc.world, pos.down()), Direction.UP);
+            && above.getCollisionShape(this.mc.level, pos.above()).isEmpty()
+            && Block.isFaceFull(below.getCollisionShape(this.mc.level, pos.below()), Direction.UP);
     }
 
     private void handleMovingToContainer() {
         if (this.currentContainer == null) {
             this.currentState = this.isNearOutputArea() ? StashMover.ProcessState.OUTPUT_PROCESS : StashMover.ProcessState.INPUT_PROCESS;
         } else {
-            Vec3d eyePos = this.mc.player.getEyePos();
+            Vec3 eyePos = this.mc.player.getEyePosition();
             BlockHitResult hit = this.findVisibleHit(this.currentContainer, eyePos);
             if (this.closeEnoughToOpen(hit, this.standTargets, this.containerOpenFailures)) {
                 this.cancelBaritone();
@@ -1309,7 +1308,7 @@ public class StashMover extends Module {
                         }
                     }
                 } else {
-                    boolean stalled = this.pathStartPos != null && this.mc.player.getBlockPos().equals(this.pathStartPos);
+                    boolean stalled = this.pathStartPos != null && this.mc.player.blockPosition().equals(this.pathStartPos);
                     if (stalled) {
                         if (this.goalTier < 2) {
                             this.goalTier++;
@@ -1334,23 +1333,23 @@ public class StashMover extends Module {
     }
 
     private void handleOpeningContainer() {
-        if (this.mc.player.currentScreenHandler != this.mc.player.playerScreenHandler) {
+        if (this.mc.player.containerMenu != this.mc.player.inventoryMenu) {
             this.handleOpenedContainerMenu();
         } else if (this.currentContainer == null) {
             this.currentState = this.isNearOutputArea() ? StashMover.ProcessState.OUTPUT_PROCESS : StashMover.ProcessState.INPUT_PROCESS;
         } else {
             this.cancelBaritone();
-            this.mc.options.sneakKey.setPressed(false);
-            Vec3d eyePos = this.mc.player.getEyePos();
+            this.mc.options.keyShift.setDown(false);
+            Vec3 eyePos = this.mc.player.getEyePosition();
             BlockHitResult hit = this.findVisibleHit(this.currentContainer, eyePos);
-            if (hit != null && !(eyePos.distanceTo(hit.getPos()) > this.openReach())) {
-                if (!this.lookAtReal(hit.getPos())) {
+            if (hit != null && !(eyePos.distanceTo(hit.getLocation()) > this.openReach())) {
+                if (!this.lookAtReal(hit.getLocation())) {
                     this.alignTicks = 0;
                 } else if (this.alignTicks++ >= 1) {
                     this.info("Opening container (attempt %s)", new Object[]{this.containerOpenFailures + 1});
-                    this.openTarget = hit.getBlockPos().toImmutable();
-                    this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, hit);
-                    this.mc.player.swingHand(Hand.MAIN_HAND);
+                    this.openTarget = hit.getBlockPos().immutable();
+                    this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit);
+                    this.mc.player.swing(InteractionHand.MAIN_HAND);
                     this.currentState = StashMover.ProcessState.WAITING;
                     this.openWaitTicks = (Integer)this.openDelay.get();
                 }
@@ -1386,10 +1385,10 @@ public class StashMover extends Module {
         if (hit == null) {
             return false;
         } else {
-            double d = this.mc.player.getEyePos().distanceTo(hit.getPos());
+            double d = this.mc.player.getEyePosition().distanceTo(hit.getLocation());
             if (d > this.effectiveContainerReach()) {
                 return false;
-            } else if (d <= 2.5 || stands.contains(this.mc.player.getBlockPos())) {
+            } else if (d <= 2.5 || stands.contains(this.mc.player.blockPosition())) {
                 return true;
             } else {
                 return openFailures > 0 ? false : !this.isPathing() && !this.isCalculatingPath() || d <= this.effectiveContainerReach() - 0.5;
@@ -1397,8 +1396,8 @@ public class StashMover extends Module {
         }
     }
 
-    private boolean tryLastResortOpen(BlockHitResult hit, Vec3d eyePos) {
-        if (hit != null && !(eyePos.distanceTo(hit.getPos()) > this.effectiveContainerReach())) {
+    private boolean tryLastResortOpen(BlockHitResult hit, Vec3 eyePos) {
+        if (hit != null && !(eyePos.distanceTo(hit.getLocation()) > this.effectiveContainerReach())) {
             this.warning("Could not path closer, opening from current position", new Object[0]);
             this.cancelBaritone();
             this.alignTicks = 0;
@@ -1427,17 +1426,17 @@ public class StashMover extends Module {
         this.openTarget = null;
     }
 
-    private GenericContainerScreenHandler acceptOpenedMenu(int expectedSlots) {
-        ScreenHandler menu = this.mc.player.currentScreenHandler;
-        boolean shown = this.mc.currentScreen instanceof GenericContainerScreen screen && screen.getScreenHandler() == menu;
-        boolean matches = menu instanceof GenericContainerScreenHandler chest
-            && StashMoverGuards.menuMatches(this.openTarget != null, menu != this.openedMenu, shown, chest.getRows(), expectedSlots);
+    private ChestMenu acceptOpenedMenu(int expectedSlots) {
+        AbstractContainerMenu menu = this.mc.player.containerMenu;
+        boolean shown = this.mc.screen instanceof ContainerScreen screen && screen.getMenu() == menu;
+        boolean matches = menu instanceof ChestMenu chest
+            && StashMoverGuards.menuMatches(this.openTarget != null, menu != this.openedMenu, shown, chest.getRowCount(), expectedSlots);
         this.openTarget = null;
         if (!matches) {
             return null;
         } else {
             this.openedMenu = menu;
-            return (GenericContainerScreenHandler)menu;
+            return (ChestMenu)menu;
         }
     }
 
@@ -1445,9 +1444,9 @@ public class StashMover extends Module {
         if (pos == null) {
             return -1;
         } else {
-            BlockState state = this.mc.world.getBlockState(pos);
-            if (state.getBlock() instanceof ChestBlock && state.contains(Properties.CHEST_TYPE)) {
-                return state.get(Properties.CHEST_TYPE) == ChestType.SINGLE ? 27 : 54;
+            BlockState state = this.mc.level.getBlockState(pos);
+            if (state.getBlock() instanceof ChestBlock && state.hasProperty(BlockStateProperties.CHEST_TYPE)) {
+                return state.getValue(BlockStateProperties.CHEST_TYPE) == ChestType.SINGLE ? 27 : 54;
             } else {
                 return state.getBlock() instanceof BarrelBlock ? 27 : -1;
             }
@@ -1455,13 +1454,13 @@ public class StashMover extends Module {
     }
 
     private int liveEnderChestSlots(BlockPos pos) {
-        return pos != null && this.mc.world.getBlockState(pos).getBlock() instanceof EnderChestBlock ? 27 : -1;
+        return pos != null && this.mc.level.getBlockState(pos).getBlock() instanceof EnderChestBlock ? 27 : -1;
     }
 
     private void handleOpenedContainerMenu() {
-        GenericContainerScreenHandler menu = this.acceptOpenedMenu(this.currentContainer == null ? -1 : this.liveContainerSlots(this.openTarget));
+        ChestMenu menu = this.acceptOpenedMenu(this.currentContainer == null ? -1 : this.liveContainerSlots(this.openTarget));
         if (menu != null) {
-            this.currentContainer.totalSlots = menu.getRows() * 9;
+            this.currentContainer.totalSlots = menu.getRowCount() * 9;
             this.onContainerOpened();
         } else if (this.closeContainer()) {
             this.warning("The menu that opened does not match the container, closing it", new Object[0]);
@@ -1478,7 +1477,7 @@ public class StashMover extends Module {
 
     private void onContainerOpened() {
         this.stopAllMovement();
-        this.mc.options.sneakKey.setPressed(false);
+        this.mc.options.keyShift.setDown(false);
         this.resetContainerCounters();
         this.outputSkipResets = 0;
         this.movingToContainer = null;
@@ -1506,8 +1505,8 @@ public class StashMover extends Module {
         if (container.type == StashMover.ContainerType.DOUBLE_CHEST || container.type == StashMover.ContainerType.DOUBLE_TRAPPED_CHEST) {
             BlockPos other = this.getOtherHalf(pos);
             if (other != null) {
-                Vec3d eye = this.mc.player.getEyePos();
-                if (eye.squaredDistanceTo(Vec3d.ofCenter(other)) < eye.squaredDistanceTo(Vec3d.ofCenter(pos))) {
+                Vec3 eye = this.mc.player.getEyePosition();
+                if (eye.distanceToSqr(Vec3.atCenterOf(other)) < eye.distanceToSqr(Vec3.atCenterOf(pos))) {
                     return other;
                 }
             }
@@ -1517,31 +1516,31 @@ public class StashMover extends Module {
     }
 
     private BlockPos getOtherHalf(BlockPos pos) {
-        BlockState state = this.mc.world.getBlockState(pos);
-        if (state.getBlock() instanceof ChestBlock && state.contains(Properties.CHEST_TYPE) && state.contains(Properties.HORIZONTAL_FACING)) {
-            ChestType type = (ChestType)state.get(Properties.CHEST_TYPE);
-            Direction facing = (Direction)state.get(Properties.HORIZONTAL_FACING);
+        BlockState state = this.mc.level.getBlockState(pos);
+        if (state.getBlock() instanceof ChestBlock && state.hasProperty(BlockStateProperties.CHEST_TYPE) && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+            ChestType type = (ChestType)state.getValue(BlockStateProperties.CHEST_TYPE);
+            Direction facing = (Direction)state.getValue(BlockStateProperties.HORIZONTAL_FACING);
             if (type == ChestType.LEFT) {
-                return pos.offset(facing.rotateYClockwise());
+                return pos.relative(facing.getClockWise());
             }
 
             if (type == ChestType.RIGHT) {
-                return pos.offset(facing.rotateYCounterclockwise());
+                return pos.relative(facing.getCounterClockWise());
             }
         }
 
         return null;
     }
 
-    private BlockHitResult findVisibleHit(StashMover.ContainerInfo container, Vec3d eyePos) {
+    private BlockHitResult findVisibleHit(StashMover.ContainerInfo container, Vec3 eyePos) {
         BlockPos target = this.getInteractBlock(container);
-        Vec3d aim = this.containerAimPoint(target, eyePos);
+        Vec3 aim = this.containerAimPoint(target, eyePos);
         if (aim == null) {
             return null;
         } else if (eyePos.distanceTo(aim) > this.openReach()) {
             return null;
         } else {
-            BlockHitResult clip = this.mc.world.raycast(new RaycastContext(eyePos, aim, ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
+            BlockHitResult clip = this.mc.level.clip(new ClipContext(eyePos, aim, net.minecraft.world.level.ClipContext.Block.OUTLINE, Fluid.NONE, this.mc.player));
             if (clip.getType() == Type.BLOCK) {
                 BlockPos hp = clip.getBlockPos();
                 return !hp.equals(target) && !hp.equals(this.getOtherHalf(target)) ? null : clip;
@@ -1551,27 +1550,27 @@ public class StashMover extends Module {
         }
     }
 
-    private Vec3d containerAimPoint(BlockPos target, Vec3d eye) {
-        BlockState state = this.mc.world.getBlockState(target);
+    private Vec3 containerAimPoint(BlockPos target, Vec3 eye) {
+        BlockState state = this.mc.level.getBlockState(target);
         if (state.isAir()) {
             return null;
         } else {
-            VoxelShape shape = state.getOutlineShape(this.mc.world, target);
-            Box box;
+            VoxelShape shape = state.getShape(this.mc.level, target);
+            AABB box;
             if (shape.isEmpty()) {
-                box = new Box(target);
+                box = new AABB(target);
             } else {
-                box = shape.getBoundingBox().offset(target.getX(), target.getY(), target.getZ());
+                box = shape.bounds().move(target.getX(), target.getY(), target.getZ());
             }
 
             double x = clamp(eye.x, box.minX, box.maxX);
             double y = clamp(eye.y, box.minY, box.maxY);
             double z = clamp(eye.z, box.minZ, box.maxZ);
-            return new Vec3d(x, y, z);
+            return new Vec3(x, y, z);
         }
     }
 
-    private Direction nearestFace(BlockPos pos, Vec3d point) {
+    private Direction nearestFace(BlockPos pos, Vec3 point) {
         double dx = point.x - (pos.getX() + 0.5);
         double dy = point.y - (pos.getY() + 0.5);
         double dz = point.z - (pos.getZ() + 0.5);
@@ -1591,8 +1590,8 @@ public class StashMover extends Module {
         return v < min ? min : (v > max ? max : v);
     }
 
-    private boolean lookAtReal(Vec3d point) {
-        float[] rot = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), point);
+    private boolean lookAtReal(Vec3 point) {
+        float[] rot = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), point);
         return this.turnTowardsReal(rot[0], rot[1]);
     }
 
@@ -1602,32 +1601,32 @@ public class StashMover extends Module {
             maxStep = 45.0F;
         }
 
-        float curYaw = this.mc.player.getYaw();
-        float curPitch = this.mc.player.getPitch();
-        float dYaw = MathHelper.wrapDegrees(targetYaw - curYaw);
+        float curYaw = this.mc.player.getYRot();
+        float curPitch = this.mc.player.getXRot();
+        float dYaw = Mth.wrapDegrees(targetYaw - curYaw);
         float dPitch = targetPitch - curPitch;
-        float newYaw = curYaw + MathHelper.clamp(dYaw, -maxStep, maxStep);
-        float newPitch = MathHelper.clamp(curPitch + MathHelper.clamp(dPitch, -maxStep, maxStep), -90.0F, 90.0F);
-        this.mc.player.setYaw(newYaw);
-        this.mc.player.setPitch(newPitch);
-        this.mc.player.setHeadYaw(newYaw);
+        float newYaw = curYaw + Mth.clamp(dYaw, -maxStep, maxStep);
+        float newPitch = Mth.clamp(curPitch + Mth.clamp(dPitch, -maxStep, maxStep), -90.0F, 90.0F);
+        this.mc.player.setYRot(newYaw);
+        this.mc.player.setXRot(newPitch);
+        this.mc.player.setYHeadRot(newYaw);
         return Math.abs(dYaw) <= 3.0F && Math.abs(dPitch) <= 3.0F;
     }
 
     private void lookAtBlockReal(BlockPos pos) {
         if (pos != null) {
-            Vec3d eye = this.mc.player.getEyePos();
-            Vec3d aim = this.containerAimPoint(pos, eye);
-            this.lookAtReal(aim != null ? aim : Vec3d.ofCenter(pos));
+            Vec3 eye = this.mc.player.getEyePosition();
+            Vec3 aim = this.containerAimPoint(pos, eye);
+            this.lookAtReal(aim != null ? aim : Vec3.atCenterOf(pos));
         }
     }
 
-    private BlockHitResult blockHit(BlockPos pos, Vec3d eye) {
-        Vec3d aim = this.containerAimPoint(pos, eye);
+    private BlockHitResult blockHit(BlockPos pos, Vec3 eye) {
+        Vec3 aim = this.containerAimPoint(pos, eye);
         if (aim == null) {
             return null;
         } else {
-            BlockHitResult clip = this.mc.world.raycast(new RaycastContext(eye, aim, ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
+            BlockHitResult clip = this.mc.level.clip(new ClipContext(eye, aim, net.minecraft.world.level.ClipContext.Block.OUTLINE, Fluid.NONE, this.mc.player));
             if (clip.getType() == Type.BLOCK) {
                 BlockPos hp = clip.getBlockPos();
                 return hp.equals(pos) ? clip : null;
@@ -1638,7 +1637,7 @@ public class StashMover extends Module {
     }
 
     private void handleWaiting() {
-        if (this.mc.player.currentScreenHandler != this.mc.player.playerScreenHandler) {
+        if (this.mc.player.containerMenu != this.mc.player.inventoryMenu) {
             this.handleOpenedContainerMenu();
         } else if (this.currentContainer == null) {
             this.currentState = this.isNearOutputArea() ? StashMover.ProcessState.OUTPUT_PROCESS : StashMover.ProcessState.INPUT_PROCESS;
@@ -1661,25 +1660,25 @@ public class StashMover extends Module {
     }
 
     private void stopAllMovement() {
-        this.mc.options.forwardKey.setPressed(false);
-        this.mc.options.backKey.setPressed(false);
-        this.mc.options.leftKey.setPressed(false);
-        this.mc.options.rightKey.setPressed(false);
-        this.mc.options.jumpKey.setPressed(false);
-        this.mc.options.sneakKey.setPressed(false);
-        this.mc.options.sprintKey.setPressed(false);
+        this.mc.options.keyUp.setDown(false);
+        this.mc.options.keyDown.setDown(false);
+        this.mc.options.keyLeft.setDown(false);
+        this.mc.options.keyRight.setDown(false);
+        this.mc.options.keyJump.setDown(false);
+        this.mc.options.keyShift.setDown(false);
+        this.mc.options.keySprint.setDown(false);
     }
 
     private boolean settledForInventoryClick() {
-        return this.mc.player.currentScreenHandler != this.mc.player.playerScreenHandler ? false : this.settledForInventoryAction();
+        return this.mc.player.containerMenu != this.mc.player.inventoryMenu ? false : this.settledForInventoryAction();
     }
 
     private boolean settledForInventoryAction() {
         if (this.mc.player != null
-            && this.mc.world != null
-            && this.mc.interactionManager != null
-            && this.mc.getNetworkHandler() != null
-            && !this.mc.player.isDead()) {
+            && this.mc.level != null
+            && this.mc.gameMode != null
+            && this.mc.getConnection() != null
+            && !this.mc.player.isDeadOrDying()) {
             this.stopAllMovement();
             this.mc.player.setSprinting(false);
             if (this.baritoneBusy()) {
@@ -1700,7 +1699,7 @@ public class StashMover extends Module {
     private boolean readyForContainerAction() {
         if (!this.settledForInventoryAction()) {
             return false;
-        } else if (!this.mc.player.currentScreenHandler.getCursorStack().isEmpty()) {
+        } else if (!this.mc.player.containerMenu.getCarried().isEmpty()) {
             if (!this.containerCursorWarned) {
                 this.warning("Finish moving the cursor item before StashMover can continue.", new Object[0]);
             }
@@ -1713,12 +1712,12 @@ public class StashMover extends Module {
         }
     }
 
-    private boolean quickMove(GenericContainerScreenHandler menu, Slot slot, boolean reserved) {
-        if (this.mc.player.currentScreenHandler == menu && this.readyForContainerAction()) {
+    private boolean quickMove(ChestMenu menu, Slot slot, boolean reserved) {
+        if (this.mc.player.containerMenu == menu && this.readyForContainerAction()) {
             if (!reserved && !DeepSwapManager.getInstance().reserveInventoryClick(false)) {
                 return false;
             } else {
-                this.mc.interactionManager.clickSlot(menu.syncId, slot.id, 0, SlotActionType.QUICK_MOVE, this.mc.player);
+                this.mc.gameMode.handleInventoryMouseClick(menu.containerId, slot.index, 0, ClickType.QUICK_MOVE, this.mc.player);
                 return true;
             }
         } else {
@@ -1727,12 +1726,12 @@ public class StashMover extends Module {
     }
 
     private boolean closeContainer() {
-        if (this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler) {
+        if (this.mc.player.containerMenu == this.mc.player.inventoryMenu) {
             return true;
         } else if (!this.readyForContainerAction()) {
             return false;
         } else {
-            this.mc.player.closeHandledScreen();
+            this.mc.player.closeContainer();
             this.stateTimer = BepSettings.containerCloseDelay();
             return true;
         }
@@ -1763,12 +1762,12 @@ public class StashMover extends Module {
     }
 
     private void handleInputTransferringItems() {
-        if (!(this.mc.currentScreen instanceof GenericContainerScreen)) {
+        if (!(this.mc.screen instanceof ContainerScreen)) {
             if (this.currentContainer != null && !this.currentContainer.isEmpty && !this.currentContainer.isFull) {
                 boolean inventoryHasSpace = false;
 
                 for (int j = 0; j < 36; j++) {
-                    if (this.mc.player.getInventory().getStack(j).isEmpty()) {
+                    if (this.mc.player.getInventory().getItem(j).isEmpty()) {
                         inventoryHasSpace = true;
                         break;
                     }
@@ -1796,12 +1795,12 @@ public class StashMover extends Module {
                 this.lookAtBlockReal(this.getInteractBlock(this.currentContainer));
             }
 
-            if (!(this.mc.player.currentScreenHandler instanceof GenericContainerScreenHandler handler && handler == this.openedMenu)) {
+            if (!(this.mc.player.containerMenu instanceof ChestMenu handler && handler == this.openedMenu)) {
                 this.currentState = StashMover.ProcessState.CLOSING_CONTAINER;
             } else if (this.readyForContainerAction()) {
                 if ((Boolean)this.onlyShulkers.get()) {
                     for (int jx = 0; jx < 36; jx++) {
-                        ItemStack invStack = this.mc.player.getInventory().getStack(jx);
+                        ItemStack invStack = this.mc.player.getInventory().getItem(jx);
                         if (this.isDroppableNonShulker(invStack)) {
                             this.currentState = StashMover.ProcessState.CLOSING_CONTAINER;
                             return;
@@ -1819,7 +1818,7 @@ public class StashMover extends Module {
 
                     for (int i = 0; i < this.currentContainer.totalSlots && moved < BepSettings.containerTransferSpeed(); i++) {
                         Slot slot = handler.getSlot(i);
-                        if (this.isCargo(slot.getStack())) {
+                        if (this.isCargo(slot.getItem())) {
                             if (!this.quickMove(handler, slot, moved > 0)) {
                                 return;
                             }
@@ -1842,7 +1841,7 @@ public class StashMover extends Module {
 
                         for (int ix = 0; ix < this.currentContainer.totalSlots; ix++) {
                             Slot slot = handler.getSlot(ix);
-                            ItemStack stack = slot.getStack();
+                            ItemStack stack = slot.getItem();
                             if (!stack.isEmpty() && (!(Boolean)this.onlyShulkers.get() || this.isShulkerBox(stack.getItem()))) {
                                 containerActuallyEmpty = false;
                                 break;
@@ -1862,7 +1861,7 @@ public class StashMover extends Module {
     }
 
     private void handleClosingContainer() {
-        if (this.mc.player.currentScreenHandler != this.mc.player.playerScreenHandler) {
+        if (this.mc.player.containerMenu != this.mc.player.inventoryMenu) {
             if (this.closeContainer()) {
                 ;
             }
@@ -1870,7 +1869,7 @@ public class StashMover extends Module {
             if (this.isNearOutputArea()) {
                 if ((Boolean)this.onlyShulkers.get()) {
                     for (int i = 0; i < 36; i++) {
-                        ItemStack stack = this.mc.player.getInventory().getStack(i);
+                        ItemStack stack = this.mc.player.getInventory().getItem(i);
                         if (this.isDroppableNonShulker(stack)) {
                             String name = stack.getItem().getName().getString();
                             if (!this.dropInventoryStack(i)) {
@@ -1891,7 +1890,7 @@ public class StashMover extends Module {
                     boolean foundNonShulker = false;
 
                     for (int ix = 0; ix < 36; ix++) {
-                        ItemStack stack = this.mc.player.getInventory().getStack(ix);
+                        ItemStack stack = this.mc.player.getInventory().getItem(ix);
                         if (this.isDroppableNonShulker(stack)) {
                             String name = stack.getItem().getName().getString();
                             if (!this.dropInventoryStack(ix)) {
@@ -1953,8 +1952,8 @@ public class StashMover extends Module {
             this.currentState = StashMover.ProcessState.INPUT_PROCESS;
         } else {
             BlockPos pos = this.currentContainer.pos;
-            if (this.mc.world.getBlockState(pos).isAir()) {
-                this.mc.interactionManager.cancelBlockBreaking();
+            if (this.mc.level.getBlockState(pos).isAir()) {
+                this.mc.gameMode.stopDestroyBlock();
                 inputContainers.remove(this.currentContainer);
                 this.containersProcessed++;
                 this.currentContainer = null;
@@ -1963,25 +1962,25 @@ public class StashMover extends Module {
                 this.stateTimer = (Integer)this.moveDelay.get();
             } else {
                 this.cancelBaritone();
-                this.mc.options.sneakKey.setPressed(false);
-                Vec3d eyePos = this.mc.player.getEyePos();
-                Vec3d aim = this.containerAimPoint(pos, eyePos);
+                this.mc.options.keyShift.setDown(false);
+                Vec3 eyePos = this.mc.player.getEyePosition();
+                Vec3 aim = this.containerAimPoint(pos, eyePos);
                 if (aim != null && !(eyePos.distanceTo(aim) > this.openReach())) {
                     boolean aligned = this.lookAtReal(aim);
                     if (this.breakingStarted || aligned) {
                         Direction face = this.nearestFace(pos, eyePos);
                         if (!this.breakingStarted) {
-                            this.mc.interactionManager.attackBlock(pos, face);
+                            this.mc.gameMode.startDestroyBlock(pos, face);
                             this.breakingStarted = true;
                         } else {
-                            this.mc.interactionManager.updateBlockBreakingProgress(pos, face);
+                            this.mc.gameMode.continueDestroyBlock(pos, face);
                         }
 
-                        this.mc.player.swingHand(Hand.MAIN_HAND);
+                        this.mc.player.swing(InteractionHand.MAIN_HAND);
                     }
                 } else {
                     this.warning("No clean angle to break container, skipping", new Object[0]);
-                    this.mc.interactionManager.cancelBlockBreaking();
+                    this.mc.gameMode.stopDestroyBlock();
                     this.breakingStarted = false;
                     this.currentContainer = null;
                     this.currentState = StashMover.ProcessState.INPUT_PROCESS;
@@ -2019,7 +2018,7 @@ public class StashMover extends Module {
     }
 
     private void handleOpeningEnderChest() {
-        if (this.mc.player.currentScreenHandler != this.mc.player.playerScreenHandler) {
+        if (this.mc.player.containerMenu != this.mc.player.inventoryMenu) {
             if (this.acceptOpenedMenu(this.liveEnderChestSlots(this.openTarget)) == null) {
                 if (this.closeContainer()) {
                     this.warning("The menu that opened is not the ender chest, closing it", new Object[0]);
@@ -2047,7 +2046,7 @@ public class StashMover extends Module {
         } else if (this.ecOpenFailures >= (Integer)this.maxRetries.get()) {
             this.failEnderChest(Lang.f("did not open after %s attempts", this.ecOpenFailures));
         } else {
-            if (this.enderChestPos == null || !(this.mc.world.getBlockState(this.enderChestPos).getBlock() instanceof EnderChestBlock)) {
+            if (this.enderChestPos == null || !(this.mc.level.getBlockState(this.enderChestPos).getBlock() instanceof EnderChestBlock)) {
                 this.enderChestPos = this.findNearbyEnderChest();
                 if (this.enderChestPos == null) {
                     FindItemResult enderChest = this.hotbarEnderChest();
@@ -2064,12 +2063,12 @@ public class StashMover extends Module {
                 }
             }
 
-            Vec3d eyePos = this.mc.player.getEyePos();
+            Vec3 eyePos = this.mc.player.getEyePosition();
             BlockHitResult hit = this.blockHit(this.enderChestPos, eyePos);
             if (this.closeEnoughToOpen(hit, this.ecStandTargets, this.ecOpenFailures)) {
                 this.cancelBaritone();
-                this.mc.options.sneakKey.setPressed(false);
-                if (!this.lookAtReal(hit.getPos())) {
+                this.mc.options.keyShift.setDown(false);
+                if (!this.lookAtReal(hit.getLocation())) {
                     this.alignTicks = 0;
                     if (++this.ecApproachTicks > BepSettings.navTimeout()) {
                         this.failEnderChest("could not aim at the ender chest");
@@ -2077,8 +2076,8 @@ public class StashMover extends Module {
                 } else if (this.alignTicks++ >= 1) {
                     this.info("Opening enderchest (attempt %s)", new Object[]{this.ecOpenFailures + 1});
                     this.openTarget = this.enderChestPos;
-                    this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, hit);
-                    this.mc.player.swingHand(Hand.MAIN_HAND);
+                    this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit);
+                    this.mc.player.swing(InteractionHand.MAIN_HAND);
                     this.alignTicks = 0;
                     this.ecApproachTicks = 0;
                     this.ecOpenFailures++;
@@ -2097,14 +2096,14 @@ public class StashMover extends Module {
 
                     this.ecStandTargets.clear();
                     this.ecStandTargets.addAll(this.findValidStandingPositionsNear(this.enderChestPos));
-                    boolean stalled = this.pathStartPos != null && this.mc.player.getBlockPos().equals(this.pathStartPos);
+                    boolean stalled = this.pathStartPos != null && this.mc.player.blockPosition().equals(this.pathStartPos);
                     if (!stalled && !this.ecStandTargets.isEmpty()) {
                         this.setBaritoneGoal(this.standingSpotsGoal(this.ecStandTargets));
                     } else {
                         this.setBaritoneGoal(new GoalGetToBlock(this.enderChestPos));
                     }
 
-                    this.pathStartPos = this.mc.player.getBlockPos();
+                    this.pathStartPos = this.mc.player.blockPosition();
                     this.info("Moving to enderchest (%s/%s)", new Object[]{this.ecRepathAttempts, this.maxRetries.get()});
                     this.pathGraceTicks = 10;
                 }
@@ -2117,7 +2116,7 @@ public class StashMover extends Module {
         this.openTarget = null;
         this.cancelBaritone();
         this.stopAllMovement();
-        this.mc.options.sneakKey.setPressed(false);
+        this.mc.options.keyShift.setDown(false);
         this.ecOpenFailures = 0;
         this.ecRepathAttempts = 0;
         this.ecApproachTicks = 0;
@@ -2157,15 +2156,15 @@ public class StashMover extends Module {
     }
 
     private void handleFillingEnderChest() {
-        if (!(this.mc.currentScreen instanceof GenericContainerScreen)) {
+        if (!(this.mc.screen instanceof ContainerScreen)) {
             this.checkNextStepAfterEnderChest();
         } else if (this.readyForContainerAction()) {
             this.lookAtBlockReal(this.enderChestPos);
-            if (this.mc.player.currentScreenHandler instanceof GenericContainerScreenHandler handler && handler == this.openedMenu) {
+            if (this.mc.player.containerMenu instanceof ChestMenu handler && handler == this.openedMenu) {
                 boolean enderChestHasSpace = false;
 
                 for (int j = 0; j < 27; j++) {
-                    if (handler.getSlot(j).getStack().isEmpty()) {
+                    if (handler.getSlot(j).getItem().isEmpty()) {
                         enderChestHasSpace = true;
                         break;
                     }
@@ -2184,7 +2183,7 @@ public class StashMover extends Module {
 
                     for (int i = 27; i < 63 && moved < BepSettings.containerTransferSpeed(); i++) {
                         Slot slot = handler.getSlot(i);
-                        if (this.isCargo(slot.getStack())) {
+                        if (this.isCargo(slot.getItem())) {
                             if (this.countEnderChestFree(handler) == 0) {
                                 this.enderChestFull = true;
                                 this.ecFreeSlots = 0;
@@ -2205,7 +2204,7 @@ public class StashMover extends Module {
                         boolean inventoryHasItems = false;
 
                         for (int ix = 0; ix < 36; ix++) {
-                            ItemStack invStack = this.mc.player.getInventory().getStack(ix);
+                            ItemStack invStack = this.mc.player.getInventory().getItem(ix);
                             if (!invStack.isEmpty() && (!(Boolean)this.onlyShulkers.get() || this.isShulkerBox(invStack.getItem()))) {
                                 inventoryHasItems = true;
                                 break;
@@ -2229,11 +2228,11 @@ public class StashMover extends Module {
         }
     }
 
-    private int countEnderChestFree(GenericContainerScreenHandler handler) {
+    private int countEnderChestFree(ChestMenu handler) {
         int free = 0;
 
         for (int j = 0; j < 27; j++) {
-            if (handler.getSlot(j).getStack().isEmpty()) {
+            if (handler.getSlot(j).getItem().isEmpty()) {
                 free++;
             }
         }
@@ -2241,9 +2240,9 @@ public class StashMover extends Module {
         return free;
     }
 
-    private boolean containerHasFreeSlot(GenericContainerScreenHandler handler, int totalSlots) {
+    private boolean containerHasFreeSlot(ChestMenu handler, int totalSlots) {
         for (int i = 0; i < totalSlots; i++) {
-            if (handler.getSlot(i).getStack().isEmpty()) {
+            if (handler.getSlot(i).getItem().isEmpty()) {
                 return true;
             }
         }
@@ -2253,7 +2252,7 @@ public class StashMover extends Module {
 
     private boolean hasFreeInventorySlot() {
         for (int i = 0; i < 36; i++) {
-            if (this.mc.player.getInventory().getStack(i).isEmpty()) {
+            if (this.mc.player.getInventory().getItem(i).isEmpty()) {
                 return true;
             }
         }
@@ -2276,15 +2275,15 @@ public class StashMover extends Module {
     }
 
     private void handleEmptyingEnderChest() {
-        if (!(this.mc.currentScreen instanceof GenericContainerScreen)) {
+        if (!(this.mc.screen instanceof ContainerScreen)) {
             this.currentState = StashMover.ProcessState.OUTPUT_PROCESS;
         } else if (this.readyForContainerAction()) {
             this.lookAtBlockReal(this.enderChestPos);
-            if (this.mc.player.currentScreenHandler instanceof GenericContainerScreenHandler handler && handler == this.openedMenu) {
+            if (this.mc.player.containerMenu instanceof ChestMenu handler && handler == this.openedMenu) {
                 boolean inventoryHasSpace = false;
 
                 for (int i = 0; i < 36; i++) {
-                    if (this.mc.player.getInventory().getStack(i).isEmpty()) {
+                    if (this.mc.player.getInventory().getItem(i).isEmpty()) {
                         inventoryHasSpace = true;
                         break;
                     }
@@ -2299,7 +2298,7 @@ public class StashMover extends Module {
                     boolean enderChestIsEmpty = true;
 
                     for (int ix = 0; ix < 27; ix++) {
-                        if (!handler.getSlot(ix).getStack().isEmpty()) {
+                        if (!handler.getSlot(ix).getItem().isEmpty()) {
                             enderChestIsEmpty = false;
                             break;
                         }
@@ -2320,7 +2319,7 @@ public class StashMover extends Module {
 
                         for (int ixx = 0; ixx < 27 && moved < BepSettings.containerTransferSpeed(); ixx++) {
                             Slot slot = handler.getSlot(ixx);
-                            if (this.isCargo(slot.getStack())) {
+                            if (this.isCargo(slot.getItem())) {
                                 if (!this.hasFreeInventorySlot()) {
                                     break;
                                 }
@@ -2367,10 +2366,10 @@ public class StashMover extends Module {
             this.waitingForPearl = true;
             this.lastPearlMessageTime = System.currentTimeMillis();
             this.pearlRetryCount = 0;
-            this.initialPlayerPos = this.mc.player.getEntityPos();
+            this.initialPlayerPos = this.mc.player.position();
         }
 
-        Vec3d currentPos = this.mc.player.getEntityPos();
+        Vec3 currentPos = this.mc.player.position();
         double distance = currentPos.distanceTo(this.initialPlayerPos);
         if (distance > 100.0) {
             if (this.isNearOutputArea()) {
@@ -2435,7 +2434,7 @@ public class StashMover extends Module {
             this.info("Stasis already armed (pearl at throw position), skipping reset", new Object[0]);
             this.resumeAfterPearlReset();
         } else {
-            double distance = this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(pickupPos));
+            double distance = this.mc.player.position().distanceTo(Vec3.atCenterOf(pickupPos));
             if (distance > 3.0) {
                 GoalBlock goal = new GoalBlock(pickupPos);
                 BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(goal);
@@ -2464,7 +2463,7 @@ public class StashMover extends Module {
     }
 
     private boolean isStasisArmed(BlockPos throwPos) {
-        Box box = new Box(
+        AABB box = new AABB(
             throwPos.getX() - 2,
             throwPos.getY() - 2,
             throwPos.getZ() - 2,
@@ -2472,7 +2471,7 @@ public class StashMover extends Module {
             throwPos.getY() + 3,
             throwPos.getZ() + 3
         );
-        return !this.mc.world.getEntitiesByClass(EnderPearlEntity.class, box, e -> true).isEmpty();
+        return !this.mc.level.getEntitiesOfClass(ThrownEnderpearl.class, box, e -> true).isEmpty();
     }
 
     private void resumeAfterPearlReset() {
@@ -2497,10 +2496,10 @@ public class StashMover extends Module {
 
             switch (this.placeShulkerStep) {
                 case 0:
-                    ItemStack slot0x = this.mc.player.getInventory().getStack(0);
+                    ItemStack slot0x = this.mc.player.getInventory().getItem(0);
                     if (slot0x.getItem() == Items.ENDER_PEARL) {
                         for (int ix = 1; ix < 36; ix++) {
-                            if (this.mc.player.getInventory().getStack(ix).isEmpty()) {
+                            if (this.mc.player.getInventory().getItem(ix).isEmpty()) {
                                 if (!this.swapPlayerSlots(36, ix < 9 ? ix + 36 : ix)) {
                                     return;
                                 }
@@ -2523,13 +2522,13 @@ public class StashMover extends Module {
                     this.placeShulkerStep = 2;
                     break;
                 case 2:
-                    ItemStack slot0 = this.mc.player.getInventory().getStack(0);
+                    ItemStack slot0 = this.mc.player.getInventory().getItem(0);
                     if (this.isShulkerBox(slot0.getItem())) {
-                        this.offhandBackup = this.mc.player.getOffHandStack().copy();
+                        this.offhandBackup = this.mc.player.getOffhandItem().copy();
                         this.offhandRestoreStep = 0;
-                        if (!this.mc.player.getOffHandStack().isEmpty()) {
+                        if (!this.mc.player.getOffhandItem().isEmpty()) {
                             for (int i = 1; i < 36; i++) {
-                                if (this.mc.player.getInventory().getStack(i).isEmpty()) {
+                                if (this.mc.player.getInventory().getItem(i).isEmpty()) {
                                     if (!this.swapPlayerSlots(45, i < 9 ? i + 36 : i)) {
                                         return;
                                     }
@@ -2585,7 +2584,7 @@ public class StashMover extends Module {
                 }
 
                 BlockPos pickupPos = this.isGoingToInput ? (BlockPos)this.inputPearlPickupPos.get() : (BlockPos)this.outputPearlPickupPos.get();
-                double distance = this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(pickupPos));
+                double distance = this.mc.player.position().distanceTo(Vec3.atCenterOf(pickupPos));
                 if (distance > 1.0) {
                     GoalBlock goal = new GoalBlock(pickupPos);
                     BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(goal);
@@ -2604,11 +2603,11 @@ public class StashMover extends Module {
             throwPos = (BlockPos)this.outputPearlThrowPos.get();
         }
 
-        double distance = this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(throwPos));
+        double distance = this.mc.player.position().distanceTo(Vec3.atCenterOf(throwPos));
         if (distance <= 1.5) {
             this.cancelBaritone();
             this.lastBaritoneGoal = null;
-            this.safeRetreatPos = this.mc.player.getBlockPos();
+            this.safeRetreatPos = this.mc.player.blockPosition();
             this.info("Starting precise positioning from adjacent block - stored safe retreat position", new Object[0]);
             this.prepareApproachTicks = 0;
             this.currentState = StashMover.ProcessState.RESET_PEARL_PREPARE;
@@ -2621,10 +2620,10 @@ public class StashMover extends Module {
             Direction[] preferredDirections = new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
 
             for (Direction dir : preferredDirections) {
-                BlockPos adjacent = throwPos.offset(dir);
-                BlockState adjacentState = this.mc.world.getBlockState(adjacent);
-                BlockState belowState = this.mc.world.getBlockState(adjacent.down());
-                if (adjacentState.isAir() && belowState.isSolidBlock(this.mc.world, adjacent.down())) {
+                BlockPos adjacent = throwPos.relative(dir);
+                BlockState adjacentState = this.mc.level.getBlockState(adjacent);
+                BlockState belowState = this.mc.level.getBlockState(adjacent.below());
+                if (adjacentState.isAir() && belowState.isRedstoneConductor(this.mc.level, adjacent.below())) {
                     goalPos = adjacent;
                     this.safeRetreatPos = adjacent;
                     this.info("Found safe approach position from %s side", new Object[]{dir});
@@ -2634,12 +2633,12 @@ public class StashMover extends Module {
 
             if (goalPos == null) {
                 for (Direction dirx : preferredDirections) {
-                    BlockPos candidate = throwPos.offset(dirx, 2);
-                    BlockState state = this.mc.world.getBlockState(candidate);
-                    BlockState belowState = this.mc.world.getBlockState(candidate.down());
-                    if (state.isAir() && belowState.isSolidBlock(this.mc.world, candidate.down())) {
+                    BlockPos candidate = throwPos.relative(dirx, 2);
+                    BlockState state = this.mc.level.getBlockState(candidate);
+                    BlockState belowState = this.mc.level.getBlockState(candidate.below());
+                    if (state.isAir() && belowState.isRedstoneConductor(this.mc.level, candidate.below())) {
                         goalPos = candidate;
-                        this.safeRetreatPos = throwPos.offset(dirx);
+                        this.safeRetreatPos = throwPos.relative(dirx);
                         this.info("Using fallback approach position from %s side", new Object[]{dirx});
                         break;
                     }
@@ -2647,8 +2646,8 @@ public class StashMover extends Module {
             }
 
             if (goalPos == null) {
-                goalPos = throwPos.offset(Direction.NORTH, 2);
-                this.safeRetreatPos = throwPos.offset(Direction.NORTH);
+                goalPos = throwPos.relative(Direction.NORTH, 2);
+                this.safeRetreatPos = throwPos.relative(Direction.NORTH);
                 this.warning("Using fallback approach position", new Object[0]);
             }
 
@@ -2660,7 +2659,7 @@ public class StashMover extends Module {
                     }
                 } else {
                     this.lastBaritoneGoal = null;
-                    this.safeRetreatPos = this.mc.player.getBlockPos();
+                    this.safeRetreatPos = this.mc.player.blockPosition();
                     this.prepareApproachTicks = 0;
                     this.currentState = StashMover.ProcessState.RESET_PEARL_PREPARE;
                     this.stateTimer = 5;
@@ -2692,7 +2691,7 @@ public class StashMover extends Module {
             throwPitch = (Double)this.outputPearlThrowPitch.get();
         }
 
-        this.mc.options.sneakKey.setPressed(true);
+        this.mc.options.keyShift.setDown(true);
         double targetX = throwPos.getX() + 0.5;
         double targetZ = throwPos.getZ() + 0.5;
         double dx = targetX - this.mc.player.getX();
@@ -2700,28 +2699,28 @@ public class StashMover extends Module {
         double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
         double requiredYaw = Math.toDegrees(Math.atan2(-dx, dz));
         double requiredPitch = 15.0;
-        this.mc.player.setYaw((float)requiredYaw);
-        this.mc.player.setPitch((float)requiredPitch);
+        this.mc.player.setYRot((float)requiredYaw);
+        this.mc.player.setXRot((float)requiredPitch);
         boolean inPosition = horizontalDistance < (Double)this.positionTolerance.get();
         if (!inPosition) {
             this.prepareApproachTicks++;
-            this.mc.options.backKey.setPressed(false);
-            this.mc.options.leftKey.setPressed(false);
-            this.mc.options.rightKey.setPressed(false);
-            this.mc.options.sneakKey.setPressed(true);
-            this.mc.options.forwardKey.setPressed(true);
+            this.mc.options.keyDown.setDown(false);
+            this.mc.options.keyLeft.setDown(false);
+            this.mc.options.keyRight.setDown(false);
+            this.mc.options.keyShift.setDown(true);
+            this.mc.options.keyUp.setDown(true);
             if (this.prepareApproachTicks % 20 == 0) {
                 this.info("Approaching throw spot (%.2f blocks away) Yaw: %.1f", new Object[]{horizontalDistance, requiredYaw});
             }
 
             if (this.prepareApproachTicks > 60 && horizontalDistance > 2.0) {
                 if (this.prepareApproachTicks % 40 < 5) {
-                    this.mc.options.forwardKey.setPressed(false);
-                    this.mc.options.backKey.setPressed(true);
+                    this.mc.options.keyUp.setDown(false);
+                    this.mc.options.keyDown.setDown(true);
                     this.info("Backing up briefly to unstick", new Object[0]);
                 } else {
-                    this.mc.options.backKey.setPressed(false);
-                    this.mc.options.forwardKey.setPressed(true);
+                    this.mc.options.keyDown.setDown(false);
+                    this.mc.options.keyUp.setDown(true);
                 }
             }
 
@@ -2743,14 +2742,14 @@ public class StashMover extends Module {
             }
         }
 
-        this.mc.options.forwardKey.setPressed(false);
-        this.mc.options.backKey.setPressed(false);
-        this.mc.options.leftKey.setPressed(false);
-        this.mc.options.rightKey.setPressed(false);
-        this.mc.options.sneakKey.setPressed(true);
+        this.mc.options.keyUp.setDown(false);
+        this.mc.options.keyDown.setDown(false);
+        this.mc.options.keyLeft.setDown(false);
+        this.mc.options.keyRight.setDown(false);
+        this.mc.options.keyShift.setDown(true);
         Rotations.rotate(throwYaw, throwPitch);
-        this.mc.player.setYaw((float)throwYaw);
-        this.mc.player.setPitch((float)throwPitch);
+        this.mc.player.setYRot((float)throwYaw);
+        this.mc.player.setXRot((float)throwPitch);
         this.info("Switching to throw angle - Yaw: %s Pitch: %s", new Object[]{String.format("%.3f", throwYaw), String.format("%.3f", throwPitch)});
         this.info("In position, ready to throw", new Object[0]);
         this.prepareApproachTicks = 0;
@@ -2783,11 +2782,11 @@ public class StashMover extends Module {
                 return;
             }
 
-            this.mc.options.sneakKey.setPressed(true);
+            this.mc.options.keyShift.setDown(true);
             if (!this.rotationSet) {
                 Rotations.rotate(throwYaw, throwPitch);
-                this.mc.player.setYaw((float)throwYaw);
-                this.mc.player.setPitch((float)throwPitch);
+                this.mc.player.setYRot((float)throwYaw);
+                this.mc.player.setXRot((float)throwPitch);
                 this.info("Set exact throw angle: Yaw=%s Pitch=%s", new Object[]{String.format("%.3f", throwYaw), String.format("%.3f", throwPitch)});
                 this.rotationSet = true;
                 this.rotationStabilizationTimer = 10;
@@ -2796,8 +2795,8 @@ public class StashMover extends Module {
 
             if (this.rotationStabilizationTimer > 0) {
                 Rotations.rotate(throwYaw, throwPitch);
-                this.mc.player.setYaw((float)throwYaw);
-                this.mc.player.setPitch((float)throwPitch);
+                this.mc.player.setYRot((float)throwYaw);
+                this.mc.player.setXRot((float)throwPitch);
                 this.rotationStabilizationTimer--;
                 if (this.rotationStabilizationTimer == 0) {
                     this.info("Rotation stabilized, ready to throw", new Object[0]);
@@ -2822,25 +2821,25 @@ public class StashMover extends Module {
                     return;
                 }
 
-                if (this.mc.player.getMainHandStack().getItem() != Items.ENDER_PEARL) {
+                if (this.mc.player.getMainHandItem().getItem() != Items.ENDER_PEARL) {
                     this.previousSlot = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
                     InvUtils.swap(pearl.slot(), false);
                     this.stateTimer = 3;
                     return;
                 }
 
-                this.initialPlayerPos = this.mc.player.getEntityPos();
+                this.initialPlayerPos = this.mc.player.position();
                 this.info("Throwing pearl", new Object[0]);
-                this.mc.interactionManager.interactItem(this.mc.player, Hand.MAIN_HAND);
+                this.mc.gameMode.useItem(this.mc.player, InteractionHand.MAIN_HAND);
                 this.hasThrownPearl = true;
                 this.pearlThrowTime = System.currentTimeMillis();
                 this.info("Pearl thrown! Walking back immediately!", new Object[0]);
-                this.mc.options.sneakKey.setPressed(true);
-                this.mc.options.forwardKey.setPressed(false);
-                this.mc.options.leftKey.setPressed(false);
-                this.mc.options.rightKey.setPressed(false);
-                this.mc.options.sprintKey.setPressed(false);
-                this.mc.options.backKey.setPressed(true);
+                this.mc.options.keyShift.setDown(true);
+                this.mc.options.keyUp.setDown(false);
+                this.mc.options.keyLeft.setDown(false);
+                this.mc.options.keyRight.setDown(false);
+                this.mc.options.keySprint.setDown(false);
+                this.mc.options.keyDown.setDown(true);
                 ((InputAccessor)this.mc.player.input).setMovementForward(-1.0F);
                 ((InputAccessor)this.mc.player.input).setMovementSideways(0.0F);
                 this.rotationSet = false;
@@ -2848,7 +2847,7 @@ public class StashMover extends Module {
                 this.currentState = StashMover.ProcessState.RESET_PEARL_WAIT;
             } else {
                 this.error("No ender pearl to arm the %s stasis! Stopping.", new Object[]{this.isGoingToInput ? "input" : "output"});
-                this.mc.options.sneakKey.setPressed(false);
+                this.mc.options.keyShift.setDown(false);
                 this.noPearlAbortPending = true;
             }
         }
@@ -2856,7 +2855,7 @@ public class StashMover extends Module {
 
     private void handleResetPearlWait() {
         if (this.retreatTicks > 0) {
-            this.mc.options.sneakKey.setPressed(true);
+            this.mc.options.keyShift.setDown(true);
             double throwYaw;
             double throwPitch;
             if (this.isGoingToInput) {
@@ -2868,13 +2867,13 @@ public class StashMover extends Module {
             }
 
             Rotations.rotate(throwYaw, throwPitch);
-            this.mc.player.setYaw((float)throwYaw);
-            this.mc.player.setPitch((float)throwPitch);
-            this.mc.options.forwardKey.setPressed(false);
-            this.mc.options.leftKey.setPressed(false);
-            this.mc.options.rightKey.setPressed(false);
-            this.mc.options.sprintKey.setPressed(false);
-            this.mc.options.backKey.setPressed(true);
+            this.mc.player.setYRot((float)throwYaw);
+            this.mc.player.setXRot((float)throwPitch);
+            this.mc.options.keyUp.setDown(false);
+            this.mc.options.keyLeft.setDown(false);
+            this.mc.options.keyRight.setDown(false);
+            this.mc.options.keySprint.setDown(false);
+            this.mc.options.keyDown.setDown(true);
             ((InputAccessor)this.mc.player.input).setMovementForward(-1.0F);
             ((InputAccessor)this.mc.player.input).setMovementSideways(0.0F);
             if (this.safeRetreatPos != null
@@ -2889,25 +2888,25 @@ public class StashMover extends Module {
 
             if (--this.retreatTicks == 0) {
                 this.info("Safe distance reached", new Object[0]);
-                this.mc.options.forwardKey.setPressed(false);
-                this.mc.options.backKey.setPressed(false);
+                this.mc.options.keyUp.setDown(false);
+                this.mc.options.keyDown.setDown(false);
                 ((InputAccessor)this.mc.player.input).setMovementForward(0.0F);
-                this.mc.options.sneakKey.setPressed(false);
-                Rotations.rotate(this.mc.player.getYaw(), this.mc.player.getPitch());
+                this.mc.options.keyShift.setDown(false);
+                Rotations.rotate(this.mc.player.getYRot(), this.mc.player.getXRot());
                 if (this.initialPlayerPos == null) {
-                    this.initialPlayerPos = this.mc.player.getEntityPos();
+                    this.initialPlayerPos = this.mc.player.position();
                 }
             }
         } else {
-            this.mc.options.sneakKey.setPressed(false);
-            this.mc.options.forwardKey.setPressed(false);
-            this.mc.options.backKey.setPressed(false);
-            this.mc.options.leftKey.setPressed(false);
-            this.mc.options.rightKey.setPressed(false);
-            this.mc.options.sprintKey.setPressed(false);
-            Rotations.rotate(this.mc.player.getYaw(), this.mc.player.getPitch());
+            this.mc.options.keyShift.setDown(false);
+            this.mc.options.keyUp.setDown(false);
+            this.mc.options.keyDown.setDown(false);
+            this.mc.options.keyLeft.setDown(false);
+            this.mc.options.keyRight.setDown(false);
+            this.mc.options.keySprint.setDown(false);
+            Rotations.rotate(this.mc.player.getYRot(), this.mc.player.getXRot());
             if (System.currentTimeMillis() - this.pearlThrowTime > (Integer)this.pearlWaitTime.get() * 1000) {
-                double distance = this.mc.player.getEntityPos().distanceTo(this.initialPlayerPos);
+                double distance = this.mc.player.position().distanceTo(this.initialPlayerPos);
                 FindItemResult pearlCheck = InvUtils.find(new Item[]{Items.ENDER_PEARL});
                 boolean stillHasPearl = pearlCheck.found() && pearlCheck.count() > 0;
                 if (distance < 5.0 && !stillHasPearl) {
@@ -2928,7 +2927,7 @@ public class StashMover extends Module {
                     this.rotationSet = false;
                     this.rotationStabilizationTimer = 0;
                     this.safeRetreatPos = null;
-                    Rotations.rotate(this.mc.player.getYaw(), this.mc.player.getPitch());
+                    Rotations.rotate(this.mc.player.getYRot(), this.mc.player.getXRot());
                     this.info("Continuing to %s process", new Object[]{this.isNearInputArea() ? "input" : "output"});
                     this.resumeAfterPearlReset();
                 } else {
@@ -2959,7 +2958,7 @@ public class StashMover extends Module {
             return false;
         } else {
             if (this.offhandRestoreStep == 0) {
-                ItemStack offhandItem = this.mc.player.getOffHandStack();
+                ItemStack offhandItem = this.mc.player.getOffhandItem();
                 if (!offhandItem.isEmpty() && this.isShulkerBox(offhandItem.getItem())) {
                     if (!this.swapPlayerSlots(45, 36)) {
                         return false;
@@ -2974,9 +2973,9 @@ public class StashMover extends Module {
                 this.offhandRestoreStep = 1;
             }
 
-            if (!this.offhandBackup.isEmpty() && !ItemStack.areEqual(this.mc.player.getOffHandStack(), this.offhandBackup)) {
+            if (!this.offhandBackup.isEmpty() && !ItemStack.matches(this.mc.player.getOffhandItem(), this.offhandBackup)) {
                 for (int i = 0; i < 36; i++) {
-                    if (ItemStack.areEqual(this.mc.player.getInventory().getStack(i), this.offhandBackup)) {
+                    if (ItemStack.matches(this.mc.player.getInventory().getItem(i), this.offhandBackup)) {
                         if (!this.swapPlayerSlots(i < 9 ? i + 36 : i, 45)) {
                             return false;
                         }
@@ -3098,17 +3097,17 @@ public class StashMover extends Module {
     private StashMover.ContainerInfo nearestUsableOutput() {
         return outputContainers.stream()
             .filter(c -> !c.isFull && !c.skipped)
-            .min(Comparator.comparingDouble(c -> this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(c.pos))))
+            .min(Comparator.comparingDouble(c -> this.mc.player.position().distanceTo(Vec3.atCenterOf(c.pos))))
             .orElse(null);
     }
 
     private void handleOutputTransferringItems() {
-        if (!(this.mc.currentScreen instanceof GenericContainerScreen)) {
+        if (!(this.mc.screen instanceof ContainerScreen)) {
             if (this.currentContainer != null && !this.currentContainer.isFull) {
                 boolean hasItems = false;
 
                 for (int i = 0; i < 36; i++) {
-                    if (!this.mc.player.getInventory().getStack(i).isEmpty()) {
+                    if (!this.mc.player.getInventory().getItem(i).isEmpty()) {
                         hasItems = true;
                         break;
                     }
@@ -3137,13 +3136,13 @@ public class StashMover extends Module {
                 this.lookAtBlockReal(this.getInteractBlock(this.currentContainer));
             }
 
-            if (!(this.mc.player.currentScreenHandler instanceof GenericContainerScreenHandler handler && handler == this.openedMenu)) {
+            if (!(this.mc.player.containerMenu instanceof ChestMenu handler && handler == this.openedMenu)) {
                 this.currentState = StashMover.ProcessState.CLOSING_CONTAINER;
             } else if (this.readyForContainerAction()) {
                 boolean containerHasSpace = false;
 
                 for (int ix = 0; ix < this.currentContainer.totalSlots; ix++) {
-                    if (handler.getSlot(ix).getStack().isEmpty()) {
+                    if (handler.getSlot(ix).getItem().isEmpty()) {
                         containerHasSpace = true;
                         break;
                     }
@@ -3157,7 +3156,7 @@ public class StashMover extends Module {
                     boolean hasItems = false;
 
                     for (int ixx = 0; ixx < 36; ixx++) {
-                        if (!this.mc.player.getInventory().getStack(ixx).isEmpty()) {
+                        if (!this.mc.player.getInventory().getItem(ixx).isEmpty()) {
                             hasItems = true;
                             break;
                         }
@@ -3173,7 +3172,7 @@ public class StashMover extends Module {
 
                         for (int ixxx = playerInventoryStart; ixxx < playerInventoryStart + 36 && moved < BepSettings.containerTransferSpeed(); ixxx++) {
                             Slot slot = handler.getSlot(ixxx);
-                            if (this.isCargo(slot.getStack())) {
+                            if (this.isCargo(slot.getItem())) {
                                 if (!this.containerHasFreeSlot(handler, this.currentContainer.totalSlots)) {
                                     containerFilled = true;
                                     break;
@@ -3243,17 +3242,17 @@ public class StashMover extends Module {
         int n = 0;
 
         for (int i = 0; i < 36; i++) {
-            ItemStack s = this.mc.player.getInventory().getStack(i);
+            ItemStack s = this.mc.player.getInventory().getItem(i);
             if (!s.isEmpty() && (!(Boolean)this.onlyShulkers.get() || this.isShulkerBox(s.getItem()))) {
                 n++;
             }
         }
 
-        if (this.isCargo(this.mc.player.getOffHandStack())) {
+        if (this.isCargo(this.mc.player.getOffhandItem())) {
             n++;
         }
 
-        if (this.isCargo(this.mc.player.currentScreenHandler.getCursorStack())) {
+        if (this.isCargo(this.mc.player.containerMenu.getCarried())) {
             n++;
         }
 
@@ -3261,16 +3260,16 @@ public class StashMover extends Module {
     }
 
     private boolean stageCargoForDeposit() {
-        ItemStack cursor = this.mc.player.currentScreenHandler.getCursorStack();
+        ItemStack cursor = this.mc.player.containerMenu.getCarried();
         boolean cursorCargo = this.isCargo(cursor);
-        boolean offhandCargo = this.isCargo(this.mc.player.getOffHandStack());
+        boolean offhandCargo = this.isCargo(this.mc.player.getOffhandItem());
         if (!cursorCargo && !offhandCargo) {
             return false;
-        } else if (this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler && (cursor.isEmpty() || cursorCargo)) {
+        } else if (this.mc.player.containerMenu == this.mc.player.inventoryMenu && (cursor.isEmpty() || cursorCargo)) {
             int emptySlot = -1;
 
             for (int i = 0; i < 36; i++) {
-                if (this.mc.player.getInventory().getStack(i).isEmpty()) {
+                if (this.mc.player.getInventory().getItem(i).isEmpty()) {
                     emptySlot = i < 9 ? i + 36 : i;
                     break;
                 }
@@ -3286,20 +3285,20 @@ public class StashMover extends Module {
             } else if (!this.settledForInventoryClick()) {
                 return true;
             } else {
-                ItemStack cargo = (cursorCargo ? cursor : this.mc.player.getOffHandStack()).copy();
+                ItemStack cargo = (cursorCargo ? cursor : this.mc.player.getOffhandItem()).copy();
                 if (cursorCargo) {
                     if (!DeepSwapManager.getInstance().reserveInventoryClick(false)) {
                         return true;
                     }
 
-                    this.mc.interactionManager.clickSlot(this.mc.player.playerScreenHandler.syncId, emptySlot, 0, SlotActionType.PICKUP, this.mc.player);
+                    this.mc.gameMode.handleInventoryMouseClick(this.mc.player.inventoryMenu.containerId, emptySlot, 0, ClickType.PICKUP, this.mc.player);
                 } else if (!this.swapPlayerSlots(45, emptySlot)) {
                     return true;
                 }
 
-                if (this.mc.player.playerScreenHandler.getCursorStack().isEmpty()
-                    && ItemStack.areEqual(cargo, this.mc.player.playerScreenHandler.getSlot(emptySlot).getStack())
-                    && (cursorCargo || !this.isCargo(this.mc.player.getOffHandStack()))) {
+                if (this.mc.player.inventoryMenu.getCarried().isEmpty()
+                    && ItemStack.matches(cargo, this.mc.player.inventoryMenu.getSlot(emptySlot).getItem())
+                    && (cursorCargo || !this.isCargo(this.mc.player.getOffhandItem()))) {
                     this.stateTimer = BepSettings.containerClickDelay();
                     return true;
                 } else {
@@ -3335,7 +3334,7 @@ public class StashMover extends Module {
     private StashMover.ContainerInfo nearestInputWithItems() {
         return inputContainers.stream()
             .filter(c -> !c.isEmpty && !c.skipped)
-            .min(Comparator.comparingDouble(c -> this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(c.pos))))
+            .min(Comparator.comparingDouble(c -> this.mc.player.position().distanceTo(Vec3.atCenterOf(c.pos))))
             .orElse(null);
     }
 
@@ -3468,10 +3467,10 @@ public class StashMover extends Module {
             this.waitingForPearl = true;
             this.lastPearlMessageTime = System.currentTimeMillis();
             this.pearlRetryCount = 0;
-            this.initialPlayerPos = this.mc.player.getEntityPos();
+            this.initialPlayerPos = this.mc.player.position();
         }
 
-        Vec3d currentPos = this.mc.player.getEntityPos();
+        Vec3 currentPos = this.mc.player.position();
         double distance = currentPos.distanceTo(this.initialPlayerPos);
         if (distance > 100.0) {
             if (this.isNearInputArea()) {
@@ -3526,15 +3525,15 @@ public class StashMover extends Module {
             this.sendKillCommand();
             this.waitingForRespawn = true;
             this.lastKillTime = System.currentTimeMillis();
-            this.initialPlayerPos = this.mc.player.getEntityPos();
+            this.initialPlayerPos = this.mc.player.position();
         }
 
-        if (this.mc.player.isDead() || this.mc.player.getHealth() <= 0.0F) {
-            this.mc.getNetworkHandler().sendPacket(new ClientStatusC2SPacket(Mode.PERFORM_RESPAWN));
+        if (this.mc.player.isDeadOrDying() || this.mc.player.getHealth() <= 0.0F) {
+            this.mc.getConnection().send(new ServerboundClientCommandPacket(Action.PERFORM_RESPAWN));
         }
 
         boolean arrived = toInput ? this.isNearInputArea() : this.isNearOutputArea();
-        double distance = this.mc.player.getEntityPos().distanceTo(this.initialPlayerPos);
+        double distance = this.mc.player.position().distanceTo(this.initialPlayerPos);
         if ((distance > 100.0 || this.mc.player.getHealth() > 0.0F) && System.currentTimeMillis() - this.lastKillTime > 1000L) {
             if (arrived) {
                 if (++this.arrivalSettleTicks < 20) {
@@ -3570,7 +3569,7 @@ public class StashMover extends Module {
             this.currentState = StashMover.ProcessState.IDLE;
             this.stateTimer = 60;
         } else {
-            Vec3d playerPos = this.mc.player.getEntityPos();
+            Vec3 playerPos = this.mc.player.position();
             double dx = deathPos.getX() + 0.5 - playerPos.x;
             double dz = deathPos.getZ() + 0.5 - playerPos.z;
             double horizontal = Math.sqrt(dx * dx + dz * dz);
@@ -3595,15 +3594,15 @@ public class StashMover extends Module {
     }
 
     private void handleKillPositionWalk() {
-        if (!this.mc.player.isDead() && !(this.mc.player.getHealth() <= 0.0F)) {
+        if (!this.mc.player.isDeadOrDying() && !(this.mc.player.getHealth() <= 0.0F)) {
             BlockPos deathPos = this.currentDeathPos();
-            Vec3d center = Vec3d.ofCenter(deathPos);
+            Vec3 center = Vec3.atCenterOf(deathPos);
             double yaw = Rotations.getYaw(center);
-            this.mc.player.setYaw((float)yaw);
-            this.mc.player.setPitch(0.0F);
-            this.mc.options.sneakKey.setPressed(false);
-            this.mc.options.sprintKey.setPressed(false);
-            this.mc.options.forwardKey.setPressed(true);
+            this.mc.player.setYRot((float)yaw);
+            this.mc.player.setXRot(0.0F);
+            this.mc.options.keyShift.setDown(false);
+            this.mc.options.keySprint.setDown(false);
+            this.mc.options.keyUp.setDown(true);
             if (System.currentTimeMillis() - this.lastKillTime > 5000L) {
                 this.stopAllMovement();
                 this.lastBaritoneGoal = null;
@@ -3618,7 +3617,7 @@ public class StashMover extends Module {
             }
         } else {
             this.stopAllMovement();
-            this.mc.getNetworkHandler().sendPacket(new ClientStatusC2SPacket(Mode.PERFORM_RESPAWN));
+            this.mc.getConnection().send(new ServerboundClientCommandPacket(Action.PERFORM_RESPAWN));
             this.waitingForRespawn = true;
             this.lastKillTime = System.currentTimeMillis();
             this.currentState = StashMover.ProcessState.KILL_POSITION_WAIT;
@@ -3627,7 +3626,7 @@ public class StashMover extends Module {
     }
 
     private void handleKillPositionWait() {
-        if (!this.mc.player.isDead() && !(this.mc.player.getHealth() <= 0.0F)) {
+        if (!this.mc.player.isDeadOrDying() && !(this.mc.player.getHealth() <= 0.0F)) {
             boolean arrived = this.isGoingToInput ? this.isNearInputArea() : this.isNearOutputArea();
             if (System.currentTimeMillis() - this.lastKillTime > 1000L) {
                 if (arrived) {
@@ -3656,7 +3655,7 @@ public class StashMover extends Module {
                 }
             }
         } else {
-            this.mc.getNetworkHandler().sendPacket(new ClientStatusC2SPacket(Mode.PERFORM_RESPAWN));
+            this.mc.getConnection().send(new ServerboundClientCommandPacket(Action.PERFORM_RESPAWN));
         }
     }
 
@@ -3683,7 +3682,7 @@ public class StashMover extends Module {
         if (a != null && b != null) {
             int h = (Integer)this.areaRange.get();
             int v = (Integer)this.areaRangeVertical.get();
-            BlockPos playerPos = this.mc.player.getBlockPos();
+            BlockPos playerPos = this.mc.player.blockPosition();
             return playerPos.getX() >= a.getX() - h
                 && playerPos.getX() <= b.getX() + h
                 && playerPos.getY() >= a.getY() - v
@@ -3704,7 +3703,7 @@ public class StashMover extends Module {
             int shulkerCount = 0;
 
             for (int i = 0; i < 36; i++) {
-                ItemStack stack = this.mc.player.getInventory().getStack(i);
+                ItemStack stack = this.mc.player.getInventory().getItem(i);
                 if (!stack.isEmpty() && !this.isDroppableNonShulker(stack)) {
                     shulkerCount++;
                 }
@@ -3713,7 +3712,7 @@ public class StashMover extends Module {
             return shulkerCount >= 36;
         } else {
             for (int ix = 0; ix < 36; ix++) {
-                ItemStack stack = this.mc.player.getInventory().getStack(ix);
+                ItemStack stack = this.mc.player.getInventory().getItem(ix);
                 if (stack.isEmpty()) {
                     return false;
                 }
@@ -3729,7 +3728,7 @@ public class StashMover extends Module {
 
     private boolean hasItemsToTransfer() {
         for (int i = 0; i < 36; i++) {
-            ItemStack stack = this.mc.player.getInventory().getStack(i);
+            ItemStack stack = this.mc.player.getInventory().getItem(i);
             if (!stack.isEmpty() && (!(Boolean)this.onlyShulkers.get() || this.isShulkerBox(stack.getItem()))) {
                 return true;
             }
@@ -3760,18 +3759,18 @@ public class StashMover extends Module {
 
     private BlockPos findNearbyEnderChest() {
         int searchRadius = 32;
-        BlockPos playerPos = this.mc.player.getBlockPos();
+        BlockPos playerPos = this.mc.player.blockPosition();
         BlockPos closestEnderChest = null;
         double closestDistance = Double.MAX_VALUE;
 
         for (int x = -searchRadius; x <= searchRadius; x++) {
             for (int y = -5; y <= 5; y++) {
                 for (int z = -searchRadius; z <= searchRadius; z++) {
-                    BlockPos pos = playerPos.add(x, y, z);
-                    double dist = playerPos.getSquaredDistance(pos);
+                    BlockPos pos = playerPos.offset(x, y, z);
+                    double dist = playerPos.distSqr(pos);
                     if (!(dist > searchRadius * searchRadius)
-                        && this.mc.world.getChunkManager().isChunkLoaded(pos.getX() >> 4, pos.getZ() >> 4)) {
-                        Block block = this.mc.world.getBlockState(pos).getBlock();
+                        && this.mc.level.getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
+                        Block block = this.mc.level.getBlockState(pos).getBlock();
                         if (block instanceof EnderChestBlock && dist < closestDistance) {
                             closestDistance = dist;
                             closestEnderChest = pos;
@@ -3789,11 +3788,11 @@ public class StashMover extends Module {
     }
 
     private BlockPos findSuitablePlacePos() {
-        BlockPos playerPos = this.mc.player.getBlockPos();
+        BlockPos playerPos = this.mc.player.blockPosition();
 
         for (int x = -2; x <= 2; x++) {
             for (int z = -2; z <= 2; z++) {
-                BlockPos pos = playerPos.add(x, 0, z);
+                BlockPos pos = playerPos.offset(x, 0, z);
                 if (this.enderChestPlacementHit(pos) != null) {
                     return pos;
                 }
@@ -3804,16 +3803,16 @@ public class StashMover extends Module {
     }
 
     private FindItemResult hotbarEnderChest() {
-        return this.mc.player.getMainHandStack().isOf(Items.ENDER_CHEST)
-            ? new FindItemResult(((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot(), this.mc.player.getMainHandStack().getCount())
-            : InvUtils.find(stack -> stack.isOf(Items.ENDER_CHEST), 0, 8);
+        return this.mc.player.getMainHandItem().is(Items.ENDER_CHEST)
+            ? new FindItemResult(((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot(), this.mc.player.getMainHandItem().getCount())
+            : InvUtils.find(stack -> stack.is(Items.ENDER_CHEST), 0, 8);
     }
 
     private void prepareEnderChestPlacement(BlockPos pos) {
         this.clearEnderChestPlacement();
-        this.enderChestPlacePos = pos.toImmutable();
+        this.enderChestPlacePos = pos.immutable();
         this.enderChestPlacePlayer = this.mc.player;
-        this.enderChestPlaceLevel = this.mc.world;
+        this.enderChestPlaceLevel = this.mc.level;
         this.ecOpenFailures = 0;
         this.ecRepathAttempts = 0;
         this.ecApproachTicks = 0;
@@ -3828,18 +3827,18 @@ public class StashMover extends Module {
 
     private BlockHitResult enderChestPlacementHit(BlockPos pos) {
         if (pos != null
-            && this.mc.world.getBlockState(pos).isAir()
-            && this.mc.world.getBlockState(pos.down()).isSolidBlock(this.mc.world, pos.down())
-            && this.mc.world.isSpaceEmpty(new Box(pos))) {
-            BlockHitResult hit = PlacementUtils.getSupportHit(pos, this.mc.player.getBlockInteractionRange());
+            && this.mc.level.getBlockState(pos).isAir()
+            && this.mc.level.getBlockState(pos.below()).isRedstoneConductor(this.mc.level, pos.below())
+            && this.mc.level.noCollision(new AABB(pos))) {
+            BlockHitResult hit = PlacementUtils.getSupportHit(pos, this.mc.player.blockInteractionRange());
             if (hit == null) {
                 return null;
             } else {
-                Vec3d eye = this.mc.player.getEyePos();
-                Vec3d end = hit.getPos().add(hit.getPos().subtract(eye).normalize().multiply(0.001));
+                Vec3 eye = this.mc.player.getEyePosition();
+                Vec3 end = hit.getLocation().add(hit.getLocation().subtract(eye).normalize().scale(0.001));
                 BlockHitResult visible = this.mc
-                    .world
-                    .raycast(new RaycastContext(eye, end, ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
+                    .level
+                    .clip(new ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.OUTLINE, Fluid.NONE, this.mc.player));
                 return StashMoverPlacementCheck.sameFace(hit, visible) ? visible : null;
             }
         } else {
@@ -3848,7 +3847,7 @@ public class StashMover extends Module {
     }
 
     private void handlePlacingEnderChest() {
-        if (this.mc.player == this.enderChestPlacePlayer && this.mc.world == this.enderChestPlaceLevel && !this.mc.player.isDead()) {
+        if (this.mc.player == this.enderChestPlacePlayer && this.mc.level == this.enderChestPlaceLevel && !this.mc.player.isDeadOrDying()) {
             if (++this.ecApproachTicks > BepSettings.navTimeout()) {
                 this.failEnderChest("could not settle and aim at an ender-chest support");
             } else if (!this.settledForInventoryClick()) {
@@ -3861,17 +3860,17 @@ public class StashMover extends Module {
                     if (this.enderChestPlacePos == null) {
                         this.failEnderChest("no visible, reachable support remains for the ender chest");
                     }
-                } else if (!this.lookAtReal(hit.getPos())) {
+                } else if (!this.lookAtReal(hit.getLocation())) {
                     this.alignTicks = 0;
                 } else if (this.alignTicks++ >= 1 && GrimUtils.sentAimHitsBlock(hit.getBlockPos())) {
                     RotationUtils rotations = RotationUtils.getInstance();
-                    Vec3d eye = this.mc.player.getEyePos();
-                    Vec3d end = eye.add(
-                        RotationUtils.getRotationVector(rotations.getServerPitch(), rotations.getServerYaw()).multiply(this.mc.player.getBlockInteractionRange())
+                    Vec3 eye = this.mc.player.getEyePosition();
+                    Vec3 end = eye.add(
+                        RotationUtils.getRotationVector(rotations.getServerPitch(), rotations.getServerYaw()).scale(this.mc.player.blockInteractionRange())
                     );
                     BlockHitResult sentHit = this.mc
-                        .world
-                        .raycast(new RaycastContext(eye, end, ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
+                        .level
+                        .clip(new ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.OUTLINE, Fluid.NONE, this.mc.player));
                     if (!StashMoverPlacementCheck.sameFace(hit, sentHit)) {
                         this.alignTicks = 0;
                     } else {
@@ -3879,13 +3878,13 @@ public class StashMover extends Module {
                         if (!chest.found()) {
                             this.failEnderChest("the ender chest is no longer in the hotbar");
                         } else if (SwapManager.getInstance().hold(this, chest.slot(), 35, false, 2)) {
-                            if (!this.mc.player.isUsingItem() && this.mc.player.getMainHandStack().isOf(Items.ENDER_CHEST)) {
-                                ActionResult result = this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, sentHit);
-                                if (!result.isAccepted()) {
+                            if (!this.mc.player.isUsingItem() && this.mc.player.getMainHandItem().is(Items.ENDER_CHEST)) {
+                                InteractionResult result = this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, sentHit);
+                                if (!result.consumesAction()) {
                                     this.failEnderChest("the ender-chest placement was refused");
                                 } else {
                                     if (result instanceof Success success && success.swingSource() == SwingSource.CLIENT) {
-                                        this.mc.player.swingHand(Hand.MAIN_HAND);
+                                        this.mc.player.swing(InteractionHand.MAIN_HAND);
                                     }
 
                                     this.enderChestPos = this.enderChestPlacePos;
@@ -3989,7 +3988,7 @@ public class StashMover extends Module {
 
     public void renderAreas(Render3DEvent event) {
         if (inputAreaPos1 != null && inputAreaPos2 != null) {
-            Box inputBox = new Box(
+            AABB inputBox = new AABB(
                 inputAreaPos1.getX(),
                 inputAreaPos1.getY(),
                 inputAreaPos1.getZ(),
@@ -4001,7 +4000,7 @@ public class StashMover extends Module {
         }
 
         if (outputAreaPos1 != null && outputAreaPos2 != null) {
-            Box outputBox = new Box(
+            AABB outputBox = new AABB(
                 outputAreaPos1.getX(),
                 outputAreaPos1.getY(),
                 outputAreaPos1.getZ(),
@@ -4014,9 +4013,9 @@ public class StashMover extends Module {
     }
 
     private boolean ensureOffhandHasItem() {
-        if (this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler && this.mc.player.playerScreenHandler.getCursorStack().isEmpty()) {
-            ItemStack offhandStack = this.mc.player.getOffHandStack();
-            ItemStack slot0 = this.mc.player.getInventory().getStack(0);
+        if (this.mc.player.containerMenu == this.mc.player.inventoryMenu && this.mc.player.inventoryMenu.getCarried().isEmpty()) {
+            ItemStack offhandStack = this.mc.player.getOffhandItem();
+            ItemStack slot0 = this.mc.player.getInventory().getItem(0);
             if (!slot0.isEmpty() && slot0.getItem() != Items.ENDER_PEARL) {
                 if (offhandStack.isEmpty()) {
                     if (this.swapPlayerSlots(36, 45)) {
@@ -4026,7 +4025,7 @@ public class StashMover extends Module {
                     return true;
                 } else {
                     for (int i = 9; i < 36; i++) {
-                        if (this.mc.player.getInventory().getStack(i).isEmpty()) {
+                        if (this.mc.player.getInventory().getItem(i).isEmpty()) {
                             if (this.swapPlayerSlots(36, i)) {
                                 this.info("Moved slot 0 to inventory to free space for pearl", new Object[0]);
                             }
@@ -4040,7 +4039,7 @@ public class StashMover extends Module {
             } else {
                 if (offhandStack.isEmpty()) {
                     for (int ix = 1; ix < 9; ix++) {
-                        ItemStack stack = this.mc.player.getInventory().getStack(ix);
+                        ItemStack stack = this.mc.player.getInventory().getItem(ix);
                         if (!stack.isEmpty() && stack.getItem() != Items.ENDER_PEARL) {
                             if (this.swapPlayerSlots(36 + ix, 45)) {
                                 this.info("Moved %s to offhand", new Object[]{stack.getItem().getName().getString()});
@@ -4051,7 +4050,7 @@ public class StashMover extends Module {
                     }
 
                     for (int ixx = 9; ixx < 36; ixx++) {
-                        ItemStack stack = this.mc.player.getInventory().getStack(ixx);
+                        ItemStack stack = this.mc.player.getInventory().getItem(ixx);
                         if (!stack.isEmpty() && stack.getItem() != Items.ENDER_PEARL && !this.isShulkerBox(stack.getItem())) {
                             if (this.swapPlayerSlots(ixx, 45)) {
                                 this.info("Moved item from inventory to offhand", new Object[0]);
@@ -4070,8 +4069,8 @@ public class StashMover extends Module {
     }
 
     private boolean swapPlayerSlots(int pickupSlotId, int placeSlotId) {
-        if (this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler
-            && this.mc.player.playerScreenHandler.getCursorStack().isEmpty()
+        if (this.mc.player.containerMenu == this.mc.player.inventoryMenu
+            && this.mc.player.inventoryMenu.getCarried().isEmpty()
             && GrimUtils.inventoryClickClean()) {
             int clickedSlot;
             int button;
@@ -4093,7 +4092,7 @@ public class StashMover extends Module {
             if (!DeepSwapManager.getInstance().reserveInventoryClick(false)) {
                 return false;
             } else {
-                this.mc.interactionManager.clickSlot(this.mc.player.playerScreenHandler.syncId, clickedSlot, button, SlotActionType.SWAP, this.mc.player);
+                this.mc.gameMode.handleInventoryMouseClick(this.mc.player.inventoryMenu.containerId, clickedSlot, button, ClickType.SWAP, this.mc.player);
                 return true;
             }
         } else {
@@ -4102,9 +4101,9 @@ public class StashMover extends Module {
     }
 
     private final class ContainerCloser {
-        private ClientPlayerEntity player;
-        private ClientWorld level;
-        private ScreenHandler menu;
+        private LocalPlayer player;
+        private ClientLevel level;
+        private AbstractContainerMenu menu;
 
         private ContainerCloser() {
         }
@@ -4112,16 +4111,16 @@ public class StashMover extends Module {
         void request() {
             this.clear();
             if (StashMover.this.mc.player != null
-                && StashMover.this.mc.world != null
-                && !StashMover.this.mc.player.isDead()
-                && StashMover.this.mc.currentScreen instanceof GenericContainerScreen
-                && StashMover.this.mc.player.currentScreenHandler != StashMover.this.mc.player.playerScreenHandler) {
-                if (!StashMover.this.mc.player.currentScreenHandler.getCursorStack().isEmpty()) {
+                && StashMover.this.mc.level != null
+                && !StashMover.this.mc.player.isDeadOrDying()
+                && StashMover.this.mc.screen instanceof ContainerScreen
+                && StashMover.this.mc.player.containerMenu != StashMover.this.mc.player.inventoryMenu) {
+                if (!StashMover.this.mc.player.containerMenu.getCarried().isEmpty()) {
                     StashMover.this.warning("Container left open: finish moving the cursor item before closing it.", new Object[0]);
                 } else {
                     this.player = StashMover.this.mc.player;
-                    this.level = StashMover.this.mc.world;
-                    this.menu = this.player.currentScreenHandler;
+                    this.level = StashMover.this.mc.level;
+                    this.menu = this.player.containerMenu;
                     MeteorClient.EVENT_BUS.subscribe(this);
                 }
             }
@@ -4140,21 +4139,21 @@ public class StashMover extends Module {
         @EventHandler
         private void onTick(Pre event) {
             if (StashMover.this.mc.player == null
-                || StashMover.this.mc.world == null
-                || StashMover.this.mc.getNetworkHandler() == null
+                || StashMover.this.mc.level == null
+                || StashMover.this.mc.getConnection() == null
                 || StashMover.this.mc.player != this.player
-                || StashMover.this.mc.world != this.level
-                || this.player.isDead()
-                || this.player.currentScreenHandler != this.menu) {
+                || StashMover.this.mc.level != this.level
+                || this.player.isDeadOrDying()
+                || this.player.containerMenu != this.menu) {
                 this.clear();
-            } else if (!this.menu.getCursorStack().isEmpty()) {
+            } else if (!this.menu.getCarried().isEmpty()) {
                 StashMover.this.warning("Container left open: finish moving the cursor item before closing it.", new Object[0]);
                 this.clear();
             } else {
                 StashMover.this.stopAllMovement();
                 this.player.setSprinting(false);
                 if (GrimUtils.inventoryClickClean()) {
-                    this.player.closeHandledScreen();
+                    this.player.closeContainer();
                     this.clear();
                 }
             }
@@ -4173,12 +4172,12 @@ public class StashMover extends Module {
         public boolean isFull = false;
         public boolean skipped = false;
         public int totalSlots = 27;
-        public Box renderBox;
+        public AABB renderBox;
 
         public ContainerInfo(BlockPos pos, StashMover.ContainerType type) {
             this.pos = pos;
             this.type = type;
-            this.renderBox = new Box(
+            this.renderBox = new AABB(
                 pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1
             );
             if (type == StashMover.ContainerType.BARREL) {

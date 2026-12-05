@@ -17,28 +17,28 @@ import meteordevelopment.meteorclient.systems.hud.HudElementInfo;
 import meteordevelopment.meteorclient.systems.hud.HudRenderer;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
-import net.minecraft.util.DyeColor;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BrewingStandBlockEntity;
-import net.minecraft.block.entity.ChestBlockEntity;
-import net.minecraft.block.entity.DispenserBlockEntity;
-import net.minecraft.block.entity.DropperBlockEntity;
-import net.minecraft.block.entity.EnderChestBlockEntity;
-import net.minecraft.block.entity.HopperBlockEntity;
-import net.minecraft.block.entity.ShulkerBoxBlockEntity;
-import net.minecraft.block.entity.TrappedChestBlockEntity;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.enums.ChestType;
-import net.minecraft.world.chunk.WorldChunk;
-import net.minecraft.block.entity.BarrelBlockEntity;
-import net.minecraft.block.entity.BlastFurnaceBlockEntity;
-import net.minecraft.block.entity.LecternBlockEntity;
-import net.minecraft.block.entity.SmokerBlockEntity;
-import net.minecraft.block.entity.FurnaceBlockEntity;
-import net.minecraft.block.entity.DecoratedPotBlockEntity;
-import net.minecraft.block.entity.CrafterBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BrewingStandBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.CrafterBlockEntity;
+import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.level.block.entity.DropperBlockEntity;
+import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
+import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.entity.LecternBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.entity.SmokerBlockEntity;
+import net.minecraft.world.level.block.entity.TrappedChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 public class DubCounterHud extends HudElement {
     public static final HudElementInfo<DubCounterHud> INFO = new HudElementInfo(
@@ -297,7 +297,7 @@ public class DubCounterHud extends HudElement {
     }
 
     public void tick(HudRenderer renderer) {
-        if (MeteorClient.mc.world != null && MeteorClient.mc.player != null) {
+        if (MeteorClient.mc.level != null && MeteorClient.mc.player != null) {
             long now = System.currentTimeMillis();
             if (now - this.lastScanMs >= 500L) {
                 this.cachedCounts = this.countContainers();
@@ -307,7 +307,7 @@ public class DubCounterHud extends HudElement {
     }
 
     public void render(HudRenderer renderer) {
-        if (MeteorClient.mc.world != null && MeteorClient.mc.player != null) {
+        if (MeteorClient.mc.level != null && MeteorClient.mc.player != null) {
             this.renderCounts(renderer, this.cachedCounts);
         } else {
             this.renderPlaceholder(renderer);
@@ -527,22 +527,22 @@ public class DubCounterHud extends HudElement {
 
     private DubCounterHud.ContainerCounts countContainers() {
         DubCounterHud.ContainerCounts counts = new DubCounterHud.ContainerCounts();
-        if (MeteorClient.mc.world != null && MeteorClient.mc.player != null) {
-            int renderDistance = (Integer)MeteorClient.mc.options.getViewDistance().getValue();
-            int playerChunkX = MeteorClient.mc.player.getChunkPos().x;
-            int playerChunkZ = MeteorClient.mc.player.getChunkPos().z;
+        if (MeteorClient.mc.level != null && MeteorClient.mc.player != null) {
+            int renderDistance = (Integer)MeteorClient.mc.options.renderDistance().get();
+            int playerChunkX = MeteorClient.mc.player.chunkPosition().x;
+            int playerChunkZ = MeteorClient.mc.player.chunkPosition().z;
 
             for (int cx = playerChunkX - renderDistance; cx <= playerChunkX + renderDistance; cx++) {
                 for (int cz = playerChunkZ - renderDistance; cz <= playerChunkZ + renderDistance; cz++) {
-                    WorldChunk chunk = MeteorClient.mc.world.getChunk(cx, cz);
+                    LevelChunk chunk = MeteorClient.mc.level.getChunk(cx, cz);
                     if (chunk != null) {
-                        for (BlockPos pos : chunk.getBlockEntityPositions()) {
+                        for (BlockPos pos : chunk.getBlockEntitiesPos()) {
                             BlockEntity blockEntity = chunk.getBlockEntity(pos);
                             if (blockEntity != null) {
                                 if ((Boolean)this.countChests.get() && (blockEntity instanceof ChestBlockEntity || blockEntity instanceof TrappedChestBlockEntity)) {
-                                    BlockState blockState = blockEntity.getCachedState();
-                                    if (blockState.getBlock() instanceof ChestBlock && blockState.contains(ChestBlock.CHEST_TYPE)) {
-                                        ChestType type = (ChestType)blockState.get(ChestBlock.CHEST_TYPE);
+                                    BlockState blockState = blockEntity.getBlockState();
+                                    if (blockState.getBlock() instanceof ChestBlock && blockState.hasProperty(ChestBlock.TYPE)) {
+                                        ChestType type = (ChestType)blockState.getValue(ChestBlock.TYPE);
                                         if (type == ChestType.SINGLE) {
                                             counts.singleChests++;
                                         } else if (type == ChestType.LEFT) {

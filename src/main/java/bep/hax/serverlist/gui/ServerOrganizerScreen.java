@@ -15,8 +15,8 @@ import meteordevelopment.meteorclient.gui.widgets.containers.WTable;
 import meteordevelopment.meteorclient.gui.widgets.containers.WVerticalList;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WButton;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WMinus;
-import net.minecraft.client.option.ServerList;
-import net.minecraft.client.network.ServerInfo;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ServerList;
 
 public class ServerOrganizerScreen extends WindowScreen {
     private final Runnable close;
@@ -36,7 +36,7 @@ public class ServerOrganizerScreen extends WindowScreen {
     public void initWidgets() {
         ServerOrganizer organizer = ServerOrganizer.get();
         this.serverList = new ServerList(MeteorClient.mc);
-        this.serverList.loadFile();
+        this.serverList.load();
         WHorizontalList buttons = (WHorizontalList)this.add(this.theme.horizontalList()).expandX().widget();
         WButton newFolder = (WButton)buttons.add(this.theme.button("New Folder")).expandX().widget();
         newFolder.action = () -> MeteorClient.mc.setScreen(new EditFolderScreen(this.theme, null, this::reload));
@@ -63,7 +63,7 @@ public class ServerOrganizerScreen extends WindowScreen {
             WTable allServersTable = (WTable)this.add(this.theme.table()).expandX().widget();
 
             for (int i = 0; i < this.serverList.size(); i++) {
-                ServerInfo server = this.serverList.get(i);
+                ServerData server = this.serverList.get(i);
                 this.addServerInfoRow(allServersTable, server);
             }
         }
@@ -125,11 +125,11 @@ public class ServerOrganizerScreen extends WindowScreen {
         table.row();
     }
 
-    private void addServerInfoRow(WTable table, ServerInfo server) {
+    private void addServerInfoRow(WTable table, ServerData server) {
         ServerOrganizer organizer = ServerOrganizer.get();
-        ServerMetadata meta = organizer.getMetadata(server.address);
+        ServerMetadata meta = organizer.getMetadata(server.ip);
         table.add(this.theme.label(server.name)).expandCellX();
-        ((WLabel)table.add(this.theme.label("(" + server.address + ")")).widget()).color = this.theme.textSecondaryColor();
+        ((WLabel)table.add(this.theme.label("(" + server.ip + ")")).widget()).color = this.theme.textSecondaryColor();
         if (meta != null && meta.hasDisplayName()) {
             ((WLabel)table.add(this.theme.label("->")).widget()).color = this.theme.textSecondaryColor();
             ((WLabel)table.add(this.theme.label(meta.getDisplayName())).widget()).color = this.theme.textColor();
@@ -143,7 +143,7 @@ public class ServerOrganizerScreen extends WindowScreen {
         }
 
         WButton edit = (WButton)table.add(this.theme.button(GuiRenderer.EDIT)).widget();
-        edit.action = () -> MeteorClient.mc.setScreen(new EditServerMetadataScreen(this.theme, server.address, this::reload));
+        edit.action = () -> MeteorClient.mc.setScreen(new EditServerMetadataScreen(this.theme, server.ip, this::reload));
         edit.tooltip = "Edit";
         table.row();
     }

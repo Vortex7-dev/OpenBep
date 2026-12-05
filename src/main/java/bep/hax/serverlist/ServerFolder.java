@@ -3,7 +3,7 @@ package bep.hax.serverlist;
 import java.util.Objects;
 import java.util.UUID;
 import meteordevelopment.meteorclient.utils.misc.ISerializable;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 import org.jetbrains.annotations.NotNull;
 
 public class ServerFolder implements ISerializable<ServerFolder>, Comparable<ServerFolder> {
@@ -21,12 +21,12 @@ public class ServerFolder implements ISerializable<ServerFolder>, Comparable<Ser
         this.sortOrder = 0;
     }
 
-    public ServerFolder(NbtCompound tag) {
-        this.id = tag.getString("id", UUID.randomUUID().toString());
-        this.name = tag.getString("name", "Unnamed Folder");
-        this.parentId = tag.contains("parentId") ? tag.getString("parentId", null) : null;
-        this.collapsed = tag.getBoolean("collapsed", false);
-        this.sortOrder = tag.getInt("sortOrder", 0);
+    public ServerFolder(CompoundTag tag) {
+        this.id = tag.getStringOr("id", UUID.randomUUID().toString());
+        this.name = tag.getStringOr("name", "Unnamed Folder");
+        this.parentId = tag.contains("parentId") ? tag.getStringOr("parentId", null) : null;
+        this.collapsed = tag.getBooleanOr("collapsed", false);
+        this.sortOrder = tag.getIntOr("sortOrder", 0);
     }
 
     public String getId() {
@@ -61,8 +61,8 @@ public class ServerFolder implements ISerializable<ServerFolder>, Comparable<Ser
         this.sortOrder = sortOrder;
     }
 
-    public NbtCompound toTag() {
-        NbtCompound tag = new NbtCompound();
+    public CompoundTag toTag() {
+        CompoundTag tag = new CompoundTag();
         tag.putString("id", this.id);
         tag.putString("name", this.name);
         if (this.parentId != null) {
@@ -74,7 +74,7 @@ public class ServerFolder implements ISerializable<ServerFolder>, Comparable<Ser
         return tag;
     }
 
-    public ServerFolder fromTag(NbtCompound tag) {
+    public ServerFolder fromTag(CompoundTag tag) {
         return this;
     }
 

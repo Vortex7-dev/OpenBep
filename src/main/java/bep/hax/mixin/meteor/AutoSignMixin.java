@@ -15,7 +15,7 @@ import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.world.AutoSign;
-import net.minecraft.client.gui.screen.ingame.AbstractSignEditScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -296,14 +296,14 @@ public abstract class AutoSignMixin extends Module {
         cancellable = true
     )
     private void onTickRealistic(Post event, CallbackInfo ci) {
-        if (this.mc.player == null || this.mc.world == null) {
+        if (this.mc.player == null || this.mc.level == null) {
             ci.cancel();
         } else if (this.waitingToSend && this.bephax$pendingEditor != null) {
             this.tickCounter++;
             PendingSignData pending = this.pendingQueue.peek();
             if (pending != null && this.tickCounter >= pending.ticksRemaining) {
                 this.pendingQueue.poll();
-                if (this.mc.currentScreen == this.bephax$pendingEditor) {
+                if (this.mc.screen == this.bephax$pendingEditor) {
                     ((AbstractSignEditScreenAccessor)this.bephax$pendingEditor).setMessages((String[])pending.text.clone());
                     String[] template = this.text;
                     this.mc.setScreen(null);

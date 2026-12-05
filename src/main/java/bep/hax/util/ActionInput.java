@@ -3,9 +3,9 @@ package bep.hax.util;
 import bep.hax.managers.MiningManager;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.mixin.KeyBindingAccessor;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.util.hit.HitResult.Type;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.phys.HitResult.Type;
 
 public final class ActionInput {
     private ActionInput() {
@@ -13,42 +13,42 @@ public final class ActionInput {
 
     public static boolean pending() {
         return conflicts()
-            || MeteorClient.mc.currentScreen instanceof HandledScreen
+            || MeteorClient.mc.screen instanceof AbstractContainerScreen
             || MeteorClient.mc.player.isUsingItem()
-            || MeteorClient.mc.options.useKey.isPressed();
+            || MeteorClient.mc.options.keyUse.isDown();
     }
 
     public static boolean conflicts() {
         return MeteorClient.mc.player == null
-            || MeteorClient.mc.world == null
-            || MeteorClient.mc.interactionManager == null
+            || MeteorClient.mc.level == null
+            || MeteorClient.mc.gameMode == null
             || !MeteorClient.mc.player.isAlive()
             || MeteorClient.mc.player.isSpectator()
-            || MeteorClient.mc.interactionManager.isBreakingBlock()
-            || pressed(MeteorClient.mc.options.attackKey)
-            || clicked(MeteorClient.mc.options.useKey)
-            || pressed(MeteorClient.mc.options.pickItemKey);
+            || MeteorClient.mc.gameMode.isDestroying()
+            || pressed(MeteorClient.mc.options.keyAttack)
+            || clicked(MeteorClient.mc.options.keyUse)
+            || pressed(MeteorClient.mc.options.keyPickItem);
     }
 
     public static boolean manualClick() {
-        return clicked(MeteorClient.mc.options.useKey) || clicked(MeteorClient.mc.options.attackKey) && aimedAt(Type.ENTITY);
+        return clicked(MeteorClient.mc.options.keyUse) || clicked(MeteorClient.mc.options.keyAttack) && aimedAt(Type.ENTITY);
     }
 
     public static boolean digging() {
-        return MeteorClient.mc.interactionManager.isBreakingBlock()
+        return MeteorClient.mc.gameMode.isDestroying()
             || MiningManager.get().controllerDigging()
-            || MeteorClient.mc.options.attackKey.isPressed() && aimedAt(Type.BLOCK);
+            || MeteorClient.mc.options.keyAttack.isDown() && aimedAt(Type.BLOCK);
     }
 
     private static boolean aimedAt(Type type) {
-        return MeteorClient.mc.crosshairTarget != null && MeteorClient.mc.crosshairTarget.getType() == type;
+        return MeteorClient.mc.hitResult != null && MeteorClient.mc.hitResult.getType() == type;
     }
 
-    private static boolean pressed(KeyBinding key) {
-        return pressed(key.isPressed(), ((KeyBindingAccessor)key).meteor$getTimesPressed());
+    private static boolean pressed(KeyMapping key) {
+        return pressed(key.isDown(), ((KeyBindingAccessor)key).meteor$getTimesPressed());
     }
 
-    private static boolean clicked(KeyBinding key) {
+    private static boolean clicked(KeyMapping key) {
         return pressed(false, ((KeyBindingAccessor)key).meteor$getTimesPressed());
     }
 

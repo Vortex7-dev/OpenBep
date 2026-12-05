@@ -2,16 +2,16 @@ package bep.hax.util;
 
 import java.util.List;
 import java.util.Objects;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.world.World;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.function.BooleanBiFunction;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.util.math.Direction.Axis;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class BounceGeometry {
     public static final double MAX_HORIZON = 64.0;
@@ -19,38 +19,38 @@ public final class BounceGeometry {
     private BounceGeometry() {
     }
 
-    public static BounceGeometry.Clearance measure(PlayerEntity player, World level, double horizon) {
+    public static BounceGeometry.Clearance measure(Player player, Level level, double horizon) {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(level, "level");
         if (!validHorizon(horizon)) {
             return unsupported(horizon, "unsupported-clearance-horizon");
-        } else if (player.getEntityWorld() != level) {
+        } else if (player.level() != level) {
             return unsupported(horizon, "player-world-mismatch");
         } else {
-            Box box = player.getDimensions(EntityPose.GLIDING).getBoxAt(player.getEntityPos());
+            AABB box = player.getDimensions(Pose.FALL_FLYING).makeBoundingBox(player.position());
             if (!validBox(box)) {
                 return unsupported(horizon, "invalid-fall-flying-dimensions");
             } else {
-                Box swept = box.stretch(0.0, horizon, 0.0);
-                int minChunkX = MathHelper.floor(swept.minX - 1.0E-7) - 1 >> 4;
-                int maxChunkX = MathHelper.floor(swept.maxX + 1.0E-7) + 1 >> 4;
-                int minChunkZ = MathHelper.floor(swept.minZ - 1.0E-7) - 1 >> 4;
-                int maxChunkZ = MathHelper.floor(swept.maxZ + 1.0E-7) + 1 >> 4;
+                AABB swept = box.expandTowards(0.0, horizon, 0.0);
+                int minChunkX = Mth.floor(swept.minX - 1.0E-7) - 1 >> 4;
+                int maxChunkX = Mth.floor(swept.maxX + 1.0E-7) + 1 >> 4;
+                int minChunkZ = Mth.floor(swept.minZ - 1.0E-7) - 1 >> 4;
+                int maxChunkZ = Mth.floor(swept.maxZ + 1.0E-7) + 1 >> 4;
 
                 for (int x = minChunkX; x <= maxChunkX; x++) {
                     for (int z = minChunkZ; z <= maxChunkZ; z++) {
-                        if (!level.getChunkManager().isChunkLoaded(x, z)) {
+                        if (!level.getChunkSource().hasChunk(x, z)) {
                             return unsupported(horizon, "unloaded-collision-chunks");
                         }
                     }
                 }
 
-                return clipUp(box, Entity.findCollisions(player, level, swept), horizon);
+                return clipUp(box, Entity.collectAllColliders(player, level, swept), horizon);
             }
         }
     }
 
-    public static BounceGeometry.Clearance clipUp(Box box, List<VoxelShape> colliders, double horizon) {
+    public static BounceGeometry.Clearance clipUp(AABB box, List<VoxelShape> colliders, double horizon) {
         Objects.requireNonNull(box, "box");
         Objects.requireNonNull(colliders, "colliders");
         if (!validHorizon(horizon)) {
@@ -58,15 +58,15 @@ public final class BounceGeometry {
         } else if (!validBox(box)) {
             return unsupported(horizon, "invalid-fall-flying-dimensions");
         } else {
-            VoxelShape initial = VoxelShapes.cuboid(box);
+            VoxelShape initial = Shapes.create(box);
 
             for (VoxelShape collider : colliders) {
-                if (VoxelShapes.matchesAnywhere(initial, collider, BooleanBiFunction.AND)) {
+                if (Shapes.joinIsNotEmpty(initial, collider, BooleanOp.AND)) {
                     return unsupported(horizon, "initial-collision-overlap");
                 }
             }
 
-            double clipped = VoxelShapes.calculateMaxOffset(Axis.Y, box, colliders, horizon);
+            double clipped = Shapes.collide(Axis.Y, box, colliders, horizon);
             if (!Double.isFinite(clipped)) {
                 return unsupported(horizon, "nonfinite-clearance-result");
             } else {
@@ -84,7 +84,7 @@ public final class BounceGeometry {
         return Double.isFinite(horizon) && horizon > 0.0 && horizon <= 64.0;
     }
 
-    private static boolean validBox(Box box) {
+    private static boolean validBox(AABB box) {
         return Double.isFinite(box.minX)
             && Double.isFinite(box.minY)
             && Double.isFinite(box.minZ)

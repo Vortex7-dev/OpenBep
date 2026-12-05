@@ -26,23 +26,23 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.component.type.EquippableComponent;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.projectile.FireworkRocketEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.world.World;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.entity.damage.DamageTypes;
-import net.minecraft.network.packet.s2c.play.EntityDamageS2CPacket;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 
 public class ElytraRecast extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -234,7 +234,7 @@ public class ElytraRecast extends Module {
         this.resetRecovery();
         if (this.mc.player != null) {
             if (!this.gliderReachable()) {
-                if (ChestPieces.isGlider(this.mc.player.getEquippedStack(EquipmentSlot.CHEST))) {
+                if (ChestPieces.isGlider(this.mc.player.getItemBySlot(EquipmentSlot.CHEST))) {
                     this.warning("The worn elytra is about to break and there is no spare - waiting. Repair or replace it.", new Object[0]);
                 } else {
                     this.warning("No elytra worn, in a hand or in the inventory - nothing to deploy until there is one.", new Object[0]);
@@ -254,7 +254,7 @@ public class ElytraRecast extends Module {
         SwapManager.getInstance().releaseNow(this);
         DeepSwapManager.getInstance().restoreNow(this);
         this.flightPlayer = this.mc.player;
-        this.flightWorld = this.mc.world;
+        this.flightWorld = this.mc.level;
         this.tickCounter = 0;
         this.rocketTickCounter = 0;
         this.notGlidingTicks = 0;
@@ -294,12 +294,12 @@ public class ElytraRecast extends Module {
         priority = -200
     )
     private void onTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null) {
-            if (this.state == null || this.flightPlayer != this.mc.player || this.flightWorld != this.mc.world) {
+        if (this.mc.player != null && this.mc.level != null) {
+            if (this.state == null || this.flightPlayer != this.mc.player || this.flightWorld != this.mc.level) {
                 this.resetRecovery();
             }
 
-            if (this.mc.player.isAlive() && !this.mc.player.hasVehicle() && !this.mc.player.isSpectator()) {
+            if (this.mc.player.isAlive() && !this.mc.player.isPassenger() && !this.mc.player.isSpectator()) {
                 this.trackRocket();
                 if (maceOwnsFlight()) {
                     this.releaseJumpKey();
@@ -344,9 +344,9 @@ public class ElytraRecast extends Module {
     @EventHandler
     private void onPacketReceive(Receive event) {
         if (this.mc.player != null) {
-            if (event.packet instanceof EntityDamageS2CPacket packet) {
+            if (event.packet instanceof ClientboundDamageEventPacket packet) {
                 if (packet.entityId() == this.mc.player.getId()) {
-                    if (packet.sourceType().matchesKey(DamageTypes.FLY_INTO_WALL)) {
+                    if (packet.sourceType().is(DamageTypes.FLY_INTO_WALL)) {
                         this.pendingWallHit = true;
                     }
                 }
@@ -381,7 +381,7 @@ public class ElytraRecast extends Module {
             this.pauseTicks--;
             this.notGlidingTicks = 0;
         } else {
-            boolean currentlyGliding = this.mc.player.isGliding();
+            boolean currentlyGliding = this.mc.player.isFallFlying();
             double currentY = this.mc.player.getY();
             if (this.isInNether()) {
                 if (!currentlyGliding) {
@@ -400,7 +400,7 @@ public class ElytraRecast extends Module {
                 }
             } else {
                 double minAlt = this.getEffectiveMinAltitude();
-                if (!currentlyGliding && !this.mc.player.isOnGround() && this.pitch40Util != null && this.pitch40Util.isActive()) {
+                if (!currentlyGliding && !this.mc.player.onGround() && this.pitch40Util != null && this.pitch40Util.isActive()) {
                     this.notGlidingTicks++;
                     if (this.notGlidingTicks >= (Integer)this.netherFallDelay.get()) {
                         if (BepSettings.debug()) {
@@ -479,9 +479,9 @@ public class ElytraRecast extends Module {
             this.noGliderWarned = false;
             this.noGliderTicks = 0;
             this.groundedTicks = 0;
-            if (this.mc.player.isGliding()) {
+            if (this.mc.player.isFallFlying()) {
                 this.state = ElytraRecast.State.ASCENDING;
-            } else if (this.mc.player.isOnGround()) {
+            } else if (this.mc.player.onGround()) {
                 this.state = ElytraRecast.State.JUMPING;
             } else {
                 this.state = ElytraRecast.State.ACTIVATING;
@@ -490,7 +490,7 @@ public class ElytraRecast extends Module {
     }
 
     private void handleJumping() {
-        if (this.mc.player.isOnGround()) {
+        if (this.mc.player.onGround()) {
             if (++this.groundedTicks > 40) {
                 if (!this.groundStuckWarned) {
                     this.warning(
@@ -525,12 +525,12 @@ public class ElytraRecast extends Module {
     private void handleActivating() {
         this.releaseJumpKey();
         if (ChestSwapReconciler.get().ready()) {
-            if (this.mc.player.isGliding()) {
+            if (this.mc.player.isFallFlying()) {
                 this.state = ElytraRecast.State.ASCENDING;
                 this.rocketTickCounter = (Integer)this.rocketDelay.get();
                 this.tickCounter = 0;
                 this.noGliderTicks = 0;
-            } else if (this.mc.player.isOnGround()) {
+            } else if (this.mc.player.onGround()) {
                 this.state = ElytraRecast.State.JUMPING;
                 this.tickCounter = 0;
             } else if (!this.usableGliderWorn()) {
@@ -566,7 +566,7 @@ public class ElytraRecast extends Module {
     }
 
     private void handleAscending() {
-        if (!this.mc.player.isGliding()) {
+        if (!this.mc.player.isFallFlying()) {
             if (!this.hasRockets() && (Boolean)this.disableIfNoRockets.get()) {
                 this.error("Lost flight and no rockets! Disabling.", new Object[0]);
                 this.toggle();
@@ -645,20 +645,20 @@ public class ElytraRecast extends Module {
         } else {
             return !this.smartRockets.get()
                 ? true
-                : !this.rocket.pending() && !this.isBoosted() && this.mc.player.getVelocity().y < (Double)this.minClimbSpeed.get();
+                : !this.rocket.pending() && !this.isBoosted() && this.mc.player.getDeltaMovement().y < (Double)this.minClimbSpeed.get();
         }
     }
 
     private void trackRocket() {
-        if (!this.mc.player.isGliding()) {
+        if (!this.mc.player.isFallFlying()) {
             this.rocket.clearPending();
             this.attachedRockets = Set.of();
         } else {
             this.attachedRockets = this.mc
-                .world
-                .getEntitiesByClass(
+                .level
+                .getEntitiesOfClass(
                     FireworkRocketEntity.class,
-                    this.mc.player.getBoundingBox().expand(2.0),
+                    this.mc.player.getBoundingBox().inflate(2.0),
                     entity -> entity.isAlive() && ((FireworkRocketEntityAccessor)entity).getAttachedToEntity() == this.mc.player
                 )
                 .stream()
@@ -671,9 +671,9 @@ public class ElytraRecast extends Module {
     }
 
     private boolean hasRocketClearance() {
-        Vec3d eye = this.mc.player.getEyePos();
-        Vec3d end = eye.add(this.mc.player.getRotationVector().multiply(((Integer)this.wallClearance.get()).intValue()));
-        return this.mc.world.raycast(new RaycastContext(eye, end, ShapeType.COLLIDER, FluidHandling.NONE, this.mc.player)).getType()
+        Vec3 eye = this.mc.player.getEyePosition();
+        Vec3 end = eye.add(this.mc.player.getLookAngle().scale(((Integer)this.wallClearance.get()).intValue()));
+        return this.mc.level.clip(new ClipContext(eye, end, Block.COLLIDER, Fluid.NONE, this.mc.player)).getType()
             == Type.MISS;
     }
 
@@ -682,7 +682,7 @@ public class ElytraRecast extends Module {
     }
 
     private void adjustPitchUp() {
-        float currentPitch = this.mc.player.getPitch();
+        float currentPitch = this.mc.player.getXRot();
         float target = ((Double)this.targetPitch.get()).floatValue();
         float speed = ((Double)this.rotationSpeed.get()).floatValue();
         float diff = target - currentPitch;
@@ -696,13 +696,13 @@ public class ElytraRecast extends Module {
 
             float newPitch = currentPitch + adjustment;
             newPitch = Math.max(-89.0F, Math.min(89.0F, newPitch));
-            this.mc.player.setPitch(newPitch);
+            this.mc.player.setXRot(newPitch);
         }
     }
 
     private void setJumpKey(boolean down) {
         this.jumpKeyDown = down;
-        this.mc.options.jumpKey.setPressed(down);
+        this.mc.options.keyJump.setDown(down);
     }
 
     private void releaseJumpKey() {
@@ -723,7 +723,7 @@ public class ElytraRecast extends Module {
 
     private boolean useRocket() {
         this.rocketShortage = false;
-        if (this.mc.player.isGliding() && !this.rocket.pending() && !this.mc.player.isUsingItem()) {
+        if (this.mc.player.isFallFlying() && !this.rocket.pending() && !this.mc.player.isUsingItem()) {
             int used = Utils.firework(this.mc, false);
             if (used == -2) {
                 this.clickBlocked();
@@ -753,7 +753,7 @@ public class ElytraRecast extends Module {
 
     private int findEmptyHotbarSlot() {
         for (int i = 0; i < 9; i++) {
-            if (this.mc.player.getInventory().getStack(i).isEmpty() && EquipmentInventorySwap.available(this, i)) {
+            if (this.mc.player.getInventory().getItem(i).isEmpty() && EquipmentInventorySwap.available(this, i)) {
                 return i;
             }
         }
@@ -770,17 +770,17 @@ public class ElytraRecast extends Module {
             } else {
                 int inv = this.findGliderInInventory();
                 if (inv >= 0
-                    && this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler
-                    && this.mc.player.currentScreenHandler.getCursorStack().isEmpty()
+                    && this.mc.player.containerMenu == this.mc.player.inventoryMenu
+                    && this.mc.player.containerMenu.getCarried().isEmpty()
                     && GrimUtils.inventoryClickClean()) {
-                    deep.stageEquipment(this, inv, 35, 10, false, this.findEmptyHotbarSlot(), this.mc.player.getEquippedStack(EquipmentSlot.CHEST));
+                    deep.stageEquipment(this, inv, 35, 10, false, this.findEmptyHotbarSlot(), this.mc.player.getItemBySlot(EquipmentSlot.CHEST));
                 }
             }
         }
     }
 
     private boolean equipGliderAtHand() {
-        if (this.mc.interactionManager != null && this.mc.getNetworkHandler() != null && !this.mc.player.isUsingItem()) {
+        if (this.mc.gameMode != null && this.mc.getConnection() != null && !this.mc.player.isUsingItem()) {
             ChestSwapReconciler equipment = ChestSwapReconciler.get();
             if (!equipment.ready()) {
                 return false;
@@ -788,15 +788,15 @@ public class ElytraRecast extends Module {
                 SwapManager swap = SwapManager.getInstance();
                 if (swap.isActionConflictTick()) {
                     return false;
-                } else if (chestGlider(this.mc.player.getOffHandStack())) {
-                    return equipment.swap(Hand.OFF_HAND, message -> this.warning(message, new Object[0])) >= 0;
+                } else if (chestGlider(this.mc.player.getOffhandItem())) {
+                    return equipment.swap(InteractionHand.OFF_HAND, message -> this.warning(message, new Object[0])) >= 0;
                 } else {
                     int slot = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
-                    if (!chestGlider(this.mc.player.getInventory().getStack(slot))) {
+                    if (!chestGlider(this.mc.player.getInventory().getItem(slot))) {
                         slot = -1;
 
                         for (int i = 0; i < 9; i++) {
-                            if (chestGlider(this.mc.player.getInventory().getStack(i))) {
+                            if (chestGlider(this.mc.player.getInventory().getItem(i))) {
                                 slot = i;
                                 break;
                             }
@@ -806,11 +806,11 @@ public class ElytraRecast extends Module {
                     if (slot >= 0 && swap.hold(this, slot, 35, true, 2)) {
                         DeepSwapManager deep = DeepSwapManager.getInstance();
                         boolean staged = deep.stagedSlot(this) == slot;
-                        ItemStack takenOff = this.mc.player.getEquippedStack(EquipmentSlot.CHEST).copy();
+                        ItemStack takenOff = this.mc.player.getItemBySlot(EquipmentSlot.CHEST).copy();
 
                         boolean var7;
                         try {
-                            if (swap.actAsHeld(slot, () -> equipment.swap(Hand.MAIN_HAND, message -> this.warning(message, new Object[0])) >= 0)) {
+                            if (swap.actAsHeld(slot, () -> equipment.swap(InteractionHand.MAIN_HAND, message -> this.warning(message, new Object[0])) >= 0)) {
                                 if (staged) {
                                     deep.equipmentUsed(this, takenOff);
                                 }
@@ -835,7 +835,7 @@ public class ElytraRecast extends Module {
     }
 
     private static boolean chestGlider(ItemStack stack) {
-        EquippableComponent equippable = (EquippableComponent)stack.get(DataComponentTypes.EQUIPPABLE);
+        Equippable equippable = (Equippable)stack.get(DataComponents.EQUIPPABLE);
         return ChestPieces.usableGlider(stack) && equippable != null && equippable.swappable() && equippable.slot() == EquipmentSlot.CHEST;
     }
 
@@ -846,7 +846,7 @@ public class ElytraRecast extends Module {
                     "Could not get the elytra on for %s ticks - another module's chest swap is holding it, or the click that fetches it keeps being cancelled - waiting before the next try.",
                     new Object[]{40}
                 );
-            } else if (ChestPieces.isGlider(this.mc.player.getEquippedStack(EquipmentSlot.CHEST))) {
+            } else if (ChestPieces.isGlider(this.mc.player.getItemBySlot(EquipmentSlot.CHEST))) {
                 this.warning("The worn elytra is about to break and there is no spare - waiting. Repair or replace it.", new Object[0]);
             } else {
                 this.warning("No elytra to deploy - waiting. Get one worn, in a hand or in the inventory.", new Object[0]);
@@ -874,15 +874,15 @@ public class ElytraRecast extends Module {
     }
 
     private boolean usableGliderWorn() {
-        return ChestPieces.usableGlider(this.mc.player.getEquippedStack(EquipmentSlot.CHEST));
+        return ChestPieces.usableGlider(this.mc.player.getItemBySlot(EquipmentSlot.CHEST));
     }
 
     private boolean usableGliderAtHand() {
-        if (chestGlider(this.mc.player.getOffHandStack())) {
+        if (chestGlider(this.mc.player.getOffhandItem())) {
             return true;
         } else {
             for (int i = 0; i < 9; i++) {
-                if (chestGlider(this.mc.player.getInventory().getStack(i))) {
+                if (chestGlider(this.mc.player.getInventory().getItem(i))) {
                     return true;
                 }
             }
@@ -893,7 +893,7 @@ public class ElytraRecast extends Module {
 
     private int findGliderInInventory() {
         for (int i = 9; i < 36; i++) {
-            if (ChestPieces.usableGlider(this.mc.player.getInventory().getStack(i))) {
+            if (ChestPieces.usableGlider(this.mc.player.getInventory().getItem(i))) {
                 return i;
             }
         }
@@ -902,7 +902,7 @@ public class ElytraRecast extends Module {
     }
 
     private boolean isInNether() {
-        return this.mc.world == null ? false : this.mc.world.getRegistryKey() == World.NETHER;
+        return this.mc.level == null ? false : this.mc.level.dimension() == Level.NETHER;
     }
 
     public String getInfoString() {

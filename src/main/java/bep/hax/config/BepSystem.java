@@ -13,10 +13,10 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.Settings;
 import meteordevelopment.meteorclient.systems.System;
 import meteordevelopment.meteorclient.systems.Systems;
-import net.minecraft.util.crash.CrashException;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.ReportedException;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.Tag;
 
 public class BepSystem extends System<BepSystem> {
     private static final int MIGRATION_REVISION = 4;
@@ -37,18 +37,18 @@ public class BepSystem extends System<BepSystem> {
         return (BepSystem)Systems.get(BepSystem.class);
     }
 
-    public NbtCompound toTag() {
-        NbtCompound tag = new NbtCompound();
+    public CompoundTag toTag() {
+        CompoundTag tag = new CompoundTag();
         tag.put("settings", this.settings.toTag());
         tag.putInt("migrated-revision", this.migratedRevision);
         tag.putBoolean("velocity-notice-pending", this.velocityNoticePending);
         return tag;
     }
 
-    public BepSystem fromTag(NbtCompound tag) {
+    public BepSystem fromTag(CompoundTag tag) {
         this.settings.fromTag(tag.getCompoundOrEmpty("settings"));
-        this.migratedRevision = tag.getInt("migrated-revision", 1);
-        this.velocityNoticePending = tag.getBoolean("velocity-notice-pending", false);
+        this.migratedRevision = tag.getIntOr("migrated-revision", 1);
+        this.velocityNoticePending = tag.getBooleanOr("velocity-notice-pending", false);
         return this;
     }
 
@@ -90,17 +90,17 @@ public class BepSystem extends System<BepSystem> {
     }
 
     private void migrate() {
-        NbtCompound config = readNbt("config.nbt");
+        CompoundTag config = readNbt("config.nbt");
         if (config != null) {
-            for (NbtElement groupTag : config.getCompoundOrEmpty("settings").getListOrEmpty("groups")) {
-                NbtCompound group = (NbtCompound)groupTag;
-                if (group.getString("name", "").startsWith("BepHax")) {
-                    for (NbtElement settingTag : group.getListOrEmpty("settings")) {
-                        NbtCompound setting = (NbtCompound)settingTag;
-                        Setting<?> ours = this.settings.get(setting.getString("name", ""));
+            for (Tag groupTag : config.getCompoundOrEmpty("settings").getListOrEmpty("groups")) {
+                CompoundTag group = (CompoundTag)groupTag;
+                if (group.getStringOr("name", "").startsWith("BepHax")) {
+                    for (Tag settingTag : group.getListOrEmpty("settings")) {
+                        CompoundTag setting = (CompoundTag)settingTag;
+                        Setting<?> ours = this.settings.get(setting.getStringOr("name", ""));
                         if (ours != null) {
                             ours.fromTag(setting);
-                        } else if (setting.getString("name", "").equals("inventory-swap") && !setting.getBoolean("value", true)) {
+                        } else if (setting.getStringOr("name", "").equals("inventory-swap") && !setting.getBooleanOr("value", true)) {
                             BepSettings.autoSwap.set(BepSettings.AutoSwap.SILENT);
                         }
                     }
@@ -108,7 +108,7 @@ public class BepSystem extends System<BepSystem> {
             }
         }
 
-        NbtCompound modules = readNbt("modules.nbt");
+        CompoundTag modules = readNbt("modules.nbt");
         if (modules != null) {
             this.adopt(modules, "nav-timeout", "nav-timeout", "stash-sorter", "kit-maker");
             this.adopt(modules, "pause-on-lag", "pause-on-lag", "stash-sorter", "stash-mover");
@@ -121,7 +121,7 @@ public class BepSystem extends System<BepSystem> {
     }
 
     private void migrateRevision2() {
-        NbtCompound modules = readNbt("modules.nbt");
+        CompoundTag modules = readNbt("modules.nbt");
         if (modules != null) {
             this.adopt(modules, "catch-up-pacing", "catch-up-pacing", "Pitch40");
             if (velocityWasOnARemovedMode(modules)) {
@@ -131,14 +131,14 @@ public class BepSystem extends System<BepSystem> {
     }
 
     private static void migrateRevision3() {
-        NbtCompound gui = readNbt("gui/gui.nbt");
-        if (gui == null || gui.getString("currentTheme", "Meteor").equals("Meteor")) {
+        CompoundTag gui = readNbt("gui/gui.nbt");
+        if (gui == null || gui.getStringOr("currentTheme", "Meteor").equals("Meteor")) {
             GuiThemes.select("BepHax");
         }
     }
 
     private void migrateRevision4() {
-        NbtCompound modules = readNbt("modules.nbt");
+        CompoundTag modules = readNbt("modules.nbt");
         if (modules != null) {
             this.adopt(modules, "snap-place-aim", "snap-rotation", "auto-trap", "printer");
             this.adopt(modules, "chest-swap-interval", "swap-interval", "control-fly", "Pitch40");
@@ -156,13 +156,13 @@ public class BepSystem extends System<BepSystem> {
         }
     }
 
-    private static boolean velocityWasOnARemovedMode(NbtCompound modulesTag) {
-        NbtCompound velocity = null;
+    private static boolean velocityWasOnARemovedMode(CompoundTag modulesTag) {
+        CompoundTag velocity = null;
         boolean ranBepHax = false;
 
-        for (NbtElement moduleTag : modulesTag.getListOrEmpty("modules")) {
-            NbtCompound module = (NbtCompound)moduleTag;
-            String name = module.getString("name", "");
+        for (Tag moduleTag : modulesTag.getListOrEmpty("modules")) {
+            CompoundTag module = (CompoundTag)moduleTag;
+            String name = module.getStringOr("name", "");
             if (name.equals("velocity")) {
                 velocity = module;
             } else if (name.equals("Pitch40")) {
@@ -171,11 +171,11 @@ public class BepSystem extends System<BepSystem> {
         }
 
         if (velocity != null && ranBepHax) {
-            NbtCompound mode = findSetting(velocity, "mode");
+            CompoundTag mode = findSetting(velocity, "mode");
             if (mode == null) {
                 return true;
             } else {
-                String value = mode.getString("value", "");
+                String value = mode.getStringOr("value", "");
                 return value.equals("GRIM") || value.equals("GRIM_V3");
             }
         } else {
@@ -183,14 +183,14 @@ public class BepSystem extends System<BepSystem> {
         }
     }
 
-    private void adopt(NbtCompound modulesTag, String ourName, String theirName, String... moduleNames) {
+    private void adopt(CompoundTag modulesTag, String ourName, String theirName, String... moduleNames) {
         Setting<?> ours = this.settings.get(ourName);
         if (ours != null) {
             for (String moduleName : moduleNames) {
-                for (NbtElement moduleTag : modulesTag.getListOrEmpty("modules")) {
-                    NbtCompound module = (NbtCompound)moduleTag;
-                    if (module.getString("name", "").equals(moduleName)) {
-                        NbtCompound setting = findSetting(module, theirName);
+                for (Tag moduleTag : modulesTag.getListOrEmpty("modules")) {
+                    CompoundTag module = (CompoundTag)moduleTag;
+                    if (module.getStringOr("name", "").equals(moduleName)) {
+                        CompoundTag setting = findSetting(module, theirName);
                         if (setting != null) {
                             ours.fromTag(setting);
                             return;
@@ -201,23 +201,23 @@ public class BepSystem extends System<BepSystem> {
         }
     }
 
-    private void adoptMax(NbtCompound modulesTag, String ourName, String... sources) {
+    private void adoptMax(CompoundTag modulesTag, String ourName, String... sources) {
         if (this.settings.get(ourName) instanceof IntSetting ours) {
             ours.set(maxClamped((Integer)ours.get(), ours.min, ours.max, savedInts(modulesTag, sources)));
         }
     }
 
-    static List<Integer> savedInts(NbtCompound modulesTag, String... sources) {
+    static List<Integer> savedInts(CompoundTag modulesTag, String... sources) {
         List<Integer> saved = new ArrayList<>();
 
         for (String source : sources) {
             int slash = source.indexOf(47);
             String moduleName = source.substring(0, slash);
 
-            for (NbtElement moduleTag : modulesTag.getListOrEmpty("modules")) {
-                NbtCompound module = (NbtCompound)moduleTag;
-                if (module.getString("name", "").equals(moduleName)) {
-                    NbtCompound setting = findSetting(module, source.substring(slash + 1));
+            for (Tag moduleTag : modulesTag.getListOrEmpty("modules")) {
+                CompoundTag module = (CompoundTag)moduleTag;
+                if (module.getStringOr("name", "").equals(moduleName)) {
+                    CompoundTag setting = findSetting(module, source.substring(slash + 1));
                     if (setting != null) {
                         setting.getInt("value").ifPresent(saved::add);
                     }
@@ -238,11 +238,11 @@ public class BepSystem extends System<BepSystem> {
         return result;
     }
 
-    private static NbtCompound findSetting(NbtCompound moduleTag, String name) {
-        for (NbtElement groupTag : moduleTag.getCompoundOrEmpty("settings").getListOrEmpty("groups")) {
-            for (NbtElement settingTag : ((NbtCompound)groupTag).getListOrEmpty("settings")) {
-                NbtCompound setting = (NbtCompound)settingTag;
-                if (setting.getString("name", "").equals(name)) {
+    private static CompoundTag findSetting(CompoundTag moduleTag, String name) {
+        for (Tag groupTag : moduleTag.getCompoundOrEmpty("settings").getListOrEmpty("groups")) {
+            for (Tag settingTag : ((CompoundTag)groupTag).getListOrEmpty("settings")) {
+                CompoundTag setting = (CompoundTag)settingTag;
+                if (setting.getStringOr("name", "").equals(name)) {
                     return setting;
                 }
             }
@@ -251,14 +251,14 @@ public class BepSystem extends System<BepSystem> {
         return null;
     }
 
-    private static NbtCompound readNbt(String name) {
+    private static CompoundTag readNbt(String name) {
         File file = new File(MeteorClient.FOLDER, name);
         if (!file.exists()) {
             return null;
         } else {
             try {
                 return NbtIo.read(file.toPath());
-            } catch (CrashException | IOException var3) {
+            } catch (ReportedException | IOException var3) {
                 MeteorClient.LOG.error("BepHax settings migration could not read {}.", name, var3);
                 return null;
             }

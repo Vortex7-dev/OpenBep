@@ -3,18 +3,18 @@ package bep.hax.modules.livemessage.gui;
 import bep.hax.util.Lang;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.util.Identifier;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 
 public class LiveWindow {
-    private static final Identifier ICONS_TEXTURE = Identifier.of("livemessage", "icons.png");
+    private static final Identifier ICONS_TEXTURE = Identifier.fromNamespaceAndPath("livemessage", "icons.png");
     public static int titlebarHeight = 17;
     public int x;
     public int y;
@@ -35,29 +35,29 @@ public class LiveWindow {
     public boolean resizing = false;
     public boolean closeButton = true;
     public int primaryColor = 0;
-    public TextRenderer fontRenderer;
-    protected MinecraftClient mc;
+    public Font fontRenderer;
+    protected Minecraft mc;
     protected List<LiveWindow.LiveButton> liveButtons = new ArrayList<>();
-    protected KeyInput lastKeyInput;
-    protected CharInput lastCharInput;
+    protected KeyEvent lastKeyInput;
+    protected CharacterEvent lastCharInput;
 
     public LiveWindow() {
-        this.mc = MinecraftClient.getInstance();
+        this.mc = Minecraft.getInstance();
         this.x = (int)(Math.random() * (LivemessageGui.screenWidth - this.w));
         this.y = (int)(Math.random() * (LivemessageGui.screenHeight - this.h));
-        this.fontRenderer = this.mc.textRenderer;
-        this.primaryColor = GuiUtil.getWindowColor(this.mc.player.getUuid());
+        this.fontRenderer = this.mc.font;
+        this.primaryColor = GuiUtil.getWindowColor(this.mc.player.getUUID());
         if (LivemessageGui.liveWindows.size() > 0) {
             LivemessageGui.liveWindows.get(LivemessageGui.liveWindows.size() - 1).deactivateWindow();
         }
     }
 
-    protected void drawText(DrawContext context, String text, int x, int y, int color, boolean shadow) {
-        context.drawText(this.fontRenderer, text, x, y, GuiUtil.fade(color), shadow);
+    protected void drawText(GuiGraphics context, String text, int x, int y, int color, boolean shadow) {
+        context.drawString(this.fontRenderer, text, x, y, GuiUtil.fade(color), shadow);
     }
 
     protected int getTextWidth(String text) {
-        return this.fontRenderer.getWidth(text);
+        return this.fontRenderer.width(text);
     }
 
     protected int getTextHeight() {
@@ -81,7 +81,7 @@ public class LiveWindow {
 
     public void keyTyped(char typedChar, int keyCode) {
         if (keyCode == 258 && LivemessageGui.liveWindows.size() > 1) {
-            if (GLFW.glfwGetKey(this.mc.getWindow().getHandle(), 340) == 1) {
+            if (GLFW.glfwGetKey(this.mc.getWindow().handle(), 340) == 1) {
                 LiveWindow tempWindow = LivemessageGui.liveWindows.get(0);
                 LivemessageGui.liveWindows.remove(0);
                 tempWindow.activateWindow();
@@ -96,11 +96,11 @@ public class LiveWindow {
         }
     }
 
-    public void handleKeyInput(KeyInput input) {
+    public void handleKeyInput(KeyEvent input) {
         this.lastKeyInput = input;
     }
 
-    public void handleCharInput(CharInput input) {
+    public void handleCharInput(CharacterEvent input) {
         this.lastCharInput = input;
     }
 
@@ -143,8 +143,8 @@ public class LiveWindow {
                 this.x = Math.max(0, (int)mouseX - this.dragX);
                 this.y = Math.max(0, (int)mouseY - this.dragY);
             } else if (this.resizing) {
-                this.w = MathHelper.clamp((int)mouseX - this.dragX - this.x, this.minw, this.maxw);
-                this.h = MathHelper.clamp((int)mouseY - this.dragY - this.y, this.minh, this.maxh);
+                this.w = Mth.clamp((int)mouseX - this.dragX - this.x, this.minw, this.maxw);
+                this.h = Mth.clamp((int)mouseY - this.dragY - this.y, this.minh, this.maxh);
             }
         }
     }
@@ -161,9 +161,9 @@ public class LiveWindow {
         this.mouseReleased(this.lastMouseX, this.lastMouseY, 0);
     }
 
-    public void preDrawWindow(DrawContext context) {
+    public void preDrawWindow(GuiGraphics context) {
         if (this.fontRenderer == null) {
-            this.fontRenderer = this.mc.textRenderer;
+            this.fontRenderer = this.mc.font;
         }
 
         if (this.x + this.w > LivemessageGui.screenWidth) {
@@ -190,17 +190,17 @@ public class LiveWindow {
             this.h = Math.max(LivemessageGui.screenHeight, this.minh);
         }
 
-        context.getMatrices().translate(this.x, this.y);
+        context.pose().translate(this.x, this.y);
         int bgColor = GuiUtil.getRGB(32, 32, 32);
         int fgColor = this.active ? this.primaryColor : GuiUtil.getRGB(128, 128, 128);
         this.drawWindow(context, bgColor, fgColor);
-        context.getMatrices().translate(-this.x, -this.y);
+        context.pose().translate(-this.x, -this.y);
     }
 
-    public void drawTextFields(DrawContext context) {
+    public void drawTextFields(GuiGraphics context) {
     }
 
-    public void drawWindow(DrawContext context, int bgColor, int fgColor) {
+    public void drawWindow(GuiGraphics context, int bgColor, int fgColor) {
         GuiUtil.drawRect(context, 0, 0, this.w, this.h, bgColor);
         this.drawRectOutline(context, 0, 0, this.w, this.h, fgColor);
         GuiUtil.drawRect(context, 0, 0, this.w, titlebarHeight, fgColor);
@@ -219,7 +219,7 @@ public class LiveWindow {
         this.drawRectHalf(context, this.w - 6, this.h - 6, 6, 6, false, fgColor);
     }
 
-    public void drawRectHalf(DrawContext context, int x, int y, int w, int h, boolean top, int color) {
+    public void drawRectHalf(GuiGraphics context, int x, int y, int w, int h, boolean top, int color) {
         color = GuiUtil.fade(color);
         if (top) {
             context.fill(x, y, x + w, y + h / 2, color);
@@ -228,7 +228,7 @@ public class LiveWindow {
         }
     }
 
-    public void drawRectOutline(DrawContext context, int x, int y, int w, int h, int color) {
+    public void drawRectOutline(GuiGraphics context, int x, int y, int w, int h, int color) {
         color = GuiUtil.fade(color);
         context.fill(x, y, x + w, y + 1, color);
         context.fill(x, y + h - 1, x + w, y + h, color);
@@ -286,7 +286,7 @@ public class LiveWindow {
             return this.visible && LiveWindow.this.mouseInRect(this.gx(), this.by, this.bw, this.bh, LiveWindow.this.lastMouseX, LiveWindow.this.lastMouseY);
         }
 
-        public void draw(DrawContext context) {
+        public void draw(GuiGraphics context) {
             if (!this.visible) {
                 int bgColor = GuiUtil.getSingleRGB(32);
                 GuiUtil.drawRect(context, this.gx(), this.by, this.bw, this.bh, bgColor);
@@ -300,7 +300,7 @@ public class LiveWindow {
                     int iconY = this.by + 1;
                     int grayTint = GuiUtil.fade(-12566464);
                     if (this.customTexture != null) {
-                        context.drawTexture(
+                        context.blit(
                             RenderPipelines.GUI_TEXTURED,
                             this.customTexture,
                             iconX,
@@ -315,7 +315,7 @@ public class LiveWindow {
                         );
                     } else {
                         int texU = this.iconIndex * 9;
-                        context.drawTexture(RenderPipelines.GUI_TEXTURED, LiveWindow.ICONS_TEXTURE, iconX, iconY, texU, 0.0F, 9, 9, 45, 9, grayTint);
+                        context.blit(RenderPipelines.GUI_TEXTURED, LiveWindow.ICONS_TEXTURE, iconX, iconY, texU, 0.0F, 9, 9, 45, 9, grayTint);
                     }
                 }
             } else {
@@ -331,7 +331,7 @@ public class LiveWindow {
                     int iconX = this.gx() + 1;
                     int iconY = this.by + 1;
                     if (this.customTexture != null) {
-                        context.drawTexture(
+                        context.blit(
                             RenderPipelines.GUI_TEXTURED,
                             this.customTexture,
                             iconX,
@@ -347,7 +347,7 @@ public class LiveWindow {
                         if (this.iconActive) {
                             int color = this.iconColor != -1 ? this.iconColor : LiveWindow.this.primaryColor;
                             int argb = GuiUtil.fade(0xFF000000 | color & 16777215);
-                            context.drawTexture(
+                            context.blit(
                                 RenderPipelines.GUI_TEXTURED,
                                 this.customTexture,
                                 iconX,
@@ -363,11 +363,11 @@ public class LiveWindow {
                         }
                     } else {
                         int texU = this.iconIndex * 9;
-                        context.drawTexture(RenderPipelines.GUI_TEXTURED, LiveWindow.ICONS_TEXTURE, iconX, iconY, texU, 0.0F, 9, 9, 45, 9, GuiUtil.fade(-8355712));
+                        context.blit(RenderPipelines.GUI_TEXTURED, LiveWindow.ICONS_TEXTURE, iconX, iconY, texU, 0.0F, 9, 9, 45, 9, GuiUtil.fade(-8355712));
                         if (this.iconActive) {
                             int color = this.iconColor != -1 ? this.iconColor : LiveWindow.this.primaryColor;
                             int argb = GuiUtil.fade(0xFF000000 | color & 16777215);
-                            context.drawTexture(RenderPipelines.GUI_TEXTURED, LiveWindow.ICONS_TEXTURE, iconX, iconY, texU, 0.0F, 9, 9, 45, 9, argb);
+                            context.blit(RenderPipelines.GUI_TEXTURED, LiveWindow.ICONS_TEXTURE, iconX, iconY, texU, 0.0F, 9, 9, 45, 9, argb);
                         }
                     }
                 } else if (!this.btnText.isEmpty()) {
@@ -379,13 +379,13 @@ public class LiveWindow {
             }
         }
 
-        public void drawTooltips(DrawContext context) {
+        public void drawTooltips(GuiGraphics context) {
             if (this.visible && !this.tooltipText.isEmpty() && this.isMouseOver() && LiveWindow.this.active) {
                 this.drawTooltip(context, Lang.tr(this.tooltipText));
             }
         }
 
-        private void drawTooltip(DrawContext context, String text) {
+        private void drawTooltip(GuiGraphics context, String text) {
             if (LiveWindow.this.active) {
                 int textWidth = LiveWindow.this.getTextWidth(text);
                 int textHeight = LiveWindow.this.getTextHeight();

@@ -9,22 +9,22 @@ import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.TeleportConfirmC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdatePlayerAbilitiesC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.network.packet.c2s.common.CommonPongC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientTickEndC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ServerboundPongPacket;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
+import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerAbilitiesPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
 public class SwapManager {
     private static SwapManager INSTANCE;
@@ -80,7 +80,7 @@ public class SwapManager {
     }
 
     public boolean hold(Object owner, int slot, int priority, boolean silent, int releaseDelay) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null && MeteorClient.mc.getNetworkHandler() != null && PlayerInventory.isValidHotbarIndex(slot)) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null && MeteorClient.mc.getConnection() != null && Inventory.isHotbarSlot(slot)) {
             if (!this.checkDrift() || this.pendingRestoreSlot >= 0 || this.lentSlot >= 0 || DeepSwapManager.getInstance().isReservedByOther(owner, slot)) {
                 return false;
             } else if (this.owner != null && this.owner != owner && priority <= this.priority) {
@@ -118,7 +118,7 @@ public class SwapManager {
                 }
 
                 this.heldSlot = slot;
-                this.heldStack = MeteorClient.mc.player.getInventory().getStack(slot).copy();
+                this.heldStack = MeteorClient.mc.player.getInventory().getItem(slot).copy();
                 this.publishReservations();
                 return true;
             }
@@ -128,7 +128,7 @@ public class SwapManager {
     }
 
     public boolean pulse(Object owner, int slot, int priority, int ticks) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null && MeteorClient.mc.getNetworkHandler() != null && PlayerInventory.isValidHotbarIndex(slot)) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null && MeteorClient.mc.getConnection() != null && Inventory.isHotbarSlot(slot)) {
             if (!this.checkDrift() || this.pendingRestoreSlot >= 0 || this.lentSlot >= 0 || DeepSwapManager.getInstance().isReservedByOther(owner, slot)) {
                 return false;
             } else if (this.owner != null && this.owner != owner) {
@@ -151,7 +151,7 @@ public class SwapManager {
                     this.priority = Math.max(priority, this.resumePriority);
                     this.silent = true;
                     this.heldSlot = slot;
-                    this.heldStack = MeteorClient.mc.player.getInventory().getStack(slot).copy();
+                    this.heldStack = MeteorClient.mc.player.getInventory().getItem(slot).copy();
                     this.releaseTicks = ticks;
                     this.pendingRelease = false;
                     this.publishReservations();
@@ -197,7 +197,7 @@ public class SwapManager {
     }
 
     public void onUserAction() {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.getNetworkHandler() != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.getConnection() != null) {
             DeepSwapManager.getInstance().onUserAction();
             this.checkDrift();
             if (this.pendingRestoreSlot >= 0) {
@@ -224,13 +224,13 @@ public class SwapManager {
     }
 
     public boolean bounce(int via) {
-        if (MeteorClient.mc.player == null || MeteorClient.mc.getNetworkHandler() == null || !PlayerInventory.isValidHotbarIndex(via)) {
+        if (MeteorClient.mc.player == null || MeteorClient.mc.getConnection() == null || !Inventory.isHotbarSlot(via)) {
             return false;
         } else if (!this.checkDrift() || this.pendingRestoreSlot >= 0) {
             return false;
         } else if (!this.actionConflict && this.inTickHead && !this.usingMainHandItem()) {
             int slot = this.inv.getServerSlot();
-            if (slot != via && PlayerInventory.isValidHotbarIndex(slot)) {
+            if (slot != via && Inventory.isHotbarSlot(slot)) {
                 this.bouncing = true;
 
                 try {
@@ -282,13 +282,13 @@ public class SwapManager {
 
     public boolean canBorrow(Object owner, int slot) {
         if (MeteorClient.mc.player != null
-            && MeteorClient.mc.world != null
-            && MeteorClient.mc.getNetworkHandler() != null
-            && MeteorClient.mc.isOnThread()
-            && PlayerInventory.isValidHotbarIndex(slot)) {
+            && MeteorClient.mc.level != null
+            && MeteorClient.mc.getConnection() != null
+            && MeteorClient.mc.isSameThread()
+            && Inventory.isHotbarSlot(slot)) {
             return !this.bouncing
                     && this.checkDrift()
-                    && PlayerInventory.isValidHotbarIndex(this.inv.getServerSlot())
+                    && Inventory.isHotbarSlot(this.inv.getServerSlot())
                     && !DeepSwapManager.getInstance().isReservedByOther(owner, slot)
                 ? borrowAllowed(
                     this.inTickHead,
@@ -312,17 +312,17 @@ public class SwapManager {
 
     public void syncSelection() {
         if (MeteorClient.mc.player != null
-            && MeteorClient.mc.interactionManager != null
-            && MeteorClient.mc.isOnThread()
+            && MeteorClient.mc.gameMode != null
+            && MeteorClient.mc.isSameThread()
             && this.inTickHead
             && !this.actionConflict) {
-            MeteorClient.mc.interactionManager.syncSelectedSlot();
+            MeteorClient.mc.gameMode.ensureHasSentCarriedItem();
             this.checkDrift();
         }
     }
 
     public boolean actAsHeld(int slot, BooleanSupplier action) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.isOnThread() && PlayerInventory.isValidHotbarIndex(slot) && this.inv.getServerSlot() == slot) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.isSameThread() && Inventory.isHotbarSlot(slot) && this.inv.getServerSlot() == slot) {
             PlayerInventoryAccessor inventory = (PlayerInventoryAccessor)MeteorClient.mc.player.getInventory();
             int visible = inventory.getSelectedSlot();
             boolean outer = this.actingAsHeld;
@@ -344,7 +344,7 @@ public class SwapManager {
     }
 
     public boolean isActingAsHeld() {
-        return this.actingAsHeld && MeteorClient.mc.isOnThread();
+        return this.actingAsHeld && MeteorClient.mc.isSameThread();
     }
 
     public boolean isActionConflictTick() {
@@ -374,7 +374,7 @@ public class SwapManager {
             && !this.pendingRelease
             && !this.bouncing
             && this.resumeOwner == null
-            && PlayerInventory.isValidHotbarIndex(slot)
+            && Inventory.isHotbarSlot(slot)
             && (this.owner == null || this.heldSlot == slot && this.priority <= 30);
     }
 
@@ -394,7 +394,7 @@ public class SwapManager {
 
     @EventHandler
     private void onPacketSend(Sent event) {
-        if (MeteorClient.mc.getNetworkHandler() != null && event.connection == MeteorClient.mc.getNetworkHandler().getConnection()) {
+        if (MeteorClient.mc.getConnection() != null && event.connection == MeteorClient.mc.getConnection().getConnection()) {
             if (this.postArmed && postListed(event.packet)) {
                 this.postPending = true;
             }
@@ -403,17 +403,17 @@ public class SwapManager {
                 this.attackBlocked = true;
             }
 
-            if (!(event.packet instanceof PlayerInteractEntityC2SPacket)
-                && !(event.packet instanceof PlayerInteractItemC2SPacket)
-                && !(event.packet instanceof PlayerInteractBlockC2SPacket)
-                && !(event.packet instanceof ClientCommandC2SPacket)) {
-                if (event.packet instanceof PlayerActionC2SPacket packet
+            if (!(event.packet instanceof ServerboundInteractPacket)
+                && !(event.packet instanceof ServerboundUseItemPacket)
+                && !(event.packet instanceof ServerboundUseItemOnPacket)
+                && !(event.packet instanceof ServerboundPlayerCommandPacket)) {
+                if (event.packet instanceof ServerboundPlayerActionPacket packet
                     && (packet.getAction() == Action.RELEASE_USE_ITEM || packet.getAction() == Action.STAB)) {
                     this.actionConflict = true;
                     this.foreignConflict = true;
-                } else if (event.packet instanceof TeleportConfirmC2SPacket) {
+                } else if (event.packet instanceof ServerboundAcceptTeleportationPacket) {
                     this.pendingTeleportConfirms++;
-                } else if (event.packet instanceof PlayerMoveC2SPacket) {
+                } else if (event.packet instanceof ServerboundMovePlayerPacket) {
                     if (this.pendingTeleportConfirms > 0) {
                         this.pendingTeleportConfirms--;
                     } else {
@@ -425,7 +425,7 @@ public class SwapManager {
                         this.movedSinceTickEnd = true;
                         this.inTickHead = false;
                     }
-                } else if (event.packet instanceof ClientTickEndC2SPacket) {
+                } else if (event.packet instanceof ServerboundClientTickEndPacket) {
                     if (!this.movedSinceTickEnd) {
                         this.actionConflict = this.foreignConflict = this.attackBlocked = this.postPending = false;
                         this.postArmed = true;
@@ -433,7 +433,7 @@ public class SwapManager {
 
                     this.movedSinceTickEnd = false;
                     this.inTickHead = false;
-                } else if (event.packet instanceof CommonPongC2SPacket) {
+                } else if (event.packet instanceof ServerboundPongPacket) {
                     this.postArmed = this.postPending = false;
                 }
             } else {
@@ -446,21 +446,21 @@ public class SwapManager {
     }
 
     static boolean postListed(Packet<?> packet) {
-        return packet instanceof UpdateSelectedSlotC2SPacket
-            || packet instanceof UpdatePlayerAbilitiesC2SPacket
-            || packet instanceof PlayerInteractEntityC2SPacket
-            || packet instanceof PlayerInteractBlockC2SPacket
-            || packet instanceof PlayerInteractItemC2SPacket
-            || packet instanceof PlayerActionC2SPacket
-            || packet instanceof ClientCommandC2SPacket;
+        return packet instanceof ServerboundSetCarriedItemPacket
+            || packet instanceof ServerboundPlayerAbilitiesPacket
+            || packet instanceof ServerboundInteractPacket
+            || packet instanceof ServerboundUseItemOnPacket
+            || packet instanceof ServerboundUseItemPacket
+            || packet instanceof ServerboundPlayerActionPacket
+            || packet instanceof ServerboundPlayerCommandPacket;
     }
 
     static boolean blocksAttack(Packet<?> packet) {
-        if (packet instanceof PlayerInteractItemC2SPacket || packet instanceof PlayerInteractBlockC2SPacket) {
+        if (packet instanceof ServerboundUseItemPacket || packet instanceof ServerboundUseItemOnPacket) {
             return true;
-        } else if (packet instanceof PlayerInteractEntityC2SPacket && !((InventoryManager.IPlayerInteractEntityC2SPacket)packet).isAttackPacket()) {
+        } else if (packet instanceof ServerboundInteractPacket && !((InventoryManager.IPlayerInteractEntityC2SPacket)packet).isAttackPacket()) {
             return true;
-        } else if (packet instanceof PlayerActionC2SPacket action) {
+        } else if (packet instanceof ServerboundPlayerActionPacket action) {
             return switch (action.getAction()) {
                 case RELEASE_USE_ITEM, START_DESTROY_BLOCK, STOP_DESTROY_BLOCK, ABORT_DESTROY_BLOCK -> true;
                 default -> false;
@@ -473,14 +473,14 @@ public class SwapManager {
     private boolean usingMainHandItem() {
         return MeteorClient.mc.player != null
             && MeteorClient.mc.player.isUsingItem()
-            && MeteorClient.mc.player.getActiveHand() == Hand.MAIN_HAND;
+            && MeteorClient.mc.player.getUsedItemHand() == InteractionHand.MAIN_HAND;
     }
 
     @EventHandler(
         priority = 200
     )
     private void onTickPre(Pre event) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             this.inTickHead = true;
             this.checkDrift();
             if (!this.actionConflict && !this.usingMainHandItem()) {
@@ -500,7 +500,7 @@ public class SwapManager {
         priority = -200
     )
     private void onTickPost(Post event) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             this.checkDrift();
             if (this.owner != null && this.releaseTicks > 0 && --this.releaseTicks == 0) {
                 if (!this.actionConflict && !this.usingMainHandItem()) {
@@ -530,9 +530,9 @@ public class SwapManager {
     }
 
     private boolean checkDrift() {
-        Object connection = MeteorClient.mc.getNetworkHandler();
+        Object connection = MeteorClient.mc.getConnection();
         if (this.sessionPlayer != MeteorClient.mc.player
-            || this.sessionWorld != MeteorClient.mc.world
+            || this.sessionWorld != MeteorClient.mc.level
             || this.sessionConnection != connection
             || MeteorClient.mc.player != null && !MeteorClient.mc.player.isAlive()) {
             this.pendingRestoreSlot = -1;
@@ -540,7 +540,7 @@ public class SwapManager {
             this.lentSlot = -1;
             this.clearSession();
             this.sessionPlayer = MeteorClient.mc.player;
-            this.sessionWorld = MeteorClient.mc.world;
+            this.sessionWorld = MeteorClient.mc.level;
             this.sessionConnection = connection;
         }
 
@@ -556,7 +556,7 @@ public class SwapManager {
             if (this.owner != null && this.inv.getServerSlot() != this.heldSlot) {
                 this.clearSession();
                 return false;
-            } else if (this.owner != null && !HeldItemIdentity.matches(this.heldStack, MeteorClient.mc.player.getInventory().getStack(this.heldSlot))) {
+            } else if (this.owner != null && !HeldItemIdentity.matches(this.heldStack, MeteorClient.mc.player.getInventory().getItem(this.heldSlot))) {
                 this.pendingRestoreSlot = this.silent ? this.clientSlot() : this.originalSlot;
                 this.pendingRestoreVisible = !this.silent;
                 this.pendingRestoreToClient = this.silent;
@@ -573,7 +573,7 @@ public class SwapManager {
 
     private void doRelease() {
         if (this.pendingRestoreSlot < 0) {
-            if (this.resumeOwner != null && !HeldItemIdentity.matches(this.resumeStack, MeteorClient.mc.player.getInventory().getStack(this.resumeSlot))
+            if (this.resumeOwner != null && !HeldItemIdentity.matches(this.resumeStack, MeteorClient.mc.player.getInventory().getItem(this.resumeSlot))
                 )
              {
                 this.clearResume();
@@ -593,16 +593,16 @@ public class SwapManager {
         if (!this.returnOnly
             && this.resumeOwner != null
             && MeteorClient.mc.player != null
-            && !HeldItemIdentity.matches(this.resumeStack, MeteorClient.mc.player.getInventory().getStack(this.resumeSlot))) {
+            && !HeldItemIdentity.matches(this.resumeStack, MeteorClient.mc.player.getInventory().getItem(this.resumeSlot))) {
             this.clearResume();
             this.pendingRestoreSlot = this.silent ? this.clientSlot() : this.originalSlot;
             this.pendingRestoreVisible = !this.silent;
             this.pendingRestoreToClient = this.silent;
         }
 
-        if (MeteorClient.mc.player != null && MeteorClient.mc.getNetworkHandler() != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.getConnection() != null) {
             int target = this.pendingRestoreToClient ? this.clientSlot() : this.pendingRestoreSlot;
-            if (PlayerInventory.isValidHotbarIndex(target)) {
+            if (Inventory.isHotbarSlot(target)) {
                 if (this.swapTo(target, this.pendingRestoreVisible)) {
                     this.pendingRestoreSlot = -1;
                     this.pendingRelease = false;
@@ -664,7 +664,7 @@ public class SwapManager {
     }
 
     private void oweReturn(int slot, boolean visible) {
-        if (this.pendingRestoreSlot < 0 && PlayerInventory.isValidHotbarIndex(slot) && this.inv.getServerSlot() != slot) {
+        if (this.pendingRestoreSlot < 0 && Inventory.isHotbarSlot(slot) && this.inv.getServerSlot() != slot) {
             this.pendingRestoreSlot = slot;
             this.pendingRestoreVisible = visible;
             this.pendingRestoreToClient = false;

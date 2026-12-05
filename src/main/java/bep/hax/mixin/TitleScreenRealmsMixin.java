@@ -2,7 +2,7 @@ package bep.hax.mixin;
 
 import bep.hax.util.RealmsBlock;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -12,7 +12,7 @@ public abstract class TitleScreenRealmsMixin {
     }
 
     @ModifyReturnValue(
-        method = {"isRealmsNotificationsGuiDisplayed"},
+        method = {"realmsNotificationsEnabled"},
         at = {@At("RETURN")}
     )
     private boolean bephax$noRealmsPolling(boolean enabled) {

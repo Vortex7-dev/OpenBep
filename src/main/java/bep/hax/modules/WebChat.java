@@ -32,11 +32,11 @@ import meteordevelopment.meteorclient.settings.IntSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.text.Text;
-import net.minecraft.text.Style;
-import net.minecraft.text.TranslatableTextContent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.contents.TranslatableContents;
 
 public class WebChat extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -147,7 +147,7 @@ public class WebChat extends Module {
         super(Bep.CATEGORY, "web-chat", "Displays Minecraft chat in a web browser with coordinate tracking.");
     }
 
-    public Module fromTag(NbtCompound tag) {
+    public Module fromTag(CompoundTag tag) {
         super.fromTag(tag);
         if (!(Boolean)this.persistEnabled.get() && this.isActive() && !Utils.canUpdate()) {
             this.toggle();
@@ -454,7 +454,7 @@ public class WebChat extends Module {
         if (activeSession != null) {
             boolean alive = this.mc.player != null && this.mc.player.isAlive();
             int dropped = activeSession.update(
-                alive ? this.mc.getNetworkHandler() : null, alive ? this.mc.world : null, this.chat.restriction(false), this.chat.restriction(true)
+                alive ? this.mc.getConnection() : null, alive ? this.mc.level : null, this.chat.restriction(false), this.chat.restriction(true)
             );
             if (dropped > 0) {
                 this.chat.forget(this);
@@ -498,7 +498,7 @@ public class WebChat extends Module {
         WebChatSession activeSession = this.session;
         if (activeSession != null && this.chat.ready(this)) {
             WebChatSession.Pending pending = activeSession.poll();
-            if (pending != null && pending.belongsTo(this.mc.getNetworkHandler(), this.mc.world)) {
+            if (pending != null && pending.belongsTo(this.mc.getConnection(), this.mc.level)) {
                 try {
                     if (pending.expired(System.nanoTime())) {
                         throw new IllegalStateException("Queued message expired while waiting to send.");
@@ -515,12 +515,12 @@ public class WebChat extends Module {
             }
         }
 
-        if (this.mc.player != null && this.mc.world != null && (Boolean)this.showCoordinates.get()) {
-            BlockPos pos = this.mc.player.getBlockPos();
+        if (this.mc.player != null && this.mc.level != null && (Boolean)this.showCoordinates.get()) {
+            BlockPos pos = this.mc.player.blockPosition();
             this.currentX = pos.getX();
             this.currentY = pos.getY();
             this.currentZ = pos.getZ();
-            String dimPath = this.mc.world.getRegistryKey().getValue().getPath();
+            String dimPath = this.mc.level.dimension().identifier().getPath();
             if (dimPath.contains("the_nether")) {
                 this.currentDimension = "Nether";
             } else if (dimPath.contains("the_end")) {
@@ -536,7 +536,7 @@ public class WebChat extends Module {
     )
     private void onReceiveMessage(ReceiveMessageEvent event) {
         if (this.serverRunning && event.getMessage() != null) {
-            Text msg = event.getMessage();
+            Component msg = event.getMessage();
             String plainText = this.stripFormatting(msg.getString());
             if (this.shouldShowMessage(plainText, msg)) {
                 String timestamp = this.showTimestamps.get() ? "[" + LocalTime.now().format(TIME_FMT) + "] " : "";
@@ -550,7 +550,7 @@ public class WebChat extends Module {
     private void onSendMessage(SendMessageEvent event) {
         if (this.serverRunning && event.message != null) {
             String timestamp = this.showTimestamps.get() ? "[" + LocalTime.now().format(TIME_FMT) + "] " : "";
-            String displayMessage = timestamp + "<" + this.mc.getSession().getUsername() + "> " + event.message;
+            String displayMessage = timestamp + "<" + this.mc.getUser().getName() + "> " + event.message;
             this.addMessage(displayMessage, "#ffffff", "sent");
         }
     }
@@ -591,7 +591,7 @@ public class WebChat extends Module {
         this.addMessage(timestamp + "[SYSTEM] " + message, "#ffc864", "system");
     }
 
-    private boolean shouldShowMessage(String plainText, Text msg) {
+    private boolean shouldShowMessage(String plainText, Component msg) {
         if (plainText != null && !plainText.isEmpty()) {
             boolean isPlayerChat = plainText.matches("^<[^>]+>.*") || plainText.contains(" whispers") || plainText.contains("-> me");
             if (isPlayerChat && !(Boolean)this.showPlayerMessages.get()) {
@@ -604,8 +604,8 @@ public class WebChat extends Module {
         }
     }
 
-    private boolean isDeathMessage(Text msg) {
-        if (!(msg.getContent() instanceof TranslatableTextContent tc)) {
+    private boolean isDeathMessage(Component msg) {
+        if (!(msg.getContents() instanceof TranslatableContents tc)) {
             return false;
         } else {
             String key = tc.getKey();
@@ -613,10 +613,10 @@ public class WebChat extends Module {
         }
     }
 
-    private String getColorForMessage(String message, Text text) {
+    private String getColorForMessage(String message, Component text) {
         Style style = text.getStyle();
         if (style != null && style.getColor() != null) {
-            return String.format("#%06x", style.getColor().getRgb() & 16777215);
+            return String.format("#%06x", style.getColor().getValue() & 16777215);
         } else if (message.contains("[Server]") || message.contains("[System]")) {
             return "#ffff55";
         } else if (message.contains("joined the game") || message.contains("left the game")) {
@@ -639,10 +639,10 @@ public class WebChat extends Module {
     private String getPageTitle() {
         if (!((String)this.pageTitle.get()).isEmpty()) {
             return (String)this.pageTitle.get();
-        } else if (this.mc.getCurrentServerEntry() != null) {
-            return this.mc.getCurrentServerEntry().address;
+        } else if (this.mc.getCurrentServer() != null) {
+            return this.mc.getCurrentServer().ip;
         } else {
-            return this.mc.isInSingleplayer() ? "Singleplayer" : "Minecraft Web Chat";
+            return this.mc.isLocalServer() ? "Singleplayer" : "Minecraft Web Chat";
         }
     }
 

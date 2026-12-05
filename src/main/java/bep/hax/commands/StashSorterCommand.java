@@ -16,16 +16,16 @@ import java.util.Set;
 import java.util.Map.Entry;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.item.ItemStack;
-import net.minecraft.command.CommandSource;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
 
 public class StashSorterCommand extends Command {
     public StashSorterCommand() {
         super("stashsorter", "Controls the stash sorter.", new String[]{"sorter"});
     }
 
-    public void build(LiteralArgumentBuilder<CommandSource> builder) {
+    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         builder.then(literal("start").executes(ctx -> {
             this.module().startSorting();
             return 1;
@@ -73,7 +73,7 @@ public class StashSorterCommand extends Command {
                         Set<BlockPos> seen = new HashSet<>();
 
                         for (ChestPin pin : module.getWorldStore().pinsFor(module.currentDimension())) {
-                            BlockPos canonical = mc.world != null ? ContainerGeometry.canonical(mc.world, pin.pos()) : pin.pos();
+                            BlockPos canonical = mc.level != null ? ContainerGeometry.canonical(mc.level, pin.pos()) : pin.pos();
                             if (seen.add(canonical)) {
                                 this.info(
                                     "  pinned: (highlight)%s(default) -> %s",
@@ -100,7 +100,7 @@ public class StashSorterCommand extends Command {
                 } else {
                     String dim = module.currentDimension();
                     module.getWorldStore().setPin(pos, dim, key);
-                    BlockPos other = ContainerGeometry.otherHalf(mc.world, pos);
+                    BlockPos other = ContainerGeometry.otherHalf(mc.level, pos);
                     if (other != null) {
                         module.getWorldStore().setPin(other, dim, key);
                     }
@@ -119,7 +119,7 @@ public class StashSorterCommand extends Command {
             } else {
                 String dim = module.currentDimension();
                 boolean removed = module.getWorldStore().clearPin(pos, dim);
-                BlockPos other = ContainerGeometry.otherHalf(mc.world, pos);
+                BlockPos other = ContainerGeometry.otherHalf(mc.level, pos);
                 if (other != null) {
                     removed |= module.getWorldStore().clearPin(other, dim);
                 }
@@ -153,7 +153,7 @@ public class StashSorterCommand extends Command {
     }
 
     private String pinKeyFor(BlockPos pos) {
-        ItemStack held = mc.player.getMainHandStack();
+        ItemStack held = mc.player.getMainHandItem();
         if (!held.isEmpty()) {
             return SortGroupKey.of(held);
         } else {
@@ -164,7 +164,7 @@ public class StashSorterCommand extends Command {
                 String dim = this.module().currentDimension();
                 TrackedContainer tc = data.getContainer(pos, dim);
                 if (tc == null) {
-                    BlockPos other = ContainerGeometry.otherHalf(mc.world, pos);
+                    BlockPos other = ContainerGeometry.otherHalf(mc.level, pos);
                     if (other != null) {
                         tc = data.getContainer(other, dim);
                     }

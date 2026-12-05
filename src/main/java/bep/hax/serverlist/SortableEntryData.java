@@ -1,6 +1,6 @@
 package bep.hax.serverlist;
 
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerServerListWidget.Entry;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.Entry;
 
 public class SortableEntryData {
     public Entry entry;

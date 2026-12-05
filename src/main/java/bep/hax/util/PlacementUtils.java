@@ -11,36 +11,36 @@ import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.meteorclient.utils.world.BlockUtils;
-import net.minecraft.util.Hand;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.Block;
-import net.minecraft.block.CakeBlock;
-import net.minecraft.block.AbstractCauldronBlock;
-import net.minecraft.block.AbstractRedstoneGateBlock;
-import net.minecraft.block.DragonEggBlock;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.block.FlowerPotBlock;
-import net.minecraft.util.math.Box;
-import net.minecraft.block.LeverBlock;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.block.SweetBerryBushBlock;
-import net.minecraft.block.ComposterBlock;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.block.RespawnAnchorBlock;
-import net.minecraft.block.CandleCakeBlock;
-import net.minecraft.block.CaveVines;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.math.Direction.Type;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Plane;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.AbstractCauldronBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CakeBlock;
+import net.minecraft.world.level.block.CandleCakeBlock;
+import net.minecraft.world.level.block.CaveVines;
+import net.minecraft.world.level.block.ComposterBlock;
+import net.minecraft.world.level.block.DiodeBlock;
+import net.minecraft.world.level.block.DragonEggBlock;
+import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.RespawnAnchorBlock;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class PlacementUtils {
     private static final double REACH = 4.5;
@@ -69,10 +69,10 @@ public class PlacementUtils {
 
     public static boolean placeBlock(BlockPos pos, FindItemResult block, boolean rotate, boolean swing, boolean strictDirection) {
         boolean strict = strictDirection || !BepSettings.allowAirPlace();
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null && block.found() && canPlace(pos, strict)) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null && block.found() && canPlace(pos, strict)) {
             ItemStack stack = block.isOffhand()
-                ? MeteorClient.mc.player.getOffHandStack()
-                : MeteorClient.mc.player.getInventory().getStack(block.slot());
+                ? MeteorClient.mc.player.getOffhandItem()
+                : MeteorClient.mc.player.getInventory().getItem(block.slot());
             if (stack.getItem() instanceof BlockItem item) {
                 BlockHitResult hit = getSupportHit(pos, 4.5);
                 if (hit == null) {
@@ -86,32 +86,32 @@ public class PlacementUtils {
                     }
                 }
 
-                Hand hand = block.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND;
-                if (hand == Hand.MAIN_HAND && !SwapManager.getInstance().hold(PlacementUtils.class, block.slot(), 35, BepSettings.silentSwap(), 2)) {
+                InteractionHand hand = block.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+                if (hand == InteractionHand.MAIN_HAND && !SwapManager.getInstance().hold(PlacementUtils.class, block.slot(), 35, BepSettings.silentSwap(), 2)) {
                     return false;
                 } else {
-                    BlockState predicted = item.getBlock().getDefaultState();
+                    BlockState predicted = item.getBlock().defaultBlockState();
                     BlockHitResult placeHit = hit;
                     ItemStack expected = stack.copy();
-                    ClientPlayerEntity player = MeteorClient.mc.player;
-                    ClientWorld level = MeteorClient.mc.world;
-                    ClientPlayNetworkHandler connection = MeteorClient.mc.getNetworkHandler();
+                    LocalPlayer player = MeteorClient.mc.player;
+                    ClientLevel level = MeteorClient.mc.level;
+                    ClientPacketListener connection = MeteorClient.mc.getConnection();
                     BooleanSupplier send = () -> {
-                        if (MeteorClient.mc.player == player && MeteorClient.mc.world == level && MeteorClient.mc.getNetworkHandler() == connection) {
+                        if (MeteorClient.mc.player == player && MeteorClient.mc.level == level && MeteorClient.mc.getConnection() == connection) {
                             SwapManager swaps = SwapManager.getInstance();
-                            ItemStack actual = hand == Hand.OFF_HAND
-                                ? MeteorClient.mc.player.getOffHandStack()
+                            ItemStack actual = hand == InteractionHand.OFF_HAND
+                                ? MeteorClient.mc.player.getOffhandItem()
                                 : (
                                     swaps.isHolding(PlacementUtils.class) && swaps.getServerSlot() == block.slot()
-                                        ? MeteorClient.mc.player.getInventory().getStack(block.slot())
+                                        ? MeteorClient.mc.player.getInventory().getItem(block.slot())
                                         : ItemStack.EMPTY
                                 );
-                            if (actual.isEmpty() || !ItemStack.areItemsAndComponentsEqual(expected, actual)) {
+                            if (actual.isEmpty() || !ItemStack.isSameItemSameComponents(expected, actual)) {
                                 return false;
-                            } else if (!placeHit.isInsideBlock()) {
+                            } else if (!placeHit.isInside()) {
                                 return AirPlaceExecutor.silentPlace(placeHit, pos, predicted, hand, swing);
-                            } else if (hand == Hand.OFF_HAND) {
-                                BlockHitResult wireHit = new BlockHitResult(placeHit.getPos(), placeHit.getSide(), placeHit.getBlockPos(), false);
+                            } else if (hand == InteractionHand.OFF_HAND) {
+                                BlockHitResult wireHit = new BlockHitResult(placeHit.getLocation(), placeHit.getDirection(), placeHit.getBlockPos(), false);
                                 return AirPlaceExecutor.silentPlace(wireHit, pos, predicted, hand, swing);
                             } else {
                                 return AirPlaceExecutor.airPlace(placeHit, predicted);
@@ -123,7 +123,7 @@ public class PlacementUtils {
                     if (!rotate) {
                         return send.getAsBoolean();
                     } else {
-                        Rotations.rotate(Rotations.getYaw(hit.getPos()), Rotations.getPitch(hit.getPos()), 50, send::getAsBoolean);
+                        Rotations.rotate(Rotations.getYaw(hit.getLocation()), Rotations.getPitch(hit.getLocation()), 50, send::getAsBoolean);
                         return true;
                     }
                 }
@@ -136,8 +136,8 @@ public class PlacementUtils {
     }
 
     public static BlockHitResult getAirPlaceHit(BlockPos pos, double reach) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
-            Vec3d eye = MeteorClient.mc.player.getEyePos();
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
+            Vec3 eye = MeteorClient.mc.player.getEyePosition();
             double minX = pos.getX();
             double minY = pos.getY();
             double minZ = pos.getZ();
@@ -151,31 +151,31 @@ public class PlacementUtils {
 
             for (Direction side : Direction.values()) {
                 boolean visible;
-                Vec3d point;
+                Vec3 point;
                 switch (side) {
                     case DOWN:
                         visible = eye.y < minY;
-                        point = new Vec3d(clamp(eye.x, minX + inset, maxX - inset), minY, clamp(eye.z, minZ + inset, maxZ - inset));
+                        point = new Vec3(clamp(eye.x, minX + inset, maxX - inset), minY, clamp(eye.z, minZ + inset, maxZ - inset));
                         break;
                     case UP:
                         visible = eye.y > maxY;
-                        point = new Vec3d(clamp(eye.x, minX + inset, maxX - inset), maxY, clamp(eye.z, minZ + inset, maxZ - inset));
+                        point = new Vec3(clamp(eye.x, minX + inset, maxX - inset), maxY, clamp(eye.z, minZ + inset, maxZ - inset));
                         break;
                     case NORTH:
                         visible = eye.z < minZ;
-                        point = new Vec3d(clamp(eye.x, minX + inset, maxX - inset), clamp(eye.y, minY + inset, maxY - inset), minZ);
+                        point = new Vec3(clamp(eye.x, minX + inset, maxX - inset), clamp(eye.y, minY + inset, maxY - inset), minZ);
                         break;
                     case SOUTH:
                         visible = eye.z > maxZ;
-                        point = new Vec3d(clamp(eye.x, minX + inset, maxX - inset), clamp(eye.y, minY + inset, maxY - inset), maxZ);
+                        point = new Vec3(clamp(eye.x, minX + inset, maxX - inset), clamp(eye.y, minY + inset, maxY - inset), maxZ);
                         break;
                     case WEST:
                         visible = eye.x < minX;
-                        point = new Vec3d(minX, clamp(eye.y, minY + inset, maxY - inset), clamp(eye.z, minZ + inset, maxZ - inset));
+                        point = new Vec3(minX, clamp(eye.y, minY + inset, maxY - inset), clamp(eye.z, minZ + inset, maxZ - inset));
                         break;
                     case EAST:
                         visible = eye.x > maxX;
-                        point = new Vec3d(maxX, clamp(eye.y, minY + inset, maxY - inset), clamp(eye.z, minZ + inset, maxZ - inset));
+                        point = new Vec3(maxX, clamp(eye.y, minY + inset, maxY - inset), clamp(eye.z, minZ + inset, maxZ - inset));
                         break;
                     default:
                         visible = false;
@@ -183,7 +183,7 @@ public class PlacementUtils {
                 }
 
                 if (visible) {
-                    double dist = eye.squaredDistanceTo(point);
+                    double dist = eye.distanceToSqr(point);
                     if (!(dist > reachSq) && dist < bestDist) {
                         bestDist = dist;
                         best = new BlockHitResult(point, side, pos, true);
@@ -202,22 +202,22 @@ public class PlacementUtils {
     }
 
     public static BlockHitResult getSupportHit(BlockPos pos, double reach) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
-            Vec3d eye = MeteorClient.mc.player.getEyePos();
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
+            Vec3 eye = MeteorClient.mc.player.getEyePosition();
             BlockHitResult best = null;
             double bestDist = Double.MAX_VALUE;
 
             for (Direction dir : Direction.values()) {
-                BlockPos neighbor = pos.offset(dir);
-                BlockState state = MeteorClient.mc.world.getBlockState(neighbor);
-                if (!state.isReplaceable()
+                BlockPos neighbor = pos.relative(dir);
+                BlockState state = MeteorClient.mc.level.getBlockState(neighbor);
+                if (!state.canBeReplaced()
                     && !clickTriggersAction(state.getBlock())
-                    && !state.getCollisionShape(MeteorClient.mc.world, neighbor).isEmpty()) {
+                    && !state.getCollisionShape(MeteorClient.mc.level, neighbor).isEmpty()) {
                     Direction side = dir.getOpposite();
-                    Vec3d normal = Vec3d.of(side.getVector());
-                    Vec3d hitVec = Vec3d.ofCenter(neighbor).add(normal.multiply(0.5));
-                    if (!(eye.subtract(hitVec).dotProduct(normal) <= 0.0)) {
-                        double dist = eye.squaredDistanceTo(hitVec);
+                    Vec3 normal = Vec3.atLowerCornerOf(side.getUnitVec3i());
+                    Vec3 hitVec = Vec3.atCenterOf(neighbor).add(normal.scale(0.5));
+                    if (!(eye.subtract(hitVec).dot(normal) <= 0.0)) {
+                        double dist = eye.distanceToSqr(hitVec);
                         if (!(dist > reach * reach) && dist < bestDist) {
                             bestDist = dist;
                             best = new BlockHitResult(hitVec, side, neighbor, false);
@@ -241,31 +241,31 @@ public class PlacementUtils {
             || block instanceof FlowerPotBlock
             || block instanceof ComposterBlock
             || block instanceof AbstractCauldronBlock
-            || block instanceof AbstractRedstoneGateBlock
+            || block instanceof DiodeBlock
             || block instanceof LeverBlock
             || block instanceof SweetBerryBushBlock
             || block instanceof CaveVines;
     }
 
     public static BlockHitResult getBlockHit(BlockPos pos, double reach) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
-            Vec3d eye = MeteorClient.mc.player.getEyePos();
-            VoxelShape shape = MeteorClient.mc.world.getBlockState(pos).getOutlineShape(MeteorClient.mc.world, pos);
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
+            Vec3 eye = MeteorClient.mc.player.getEyePosition();
+            VoxelShape shape = MeteorClient.mc.level.getBlockState(pos).getShape(MeteorClient.mc.level, pos);
             return getBlockHit(shape, pos, eye, reach);
         } else {
             return null;
         }
     }
 
-    static BlockHitResult getBlockHit(VoxelShape shape, BlockPos pos, Vec3d eye, double reach) {
+    static BlockHitResult getBlockHit(VoxelShape shape, BlockPos pos, Vec3 eye, double reach) {
         BlockHitResult best = null;
         double bestDist = reach * reach;
 
-        for (Box box : shape.getBoundingBoxes()) {
-            Vec3d center = box.getCenter().add(Vec3d.of(pos));
-            BlockHitResult hit = shape.raycast(eye, center, pos);
+        for (AABB box : shape.toAabbs()) {
+            Vec3 center = box.getCenter().add(Vec3.atLowerCornerOf(pos));
+            BlockHitResult hit = shape.clip(eye, center, pos);
             if (hit != null) {
-                double dist = eye.squaredDistanceTo(hit.getPos());
+                double dist = eye.distanceToSqr(hit.getLocation());
                 if (dist <= bestDist) {
                     bestDist = dist;
                     best = hit;
@@ -277,9 +277,9 @@ public class PlacementUtils {
     }
 
     public static boolean isBreakFaceVisible(BlockPos pos, Direction face) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null && face != null) {
-            BlockState state = MeteorClient.mc.world.getBlockState(pos);
-            if (!MeteorClient.mc.player.hasVehicle() && !state.isOf(Blocks.REDSTONE_WIRE)) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null && face != null) {
+            BlockState state = MeteorClient.mc.level.getBlockState(pos);
+            if (!MeteorClient.mc.player.isPassenger() && !state.is(Blocks.REDSTONE_WIRE)) {
                 double minEye = Double.MAX_VALUE;
                 double maxEye = -Double.MAX_VALUE;
 
@@ -289,8 +289,8 @@ public class PlacementUtils {
                 }
 
                 return isBreakFaceVisible(
-                    state.getOutlineShape(MeteorClient.mc.world, pos),
-                    MeteorClient.mc.player.getEntityPos().subtract(Vec3d.of(pos)),
+                    state.getShape(MeteorClient.mc.level, pos),
+                    MeteorClient.mc.player.position().subtract(Vec3.atLowerCornerOf(pos)),
                     minEye,
                     maxEye,
                     face
@@ -303,7 +303,7 @@ public class PlacementUtils {
         }
     }
 
-    static boolean isBreakFaceVisible(VoxelShape shape, Vec3d feet, double minEye, double maxEye, Direction face) {
+    static boolean isBreakFaceVisible(VoxelShape shape, Vec3 feet, double minEye, double maxEye, Direction face) {
         double minX = 0.0;
         double minY = 0.0;
         double minZ = 0.0;
@@ -311,7 +311,7 @@ public class PlacementUtils {
         double maxY = 1.0;
         double maxZ = 1.0;
 
-        for (Box box : shape.getBoundingBoxes()) {
+        for (AABB box : shape.toAabbs()) {
             minX = Math.max(minX, box.minX);
             minY = Math.max(minY, box.minY);
             minZ = Math.max(minZ, box.minZ);
@@ -343,27 +343,27 @@ public class PlacementUtils {
     }
 
     public static boolean canPlace(BlockPos pos, boolean strictDirection) {
-        if (!MeteorClient.mc.world.getBlockState(pos).isReplaceable()) {
+        if (!MeteorClient.mc.level.getBlockState(pos).canBeReplaced()) {
             return false;
         } else {
-            return !MeteorClient.mc.world.canPlace(Blocks.OBSIDIAN.getDefaultState(), pos, ShapeContext.absent())
+            return !MeteorClient.mc.level.isUnobstructed(Blocks.OBSIDIAN.defaultBlockState(), pos, CollisionContext.empty())
                 ? false
                 : !strictDirection || getPlaceSide(pos) != null;
         }
     }
 
     public static Direction getPlaceSide(BlockPos pos) {
-        if (!MeteorClient.mc.world.getBlockState(pos.down()).isReplaceable()) {
+        if (!MeteorClient.mc.level.getBlockState(pos.below()).canBeReplaced()) {
             return Direction.DOWN;
         } else {
-            for (Direction side : Type.HORIZONTAL) {
-                BlockPos neighbor = pos.offset(side);
-                if (!MeteorClient.mc.world.getBlockState(neighbor).isReplaceable()) {
+            for (Direction side : Plane.HORIZONTAL) {
+                BlockPos neighbor = pos.relative(side);
+                if (!MeteorClient.mc.level.getBlockState(neighbor).canBeReplaced()) {
                     return side;
                 }
             }
 
-            return !MeteorClient.mc.world.getBlockState(pos.up()).isReplaceable() ? Direction.UP : null;
+            return !MeteorClient.mc.level.getBlockState(pos.above()).canBeReplaced() ? Direction.UP : null;
         }
     }
 
@@ -376,7 +376,7 @@ public class PlacementUtils {
                 return held.slot();
             } else {
                 for (int i = 9; i < 36; i++) {
-                    ItemStack stack = MeteorClient.mc.player.getInventory().getStack(i);
+                    ItemStack stack = MeteorClient.mc.player.getInventory().getItem(i);
                     if (stack.getItem() == Items.ENDER_PEARL) {
                         return i;
                     }

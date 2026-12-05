@@ -1,13 +1,13 @@
 package bep.hax.mixin;
 
 import bep.hax.emoji.ColoredGlyphAccess;
-import net.minecraft.client.font.BakedGlyphImpl;
+import net.minecraft.client.gui.font.glyphs.BakedSheetGlyph;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-@Mixin({BakedGlyphImpl.class})
+@Mixin({BakedSheetGlyph.class})
 public class BakedGlyphImplMixin implements ColoredGlyphAccess {
     @Unique
     private boolean bephax$emoji;

@@ -2,7 +2,7 @@ package bep.hax.emoji;
 
 import meteordevelopment.meteorclient.events.game.ReceiveMessageEvent;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
 
 public class EmojiChatHandler {
     public static final EmojiChatHandler INSTANCE = new EmojiChatHandler();
@@ -13,8 +13,8 @@ public class EmojiChatHandler {
     @EventHandler
     private void onReceiveMessage(ReceiveMessageEvent event) {
         if (EmojiData.enabled()) {
-            Text message = event.getMessage();
-            Text expanded = EmojiData.expandText(message);
+            Component message = event.getMessage();
+            Component expanded = EmojiData.expandText(message);
             if (expanded != message) {
                 event.setMessage(expanded);
             }

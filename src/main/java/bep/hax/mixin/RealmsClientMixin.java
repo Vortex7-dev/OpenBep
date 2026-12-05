@@ -2,10 +2,10 @@ package bep.hax.mixin;
 
 import bep.hax.mixin.accessor.RealmsRequestAccessor;
 import bep.hax.util.RealmsBlock;
+import com.mojang.realmsclient.client.RealmsClient;
+import com.mojang.realmsclient.client.Request;
+import com.mojang.realmsclient.exception.RealmsServiceException;
 import java.util.Set;
-import net.minecraft.client.realms.RealmsClient;
-import net.minecraft.client.realms.Request;
-import net.minecraft.client.realms.exception.RealmsServiceException;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;

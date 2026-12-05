@@ -4,11 +4,11 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.entity.attribute.EntityAttribute;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.entity.attribute.EntityAttributeInstance;
-import net.minecraft.util.Identifier;
-import net.minecraft.entity.attribute.EntityAttributeModifier.Operation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 
 final class BepMineProgress {
     BepMineProgress() {
@@ -26,41 +26,41 @@ final class BepMineProgress {
         return speed > 1.0F ? speed + (float)efficiency : speed;
     }
 
-    static double efficiency(EntityAttributeInstance attribute, Set<Identifier> handIds, Collection<EntityAttributeModifier> stackModifiers) {
-        Map<Identifier, EntityAttributeModifier> modifiers = new HashMap<>();
+    static double efficiency(AttributeInstance attribute, Set<Identifier> handIds, Collection<AttributeModifier> stackModifiers) {
+        Map<Identifier, AttributeModifier> modifiers = new HashMap<>();
 
-        for (EntityAttributeModifier modifier : attribute.getModifiers()) {
+        for (AttributeModifier modifier : attribute.getModifiers()) {
             if (!handIds.contains(modifier.id())) {
                 modifiers.put(modifier.id(), modifier);
             }
         }
 
-        for (EntityAttributeModifier modifierx : stackModifiers) {
+        for (AttributeModifier modifierx : stackModifiers) {
             modifiers.put(modifierx.id(), modifierx);
         }
 
         double base = attribute.getBaseValue();
 
-        for (EntityAttributeModifier modifierx : modifiers.values()) {
+        for (AttributeModifier modifierx : modifiers.values()) {
             if (modifierx.operation() == Operation.ADD_VALUE) {
-                base += modifierx.value();
+                base += modifierx.amount();
             }
         }
 
         double value = base;
 
-        for (EntityAttributeModifier modifierxx : modifiers.values()) {
+        for (AttributeModifier modifierxx : modifiers.values()) {
             if (modifierxx.operation() == Operation.ADD_MULTIPLIED_BASE) {
-                value += base * modifierxx.value();
+                value += base * modifierxx.amount();
             }
         }
 
-        for (EntityAttributeModifier modifierxxx : modifiers.values()) {
+        for (AttributeModifier modifierxxx : modifiers.values()) {
             if (modifierxxx.operation() == Operation.ADD_MULTIPLIED_TOTAL) {
-                value *= 1.0 + modifierxxx.value();
+                value *= 1.0 + modifierxxx.amount();
             }
         }
 
-        return ((EntityAttribute)attribute.getAttribute().value()).clamp(value);
+        return ((Attribute)attribute.getAttribute().value()).sanitizeValue(value);
     }
 }

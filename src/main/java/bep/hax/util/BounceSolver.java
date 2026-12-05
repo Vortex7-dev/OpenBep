@@ -7,10 +7,10 @@ import java.util.List;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoublePredicate;
 import java.util.function.ToDoubleFunction;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.world.World;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 
 public final class BounceSolver {
     public static final double GLIDE_HEIGHT = 0.6;
@@ -71,7 +71,7 @@ public final class BounceSolver {
     }
 
     static float modifiedFriction(float friction, float modifier) {
-        return MathHelper.clamp(1.0F - (1.0F - friction) * modifier, 0.0F, 1.0F);
+        return Mth.clamp(1.0F - (1.0F - friction) * modifier, 0.0F, 1.0F);
     }
 
     static float acceleration(BounceSolver.Physics physics, boolean onGround) {
@@ -109,10 +109,10 @@ public final class BounceSolver {
 
     private static void applyGlideMovement(BounceSolver.MotionState motion, float pitch, BounceSolver.Physics physics) {
         float leanAngle = pitch * (float) (Math.PI / 180.0);
-        double lookZ = MathHelper.cos(leanAngle);
+        double lookZ = Mth.cos(leanAngle);
         double lookHorizontal = Math.abs(lookZ);
         double horizontalSpeed = Math.abs(motion.forward);
-        double lift = MathHelper.square(Math.cos(leanAngle));
+        double lift = Mth.square(Math.cos(leanAngle));
         double y = motion.vertical + effectiveGravity(physics, motion.vertical) * (-1.0 + lift * 0.75);
         double z = motion.forward;
         if (y < 0.0 && lookHorizontal > 0.0) {
@@ -122,7 +122,7 @@ public final class BounceSolver {
         }
 
         if (leanAngle < 0.0F && lookHorizontal > 0.0) {
-            double convert = horizontalSpeed * -MathHelper.sin(leanAngle) * 0.04;
+            double convert = horizontalSpeed * -Mth.sin(leanAngle) * 0.04;
             z += -lookZ * convert / lookHorizontal;
             y += convert * 3.2;
         }
@@ -145,8 +145,8 @@ public final class BounceSolver {
         }
     }
 
-    public static double measureHeadroom(PlayerEntity player, World world) {
-        Box box = new Box(
+    public static double measureHeadroom(Player player, Level world) {
+        AABB box = new AABB(
             player.getX() - 0.3,
             player.getY(),
             player.getZ() - 0.3,
@@ -154,7 +154,7 @@ public final class BounceSolver {
             player.getY() + 0.6,
             player.getZ() + 0.3
         );
-        return measureHeadroom(rise -> world.isSpaceEmpty(box.offset(0.0, rise, 0.0)));
+        return measureHeadroom(rise -> world.noCollision(box.move(0.0, rise, 0.0)));
     }
 
     static double measureHeadroom(DoublePredicate collisionFreeAtRise) {

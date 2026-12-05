@@ -27,16 +27,16 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.stream.Collectors;
 import meteordevelopment.meteorclient.MeteorClient;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.world.World;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.enums.ChestType;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.Registries;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -57,7 +57,7 @@ public class ChestTrackerDataV2 {
 
     private final Map<String, Map<BlockPos, TrackedContainer>> containers;
     private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
-    private final MinecraftClient mc;
+    private final Minecraft mc;
     private File dataFile;
     private File backupFile;
     private File tempFile;
@@ -66,7 +66,7 @@ public class ChestTrackerDataV2 {
 
     public ChestTrackerDataV2() {
         this.containers = new ConcurrentHashMap<>();
-        this.mc = MinecraftClient.getInstance();
+        this.mc = Minecraft.getInstance();
         this.initializeFiles();
     }
 
@@ -94,11 +94,11 @@ public class ChestTrackerDataV2 {
     private String getServerIdentifier() {
         if (this.mc == null) {
             return "unknown";
-        } else if (this.mc.getCurrentServerEntry() != null) {
-            String address = this.mc.getCurrentServerEntry().address;
+        } else if (this.mc.getCurrentServer() != null) {
+            String address = this.mc.getCurrentServer().ip;
             return this.sanitizeFileName(address);
-        } else if (this.mc.isInSingleplayer() && this.mc.getServer() != null) {
-            String worldName = this.mc.getServer().getSaveProperties().getLevelName();
+        } else if (this.mc.isLocalServer() && this.mc.getSingleplayerServer() != null) {
+            String worldName = this.mc.getSingleplayerServer().getWorldData().getLevelName();
             return "singleplayer_" + this.sanitizeFileName(worldName);
         } else {
             return "unknown";
@@ -114,8 +114,8 @@ public class ChestTrackerDataV2 {
     }
 
     public void trackContainer(BlockPos pos, String dimension, String containerType, List<ItemStack> contents) {
-        BlockPos other = this.mc != null && this.mc.world != null && dimension.equals(this.getCurrentDimension())
-            ? otherHalf(this.mc.world, pos)
+        BlockPos other = this.mc != null && this.mc.level != null && dimension.equals(this.getCurrentDimension())
+            ? otherHalf(this.mc.level, pos)
             : null;
         this.trackContainer(pos, dimension, containerType, contents, other);
     }
@@ -144,18 +144,18 @@ public class ChestTrackerDataV2 {
         }
     }
 
-    static BlockPos otherHalf(World level, BlockPos pos) {
-        if (level != null && level.isPosLoaded(pos)) {
+    static BlockPos otherHalf(Level level, BlockPos pos) {
+        if (level != null && level.isLoaded(pos)) {
             BlockPos other = ContainerGeometry.otherHalf(level, pos);
-            if (other != null && level.isPosLoaded(other)) {
+            if (other != null && level.isLoaded(other)) {
                 BlockState state = level.getBlockState(pos);
                 BlockState otherState = level.getBlockState(other);
-                return otherState.contains(ChestBlock.CHEST_TYPE)
-                        && otherState.contains(ChestBlock.FACING)
-                        && otherState.get(ChestBlock.CHEST_TYPE) != ChestType.SINGLE
-                        && otherState.get(ChestBlock.CHEST_TYPE) != state.get(ChestBlock.CHEST_TYPE)
-                        && otherState.get(ChestBlock.FACING) == state.get(ChestBlock.FACING)
-                        && other.offset(ChestBlock.getFacing(otherState)).equals(pos)
+                return otherState.hasProperty(ChestBlock.TYPE)
+                        && otherState.hasProperty(ChestBlock.FACING)
+                        && otherState.getValue(ChestBlock.TYPE) != ChestType.SINGLE
+                        && otherState.getValue(ChestBlock.TYPE) != state.getValue(ChestBlock.TYPE)
+                        && otherState.getValue(ChestBlock.FACING) == state.getValue(ChestBlock.FACING)
+                        && other.relative(ChestBlock.getConnectedDirection(otherState)).equals(pos)
                     ? other
                     : null;
             } else {
@@ -210,7 +210,7 @@ public class ChestTrackerDataV2 {
             Map<BlockPos, TrackedContainer> dimContainers = this.containers.get(dimension);
             if (dimContainers != null) {
                 return dimContainers.values().stream().filter(c -> c.containsItem(item)).sorted((a, b) -> {
-                    String itemId = Registries.ITEM.getId(item).toString();
+                    String itemId = BuiltInRegistries.ITEM.getKey(item).toString();
                     return Integer.compare(b.getItemCount(itemId), a.getItemCount(itemId));
                 }).collect(Collectors.toList());
             }
@@ -499,11 +499,11 @@ public class ChestTrackerDataV2 {
     }
 
     private String getCurrentDimension() {
-        if (this.mc.world == null) {
+        if (this.mc.level == null) {
             return "unknown";
         } else {
-            RegistryKey<World> key = this.mc.world.getRegistryKey();
-            return key.getValue().toString();
+            ResourceKey<Level> key = this.mc.level.dimension();
+            return key.identifier().toString();
         }
     }
 

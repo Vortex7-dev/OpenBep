@@ -9,8 +9,8 @@ import meteordevelopment.meteorclient.renderer.Fonts;
 import meteordevelopment.meteorclient.renderer.text.CustomTextRenderer;
 import meteordevelopment.meteorclient.renderer.text.TextRenderer;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.text.StringVisitable;
-import net.minecraft.text.OrderedText;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.util.FormattedCharSequence;
 
 public class TabFontRenderer {
     private static TabFontRenderer INSTANCE;
@@ -38,7 +38,7 @@ public class TabFontRenderer {
         return renderer != null && !renderer.isBuilding();
     }
 
-    public void submit(OrderedText text, int x, int y, int argb) {
+    public void submit(FormattedCharSequence text, int x, int y, int argb) {
         this.queue.add(new TabFontRenderer.Entry(text, x, y, argb));
     }
 
@@ -48,7 +48,7 @@ public class TabFontRenderer {
             if (renderer != null && !renderer.isBuilding()) {
                 double customHeight = renderer.getHeight(false);
                 if (customHeight <= 0.0) {
-                    return MeteorClient.mc.textRenderer.getWidth(text);
+                    return MeteorClient.mc.font.width(text);
                 } else {
                     double customFactor = 8.0 / customHeight;
                     double width = 0.0;
@@ -74,25 +74,25 @@ public class TabFontRenderer {
                         if (custom) {
                             width += renderer.getWidth(run, false) * customFactor;
                         } else {
-                            width += MeteorClient.mc.textRenderer.getWidth(run) * 0.8571428571428571;
+                            width += MeteorClient.mc.font.width(run) * 0.8571428571428571;
                         }
                     }
 
                     return (int)Math.ceil(width);
                 }
             } else {
-                return MeteorClient.mc.textRenderer.getWidth(text);
+                return MeteorClient.mc.font.width(text);
             }
         } else {
             return 0;
         }
     }
 
-    public int scaledWidth(StringVisitable text) {
+    public int scaledWidth(FormattedText text) {
         return this.scaledWidth(text.getString());
     }
 
-    public int scaledWidth(OrderedText text) {
+    public int scaledWidth(FormattedCharSequence text) {
         this.plain.setLength(0);
         text.accept((index, style, codePoint) -> {
             this.plain.appendCodePoint(codePoint);
@@ -116,7 +116,7 @@ public class TabFontRenderer {
         if (!this.queue.isEmpty()) {
             CustomTextRenderer base = Fonts.RENDERER;
             if (base != null && !base.isBuilding()) {
-                double guiScale = MeteorClient.mc.getWindow().getScaleFactor();
+                double guiScale = MeteorClient.mc.getWindow().getGuiScale();
                 double scale = 8.0 * guiScale / 18.666666666666668;
                 TextRenderer renderer = new FallbackTextRenderer(base);
 
@@ -162,6 +162,6 @@ public class TabFontRenderer {
         this.replay.renderLine(renderer, entry.text, fallbackRgb, alpha, x, y);
     }
 
-    private record Entry(OrderedText text, int x, int y, int argb) {
+    private record Entry(FormattedCharSequence text, int x, int y, int argb) {
     }
 }

@@ -27,27 +27,27 @@ import meteordevelopment.meteorclient.settings.EnumSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.world.TickRate;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.component.type.EquippableComponent;
-import net.minecraft.screen.sync.ItemStackHash;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.WorldEventS2CPacket;
-import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.screen.SmithingScreenHandler;
-import net.minecraft.client.gui.screen.ingame.SmithingScreen;
-import net.minecraft.registry.Registries;
-import net.minecraft.item.equipment.trim.ArmorTrim;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.screen.sync.ComponentChangesHash.ComponentHasher;
+import net.minecraft.client.gui.screens.inventory.SmithingScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.HashedPatchMap.HashGenerator;
+import net.minecraft.network.HashedStack;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundLevelEventPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.SmithingMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.item.equipment.trim.ArmorTrim;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 public class AutoSmith extends Module {
@@ -236,19 +236,19 @@ public class AutoSmith extends Module {
         return ((PlayerInventoryAccessor)this.mc.player.getInventory()).getMain().size();
     }
 
-    private ComponentHasher getHasher() {
-        return this.mc.getNetworkHandler().getComponentHasher();
+    private HashGenerator getHasher() {
+        return this.mc.getConnection().decoratedHashOpsGenenerator();
     }
 
-    private ItemStackHash hashStack(ItemStack stack) {
-        return ItemStackHash.fromItemStack(stack, this.getHasher());
+    private HashedStack hashStack(ItemStack stack) {
+        return HashedStack.create(stack, this.getHasher());
     }
 
     private int getArmorSlotId(ItemStack itemStack) {
-        if (!itemStack.contains(DataComponentTypes.EQUIPPABLE)) {
+        if (!itemStack.has(DataComponents.EQUIPPABLE)) {
             return -1;
         } else {
-            EquippableComponent equip = (EquippableComponent)itemStack.get(DataComponentTypes.EQUIPPABLE);
+            Equippable equip = (Equippable)itemStack.get(DataComponents.EQUIPPABLE);
             if (equip == null) {
                 return -1;
             } else {
@@ -289,15 +289,15 @@ public class AutoSmith extends Module {
     }
 
     private boolean isValidEquipmentForUpgrading(ItemStack stack) {
-        return stack.isOf(Items.DIAMOND_HOE)
-            || stack.isOf(Items.DIAMOND_PICKAXE)
-            || stack.isOf(Items.DIAMOND_AXE)
-            || stack.isOf(Items.DIAMOND_SHOVEL)
-            || stack.isOf(Items.DIAMOND_SWORD)
-            || stack.isOf(Items.DIAMOND_HELMET)
-            || stack.isOf(Items.DIAMOND_CHESTPLATE)
-            || stack.isOf(Items.DIAMOND_LEGGINGS)
-            || stack.isOf(Items.DIAMOND_BOOTS);
+        return stack.is(Items.DIAMOND_HOE)
+            || stack.is(Items.DIAMOND_PICKAXE)
+            || stack.is(Items.DIAMOND_AXE)
+            || stack.is(Items.DIAMOND_SHOVEL)
+            || stack.is(Items.DIAMOND_SWORD)
+            || stack.is(Items.DIAMOND_HELMET)
+            || stack.is(Items.DIAMOND_CHESTPLATE)
+            || stack.is(Items.DIAMOND_LEGGINGS)
+            || stack.is(Items.DIAMOND_BOOTS);
     }
 
     private boolean isValidEquipmentForTrimming(ItemStack stack) {
@@ -317,17 +317,17 @@ public class AutoSmith extends Module {
             };
             if (!correctMaterial) {
                 return false;
-            } else if (!stack.contains(DataComponentTypes.TRIM)) {
+            } else if (!stack.has(DataComponents.TRIM)) {
                 return true;
             } else if (!(Boolean)this.overwriteTrims.get()) {
                 return false;
             } else {
-                ArmorTrim trim = (ArmorTrim)stack.get(DataComponentTypes.TRIM);
+                ArmorTrim trim = (ArmorTrim)stack.get(DataComponents.TRIM);
                 if (trim == null) {
                     return true;
                 } else {
-                    String pattern = trim.pattern().getIdAsString();
-                    String material = trim.material().getIdAsString();
+                    String pattern = trim.pattern().getRegisteredName();
+                    String material = trim.material().getRegisteredName();
 
                     return switch (armorType) {
                         case HELMET -> (
@@ -415,9 +415,9 @@ public class AutoSmith extends Module {
     private boolean hasItem(Item needed) {
         if (this.mc.player == null) {
             return false;
-        } else if (this.mc.player.currentScreenHandler instanceof SmithingScreenHandler ss) {
+        } else if (this.mc.player.containerMenu instanceof SmithingMenu ss) {
             for (int var5 = 0; var5 < this.getInvSize() + 4; var5++) {
-                ItemStack stack = ss.getSlot(var5).getStack();
+                ItemStack stack = ss.getSlot(var5).getItem();
                 if (stack.getItem() == needed) {
                     return true;
                 }
@@ -461,11 +461,11 @@ public class AutoSmith extends Module {
 
     @EventHandler
     private void onReceive(Receive event) {
-        if (this.mc.getNetworkHandler() != null && event.connection == this.mc.getNetworkHandler().getConnection()) {
+        if (this.mc.getConnection() != null && event.connection == this.mc.getConnection().getConnection()) {
             if (this.takingResult
                 && !event.isCancelled()
-                && event.packet instanceof WorldEventS2CPacket packet
-                && packet.getEventId() == 1044
+                && event.packet instanceof ClientboundLevelEventPacket packet
+                && packet.getType() == 1044
                 && packet.getPos().equals(this.smithingPos)) {
                 this.smithingConfirmed = true;
             }
@@ -475,15 +475,15 @@ public class AutoSmith extends Module {
     @EventHandler
     private void onTick(Pre event) {
         if (this.mc.player == null
-            || this.mc.world == null
-            || this.mc.interactionManager == null
-            || this.mc.getNetworkHandler() == null
-            || this.mc.player.isDead()) {
+            || this.mc.level == null
+            || this.mc.gameMode == null
+            || this.mc.getConnection() == null
+            || this.mc.player.isDeadOrDying()) {
             this.session.release();
             this.resetSmithing();
         } else if (this.session.failure() != null && this.session.active()) {
             this.abortSmithing(this.session.failure());
-        } else if (!(this.mc.currentScreen instanceof SmithingScreen && this.mc.player.currentScreenHandler instanceof SmithingScreenHandler ss)) {
+        } else if (!(this.mc.screen instanceof SmithingScreen && this.mc.player.containerMenu instanceof SmithingMenu ss)) {
             this.session.release();
             this.resetSmithing();
         } else if (!this.notified) {
@@ -491,8 +491,8 @@ public class AutoSmith extends Module {
                 this.packetBurst(ss);
             } else {
                 if (!this.session.active()) {
-                    if (!(this.mc.crosshairTarget instanceof BlockHitResult hit)
-                        || !this.mc.world.getBlockState(hit.getBlockPos()).isOf(Blocks.SMITHING_TABLE)) {
+                    if (!(this.mc.hitResult instanceof BlockHitResult hit)
+                        || !this.mc.level.getBlockState(hit.getBlockPos()).is(Blocks.SMITHING_TABLE)) {
                         this.abortSmithing("Keep the smithing table in view before starting AutoSmith.");
                         return;
                     }
@@ -501,11 +501,11 @@ public class AutoSmith extends Module {
                         return;
                     }
 
-                    this.smithingPos = hit.getBlockPos().toImmutable();
+                    this.smithingPos = hit.getBlockPos().immutable();
                     this.captureState(ss);
                 }
 
-                if (this.session.menu() == ss && this.matchesState(ss) && ss.getCursorStack().isEmpty()) {
+                if (this.session.menu() == ss && this.matchesState(ss) && ss.getCarried().isEmpty()) {
                     if (this.takingResult) {
                         if (!this.smithingConfirmed) {
                             if (BepSettings.pauseOnLag() && TickRate.INSTANCE.getTimeSinceLastTick() > 2.0F) {
@@ -531,8 +531,8 @@ public class AutoSmith extends Module {
                     if (++this.timer >= BepSettings.containerClickDelay()) {
                         this.timer = 0;
                         if (InventoryAutomation.get().clean()) {
-                            ItemStack base = ss.getSlot(1).getStack();
-                            ItemStack output = ss.getSlot(3).getStack();
+                            ItemStack base = ss.getSlot(1).getItem();
+                            ItemStack output = ss.getSlot(3).getItem();
                             if (!base.isEmpty()) {
                                 Item pattern = this.operatingMode.get() == AutoSmith.SmithingMode.Upgrade
                                     ? Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE
@@ -561,17 +561,17 @@ public class AutoSmith extends Module {
                                     } else {
                                         this.takenOutput = output.copy();
                                         this.outputBefore = this.countOutput(ss, this.takenOutput);
-                                        int templateCount = ss.getSlot(0).getStack().getCount();
-                                        int materialCount = ss.getSlot(2).getStack().getCount();
+                                        int templateCount = ss.getSlot(0).getItem().getCount();
+                                        int materialCount = ss.getSlot(2).getItem().getCount();
                                         this.smithingConfirmed = false;
                                         this.takingResult = true;
                                         this.takeStarted = System.nanoTime();
                                         if (!this.click(ss, 3)) {
                                             this.takingResult = false;
                                         } else {
-                                            if (!ss.getSlot(1).getStack().isEmpty()
-                                                || ss.getSlot(0).getStack().getCount() != templateCount - 1
-                                                || ss.getSlot(2).getStack().getCount() != materialCount - 1
+                                            if (!ss.getSlot(1).getItem().isEmpty()
+                                                || ss.getSlot(0).getItem().getCount() != templateCount - 1
+                                                || ss.getSlot(2).getItem().getCount() != materialCount - 1
                                                 || this.countOutput(ss, this.takenOutput) <= this.outputBefore) {
                                                 this.abortSmithing("No room for the smithing output, or inputs were not consumed.");
                                             }
@@ -582,7 +582,7 @@ public class AutoSmith extends Module {
                                 }
                             } else if (base.isEmpty()) {
                                 for (int slot = 4; slot < ss.slots.size(); slot++) {
-                                    ItemStack stack = ss.getSlot(slot).getStack();
+                                    ItemStack stack = ss.getSlot(slot).getItem();
                                     boolean eligible = this.operatingMode.get() == AutoSmith.SmithingMode.Upgrade
                                         ? this.isValidEquipmentForUpgrading(stack)
                                         : this.isValidEquipmentForTrimming(stack);
@@ -617,16 +617,16 @@ public class AutoSmith extends Module {
         }
     }
 
-    private boolean supply(SmithingScreenHandler menu, int input, Item item) {
-        ItemStack stack = menu.getSlot(input).getStack();
-        if (stack.isOf(item)) {
+    private boolean supply(SmithingMenu menu, int input, Item item) {
+        ItemStack stack = menu.getSlot(input).getItem();
+        if (stack.is(item)) {
             return false;
         } else if (!stack.isEmpty()) {
             this.click(menu, input);
             return true;
         } else {
             for (int slot = 4; slot < menu.slots.size(); slot++) {
-                if (menu.getSlot(slot).getStack().isOf(item)) {
+                if (menu.getSlot(slot).getItem().is(item)) {
                     this.click(menu, slot);
                     return true;
                 }
@@ -637,11 +637,11 @@ public class AutoSmith extends Module {
         }
     }
 
-    private boolean click(SmithingScreenHandler menu, int slot) {
-        ItemStack before = menu.getSlot(slot).getStack().copy();
-        if (!this.session.click(slot, 0, SlotActionType.QUICK_MOVE, slot == 3 ? -1 : 3)) {
+    private boolean click(SmithingMenu menu, int slot) {
+        ItemStack before = menu.getSlot(slot).getItem().copy();
+        if (!this.session.click(slot, 0, ClickType.QUICK_MOVE, slot == 3 ? -1 : 3)) {
             return false;
-        } else if (ItemStack.areEqual(before, menu.getSlot(slot).getStack())) {
+        } else if (ItemStack.matches(before, menu.getSlot(slot).getItem())) {
             this.abortSmithing("Smithing transfer made no progress. Free inventory space before restarting.");
             return false;
         } else {
@@ -658,12 +658,12 @@ public class AutoSmith extends Module {
         return sent < limit;
     }
 
-    private void packetBurst(SmithingScreenHandler ss) {
+    private void packetBurst(SmithingMenu ss) {
         if (InventoryAutomation.get().clean()) {
-            ArrayDeque<ClickSlotC2SPacket> packetQueue = new ArrayDeque<>();
+            ArrayDeque<ServerboundContainerClickPacket> packetQueue = new ArrayDeque<>();
 
             while (true) {
-                ClickSlotC2SPacket packet = this.generateSmithingPacket(ss);
+                ServerboundContainerClickPacket packet = this.generateSmithingPacket(ss);
                 if (packet == null) {
                     break;
                 }
@@ -681,7 +681,7 @@ public class AutoSmith extends Module {
             }
 
             while (!packetQueue.isEmpty()) {
-                ((ClientConnectionAccessor)this.mc.getNetworkHandler().getConnection()).invokeSendImmediately((Packet<?>)packetQueue.removeFirst(), null, true);
+                ((ClientConnectionAccessor)this.mc.getConnection().getConnection()).invokeSendImmediately((Packet<?>)packetQueue.removeFirst(), null, true);
             }
 
             this.finished();
@@ -690,11 +690,11 @@ public class AutoSmith extends Module {
 
     private boolean validOutput(ItemStack base, ItemStack output) {
         if (this.operatingMode.get() == AutoSmith.SmithingMode.Upgrade) {
-            return output.isOf(this.upgradedItem(base.getItem()));
+            return output.is(this.upgradedItem(base.getItem()));
         } else {
             AutoSmith.ArmorType type = this.getArmorType(base);
-            ArmorTrim trim = (ArmorTrim)output.get(DataComponentTypes.TRIM);
-            if (type != null && trim != null && output.isOf(base.getItem())) {
+            ArmorTrim trim = (ArmorTrim)output.get(DataComponents.TRIM);
+            if (type != null && trim != null && output.is(base.getItem())) {
                 String pattern = switch (type) {
                     case HELMET -> ((AutoSmith.ArmorTrims)this.helmetTrim.get()).label;
                     case CHESTPLATE -> ((AutoSmith.ArmorTrims)this.chestplateTrim.get()).label;
@@ -708,7 +708,7 @@ public class AutoSmith extends Module {
                     case LEGGINGS -> ((AutoSmith.TrimMaterial)this.leggingsTrimMaterial.get()).label;
                     case BOOTS -> ((AutoSmith.TrimMaterial)this.bootsTrimMaterial.get()).label;
                 };
-                return pattern.equals(trim.pattern().getIdAsString()) && material.equals(trim.material().getIdAsString());
+                return pattern.equals(trim.pattern().getRegisteredName()) && material.equals(trim.material().getRegisteredName());
             } else {
                 return false;
             }
@@ -737,12 +737,12 @@ public class AutoSmith extends Module {
         }
     }
 
-    private int countOutput(SmithingScreenHandler menu, ItemStack output) {
+    private int countOutput(SmithingMenu menu, ItemStack output) {
         int count = 0;
 
         for (int slot = 4; slot < menu.slots.size(); slot++) {
-            ItemStack stack = menu.getSlot(slot).getStack();
-            if (ItemStack.areItemsAndComponentsEqual(stack, output)) {
+            ItemStack stack = menu.getSlot(slot).getItem();
+            if (ItemStack.isSameItemSameComponents(stack, output)) {
                 count += stack.getCount();
             }
         }
@@ -750,20 +750,20 @@ public class AutoSmith extends Module {
         return count;
     }
 
-    private void captureState(SmithingScreenHandler menu) {
+    private void captureState(SmithingMenu menu) {
         this.expectedSlots.clear();
 
         for (Slot slot : menu.slots) {
-            this.expectedSlots.add(slot.getStack().copy());
+            this.expectedSlots.add(slot.getItem().copy());
         }
     }
 
-    private boolean matchesState(SmithingScreenHandler menu) {
+    private boolean matchesState(SmithingMenu menu) {
         if (this.expectedSlots.size() != menu.slots.size()) {
             return false;
         } else {
             for (int slot = 0; slot < menu.slots.size(); slot++) {
-                if (slot != 3 && !ItemStack.areEqual(this.expectedSlots.get(slot), menu.getSlot(slot).getStack())) {
+                if (slot != 3 && !ItemStack.matches(this.expectedSlots.get(slot), menu.getSlot(slot).getItem())) {
                     return false;
                 }
             }
@@ -781,7 +781,7 @@ public class AutoSmith extends Module {
     private void finished() {
         if ((Boolean)this.closeOnDone.get()) {
             if (!this.session.active()) {
-                this.mc.player.closeHandledScreen();
+                this.mc.player.closeContainer();
             } else if (!this.session.close()) {
                 return;
             }
@@ -794,7 +794,7 @@ public class AutoSmith extends Module {
         if ((Boolean)this.pingOnDone.get()) {
             this.mc
                 .player
-                .playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, ((Double)this.pingVolume.get()).floatValue(), ThreadLocalRandom.current().nextFloat(0.69F, 1.337F));
+                .playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, ((Double)this.pingVolume.get()).floatValue(), ThreadLocalRandom.current().nextFloat(0.69F, 1.337F));
         }
 
         this.notified = true;
@@ -805,11 +805,11 @@ public class AutoSmith extends Module {
     }
 
     @Nullable
-    private ClickSlotC2SPacket generateSmithingPacket(SmithingScreenHandler handler) {
+    private ServerboundContainerClickPacket generateSmithingPacket(SmithingMenu handler) {
         if (this.mc.player == null) {
             return null;
         } else {
-            Int2ObjectMap<ItemStackHash> changedSlots = new Int2ObjectOpenHashMap();
+            Int2ObjectMap<HashedStack> changedSlots = new Int2ObjectOpenHashMap();
             if (this.trimStack != null && this.materialStack != null && this.equipmentStack != null) {
                 ItemStack armorToTrim = this.equipmentStack;
                 if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim) && this.getArmorType(armorToTrim) == null) {
@@ -826,7 +826,7 @@ public class AutoSmith extends Module {
                         neededPattern = Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE;
                     }
 
-                    if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim) && !this.trimStack.isOf(neededPattern)) {
+                    if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim) && !this.trimStack.is(neededPattern)) {
                         changedSlots.put(0, this.hashStack(ItemStack.EMPTY));
                         int shiftClickTargetSlot = this.predictEmptySlot(handler);
                         if (shiftClickTargetSlot == -1) {
@@ -834,18 +834,18 @@ public class AutoSmith extends Module {
                         } else {
                             changedSlots.put(shiftClickTargetSlot, this.hashStack(this.trimStack.copy()));
                             this.trimStack = null;
-                            return new ClickSlotC2SPacket(
-                                handler.syncId,
-                                handler.getRevision(),
+                            return new ServerboundContainerClickPacket(
+                                handler.containerId,
+                                handler.getStateId(),
                                 Shorts.checkedCast(0L),
                                 SignedBytes.checkedCast(0L),
-                                SlotActionType.QUICK_MOVE,
+                                ClickType.QUICK_MOVE,
                                 changedSlots,
                                 this.hashStack(ItemStack.EMPTY)
                             );
                         }
                     } else if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)
-                        && !this.materialStack.isOf(neededMaterial)) {
+                        && !this.materialStack.is(neededMaterial)) {
                         changedSlots.put(2, this.hashStack(ItemStack.EMPTY));
                         int shiftClickTargetSlot = this.predictEmptySlot(handler);
                         if (shiftClickTargetSlot == -1) {
@@ -853,12 +853,12 @@ public class AutoSmith extends Module {
                         } else {
                             changedSlots.put(shiftClickTargetSlot, this.hashStack(this.materialStack.copy()));
                             this.materialStack = null;
-                            return new ClickSlotC2SPacket(
-                                handler.syncId,
-                                handler.getRevision(),
+                            return new ServerboundContainerClickPacket(
+                                handler.containerId,
+                                handler.getStateId(),
                                 Shorts.checkedCast(2L),
                                 SignedBytes.checkedCast(0L),
-                                SlotActionType.QUICK_MOVE,
+                                ClickType.QUICK_MOVE,
                                 changedSlots,
                                 this.hashStack(ItemStack.EMPTY)
                             );
@@ -892,7 +892,7 @@ public class AutoSmith extends Module {
                         } else {
                             if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)) {
                                 ItemStack output = new ItemStack(
-                                    Registries.ITEM.getEntry(armorToTrim.getItem()), armorToTrim.getCount(), armorToTrim.getComponentChanges()
+                                    BuiltInRegistries.ITEM.wrapAsHolder(armorToTrim.getItem()), armorToTrim.getCount(), armorToTrim.getComponentsPatch()
                                 );
                                 changedSlots.put(shiftClickTargetSlot, this.hashStack(output));
                             } else {
@@ -901,12 +901,12 @@ public class AutoSmith extends Module {
                             }
 
                             this.equipmentStack = null;
-                            return new ClickSlotC2SPacket(
-                                handler.syncId,
-                                handler.getRevision(),
+                            return new ServerboundContainerClickPacket(
+                                handler.containerId,
+                                handler.getStateId(),
                                 Shorts.checkedCast(3L),
                                 SignedBytes.checkedCast(0L),
-                                SlotActionType.QUICK_MOVE,
+                                ClickType.QUICK_MOVE,
                                 changedSlots,
                                 this.hashStack(ItemStack.EMPTY)
                             );
@@ -930,20 +930,20 @@ public class AutoSmith extends Module {
 
                         for (int n = 4; n < this.getInvSize() + 4; n++) {
                             if (!this.processedSlots.contains(n)) {
-                                ItemStack stack = handler.getSlot(n).getStack();
-                                if (stack.isOf(needed)) {
+                                ItemStack stack = handler.getSlot(n).getItem();
+                                if (stack.is(needed)) {
                                     this.materialStack = stack;
                                     this.processedSlots.add(n);
                                     this.projectedEmpty.add(n);
                                     this.processedSlots.add(2);
                                     changedSlots.put(2, this.hashStack(stack));
                                     changedSlots.put(n, this.hashStack(ItemStack.EMPTY));
-                                    return new ClickSlotC2SPacket(
-                                        handler.syncId,
-                                        handler.getRevision(),
+                                    return new ServerboundContainerClickPacket(
+                                        handler.containerId,
+                                        handler.getStateId(),
                                         Shorts.checkedCast(n),
                                         SignedBytes.checkedCast(0L),
-                                        SlotActionType.QUICK_MOVE,
+                                        ClickType.QUICK_MOVE,
                                         changedSlots,
                                         this.hashStack(ItemStack.EMPTY)
                                     );
@@ -965,20 +965,20 @@ public class AutoSmith extends Module {
 
                         for (int nx = 4; nx < this.getInvSize() + 4; nx++) {
                             if (!this.processedSlots.contains(nx)) {
-                                ItemStack stack = handler.getSlot(nx).getStack();
-                                if (stack.isOf(needed)) {
+                                ItemStack stack = handler.getSlot(nx).getItem();
+                                if (stack.is(needed)) {
                                     this.trimStack = stack;
                                     this.processedSlots.add(nx);
                                     this.projectedEmpty.add(nx);
                                     this.processedSlots.add(0);
                                     changedSlots.put(0, this.hashStack(stack));
                                     changedSlots.put(nx, this.hashStack(ItemStack.EMPTY));
-                                    return new ClickSlotC2SPacket(
-                                        handler.syncId,
-                                        handler.getRevision(),
+                                    return new ServerboundContainerClickPacket(
+                                        handler.containerId,
+                                        handler.getStateId(),
                                         Shorts.checkedCast(nx),
                                         SignedBytes.checkedCast(0L),
-                                        SlotActionType.QUICK_MOVE,
+                                        ClickType.QUICK_MOVE,
                                         changedSlots,
                                         this.hashStack(ItemStack.EMPTY)
                                     );
@@ -993,7 +993,7 @@ public class AutoSmith extends Module {
 
                     for (int nxx = 4; nxx < this.getInvSize() + 4; nxx++) {
                         if (!this.processedSlots.contains(nxx)) {
-                            ItemStack stack = handler.getSlot(nxx).getStack();
+                            ItemStack stack = handler.getSlot(nxx).getItem();
                             if ((
                                     ((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)
                                             && this.isValidEquipmentForTrimming(stack)
@@ -1011,12 +1011,12 @@ public class AutoSmith extends Module {
                                 this.processedSlots.add(1);
                                 changedSlots.put(1, this.hashStack(stack));
                                 changedSlots.put(nxx, this.hashStack(ItemStack.EMPTY));
-                                return new ClickSlotC2SPacket(
-                                    handler.syncId,
-                                    handler.getRevision(),
+                                return new ServerboundContainerClickPacket(
+                                    handler.containerId,
+                                    handler.getStateId(),
                                     Shorts.checkedCast(nxx),
                                     SignedBytes.checkedCast(0L),
-                                    SlotActionType.QUICK_MOVE,
+                                    ClickType.QUICK_MOVE,
                                     changedSlots,
                                     this.hashStack(ItemStack.EMPTY)
                                 );
@@ -1039,37 +1039,37 @@ public class AutoSmith extends Module {
     }
 
     private ItemStack getUpgradedItem(ItemStack original) {
-        if (original.isOf(Items.DIAMOND_HELMET)) {
-            return new ItemStack(Items.NETHERITE_HELMET.getRegistryEntry(), original.getCount(), original.getComponentChanges());
-        } else if (original.isOf(Items.DIAMOND_CHESTPLATE)) {
-            return new ItemStack(Items.NETHERITE_CHESTPLATE.getRegistryEntry(), original.getCount(), original.getComponentChanges());
-        } else if (original.isOf(Items.DIAMOND_LEGGINGS)) {
-            return new ItemStack(Items.NETHERITE_LEGGINGS.getRegistryEntry(), original.getCount(), original.getComponentChanges());
-        } else if (original.isOf(Items.DIAMOND_BOOTS)) {
-            return new ItemStack(Items.NETHERITE_BOOTS.getRegistryEntry(), original.getCount(), original.getComponentChanges());
-        } else if (original.isOf(Items.DIAMOND_SWORD)) {
-            return new ItemStack(Items.NETHERITE_SWORD.getRegistryEntry(), original.getCount(), original.getComponentChanges());
-        } else if (original.isOf(Items.DIAMOND_PICKAXE)) {
-            return new ItemStack(Items.NETHERITE_PICKAXE.getRegistryEntry(), original.getCount(), original.getComponentChanges());
-        } else if (original.isOf(Items.DIAMOND_AXE)) {
-            return new ItemStack(Items.NETHERITE_AXE.getRegistryEntry(), original.getCount(), original.getComponentChanges());
-        } else if (original.isOf(Items.DIAMOND_SHOVEL)) {
-            return new ItemStack(Items.NETHERITE_SHOVEL.getRegistryEntry(), original.getCount(), original.getComponentChanges());
+        if (original.is(Items.DIAMOND_HELMET)) {
+            return new ItemStack(Items.NETHERITE_HELMET.builtInRegistryHolder(), original.getCount(), original.getComponentsPatch());
+        } else if (original.is(Items.DIAMOND_CHESTPLATE)) {
+            return new ItemStack(Items.NETHERITE_CHESTPLATE.builtInRegistryHolder(), original.getCount(), original.getComponentsPatch());
+        } else if (original.is(Items.DIAMOND_LEGGINGS)) {
+            return new ItemStack(Items.NETHERITE_LEGGINGS.builtInRegistryHolder(), original.getCount(), original.getComponentsPatch());
+        } else if (original.is(Items.DIAMOND_BOOTS)) {
+            return new ItemStack(Items.NETHERITE_BOOTS.builtInRegistryHolder(), original.getCount(), original.getComponentsPatch());
+        } else if (original.is(Items.DIAMOND_SWORD)) {
+            return new ItemStack(Items.NETHERITE_SWORD.builtInRegistryHolder(), original.getCount(), original.getComponentsPatch());
+        } else if (original.is(Items.DIAMOND_PICKAXE)) {
+            return new ItemStack(Items.NETHERITE_PICKAXE.builtInRegistryHolder(), original.getCount(), original.getComponentsPatch());
+        } else if (original.is(Items.DIAMOND_AXE)) {
+            return new ItemStack(Items.NETHERITE_AXE.builtInRegistryHolder(), original.getCount(), original.getComponentsPatch());
+        } else if (original.is(Items.DIAMOND_SHOVEL)) {
+            return new ItemStack(Items.NETHERITE_SHOVEL.builtInRegistryHolder(), original.getCount(), original.getComponentsPatch());
         } else {
-            return original.isOf(Items.DIAMOND_HOE)
-                ? new ItemStack(Items.NETHERITE_HOE.getRegistryEntry(), original.getCount(), original.getComponentChanges())
+            return original.is(Items.DIAMOND_HOE)
+                ? new ItemStack(Items.NETHERITE_HOE.builtInRegistryHolder(), original.getCount(), original.getComponentsPatch())
                 : original;
         }
     }
 
-    private boolean packetSupplyLeft(SmithingScreenHandler handler, @Nullable ItemStack loaded, @Nullable Item item) {
+    private boolean packetSupplyLeft(SmithingMenu handler, @Nullable ItemStack loaded, @Nullable Item item) {
         if (item == null) {
             return false;
-        } else if (loaded != null && loaded.isOf(item)) {
+        } else if (loaded != null && loaded.is(item)) {
             return true;
         } else {
             for (int n = 4; n < this.getInvSize() + 4; n++) {
-                if (!this.processedSlots.contains(n) && handler.getSlot(n).getStack().isOf(item)) {
+                if (!this.processedSlots.contains(n) && handler.getSlot(n).getItem().is(item)) {
                     return true;
                 }
             }
@@ -1088,7 +1088,7 @@ public class AutoSmith extends Module {
         }
     }
 
-    private int predictEmptySlot(SmithingScreenHandler handler) {
+    private int predictEmptySlot(SmithingMenu handler) {
         if (this.mc.player == null) {
             return -1;
         } else {
@@ -1099,7 +1099,7 @@ public class AutoSmith extends Module {
                         return n;
                     }
 
-                    if (handler.getSlot(n).getStack().isEmpty()) {
+                    if (handler.getSlot(n).getItem().isEmpty()) {
                         this.processedSlots.add(n);
                         return n;
                     }

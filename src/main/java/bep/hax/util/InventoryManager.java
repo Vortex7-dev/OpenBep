@@ -9,24 +9,24 @@ import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Send;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.PlayerInput;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
-import net.minecraft.network.packet.s2c.play.UpdateSelectedSlotS2CPacket;
-import net.minecraft.network.packet.c2s.play.TeleportConfirmC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInputC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.network.packet.c2s.play.ClientTickEndC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
+import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action;
+import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.ItemStack;
 
 public class InventoryManager {
     private static InventoryManager INSTANCE;
@@ -35,8 +35,8 @@ public class InventoryManager {
     private boolean sendingPacket = false;
     private boolean isEating = false;
     private volatile boolean serverSprinting;
-    private volatile PlayerInput serverInput = PlayerInput.DEFAULT;
-    private ClickSlotC2SPacket lastClick;
+    private volatile Input serverInput = Input.EMPTY;
+    private ServerboundContainerClickPacket lastClick;
     private final InventoryManager.ActionWindow window = new InventoryManager.ActionWindow();
 
     private InventoryManager() {
@@ -53,12 +53,12 @@ public class InventoryManager {
 
     @EventHandler
     public void onPacketSend(Send event) {
-        if (MeteorClient.mc.getNetworkHandler() != null && event.connection == MeteorClient.mc.getNetworkHandler().getConnection()) {
+        if (MeteorClient.mc.getConnection() != null && event.connection == MeteorClient.mc.getConnection().getConnection()) {
             if (!this.sendingPacket) {
                 if (!event.isCancelled()) {
-                    if (event.packet instanceof UpdateSelectedSlotC2SPacket packet) {
-                        int packetSlot = packet.getSelectedSlot();
-                        if (!PlayerInventory.isValidHotbarIndex(packetSlot) || this.serverSlot == packetSlot) {
+                    if (event.packet instanceof ServerboundSetCarriedItemPacket packet) {
+                        int packetSlot = packet.getSlot();
+                        if (!Inventory.isHotbarSlot(packetSlot) || this.serverSlot == packetSlot) {
                             event.cancel();
                             return;
                         }
@@ -78,31 +78,31 @@ public class InventoryManager {
         priority = 200
     )
     public void onPacketSent(Sent event) {
-        if (MeteorClient.mc.getNetworkHandler() != null && event.connection == MeteorClient.mc.getNetworkHandler().getConnection()) {
-            if (event.packet instanceof ClientCommandC2SPacket packet) {
-                this.serverSprinting = sprintingAfter(this.serverSprinting, packet.getMode());
-                if (packet.getMode() == Mode.START_FALL_FLYING) {
+        if (MeteorClient.mc.getConnection() != null && event.connection == MeteorClient.mc.getConnection().getConnection()) {
+            if (event.packet instanceof ServerboundPlayerCommandPacket packet) {
+                this.serverSprinting = sprintingAfter(this.serverSprinting, packet.getAction());
+                if (packet.getAction() == Action.START_FALL_FLYING) {
                     this.window.start();
                 }
-            } else if (event.packet instanceof UpdateSelectedSlotC2SPacket packetx) {
-                this.serverSlot = packetx.getSelectedSlot();
-                this.lastSentSlot = packetx.getSelectedSlot();
-            } else if (event.packet instanceof PlayerInputC2SPacket packetx) {
+            } else if (event.packet instanceof ServerboundSetCarriedItemPacket packetx) {
+                this.serverSlot = packetx.getSlot();
+                this.lastSentSlot = packetx.getSlot();
+            } else if (event.packet instanceof ServerboundPlayerInputPacket packetx) {
                 this.serverInput = packetx.input();
-            } else if (event.packet instanceof ClickSlotC2SPacket packetx) {
+            } else if (event.packet instanceof ServerboundContainerClickPacket packetx) {
                 this.lastClick = packetx;
                 this.window.click();
-            } else if (event.packet instanceof PlayerMoveC2SPacket) {
+            } else if (event.packet instanceof ServerboundMovePlayerPacket) {
                 this.window.movement();
-            } else if (event.packet instanceof ClientTickEndC2SPacket) {
+            } else if (event.packet instanceof ServerboundClientTickEndPacket) {
                 this.window.tickEnd();
-            } else if (event.packet instanceof TeleportConfirmC2SPacket) {
+            } else if (event.packet instanceof ServerboundAcceptTeleportationPacket) {
                 this.window.teleportAccepted();
             }
         }
     }
 
-    static boolean sprintingAfter(boolean sprinting, Mode action) {
+    static boolean sprintingAfter(boolean sprinting, Action action) {
         return switch (action) {
             case START_SPRINTING -> true;
             case STOP_SPRINTING -> false;
@@ -118,7 +118,7 @@ public class InventoryManager {
         return this.serverSprinting;
     }
 
-    public PlayerInput getServerInput() {
+    public Input getServerInput() {
         return this.serverInput;
     }
 
@@ -132,7 +132,7 @@ public class InventoryManager {
 
     public boolean inventoryClickClean() {
         return MeteorClient.mc.player != null
-            && MeteorClient.mc.getNetworkHandler() != null
+            && MeteorClient.mc.getConnection() != null
             && GrimUtils.inventoryClickClean(this.serverInput, this.serverSprinting);
     }
 
@@ -140,12 +140,12 @@ public class InventoryManager {
         priority = 200
     )
     public void onPacketReceive(Receive event) {
-        if (MeteorClient.mc.getNetworkHandler() == null || event.connection == MeteorClient.mc.getNetworkHandler().getConnection()) {
-            if (event.packet instanceof UpdateSelectedSlotS2CPacket packet) {
+        if (MeteorClient.mc.getConnection() == null || event.connection == MeteorClient.mc.getConnection().getConnection()) {
+            if (event.packet instanceof ClientboundSetHeldSlotPacket packet) {
                 this.serverSlot = ((UpdateSelectedSlotS2CPacketAccessor)(Object)packet).getSlot();
-            } else if (event.packet instanceof PlayerRespawnS2CPacket packet && respawnEndsSprint(packet.flag())) {
+            } else if (event.packet instanceof ClientboundRespawnPacket packet && respawnEndsSprint(packet.dataToKeep())) {
                 this.serverSprinting = false;
-                this.serverInput = PlayerInput.DEFAULT;
+                this.serverInput = Input.EMPTY;
             }
         }
     }
@@ -156,34 +156,34 @@ public class InventoryManager {
         this.lastSentSlot = -1;
         this.isEating = false;
         this.serverSprinting = false;
-        this.serverInput = PlayerInput.DEFAULT;
+        this.serverInput = Input.EMPTY;
         this.lastClick = null;
         this.window.reset();
     }
 
     public boolean setSlotForced(int barSlot) {
-        if (MeteorClient.mc.getNetworkHandler() == null || !PlayerInventory.isValidHotbarIndex(barSlot)) {
+        if (MeteorClient.mc.getConnection() == null || !Inventory.isHotbarSlot(barSlot)) {
             return false;
         } else if (this.serverSlot == barSlot) {
             return true;
         } else if (this.sendingPacket) {
             return false;
         } else {
-            ClientPlayNetworkHandler connection = MeteorClient.mc.getNetworkHandler();
+            ClientPacketListener connection = MeteorClient.mc.getConnection();
             this.sendingPacket = true;
 
             boolean bounce;
             try {
                 if (this.lastSentSlot == barSlot) {
                     int bounceSlotValue = bounceSlot(barSlot, this.serverSlot);
-                    connection.sendPacket(new UpdateSelectedSlotC2SPacket(bounceSlotValue));
-                    if (MeteorClient.mc.getNetworkHandler() != connection || this.lastSentSlot != bounceSlotValue) {
+                    connection.send(new ServerboundSetCarriedItemPacket(bounceSlotValue));
+                    if (MeteorClient.mc.getConnection() != connection || this.lastSentSlot != bounceSlotValue) {
                         return false;
                     }
                 }
 
-                connection.sendPacket(new UpdateSelectedSlotC2SPacket(barSlot));
-                bounce = MeteorClient.mc.getNetworkHandler() == connection && this.serverSlot == barSlot;
+                connection.send(new ServerboundSetCarriedItemPacket(barSlot));
+                bounce = MeteorClient.mc.getConnection() == connection && this.serverSlot == barSlot;
             } finally {
                 this.sendingPacket = false;
             }
@@ -196,33 +196,33 @@ public class InventoryManager {
         return serverSlot >= 0 && serverSlot < 9 && serverSlot != barSlot ? serverSlot : (barSlot + 1) % 9;
     }
 
-    public boolean click(ScreenHandler menu, int slot, int button, SlotActionType input) {
+    public boolean click(AbstractContainerMenu menu, int slot, int button, ClickType input) {
         if (MeteorClient.mc.player != null
-            && MeteorClient.mc.interactionManager != null
-            && MeteorClient.mc.getNetworkHandler() != null
-            && MeteorClient.mc.player.currentScreenHandler == menu
+            && MeteorClient.mc.gameMode != null
+            && MeteorClient.mc.getConnection() != null
+            && MeteorClient.mc.player.containerMenu == menu
             && this.inventoryClickClean()) {
-            ClientPlayNetworkHandler connection = MeteorClient.mc.getNetworkHandler();
-            ClickSlotC2SPacket previous = this.lastClick;
+            ClientPacketListener connection = MeteorClient.mc.getConnection();
+            ServerboundContainerClickPacket previous = this.lastClick;
             ItemStack[] before = ContainerSession.capture(menu);
-            ItemStack offhand = MeteorClient.mc.player.getInventory().getStack(40).copy();
-            MeteorClient.mc.interactionManager.clickSlot(menu.syncId, slot, button, input, MeteorClient.mc.player);
+            ItemStack offhand = MeteorClient.mc.player.getInventory().getItem(40).copy();
+            MeteorClient.mc.gameMode.handleInventoryMouseClick(menu.containerId, slot, button, input, MeteorClient.mc.player);
             if (this.lastClick == previous) {
-                if (MeteorClient.mc.player != null && MeteorClient.mc.player.currentScreenHandler == menu) {
+                if (MeteorClient.mc.player != null && MeteorClient.mc.player.containerMenu == menu) {
                     ContainerSession.restore(menu, before);
-                    if (input == SlotActionType.SWAP && button == 40) {
-                        MeteorClient.mc.player.getInventory().setStack(40, offhand);
+                    if (input == ClickType.SWAP && button == 40) {
+                        MeteorClient.mc.player.getInventory().setItem(40, offhand);
                     }
                 }
 
                 return false;
             } else {
-                return MeteorClient.mc.getNetworkHandler() == connection
+                return MeteorClient.mc.getConnection() == connection
                     && this.lastClick != null
-                    && this.lastClick.syncId() == menu.syncId
-                    && this.lastClick.slot() == slot
-                    && this.lastClick.button() == button
-                    && this.lastClick.actionType() == input;
+                    && this.lastClick.containerId() == menu.containerId
+                    && this.lastClick.slotNum() == slot
+                    && this.lastClick.buttonNum() == button
+                    && this.lastClick.clickType() == input;
             }
         } else {
             return false;
@@ -259,8 +259,8 @@ public class InventoryManager {
         if (this.isEating) {
             return true;
         } else {
-            ClientPlayerEntity player = MeteorClient.mc.player;
-            return player != null && player.isUsingItem() && player.getActiveItem().get(DataComponentTypes.FOOD) != null;
+            LocalPlayer player = MeteorClient.mc.player;
+            return player != null && player.isUsingItem() && player.getUseItem().get(DataComponents.FOOD) != null;
         }
     }
 

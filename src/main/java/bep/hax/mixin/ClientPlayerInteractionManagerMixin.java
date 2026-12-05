@@ -5,25 +5,25 @@ import bep.hax.managers.SwapManager;
 import bep.hax.util.RotationUtils;
 import bep.hax.util.VanillaCrystalAttack;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResult;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.client.network.ClientPlayerInteractionManager;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin({ClientPlayerInteractionManager.class})
+@Mixin({MultiPlayerGameMode.class})
 public abstract class ClientPlayerInteractionManagerMixin {
     public ClientPlayerInteractionManagerMixin() {
     }
 
     @Inject(
-        method = {"attackBlock", "updateBlockBreakingProgress"},
+        method = {"startDestroyBlock", "continueDestroyBlock"},
         at = {@At("HEAD")},
         cancellable = true
     )
@@ -34,7 +34,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
     }
 
     @Inject(
-        method = {"attackBlock", "updateBlockBreakingProgress"},
+        method = {"startDestroyBlock", "continueDestroyBlock"},
         at = {@At("RETURN")}
     )
     private void bephax$finishMining(BlockPos pos, Direction face, CallbackInfoReturnable<Boolean> cir) {
@@ -42,7 +42,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
     }
 
     @Inject(
-        method = {"cancelBlockBreaking"},
+        method = {"stopDestroyBlock"},
         at = {@At("HEAD")},
         cancellable = true
     )
@@ -53,7 +53,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
     }
 
     @Inject(
-        method = {"cancelBlockBreaking"},
+        method = {"stopDestroyBlock"},
         at = {@At("RETURN")}
     )
     private void bephax$releaseMining(CallbackInfo ci) {
@@ -61,7 +61,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
     }
 
     @Inject(
-        method = {"syncSelectedSlot"},
+        method = {"ensureHasSentCarriedItem"},
         at = {@At("HEAD")},
         cancellable = true
     )
@@ -72,21 +72,21 @@ public abstract class ClientPlayerInteractionManagerMixin {
     }
 
     @Inject(
-        method = {"interactItem"},
+        method = {"useItem"},
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void bephax$resolveUseRotation(PlayerEntity player, Hand hand, CallbackInfoReturnable<ActionResult> cir) {
+    private void bephax$resolveUseRotation(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
         if (!RotationUtils.getInstance().prepareItemUse()) {
-            cir.setReturnValue(ActionResult.PASS);
+            cir.setReturnValue(InteractionResult.PASS);
         }
     }
 
     @Inject(
-        method = {"interactItem"},
+        method = {"useItem"},
         at = {@At("RETURN")}
     )
-    private void bephax$releaseUnsentUseRotation(PlayerEntity player, Hand hand, CallbackInfoReturnable<ActionResult> cir) {
+    private void bephax$releaseUnsentUseRotation(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
         RotationUtils.getInstance().finishItemUse();
     }
 
@@ -94,7 +94,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
         method = {"method_41929"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/entity/player/PlayerEntity;getYaw()F"
+            target = "Lnet/minecraft/world/entity/player/Player;getYRot()F"
         )}
     )
     private float bephax$useItemYaw(float original) {
@@ -105,7 +105,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
         method = {"method_41929"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/entity/player/PlayerEntity;getPitch()F"
+            target = "Lnet/minecraft/world/entity/player/Player;getXRot()F"
         )}
     )
     private float bephax$useItemPitch(float original) {

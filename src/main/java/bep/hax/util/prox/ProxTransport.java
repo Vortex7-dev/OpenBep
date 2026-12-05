@@ -16,22 +16,22 @@ import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.network.packet.s2c.play.BlockBreakingProgressS2CPacket;
-import net.minecraft.block.BlockState;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ClientboundBlockDestructionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 public class ProxTransport {
     public static final BlockPos[] ALL_OFFSETS = createAllOffsets();
     private static final Map<BlockPos, Integer> OFFSET_LOOKUP = createOffsetLookup();
-    private static final int PDU_BITS = MathHelper.floor(Math.log(ALL_OFFSETS.length) / Math.log(2.0));
+    private static final int PDU_BITS = Mth.floor(Math.log(ALL_OFFSETS.length) / Math.log(2.0));
     private static final int MAX_USABLE_PDU = 1 << PDU_BITS;
     private static final int[] MAGIC_PDUS = new int[]{ALL_OFFSETS.length - 1, ALL_OFFSETS.length - 19};
     private static final int PACKET_ID_BITS = 6;
@@ -82,7 +82,7 @@ public class ProxTransport {
     }
 
     public int send(int vendorId, int packetId, byte[] data) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.getNetworkHandler() != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.getConnection() != null) {
             if (data == null || data.length > 2048) {
                 return -1;
             } else if (this.pending.size() >= 8) {
@@ -99,19 +99,19 @@ public class ProxTransport {
 
     public void flush() {
         if (!this.pending.isEmpty()) {
-            if (MeteorClient.mc.player != null && MeteorClient.mc.getNetworkHandler() != null) {
-                if (!this.digs.open() && (MeteorClient.mc.interactionManager == null || !MeteorClient.mc.interactionManager.isBreakingBlock())) {
-                    Vec3d eye = MeteorClient.mc.player.getEyePos();
+            if (MeteorClient.mc.player != null && MeteorClient.mc.getConnection() != null) {
+                if (!this.digs.open() && (MeteorClient.mc.gameMode == null || !MeteorClient.mc.gameMode.isDestroying())) {
+                    Vec3 eye = MeteorClient.mc.player.getEyePosition();
                     BlockPos eyeBase = new BlockPos(
-                        MathHelper.floor(eye.x), MathHelper.floor(eye.y), MathHelper.floor(eye.z)
+                        Mth.floor(eye.x), Mth.floor(eye.y), Mth.floor(eye.z)
                     );
                     this.flushing = true;
 
                     try {
                         for (List<Integer> pdus : this.pending) {
                             for (int pdu : pdus) {
-                                BlockPos pos = eyeBase.add(ALL_OFFSETS[pdu]);
-                                MeteorClient.mc.player.networkHandler.sendPacket(new PlayerActionC2SPacket(Action.ABORT_DESTROY_BLOCK, pos, Direction.DOWN));
+                                BlockPos pos = eyeBase.offset(ALL_OFFSETS[pdu]);
+                                MeteorClient.mc.player.connection.send(new ServerboundPlayerActionPacket(Action.ABORT_DESTROY_BLOCK, pos, Direction.DOWN));
                             }
                         }
                     } finally {
@@ -128,21 +128,21 @@ public class ProxTransport {
 
     @EventHandler
     private void onSent(Sent event) {
-        if (event.packet instanceof PlayerActionC2SPacket packet) {
-            if (!MeteorClient.mc.isOnThread()) {
+        if (event.packet instanceof ServerboundPlayerActionPacket packet) {
+            if (!MeteorClient.mc.isSameThread()) {
                 MeteorClient.mc.execute(() -> this.onSent(event));
             } else if (!this.flushing
-                && MeteorClient.mc.world != null
+                && MeteorClient.mc.level != null
                 && MeteorClient.mc.player != null
-                && MeteorClient.mc.getNetworkHandler() != null
-                && event.connection == MeteorClient.mc.getNetworkHandler().getConnection()) {
+                && MeteorClient.mc.getConnection() != null
+                && event.connection == MeteorClient.mc.getConnection().getConnection()) {
                 switch (packet.getAction()) {
                     case START_DESTROY_BLOCK:
-                        BlockState state = MeteorClient.mc.world.getBlockState(packet.getPos());
+                        BlockState state = MeteorClient.mc.level.getBlockState(packet.getPos());
                         this.digs
                             .start(
                                 state.isAir()
-                                    || state.calcBlockBreakingDelta(MeteorClient.mc.player, MeteorClient.mc.world, packet.getPos()) >= 1.0F
+                                    || state.getDestroyProgress(MeteorClient.mc.player, MeteorClient.mc.level, packet.getPos()) >= 1.0F
                             );
                         break;
                     case STOP_DESTROY_BLOCK:
@@ -153,7 +153,7 @@ public class ProxTransport {
                         return;
                 }
 
-                this.digLevel = MeteorClient.mc.world;
+                this.digLevel = MeteorClient.mc.level;
             }
         }
     }
@@ -203,13 +203,13 @@ public class ProxTransport {
     @EventHandler
     private void onPacketReceive(Receive event) {
         if (!this.handlers.isEmpty()) {
-            if (event.packet instanceof BlockBreakingProgressS2CPacket packet) {
+            if (event.packet instanceof ClientboundBlockDestructionPacket packet) {
                 if (packet.getProgress() == 255) {
-                    int senderId = packet.getEntityId();
+                    int senderId = packet.getId();
                     BlockPos pos = packet.getPos();
-                    ClientWorld level = MeteorClient.mc.world;
+                    ClientLevel level = MeteorClient.mc.level;
                     MeteorClient.mc.execute(() -> {
-                        if (MeteorClient.mc.world == level) {
+                        if (MeteorClient.mc.level == level) {
                             this.handleAbort(senderId, pos);
                         }
                     });
@@ -219,15 +219,15 @@ public class ProxTransport {
     }
 
     private void handleAbort(int senderId, BlockPos pos) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
-            if (this.readerLevel != MeteorClient.mc.world) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
+            if (this.readerLevel != MeteorClient.mc.level) {
                 this.readers.clear();
-                this.readerLevel = MeteorClient.mc.world;
+                this.readerLevel = MeteorClient.mc.level;
             }
 
             if (senderId != MeteorClient.mc.player.getId()) {
-                Entity entity = MeteorClient.mc.world.getEntityById(senderId);
-                if (entity instanceof PlayerEntity) {
+                Entity entity = MeteorClient.mc.level.getEntity(senderId);
+                if (entity instanceof Player) {
                     if (this.readers.size() < 128 || this.readers.containsKey(senderId)) {
                         this.readers.computeIfAbsent(senderId, k -> new ProxTransport.Reader()).handle(senderId, pos);
                     }
@@ -238,9 +238,9 @@ public class ProxTransport {
 
     @EventHandler
     private void onTick(Post event) {
-        if (this.digLevel != MeteorClient.mc.world) {
+        if (this.digLevel != MeteorClient.mc.level) {
             this.digs.close();
-            this.digLevel = MeteorClient.mc.world;
+            this.digLevel = MeteorClient.mc.level;
         }
 
         this.digs.tick();
@@ -252,8 +252,8 @@ public class ProxTransport {
                     if (now - e.getValue().lastReceivedAt > 6000L) {
                         return true;
                     } else {
-                        Entity entity = MeteorClient.mc.world != null ? MeteorClient.mc.world.getEntityById(e.getKey()) : null;
-                        return !(entity instanceof PlayerEntity) || entity.isRemoved();
+                        Entity entity = MeteorClient.mc.level != null ? MeteorClient.mc.level.getEntity(e.getKey()) : null;
+                        return !(entity instanceof Player) || entity.isRemoved();
                     }
                 });
             }
@@ -262,7 +262,7 @@ public class ProxTransport {
 
     @EventHandler
     private void onGameLeft(GameLeftEvent event) {
-        if (!MeteorClient.mc.isOnThread()) {
+        if (!MeteorClient.mc.isSameThread()) {
             MeteorClient.mc.execute(() -> this.onGameLeft(event));
         } else {
             this.readers.clear();
@@ -276,7 +276,7 @@ public class ProxTransport {
     private void dispatch(int senderId, int packedId, byte[] data) {
         List<ProxTransport.Handler> list = this.handlers.get(packedId);
         if (list != null && !list.isEmpty()) {
-            if ((MeteorClient.mc.world != null ? MeteorClient.mc.world.getEntityById(senderId) : null) instanceof PlayerEntity sender) {
+            if ((MeteorClient.mc.level != null ? MeteorClient.mc.level.getEntity(senderId) : null) instanceof Player sender) {
                 for (ProxTransport.Handler handler : list) {
                     try {
                         handler.onReceived(sender, data);
@@ -289,12 +289,12 @@ public class ProxTransport {
     }
 
     private static BlockPos[] createAllOffsets() {
-        List<Vec3d> origins = new ArrayList<>();
+        List<Vec3> origins = new ArrayList<>();
 
         for (int x = 0; x <= 1; x++) {
             for (int y = 0; y <= 1; y++) {
                 for (int z = 0; z <= 1; z++) {
-                    origins.add(new Vec3d(x, y, z));
+                    origins.add(new Vec3(x, y, z));
                 }
             }
         }
@@ -307,10 +307,10 @@ public class ProxTransport {
                 label44:
                 for (int z : axis) {
                     BlockPos offset = new BlockPos(x, y, z);
-                    Vec3d center = Vec3d.ofCenter(offset);
+                    Vec3 center = Vec3.atCenterOf(offset);
 
-                    for (Vec3d origin : origins) {
-                        if (origin.squaredDistanceTo(center) > 36.0) {
+                    for (Vec3 origin : origins) {
+                        if (origin.distanceToSqr(center) > 36.0) {
                             continue label44;
                         }
                     }
@@ -363,7 +363,7 @@ public class ProxTransport {
     }
 
     public interface Handler {
-        void onReceived(PlayerEntity var1, byte[] var2);
+        void onReceived(Player var1, byte[] var2);
     }
 
     private class Reader {

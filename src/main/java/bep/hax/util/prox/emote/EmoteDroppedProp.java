@@ -1,6 +1,6 @@
 package bep.hax.util.prox.emote;
 
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -16,15 +16,15 @@ public final class EmoteDroppedProp {
     private final float spin;
     private final float grow;
     private final float vanish;
-    private Vec3d pos;
-    private Vec3d prevPos;
-    private Vec3d vel;
+    private Vec3 pos;
+    private Vec3 prevPos;
+    private Vec3 vel;
     private float tumble;
     private int age;
     private boolean landed;
     private float landYaw;
 
-    public EmoteDroppedProp(Vec3d pos, Vec3d vel, Quaternionf initial, double groundY, EmotePropKind kind, EmoteEffects fx) {
+    public EmoteDroppedProp(Vec3 pos, Vec3 vel, Quaternionf initial, double groundY, EmotePropKind kind, EmoteEffects fx) {
         this.pos = pos;
         this.prevPos = pos;
         this.vel = vel;
@@ -44,20 +44,20 @@ public final class EmoteDroppedProp {
         this.age++;
         if (!this.landed) {
             this.vel = this.vel.add(0.0, -this.gravity, 0.0);
-            Vec3d next = this.pos.add(this.vel);
+            Vec3 next = this.pos.add(this.vel);
             this.tumble += 25.0F;
             if (this.gravity > 0.0 && next.y <= this.groundY + 0.02) {
                 this.landed = true;
                 this.landYaw = (float)Math.toDegrees(Math.atan2(-this.vel.x, this.vel.z)) + 70.0F;
-                next = new Vec3d(next.x, this.groundY + 0.02, next.z);
-                this.vel = Vec3d.ZERO;
+                next = new Vec3(next.x, this.groundY + 0.02, next.z);
+                this.vel = Vec3.ZERO;
             }
 
             this.pos = next;
         }
     }
 
-    public Vec3d position(float partialTick) {
+    public Vec3 position(float partialTick) {
         return this.landed ? this.pos : this.prevPos.lerp(this.pos, partialTick);
     }
 
@@ -85,7 +85,7 @@ public final class EmoteDroppedProp {
         }
     }
 
-    public Vec3d emberPosition(EmotePropKind kind) {
+    public Vec3 emberPosition(EmotePropKind kind) {
         Vector3f ember = new Vector3f(kind.emberX, kind.emberY, kind.emberZ).mul(-1.0F, -1.0F, 1.0F).div(16.0F);
         this.rotation(0.0F).transform(ember);
         return this.pos.add(ember.x, ember.y, ember.z);

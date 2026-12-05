@@ -13,17 +13,17 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import meteordevelopment.meteorclient.MeteorClient;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.BlockState;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public final class PrinterNavigator {
@@ -73,7 +73,7 @@ public final class PrinterNavigator {
 
     public void start(BlockPos target, boolean column, double reach) {
         this.stop();
-        this.target = target.toImmutable();
+        this.target = target.immutable();
         this.column = column;
         this.reach = reach;
         this.tier = 0;
@@ -87,7 +87,7 @@ public final class PrinterNavigator {
     }
 
     public PrinterNavigator.Status travel() {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null && this.target != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null && this.target != null) {
             IBaritone b = baritone();
             if (b == null) {
                 this.failure = "Baritone is unavailable";
@@ -110,7 +110,7 @@ public final class PrinterNavigator {
                     return PrinterNavigator.Status.UNREACHABLE;
                 } else {
                     this.sinceIssue++;
-                    BlockPos feet = MeteorClient.mc.player.getBlockPos();
+                    BlockPos feet = MeteorClient.mc.player.blockPosition();
                     boolean idle = this.issued != null
                         && this.sinceIssue > 20
                         && !b.getPathingBehavior().isPathing()
@@ -169,7 +169,7 @@ public final class PrinterNavigator {
                 MeteorClient.mc.player.getX() - (this.target.getX() + 0.5),
                 MeteorClient.mc.player.getZ() - (this.target.getZ() + 0.5)
             )
-            : MeteorClient.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(this.target));
+            : MeteorClient.mc.player.position().distanceTo(Vec3.atCenterOf(this.target));
     }
 
     public void stop() {
@@ -222,16 +222,16 @@ public final class PrinterNavigator {
     }
 
     static List<BlockPos> standSpots(BlockPos target, double reach) {
-        Vec3d centre = Vec3d.ofCenter(target);
+        Vec3 centre = Vec3.atCenterOf(target);
         double reachSq = reach * reach;
         List<BlockPos> candidates = new ArrayList<>();
 
         for (int dy = -3; dy <= 3; dy++) {
             for (int dx = -4; dx <= 4; dx++) {
                 for (int dz = -4; dz <= 4; dz++) {
-                    BlockPos p = target.add(dx, dy, dz);
-                    if ((dx != 0 || dz != 0 || dy < -1 || dy > 1) && !(eyeAt(p).squaredDistanceTo(centre) > reachSq) && standable(p)) {
-                        candidates.add(p.toImmutable());
+                    BlockPos p = target.offset(dx, dy, dz);
+                    if ((dx != 0 || dz != 0 || dy < -1 || dy > 1) && !(eyeAt(p).distanceToSqr(centre) > reachSq) && standable(p)) {
+                        candidates.add(p.immutable());
                     }
                 }
             }
@@ -240,8 +240,8 @@ public final class PrinterNavigator {
         if (candidates.isEmpty()) {
             return List.of();
         } else {
-            Vec3d me = MeteorClient.mc.player.getEntityPos();
-            candidates.sort(Comparator.comparingDouble(px -> me.squaredDistanceTo(Vec3d.ofCenter(px))));
+            Vec3 me = MeteorClient.mc.player.position();
+            candidates.sort(Comparator.comparingDouble(px -> me.distanceToSqr(Vec3.atCenterOf(px))));
             List<BlockPos> visible = new ArrayList<>();
             int traced = 0;
 
@@ -264,44 +264,44 @@ public final class PrinterNavigator {
         }
     }
 
-    private static Vec3d eyeAt(BlockPos feet) {
-        return new Vec3d(feet.getX() + 0.5, feet.getY() + 1.62, feet.getZ() + 0.5);
+    private static Vec3 eyeAt(BlockPos feet) {
+        return new Vec3(feet.getX() + 0.5, feet.getY() + 1.62, feet.getZ() + 0.5);
     }
 
-    private static boolean clearLine(Vec3d eye, BlockPos target) {
+    private static boolean clearLine(Vec3 eye, BlockPos target) {
         BlockHitResult hit = MeteorClient.mc
-            .world
-            .raycast(new RaycastContext(eye, Vec3d.ofCenter(target), ShapeType.COLLIDER, FluidHandling.NONE, MeteorClient.mc.player));
+            .level
+            .clip(new ClipContext(eye, Vec3.atCenterOf(target), Block.COLLIDER, Fluid.NONE, MeteorClient.mc.player));
         return hit.getType() != Type.BLOCK || hit.getBlockPos().equals(target);
     }
 
     private static boolean standable(BlockPos pos) {
-        if (!MeteorClient.mc.world.isPosLoaded(pos)) {
+        if (!MeteorClient.mc.level.isLoaded(pos)) {
             return false;
         } else {
-            BlockPos above = pos.up();
-            BlockPos below = pos.down();
-            BlockState feet = MeteorClient.mc.world.getBlockState(pos);
-            BlockState head = MeteorClient.mc.world.getBlockState(above);
-            BlockState floor = MeteorClient.mc.world.getBlockState(below);
-            if (!feet.getCollisionShape(MeteorClient.mc.world, pos).isEmpty()) {
+            BlockPos above = pos.above();
+            BlockPos below = pos.below();
+            BlockState feet = MeteorClient.mc.level.getBlockState(pos);
+            BlockState head = MeteorClient.mc.level.getBlockState(above);
+            BlockState floor = MeteorClient.mc.level.getBlockState(below);
+            if (!feet.getCollisionShape(MeteorClient.mc.level, pos).isEmpty()) {
                 return false;
-            } else if (!head.getCollisionShape(MeteorClient.mc.world, above).isEmpty()) {
+            } else if (!head.getCollisionShape(MeteorClient.mc.level, above).isEmpty()) {
                 return false;
             } else {
-                return floor.getCollisionShape(MeteorClient.mc.world, below).isEmpty() ? false : !hazard(feet) && !hazard(head) && !hazard(floor);
+                return floor.getCollisionShape(MeteorClient.mc.level, below).isEmpty() ? false : !hazard(feet) && !hazard(head) && !hazard(floor);
             }
         }
     }
 
     private static boolean hazard(BlockState state) {
-        return state.getFluidState().isIn(FluidTags.LAVA)
-            || state.isIn(BlockTags.FIRE)
-            || state.isOf(Blocks.MAGMA_BLOCK)
-            || state.isOf(Blocks.CACTUS)
-            || state.isOf(Blocks.POWDER_SNOW)
-            || state.isOf(Blocks.SWEET_BERRY_BUSH)
-            || state.isOf(Blocks.WITHER_ROSE);
+        return state.getFluidState().is(FluidTags.LAVA)
+            || state.is(BlockTags.FIRE)
+            || state.is(Blocks.MAGMA_BLOCK)
+            || state.is(Blocks.CACTUS)
+            || state.is(Blocks.POWDER_SNOW)
+            || state.is(Blocks.SWEET_BERRY_BUSH)
+            || state.is(Blocks.WITHER_ROSE);
     }
 
     private void setSafePathing(boolean on) {

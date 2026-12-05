@@ -14,19 +14,19 @@ import meteordevelopment.meteorclient.settings.KeybindSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.misc.Keybind;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.vehicle.AbstractBoatEntity;
-import net.minecraft.entity.passive.HappyGhastEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.mob.ShulkerEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.network.packet.s2c.play.BlockEventS2CPacket;
-import net.minecraft.block.BlockState;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ClientboundBlockEventPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.happyghast.HappyGhast;
+import net.minecraft.world.entity.monster.Shulker;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class GrimShulkerLaunch extends Module {
     private static final double PISTON = 0.51;
@@ -141,7 +141,7 @@ public class GrimShulkerLaunch extends Module {
     private int contactTicks;
     private double peakVelocity;
     private boolean spending;
-    private Vec3d lastPos;
+    private Vec3 lastPos;
 
     public GrimShulkerLaunch() {
         super(Bep.CATEGORY, "grim-shulker-launch", "Adds motion using local estimates of Grim's shulker collision uncertainty.");
@@ -149,7 +149,7 @@ public class GrimShulkerLaunch extends Module {
 
     public void onActivate() {
         this.shulkers.reset();
-        this.shulkers.context(this.mc.player, this.mc.world);
+        this.shulkers.context(this.mc.player, this.mc.level);
         this.resetWindows();
         this.correctionReceived.set(false);
         this.launches = 0;
@@ -173,11 +173,11 @@ public class GrimShulkerLaunch extends Module {
 
     @EventHandler
     private void onPacketReceive(Receive event) {
-        if (event.packet instanceof PlayerPositionLookS2CPacket) {
+        if (event.packet instanceof ClientboundPlayerPositionPacket) {
             this.correctionReceived.set(true);
         } else {
-            if (!event.isCancelled() && event.packet instanceof BlockEventS2CPacket packet && packet.getBlock() instanceof ShulkerBoxBlock) {
-                this.shulkers.observe(this.mc.player, this.mc.world, packet.getPos(), packet.getData() < 1);
+            if (!event.isCancelled() && event.packet instanceof ClientboundBlockEventPacket packet && packet.getBlock() instanceof ShulkerBoxBlock) {
+                this.shulkers.observe(this.mc.player, this.mc.level, packet.getPos(), packet.getB1() < 1);
             }
         }
     }
@@ -191,16 +191,16 @@ public class GrimShulkerLaunch extends Module {
             }
         }
 
-        if (this.shulkers.context(this.mc.player, this.mc.world)) {
+        if (this.shulkers.context(this.mc.player, this.mc.level)) {
             this.resetWindows();
         }
 
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             if (!this.shulkers.drain()) {
                 this.warning("Shulker observation limit reached; launch stopped.", new Object[0]);
                 this.toggle();
             } else if (this.mc.player.isAlive()
-                && !this.mc.player.hasVehicle()
+                && !this.mc.player.isPassenger()
                 && !this.mc.player.isSpectator()
                 && !this.mc.player.getAbilities().flying) {
                 this.tickTracking();
@@ -214,7 +214,7 @@ public class GrimShulkerLaunch extends Module {
                     this.reportLaunch();
                 }
 
-                this.lastPos = this.mc.player.getEntityPos();
+                this.lastPos = this.mc.player.position();
             } else {
                 this.resetWindows();
                 this.shulkers.afterScan();
@@ -238,7 +238,7 @@ public class GrimShulkerLaunch extends Module {
 
     private void tickTracking() {
         for (BlockPos position : this.shulkers.positions()) {
-            if (!(this.mc.world.getBlockState(position).getBlock() instanceof ShulkerBoxBlock)) {
+            if (!(this.mc.level.getBlockState(position).getBlock() instanceof ShulkerBoxBlock)) {
                 this.shulkers.remove(position);
             }
         }
@@ -255,35 +255,35 @@ public class GrimShulkerLaunch extends Module {
     }
 
     private void scanRange() {
-        Box feet = this.feetBox();
+        AABB feet = this.feetBox();
         String found = null;
         double modX = 0.0;
         double modY = 0.0;
         double modZ = 0.0;
 
         for (BlockPos pos : this.shulkers.positions()) {
-            BlockState state = this.mc.world.getBlockState(pos);
-            Direction facing = state.contains(ShulkerBoxBlock.FACING) ? (Direction)state.get(ShulkerBoxBlock.FACING) : Direction.UP;
-            Box box = new Box(pos).stretch(facing.getOffsetX(), facing.getOffsetY(), facing.getOffsetZ());
+            BlockState state = this.mc.level.getBlockState(pos);
+            Direction facing = state.hasProperty(ShulkerBoxBlock.FACING) ? (Direction)state.getValue(ShulkerBoxBlock.FACING) : Direction.UP;
+            AABB box = new AABB(pos).expandTowards(facing.getStepX(), facing.getStepY(), facing.getStepZ());
             if (GrimContactGeometry.touches(feet, box)) {
-                modX = Math.max(modX, Math.abs(facing.getOffsetX() * 0.51));
-                modY = Math.max(modY, Math.abs(facing.getOffsetY() * 0.51));
-                modZ = Math.max(modZ, Math.abs(facing.getOffsetZ() * 0.51));
-                feet = feet.offset(modX, modY, modZ);
-                if (facing.getOffsetX() != 0) {
+                modX = Math.max(modX, Math.abs(facing.getStepX() * 0.51));
+                modY = Math.max(modY, Math.abs(facing.getStepY() * 0.51));
+                modZ = Math.max(modZ, Math.abs(facing.getStepZ() * 0.51));
+                feet = feet.move(modX, modY, modZ);
+                if (facing.getStepX() != 0) {
                     this.pistonTicks[0] = (Integer)this.holdTicks.get() + 1;
                 }
 
-                if (facing.getOffsetY() != 0) {
+                if (facing.getStepY() != 0) {
                     this.pistonTicks[1] = (Integer)this.holdTicks.get() + 1;
                 }
 
-                if (facing.getOffsetZ() != 0) {
+                if (facing.getStepZ() != 0) {
                     this.pistonTicks[2] = (Integer)this.holdTicks.get() + 1;
                 }
 
                 this.hardTicks = 3;
-                found = "shulker box " + facing.asString();
+                found = "shulker box " + facing.getSerializedName();
             }
         }
 
@@ -302,12 +302,12 @@ public class GrimShulkerLaunch extends Module {
     }
 
     private boolean nearHardEntity() {
-        Box box = this.mc.player.getBoundingBox().expand(1.0);
+        AABB box = this.mc.player.getBoundingBox().inflate(1.0);
 
-        for (Entity entity : this.mc.world.getEntities()) {
+        for (Entity entity : this.mc.level.entitiesForRendering()) {
             if (entity != this.mc.player
                 && entity != this.mc.player.getVehicle()
-                && (entity instanceof AbstractBoatEntity || entity instanceof ShulkerEntity || entity instanceof HappyGhastEntity)
+                && (entity instanceof AbstractBoat || entity instanceof Shulker || entity instanceof HappyGhast)
                 && GrimContactGeometry.hardIntersection(box, entity.getBoundingBox())) {
                 return true;
             }
@@ -317,7 +317,7 @@ public class GrimShulkerLaunch extends Module {
     }
 
     private boolean shouldSpend() {
-        if (this.mc.player.hasVehicle() || this.mc.player.isSpectator() || this.mc.player.getAbilities().flying) {
+        if (this.mc.player.isPassenger() || this.mc.player.isSpectator() || this.mc.player.getAbilities().flying) {
             return false;
         } else {
             return !this.auto.get() && !((Keybind)this.launchKey.get()).isPressed()
@@ -327,7 +327,7 @@ public class GrimShulkerLaunch extends Module {
     }
 
     private void spend() {
-        Vec3d direction = this.aimVector();
+        Vec3 direction = this.aimVector();
         double[] allowance = new double[]{
             this.pistonTicks[0] > 0 ? 0.51 * (Double)this.safety.get() : 0.0,
             this.pistonTicks[1] > 0 ? 0.51 * (Double)this.safety.get() : 0.0,
@@ -339,12 +339,12 @@ public class GrimShulkerLaunch extends Module {
             allowance[2] += 0.1 * this.safety.get();
         }
 
-        Vec3d push = this.fit(direction, allowance);
-        if (push.lengthSquared() > 0.0) {
-            this.mc.player.setVelocity(this.mc.player.getVelocity().add(push));
+        Vec3 push = this.fit(direction, allowance);
+        if (push.lengthSqr() > 0.0) {
+            this.mc.player.setDeltaMovement(this.mc.player.getDeltaMovement().add(push));
             this.launches++;
             this.contactTicks++;
-            this.peakVelocity = Math.max(this.peakVelocity, this.mc.player.getVelocity().y);
+            this.peakVelocity = Math.max(this.peakVelocity, this.mc.player.getDeltaMovement().y);
             if (BepSettings.debug()) {
                 this.info("Spent (highlight)%.2f %.2f %.2f(default) from %s.", new Object[]{push.x, push.y, push.z, this.source});
             }
@@ -355,51 +355,51 @@ public class GrimShulkerLaunch extends Module {
         }
     }
 
-    private void blink(Vec3d direction) {
-        Vec3d step = direction.multiply(Math.min((Double)this.offsetAmount.get(), 1.2));
-        if (!(step.lengthSquared() <= 0.0)) {
-            if (!(Boolean)this.offsetCollide.get() || this.mc.world.isSpaceEmpty(this.mc.player, this.mc.player.getBoundingBox().stretch(step))) {
-                Vec3d pos = this.mc.player.getEntityPos();
-                this.mc.player.setPosition(pos.x + step.x, pos.y + step.y, pos.z + step.z);
+    private void blink(Vec3 direction) {
+        Vec3 step = direction.scale(Math.min((Double)this.offsetAmount.get(), 1.2));
+        if (!(step.lengthSqr() <= 0.0)) {
+            if (!(Boolean)this.offsetCollide.get() || this.mc.level.noCollision(this.mc.player, this.mc.player.getBoundingBox().expandTowards(step))) {
+                Vec3 pos = this.mc.player.position();
+                this.mc.player.setPos(pos.x + step.x, pos.y + step.y, pos.z + step.z);
             }
         }
     }
 
-    private Vec3d fit(Vec3d direction, double[] allowance) {
+    private Vec3 fit(Vec3 direction, double[] allowance) {
         double scale = Double.MAX_VALUE;
         scale = Math.min(scale, this.axisScale(direction.x, allowance[0]));
         scale = Math.min(scale, this.axisScale(direction.y, allowance[1]));
         scale = Math.min(scale, this.axisScale(direction.z, allowance[2]));
-        return scale != Double.MAX_VALUE && !(scale <= 0.0) ? direction.multiply(scale) : Vec3d.ZERO;
+        return scale != Double.MAX_VALUE && !(scale <= 0.0) ? direction.scale(scale) : Vec3.ZERO;
     }
 
     private double axisScale(double component, double allowance) {
         return Math.abs(component) < 1.0E-9 ? Double.MAX_VALUE : allowance / Math.abs(component);
     }
 
-    private Vec3d aimVector() {
+    private Vec3 aimVector() {
         switch ((GrimShulkerLaunch.Aim)this.aim.get()) {
             case Up:
-                return new Vec3d(0.0, 1.0, 0.0);
+                return new Vec3(0.0, 1.0, 0.0);
             case Look:
-                return Vec3d.fromPolar(this.mc.player.getPitch(), this.mc.player.getYaw());
+                return Vec3.directionFromRotation(this.mc.player.getXRot(), this.mc.player.getYRot());
             case Motion:
-                Vec3d velocity = this.mc.player.getVelocity();
-                if (velocity.horizontalLength() > 1.0E-4) {
-                    return new Vec3d(velocity.x, 0.0, velocity.z).normalize();
+                Vec3 velocity = this.mc.player.getDeltaMovement();
+                if (velocity.horizontalDistance() > 1.0E-4) {
+                    return new Vec3(velocity.x, 0.0, velocity.z).normalize();
                 }
 
-                double yaw = Math.toRadians(this.mc.player.getYaw());
-                return new Vec3d(-Math.sin(yaw), 0.0, Math.cos(yaw));
+                double yaw = Math.toRadians(this.mc.player.getYRot());
+                return new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
             default:
-                return Vec3d.ZERO;
+                return Vec3.ZERO;
         }
     }
 
-    private Box feetBox() {
-        Vec3d pos = this.mc.player.getEntityPos();
+    private AABB feetBox() {
+        Vec3 pos = this.mc.player.position();
         return GrimContactGeometry.shulkerContact(
-            this.lastPos == null ? pos : this.lastPos, pos, (float)this.mc.player.getAttributeValue(EntityAttributes.SCALE)
+            this.lastPos == null ? pos : this.lastPos, pos, (float)this.mc.player.getAttributeValue(Attributes.SCALE)
         );
     }
 

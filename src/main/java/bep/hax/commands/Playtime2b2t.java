@@ -10,7 +10,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.util.concurrent.TimeUnit;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
-import net.minecraft.command.CommandSource;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public class Playtime2b2t extends Command {
     private static final String API_ENDPOINT = "/playtime?playerName=";
@@ -19,12 +19,12 @@ public class Playtime2b2t extends Command {
         super("playtime2b2t", "Check the total playtime of a 2b2t player.", new String[]{"pt", "playtime"});
     }
 
-    public void build(LiteralArgumentBuilder<CommandSource> builder) {
+    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         builder.then(
             argument("player", StringArgumentType.word())
                 .suggests(
-                    (ctx, suggestionsBuilder) -> mc.getNetworkHandler() != null
-                        ? CommandSource.suggestMatching(mc.getNetworkHandler().getPlayerList().stream().map(entry -> entry.getProfile().name()), suggestionsBuilder)
+                    (ctx, suggestionsBuilder) -> mc.getConnection() != null
+                        ? SharedSuggestionProvider.suggest(mc.getConnection().getOnlinePlayers().stream().map(entry -> entry.getProfile().name()), suggestionsBuilder)
                         : suggestionsBuilder.buildFuture()
                 )
                 .executes(ctx -> {

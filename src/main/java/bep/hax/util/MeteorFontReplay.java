@@ -4,20 +4,20 @@ import java.util.ArrayList;
 import java.util.List;
 import meteordevelopment.meteorclient.renderer.text.TextRenderer;
 import meteordevelopment.meteorclient.utils.render.color.Color;
-import net.minecraft.text.Style;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.CharacterVisitor;
-import net.minecraft.text.TextColor;
-import net.minecraft.text.OrderedText;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.FormattedCharSink;
 
 public final class MeteorFontReplay {
     public static final double METEOR_HEIGHT_PER_SCALE = 18.666666666666668;
     private final List<MeteorFontReplay.Run> runs = new ArrayList<>();
     private final Color color = new Color();
     private final StringBuilder current = new StringBuilder();
-    private final CharacterVisitor sink = this::acceptCodePoint;
+    private final FormattedCharSink sink = this::acceptCodePoint;
     private int runCount;
     private int defaultRgb;
     private int currentRgb;
@@ -27,11 +27,11 @@ public final class MeteorFontReplay {
     }
 
     public static boolean replayAfterGui() {
-        Screen screen = MinecraftClient.getInstance().currentScreen;
+        Screen screen = Minecraft.getInstance().screen;
         return screen == null || screen instanceof ChatScreen;
     }
 
-    public double renderLine(TextRenderer renderer, OrderedText text, int defaultRgb, int alpha, double x, double y) {
+    public double renderLine(TextRenderer renderer, FormattedCharSequence text, int defaultRgb, int alpha, double x, double y) {
         this.runCount = 0;
         this.current.setLength(0);
         this.defaultRgb = defaultRgb;
@@ -61,7 +61,7 @@ public final class MeteorFontReplay {
 
     private boolean acceptCodePoint(int index, Style style, int codePoint) {
         TextColor textColor = style.getColor();
-        int rgb = textColor != null ? textColor.getRgb() : this.defaultRgb;
+        int rgb = textColor != null ? textColor.getValue() : this.defaultRgb;
         boolean bold = style.isBold();
         if ((this.currentRgb != rgb || this.currentBold != bold) && this.current.length() > 0) {
             this.pushRun();

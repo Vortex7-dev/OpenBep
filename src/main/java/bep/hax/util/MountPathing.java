@@ -17,10 +17,10 @@ import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.game.GameJoinedEvent;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Formatting;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 public final class MountPathing {
     private static final MountPathing INSTANCE = new MountPathing();
@@ -113,7 +113,7 @@ public final class MountPathing {
         }
     }
 
-    public static Vec3d direction(Vec3d pos, double lookahead) {
+    public static Vec3 direction(Vec3 pos, double lookahead) {
         if (!pathing) {
             return null;
         } else {
@@ -154,9 +154,9 @@ public final class MountPathing {
                         }
 
                         BetterBlockPos node = path.get(target);
-                        Vec3d toward = new Vec3d(node.x + 0.5 - pos.x, node.y + 0.5 - pos.y, node.z + 0.5 - pos.z);
+                        Vec3 toward = new Vec3(node.x + 0.5 - pos.x, node.y + 0.5 - pos.y, node.z + 0.5 - pos.z);
                         double length = toward.length();
-                        return length < 0.001 ? null : toward.multiply(1.0 / length);
+                        return length < 0.001 ? null : toward.scale(1.0 / length);
                     }
                 }
             }
@@ -194,7 +194,7 @@ public final class MountPathing {
         throw new NoSuchFieldException(type + " in " + owner.getName());
     }
 
-    private static int nearest(List<BetterBlockPos> path, Vec3d pos, int index) {
+    private static int nearest(List<BetterBlockPos> path, Vec3 pos, int index) {
         for (int i = index; i >= Math.max(index - 1000, 0); i -= 10) {
             if (distance(path.get(i), pos) < distance(path.get(index), pos)) {
                 index = i;
@@ -222,14 +222,14 @@ public final class MountPathing {
         return index;
     }
 
-    private static double distance(BetterBlockPos node, Vec3d pos) {
+    private static double distance(BetterBlockPos node, Vec3 pos) {
         double dx = node.x + 0.5 - pos.x;
         double dy = node.y + 0.5 - pos.y;
         double dz = node.z + 0.5 - pos.z;
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
-    private static double horizontalDistance(Vec3d pos, BlockPos target) {
+    private static double horizontalDistance(Vec3 pos, BlockPos target) {
         double dx = target.getX() + 0.5 - pos.x;
         double dz = target.getZ() + 0.5 - pos.z;
         return Math.sqrt(dx * dx + dz * dz);
@@ -242,16 +242,16 @@ public final class MountPathing {
 
         public void execute(String label, IArgConsumer args) {
             if (args.hasAny()) {
-                this.logDirect("Usage: #mount (with a goal set, while riding)", Formatting.RED);
+                this.logDirect("Usage: #mount (with a goal set, while riding)", ChatFormatting.RED);
             } else if (!this.baritone.getElytraProcess().isLoaded()) {
-                this.logDirect("The elytra pathfinder is not loaded", Formatting.RED);
+                this.logDirect("The elytra pathfinder is not loaded", ChatFormatting.RED);
             } else {
                 MountFly module = (MountFly)Modules.get().get(MountFly.class);
                 Entity vehicle = this.ctx.player() == null ? null : this.ctx.player().getVehicle();
                 if (module != null && MountFly.drivable(vehicle)) {
                     Goal goal = this.baritone.getCustomGoalProcess().mostRecentGoal();
                     if (goal == null) {
-                        this.logDirect("No goal has been set", Formatting.RED);
+                        this.logDirect("No goal has been set", ChatFormatting.RED);
                     } else {
                         boolean turnedOn = !module.isActive();
                         if (turnedOn) {
@@ -265,14 +265,14 @@ public final class MountPathing {
                                 module.toggle();
                             }
 
-                            this.logDirect(var8.getMessage(), Formatting.RED);
+                            this.logDirect(var8.getMessage(), ChatFormatting.RED);
                             return;
                         }
 
-                        this.logDirect("Flying the " + vehicle.getType().getUntranslatedName() + " along the elytra path to " + goal);
+                        this.logDirect("Flying the " + vehicle.getType().toShortString() + " along the elytra path to " + goal);
                     }
                 } else {
-                    this.logDirect("Ride a mount or boat you control first", Formatting.RED);
+                    this.logDirect("Ride a mount or boat you control first", ChatFormatting.RED);
                 }
             }
         }

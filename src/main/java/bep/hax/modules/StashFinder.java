@@ -77,29 +77,29 @@ import meteordevelopment.meteorclient.utils.render.RenderUtils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.util.Formatting;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.decoration.ItemFrameEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.thrown.EnderPearlEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.block.Block;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.text.Text;
-import net.minecraft.text.Style;
-import net.minecraft.util.Identifier;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.MutableText;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.text.HoverEvent.ShowText;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent.ShowText;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.phys.Vec3;
 
 public class StashFinder extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -446,7 +446,7 @@ public class StashFinder extends Module {
     private static final int MAX_WAYPOINT_SYMBOLS = 4;
     private static final int CHIME_NOTES = 3;
     private static final int CHIME_SPACING_TICKS = 3;
-    private final Map<StashFinder.TracerKey, Vec3d> tracerPositions = new HashMap<>();
+    private final Map<StashFinder.TracerKey, Vec3> tracerPositions = new HashMap<>();
     private final Map<StashFinder.EntityKey, StashChunk> entityChunks = new HashMap<>();
     private final Cache<StashFinder.ChunkKey, StashChunk> pendingEntityChunks = Caffeine.newBuilder()
         .maximumSize(4096L)
@@ -525,13 +525,13 @@ public class StashFinder extends Module {
         this.tracerPositions.clear();
     }
 
-    public NbtCompound toTag() {
-        NbtCompound tag = super.toTag();
+    public CompoundTag toTag() {
+        CompoundTag tag = super.toTag();
         tag.put("tuning", this.tuningSettings.toTag());
         return tag;
     }
 
-    public Module fromTag(NbtCompound tag) {
+    public Module fromTag(CompoundTag tag) {
         this.tuningSettings.fromTag(tag.getCompoundOrEmpty("tuning"));
         return super.fromTag(tag);
     }
@@ -565,7 +565,7 @@ public class StashFinder extends Module {
 
     @EventHandler
     private void onChunkData(ChunkDataEvent event) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             ChunkPos pos = event.chunk().getPos();
             if (!this.tooCloseToSpawn(pos)) {
                 this.ensureLoaded();
@@ -615,28 +615,28 @@ public class StashFinder extends Module {
 
     @EventHandler
     private void onEntityAdded(EntityAddedEvent event) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             Entity entity = event.entity;
-            if (entity.getEntityWorld() == this.mc.world) {
-                ItemFrameEntity frame = entity instanceof ItemFrameEntity f && this.frameMode.get() != StashFinder.FrameMode.Off ? f : null;
+            if (entity.level() == this.mc.level) {
+                ItemFrame frame = entity instanceof ItemFrame f && this.frameMode.get() != StashFinder.FrameMode.Off ? f : null;
                 ContainerKind kind = frame == null ? this.entityKind(entity) : null;
                 if (frame != null || kind != null) {
-                    ChunkPos pos = new ChunkPos(entity.getBlockPos());
+                    ChunkPos pos = new ChunkPos(entity.blockPosition());
                     if (!this.tooCloseToSpawn(pos)) {
-                        if (!(Boolean)this.oldChunksOnly.get() || !NewChunkUtils.isKnownFreshlyGenerated(pos, this.mc.world.getRegistryKey())) {
+                        if (!(Boolean)this.oldChunksOnly.get() || !NewChunkUtils.isKnownFreshlyGenerated(pos, this.mc.level.dimension())) {
                             this.ensureLoaded();
                             if (this.loaded) {
                                 String dimension = this.getCurrentDimension();
                                 if (frame != null) {
-                                    this.pendingFrames.put(entity.getUuid(), new StashFinder.PendingFrame(frame, pos, dimension, this.tickCounter + 20));
+                                    this.pendingFrames.put(entity.getUUID(), new StashFinder.PendingFrame(frame, pos, dimension, this.tickCounter + 20));
                                 } else if (kind == ContainerKind.STASIS_PEARL) {
                                     this.pendingPearls
                                         .put(
-                                            entity.getUuid(),
-                                            new StashFinder.PendingPearl(entity, entity.getEntityPos(), pos, dimension, this.tickCounter + 60)
+                                            entity.getUUID(),
+                                            new StashFinder.PendingPearl(entity, entity.position(), pos, dimension, this.tickCounter + 60)
                                         );
                                 } else {
-                                    this.addEntityHit(entity.getUuid(), pos, dimension, kind);
+                                    this.addEntityHit(entity.getUUID(), pos, dimension, kind);
                                 }
                             }
                         }
@@ -647,22 +647,22 @@ public class StashFinder extends Module {
     }
 
     private ContainerKind entityKind(Entity entity) {
-        if (entity instanceof EnderPearlEntity) {
+        if (entity instanceof ThrownEnderpearl) {
             return this.detectEnderPearls.get() ? ContainerKind.STASIS_PEARL : null;
         } else {
-            return this.detectNamedEntities.get() && entity instanceof LivingEntity living && !(entity instanceof PlayerEntity) && living.hasCustomName()
+            return this.detectNamedEntities.get() && entity instanceof LivingEntity living && !(entity instanceof Player) && living.hasCustomName()
                 ? ContainerKind.NAMED_ENTITY
                 : null;
         }
     }
 
-    private ContainerKind frameKind(ItemFrameEntity frame) {
-        ItemStack item = frame.getHeldItemStack();
+    private ContainerKind frameKind(ItemFrame frame) {
+        ItemStack item = frame.getItem();
         if (item.isEmpty()) {
             return null;
-        } else if (item.contains(DataComponentTypes.MAP_ID)) {
+        } else if (item.has(DataComponents.MAP_ID)) {
             return ContainerKind.MAP_FRAME;
-        } else if (Block.getBlockFromItem(item.getItem()) instanceof ShulkerBoxBlock) {
+        } else if (Block.byItem(item.getItem()) instanceof ShulkerBoxBlock) {
             return ContainerKind.FRAMED_SHULKER;
         } else {
             return this.frameMode.get() == StashFinder.FrameMode.All ? ContainerKind.ITEM_FRAME : null;
@@ -670,8 +670,8 @@ public class StashFinder extends Module {
     }
 
     private void addEntityHit(UUID id, ChunkPos pos, String dimension, ContainerKind kind) {
-        if (this.mc.world != null && dimension.equals(this.getCurrentDimension()) && !this.tooCloseToSpawn(pos)) {
-            if (!(Boolean)this.oldChunksOnly.get() || !NewChunkUtils.isKnownFreshlyGenerated(pos, this.mc.world.getRegistryKey())) {
+        if (this.mc.level != null && dimension.equals(this.getCurrentDimension()) && !this.tooCloseToSpawn(pos)) {
+            if (!(Boolean)this.oldChunksOnly.get() || !NewChunkUtils.isKnownFreshlyGenerated(pos, this.mc.level.dimension())) {
                 StashFinder.ChunkKey key = new StashFinder.ChunkKey(dimension, pos.x, pos.z);
                 StashChunk chunk = this.find(dimension, pos);
                 boolean existing = chunk != null;
@@ -748,12 +748,12 @@ public class StashFinder extends Module {
 
     @EventHandler
     private void onTick(Post event) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             if (((Keybind)this.clearTracesBind.get()).isPressed()) {
                 this.tracerPositions.clear();
             }
 
-            if (((Keybind)this.openCoordListBind.get()).isPressed() && this.mc.currentScreen == null) {
+            if (((Keybind)this.openCoordListBind.get()).isPressed() && this.mc.screen == null) {
                 this.openCoordinateList();
             }
 
@@ -830,7 +830,7 @@ public class StashFinder extends Module {
                                 this.tracerPositions
                                     .put(
                                         new StashFinder.TracerKey(merged.chunkPos, merged.dimension),
-                                        new Vec3d(merged.anchorX, merged.anchorY, merged.anchorZ)
+                                        new Vec3(merged.anchorX, merged.anchorY, merged.anchorZ)
                                     );
                             }
 
@@ -863,7 +863,7 @@ public class StashFinder extends Module {
             }
 
             if (alerts.size() > shown && (Boolean)this.chatAlerts.get()) {
-                this.info(Text.literal(Lang.f("%s more nearby, in the list", alerts.size() - shown)).formatted(Formatting.DARK_GRAY));
+                this.info(Component.literal(Lang.f("%s more nearby, in the list", alerts.size() - shown)).withStyle(ChatFormatting.DARK_GRAY));
             }
 
             if ((Boolean)this.soundAlerts.get()) {
@@ -873,32 +873,32 @@ public class StashFinder extends Module {
         }
     }
 
-    private MutableText chatLine(StashFinder.Alert alert) {
+    private MutableComponent chatLine(StashFinder.Alert alert) {
         StashChunk stash = alert.stash();
         boolean hideCoords = (Boolean)this.noCoordChat.get() || (Boolean)BepConfig.streamerMode.get();
-        MutableText line = Text.empty().setStyle(Style.EMPTY.withHoverEvent(new ShowText(this.details(stash, alert.score()))));
+        MutableComponent line = Component.empty().setStyle(Style.EMPTY.withHoverEvent(new ShowText(this.details(stash, alert.score()))));
         line.append(
-            Text.literal(Lang.tr(alert.fresh() ? "Stash found" : "Stash grew"))
-                .formatted(alert.fresh() ? Formatting.GREEN : Formatting.YELLOW)
+            Component.literal(Lang.tr(alert.fresh() ? "Stash found" : "Stash grew"))
+                .withStyle(alert.fresh() ? ChatFormatting.GREEN : ChatFormatting.YELLOW)
         );
-        line.append(separator()).append(Text.literal(Lang.f("score %s", alert.score())).formatted(Formatting.WHITE));
-        line.append(separator()).append(Text.literal(Lang.f("%s containers", stash.getTotal())).formatted(Formatting.GRAY));
+        line.append(separator()).append(Component.literal(Lang.f("score %s", alert.score())).withStyle(ChatFormatting.WHITE));
+        line.append(separator()).append(Component.literal(Lang.f("%s containers", stash.getTotal())).withStyle(ChatFormatting.GRAY));
         String bearing = this.bearing(stash);
         if (bearing != null) {
-            line.append(separator()).append(Text.literal(bearing).formatted(Formatting.GRAY));
+            line.append(separator()).append(Component.literal(bearing).withStyle(ChatFormatting.GRAY));
         }
 
         if (!hideCoords) {
             String coords = stash.anchorX + ", " + stash.anchorY + ", " + stash.anchorZ;
             line.append(separator())
                 .append(
-                    Text.literal("[" + coords + "]")
+                    Component.literal("[" + coords + "]")
                         .setStyle(
                             Style.EMPTY
-                                .withColor(Formatting.AQUA)
-                                .withHoverEvent(new ShowText(Text.literal(Lang.tr("Click to copy"))))
+                                .withColor(ChatFormatting.AQUA)
+                                .withHoverEvent(new ShowText(Component.literal(Lang.tr("Click to copy"))))
                                 .withClickEvent(new RunnableClickEvent(() -> {
-                                    this.mc.keyboard.setClipboard(stash.anchorX + " " + stash.anchorY + " " + stash.anchorZ);
+                                    this.mc.keyboardHandler.setClipboard(stash.anchorX + " " + stash.anchorY + " " + stash.anchorZ);
                                     this.info("Copied coordinates.", new Object[0]);
                                 }))
                         )
@@ -907,41 +907,41 @@ public class StashFinder extends Module {
 
         if (stash.label != null) {
             line.append(separator())
-                .append(Text.literal("\"" + stash.label + "\"").formatted(new Formatting[]{Formatting.ITALIC, Formatting.GRAY}));
+                .append(Component.literal("\"" + stash.label + "\"").withStyle(new ChatFormatting[]{ChatFormatting.ITALIC, ChatFormatting.GRAY}));
         }
 
         return line;
     }
 
-    private static MutableText separator() {
-        return Text.literal(" \u00b7 ").formatted(Formatting.DARK_GRAY);
+    private static MutableComponent separator() {
+        return Component.literal(" \u00b7 ").withStyle(ChatFormatting.DARK_GRAY);
     }
 
-    private MutableText details(StashChunk stash, int score) {
-        MutableText text = Text.literal(Lang.f("Score %s", score)).formatted(Formatting.WHITE);
+    private MutableComponent details(StashChunk stash, int score) {
+        MutableComponent text = Component.literal(Lang.f("Score %s", score)).withStyle(ChatFormatting.WHITE);
         text.append(
-            Text.literal("  (" + Lang.f("%s of it player-only", stash.playerScore(this.tuning)) + ")\n").formatted(Formatting.DARK_GRAY)
+            Component.literal("  (" + Lang.f("%s of it player-only", stash.playerScore(this.tuning)) + ")\n").withStyle(ChatFormatting.DARK_GRAY)
         );
 
         for (ContainerKind kind : ContainerKind.VALUES) {
             int count = kind.count(stash);
             if (count > 0) {
                 text.append(
-                    Text.literal(kind.symbol + " " + count + " " + Lang.tr(kind.label) + "\n")
-                        .formatted(kind.playerOnly ? Formatting.GOLD : Formatting.GRAY)
+                    Component.literal(kind.symbol + " " + count + " " + Lang.tr(kind.label) + "\n")
+                        .withStyle(kind.playerOnly ? ChatFormatting.GOLD : ChatFormatting.GRAY)
                 );
             }
         }
 
         if (stash.density > 0) {
-            text.append(Text.literal(Lang.f("Densest box: %s containers", stash.density) + "\n").formatted(Formatting.GRAY));
+            text.append(Component.literal(Lang.f("Densest box: %s containers", stash.density) + "\n").withStyle(ChatFormatting.GRAY));
         }
 
         if (stash.markers != 0) {
-            text.append(Text.literal(Lang.f("Vanilla here: %s", structuresShown(stash.markers)) + "\n").formatted(Formatting.DARK_GRAY));
+            text.append(Component.literal(Lang.f("Vanilla here: %s", structuresShown(stash.markers)) + "\n").withStyle(ChatFormatting.DARK_GRAY));
         }
 
-        return text.append(Text.literal(Lang.tr(dimensionName(stash.dimension))).formatted(Formatting.DARK_GRAY));
+        return text.append(Component.literal(Lang.tr(dimensionName(stash.dimension))).withStyle(ChatFormatting.DARK_GRAY));
     }
 
     private void showToast(StashFinder.Alert alert) {
@@ -954,7 +954,7 @@ public class StashFinder extends Module {
 
         this.mc
             .getToastManager()
-            .add(
+            .addToast(
                 new meteordevelopment.meteorclient.utils.render.MeteorToast.Builder(Lang.tr(alert.fresh() ? "Stash found" : "Stash grew"))
                     .icon(this.toastIcon(stash))
                     .text(text.toString())
@@ -1011,7 +1011,7 @@ public class StashFinder extends Module {
             if (this.chimeDelay-- <= 0) {
                 this.mc
                     .getSoundManager()
-                    .play(PositionedSoundInstance.ui(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F + this.chimeStep * 0.2F, ((Double)this.soundVolume.get()).floatValue()));
+                    .play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F + this.chimeStep * 0.2F, ((Double)this.soundVolume.get()).floatValue()));
                 this.chimeDelay = 3;
                 if (++this.chimeStep >= 3) {
                     this.chimeStep = -1;
@@ -1065,12 +1065,12 @@ public class StashFinder extends Module {
             while (it.hasNext()) {
                 Entry<UUID, StashFinder.PendingFrame> entry = it.next();
                 StashFinder.PendingFrame frame = entry.getValue();
-                if (this.mc.world == null
-                    || frame.entity().getEntityWorld() != this.mc.world
+                if (this.mc.level == null
+                    || frame.entity().level() != this.mc.level
                     || frame.entity().isRemoved()
-                    || !this.mc.world.isPosLoaded(frame.entity().getBlockPos())) {
+                    || !this.mc.level.isLoaded(frame.entity().blockPosition())) {
                     it.remove();
-                } else if (!frame.entity().getHeldItemStack().isEmpty() || this.tickCounter >= frame.deadline()) {
+                } else if (!frame.entity().getItem().isEmpty() || this.tickCounter >= frame.deadline()) {
                     it.remove();
                     ContainerKind kind = this.frameKind(frame.entity());
                     if (kind != null) {
@@ -1088,16 +1088,16 @@ public class StashFinder extends Module {
             while (it.hasNext()) {
                 Entry<UUID, StashFinder.PendingPearl> entry = it.next();
                 StashFinder.PendingPearl pearl = entry.getValue();
-                if (this.mc.world == null
-                    || pearl.entity().getEntityWorld() != this.mc.world
+                if (this.mc.level == null
+                    || pearl.entity().level() != this.mc.level
                     || pearl.entity().isRemoved()
-                    || !this.mc.world.isPosLoaded(pearl.entity().getBlockPos())) {
+                    || !this.mc.level.isLoaded(pearl.entity().blockPosition())) {
                     it.remove();
-                } else if (pearl.entity().squaredDistanceTo(pearl.origin()) > 9.0) {
+                } else if (pearl.entity().distanceToSqr(pearl.origin()) > 9.0) {
                     it.remove();
                 } else if (this.tickCounter >= pearl.deadline()) {
                     it.remove();
-                    this.addEntityHit(entry.getKey(), new ChunkPos(pearl.entity().getBlockPos()), pearl.dimension(), ContainerKind.STASIS_PEARL);
+                    this.addEntityHit(entry.getKey(), new ChunkPos(pearl.entity().blockPosition()), pearl.dimension(), ContainerKind.STASIS_PEARL);
                 }
             }
         }
@@ -1284,7 +1284,7 @@ public class StashFinder extends Module {
 
     @EventHandler
     private void onRender3D(Render3DEvent event) {
-        if (!this.tracerPositions.isEmpty() && this.mc.player != null && this.mc.world != null) {
+        if (!this.tracerPositions.isEmpty() && this.mc.player != null && this.mc.level != null) {
             if (this.rendersPositions()) {
                 double playerX = this.mc.player.getX();
                 double playerZ = this.mc.player.getZ();
@@ -1294,15 +1294,15 @@ public class StashFinder extends Module {
                         if (!dimension.equals(((StashFinder.TracerKey)entryx.getKey()).dimension())) {
                             return false;
                         } else {
-                            Vec3d posx = (Vec3d)entryx.getValue();
+                            Vec3 posx = (Vec3)entryx.getValue();
                             return Math.hypot(posx.x - playerX, posx.z - playerZ) <= ((Integer)this.traceArrivalDistance.get()).intValue();
                         }
                     });
                 }
 
-                for (Entry<StashFinder.TracerKey, Vec3d> entry : this.tracerPositions.entrySet()) {
+                for (Entry<StashFinder.TracerKey, Vec3> entry : this.tracerPositions.entrySet()) {
                     if (dimension.equals(entry.getKey().dimension())) {
-                        Vec3d pos = entry.getValue();
+                        Vec3 pos = entry.getValue();
                         double distance = Math.hypot(pos.x - playerX, pos.z - playerZ);
                         if (!(distance > ((Integer)this.traceMaxDistance.get()).intValue())) {
                             if ((Boolean)this.renderTracer.get() && distance > ((Integer)this.traceArrivalDistance.get()).intValue()) {
@@ -1329,12 +1329,12 @@ public class StashFinder extends Module {
     }
 
     private void renderColumn(Render3DEvent event, ChunkPos pos) {
-        double x1 = pos.getStartX();
+        double x1 = pos.getMinBlockX();
         double x2 = x1 + 16.0;
-        double z1 = pos.getStartZ();
+        double z1 = pos.getMinBlockZ();
         double z2 = z1 + 16.0;
-        int bottomY = this.mc.world.getBottomY();
-        int topY = bottomY + this.mc.world.getDimension().height();
+        int bottomY = this.mc.level.getMinY();
+        int topY = bottomY + this.mc.level.dimensionType().height();
         Color color = (Color)this.columnColor.get();
         event.renderer.line(x1, bottomY, z1, x1, topY, z1, color);
         event.renderer.line(x1, bottomY, z2, x1, topY, z2, color);
@@ -1351,7 +1351,7 @@ public class StashFinder extends Module {
     }
 
     private String getCurrentDimension() {
-        return this.mc.world == null ? "unknown" : dimensionKey(this.mc.world.getRegistryKey().getValue());
+        return this.mc.level == null ? "unknown" : dimensionKey(this.mc.level.dimension().identifier());
     }
 
     static String dimensionKey(Identifier id) {
@@ -1520,10 +1520,10 @@ public class StashFinder extends Module {
     }
 
     private File getLiveJsonFile() {
-        if (this.mc.world == null) {
+        if (this.mc.level == null) {
             return null;
         } else {
-            return (this.mc.isInSingleplayer() ? this.mc.getServer() != null : this.mc.getCurrentServerEntry() != null)
+            return (this.mc.isLocalServer() ? this.mc.getSingleplayerServer() != null : this.mc.getCurrentServer() != null)
                 ? new File(
                     new File(new File(MeteorClient.FOLDER, "stashes"), meteordevelopment.meteorclient.utils.Utils.getFileWorldName()), "stashes-bep.json"
                 )
@@ -1705,10 +1705,10 @@ public class StashFinder extends Module {
         }
     }
 
-    private record PendingFrame(ItemFrameEntity entity, ChunkPos chunkPos, String dimension, int deadline) {
+    private record PendingFrame(ItemFrame entity, ChunkPos chunkPos, String dimension, int deadline) {
     }
 
-    private record PendingPearl(Entity entity, Vec3d origin, ChunkPos chunkPos, String dimension, int deadline) {
+    private record PendingPearl(Entity entity, Vec3 origin, ChunkPos chunkPos, String dimension, int deadline) {
     }
 
     private record PendingSave(File file, List<StashChunk> snapshot, boolean full) {
@@ -1788,7 +1788,7 @@ public class StashFinder extends Module {
                 WButton copy = (WButton)buttons.add(this.theme.button("Copy coordinates")).widget();
                 copy.action = () -> {
                     if (StashFinder.this.isCurrentView(this.view)) {
-                        StashFinder.this.mc.keyboard.setClipboard(this.stash.anchorX + " " + this.stash.anchorY + " " + this.stash.anchorZ);
+                        StashFinder.this.mc.keyboardHandler.setClipboard(this.stash.anchorX + " " + this.stash.anchorY + " " + this.stash.anchorZ);
                         if (!(Boolean)StashFinder.this.noCoordChat.get() && !(Boolean)BepConfig.streamerMode.get()) {
                             StashFinder.this.info(
                                 "Copied coordinates: (highlight)%d %d %d", new Object[]{this.stash.anchorX, this.stash.anchorY, this.stash.anchorZ}
@@ -1804,13 +1804,13 @@ public class StashFinder extends Module {
                         if (StashFinder.this.isCurrentView(this.view)) {
                             BaritoneHelper.runCommand("goal " + this.stash.anchorX + " " + this.stash.anchorZ);
                             BaritoneHelper.runCommand("elytra");
-                            this.close();
+                            this.onClose();
                         }
                     };
                 }
 
                 WButton back = (WButton)buttons.add(this.theme.button("Back")).widget();
-                back.action = this::close;
+                back.action = this::onClose;
             }
         }
 
@@ -1932,7 +1932,7 @@ public class StashFinder extends Module {
             WButton copy = (WButton)actions.add(this.theme.button("Copy")).widget();
             copy.action = () -> {
                 if (StashFinder.this.isCurrentView(this.view)) {
-                    StashFinder.this.mc.keyboard.setClipboard(stash.anchorX + " " + stash.anchorY + " " + stash.anchorZ);
+                    StashFinder.this.mc.keyboardHandler.setClipboard(stash.anchorX + " " + stash.anchorY + " " + stash.anchorZ);
                     if (!(Boolean)StashFinder.this.noCoordChat.get() && !(Boolean)BepConfig.streamerMode.get()) {
                         StashFinder.this.info("Copied coordinates: (highlight)%d %d %d", new Object[]{stash.anchorX, stash.anchorY, stash.anchorZ});
                     } else {
@@ -1946,7 +1946,7 @@ public class StashFinder extends Module {
             tracer.action = () -> {
                 if (StashFinder.this.isCurrentView(this.view)) {
                     if (tracer.checked) {
-                        StashFinder.this.tracerPositions.put(tracerKey, new Vec3d(stash.anchorX, stash.anchorY, stash.anchorZ));
+                        StashFinder.this.tracerPositions.put(tracerKey, new Vec3(stash.anchorX, stash.anchorY, stash.anchorZ));
                     } else {
                         StashFinder.this.tracerPositions.remove(tracerKey);
                     }
@@ -1987,8 +1987,8 @@ public class StashFinder extends Module {
                             StashChunk stash = cluster.merged();
                             return StashFinder.this.mc
                                 .player
-                                .getEntityPos()
-                                .squaredDistanceTo(stash.anchorX, StashFinder.this.mc.player.getY(), stash.anchorZ);
+                                .position()
+                                .distanceToSqr(stash.anchorX, StashFinder.this.mc.player.getY(), stash.anchorZ);
                         }
                     }
                 );
@@ -2018,7 +2018,7 @@ public class StashFinder extends Module {
                 this.reload();
             };
             WButton back = (WButton)buttons.add(this.theme.button("Back")).widget();
-            back.action = this::close;
+            back.action = this::onClose;
         }
     }
 

@@ -1,12 +1,12 @@
 package bep.hax.util;
 
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.renderer.text.TextRenderer;
 import meteordevelopment.meteorclient.utils.render.color.Color;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.BufferAllocator;
-import net.minecraft.client.font.TextRenderer.TextLayerType;
-import net.minecraft.client.render.VertexConsumerProvider.Immediate;
+import net.minecraft.client.gui.Font.DisplayMode;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import org.joml.Matrix4f;
 
 public final class FallbackTextRenderer implements TextRenderer {
@@ -139,8 +139,8 @@ public final class FallbackTextRenderer implements TextRenderer {
     }
 
     private static final class IsolatedVanillaRenderer implements TextRenderer {
-        private final BufferAllocator buffer = new BufferAllocator(2048);
-        private final Immediate immediate = VertexConsumerProvider.immediate(this.buffer);
+        private final ByteBufferBuilder buffer = new ByteBufferBuilder(2048);
+        private final BufferSource immediate = MultiBufferSource.immediate(this.buffer);
         private final Matrix4f glyphMatrix = new Matrix4f();
         private double scale = 2.0;
         private boolean building;
@@ -170,7 +170,7 @@ public final class FallbackTextRenderer implements TextRenderer {
                     text = text.substring(0, length);
                 }
 
-                return (MeteorClient.mc.textRenderer.getWidth(text) + (shadow ? 1 : 0)) * this.scale;
+                return (MeteorClient.mc.font.width(text) + (shadow ? 1 : 0)) * this.scale;
             }
         }
 
@@ -192,8 +192,8 @@ public final class FallbackTextRenderer implements TextRenderer {
             color.a = (int)(color.a / 255.0 * this.alpha * 255.0);
             this.glyphMatrix.scaling((float)this.scale, (float)this.scale, 1.0F);
             MeteorClient.mc
-                .textRenderer
-                .draw(
+                .font
+                .drawInBatch(
                     text,
                     (float)(x / this.scale),
                     (float)(y / this.scale),
@@ -201,11 +201,11 @@ public final class FallbackTextRenderer implements TextRenderer {
                     shadow,
                     this.glyphMatrix,
                     this.immediate,
-                    TextLayerType.NORMAL,
+                    DisplayMode.NORMAL,
                     0,
                     15728880
                 );
-            double x2 = x / this.scale + MeteorClient.mc.textRenderer.getWidth(text);
+            double x2 = x / this.scale + MeteorClient.mc.font.width(text);
             color.a = preA;
             if (!wasBuilding) {
                 this.end();
@@ -221,7 +221,7 @@ public final class FallbackTextRenderer implements TextRenderer {
         public void end() {
             if (this.building) {
                 try {
-                    this.immediate.draw();
+                    this.immediate.endBatch();
                 } finally {
                     this.scale = 2.0;
                     this.building = false;

@@ -16,13 +16,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerServerListWidget;
-import net.minecraft.client.gui.widget.AlwaysSelectedEntryListWidget;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerServerListWidget.LanServerEntry;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerServerListWidget.ServerEntry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.ObjectSelectionList;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.NetworkServerEntry;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.OnlineServerEntry;
+import net.minecraft.client.multiplayer.ServerData;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
@@ -33,39 +33,39 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin({MultiplayerServerListWidget.class})
-public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelectedEntryListWidget<MultiplayerServerListWidget.Entry> implements BepServerListWidgetAccessor {
+@Mixin({ServerSelectionList.class})
+public abstract class BepMultiplayerServerListWidgetMixin extends ObjectSelectionList<ServerSelectionList.Entry> implements BepServerListWidgetAccessor {
     @Shadow
     @Final
-    private MultiplayerScreen screen;
+    private JoinMultiplayerScreen screen;
     @Shadow
     @Final
-    private List<ServerEntry> servers;
+    private List<OnlineServerEntry> onlineServers;
     @Shadow
     @Final
-    private MultiplayerServerListWidget.Entry scanningEntry;
+    private ServerSelectionList.Entry lanHeader;
     @Shadow
     @Final
-    private List<LanServerEntry> lanServers;
+    private List<NetworkServerEntry> networkServers;
     @Unique
     @Nullable
     private ServerFolder bep$currentFolder = null;
     @Unique
     @NotNull
-    private final List<MultiplayerServerListWidget.Entry> bep$currentEntries = new ArrayList<>();
+    private final List<ServerSelectionList.Entry> bep$currentEntries = new ArrayList<>();
     @Unique
     private final Map<String, BepFolderEntry> bep$folderEntries = new HashMap<>();
 
     @Shadow
-    protected abstract void updateEntries();
+    protected abstract void refreshEntries();
 
-    public BepMultiplayerServerListWidgetMixin(MinecraftClient client, int width, int height, int y, int itemHeight) {
+    public BepMultiplayerServerListWidgetMixin(Minecraft client, int width, int height, int y, int itemHeight) {
         super(client, width, height, y, itemHeight);
     }
 
     @NotNull
     @Override
-    public List<MultiplayerServerListWidget.Entry> bep$getCurrentEntries() {
+    public List<ServerSelectionList.Entry> bep$getCurrentEntries() {
         return this.bep$currentEntries;
     }
 
@@ -76,12 +76,12 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
         }
 
         this.setSelected(null);
-        this.updateEntries();
+        this.refreshEntries();
     }
 
     @Override
     public void bep$updateEntries() {
-        this.updateEntries();
+        this.refreshEntries();
     }
 
     @Override
@@ -93,16 +93,16 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
                 this.bep$persistCurrentOrder(organizer);
             }
 
-            this.updateEntries();
+            this.refreshEntries();
             if (j >= 0 && j < this.children().size()) {
-                this.setSelected((MultiplayerServerListWidget.Entry)this.children().get(j));
-                this.scrollTo((MultiplayerServerListWidget.Entry)this.getSelectedOrNull());
+                this.setSelected((ServerSelectionList.Entry)this.children().get(j));
+                this.scrollToEntry((ServerSelectionList.Entry)this.getSelected());
             }
         }
     }
 
     @Inject(
-        method = {"updateEntries"},
+        method = {"refreshEntries"},
         at = {@At("HEAD")},
         cancellable = true
     )
@@ -112,12 +112,12 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
         ServerOrganizer organizer = ServerOrganizer.get();
         if (organizer != null && BepSettings.serverFolders()) {
             this.bep$currentFolder = this.bep$resolveCurrentFolder(organizer);
-            Map<String, ServerEntry> serverEntryMap = new HashMap<>();
+            Map<String, OnlineServerEntry> serverEntryMap = new HashMap<>();
 
-            for (ServerEntry entry : this.servers) {
-                ServerInfo info = entry.getServer();
+            for (OnlineServerEntry entry : this.onlineServers) {
+                ServerData info = entry.getServerData();
                 if (info != null) {
-                    serverEntryMap.put(info.address.toLowerCase(), entry);
+                    serverEntryMap.put(info.ip.toLowerCase(), entry);
                 }
             }
 
@@ -127,15 +127,15 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
                 this.bep$buildFolderEntries(organizer, serverEntryMap);
             }
 
-            MultiplayerServerListWidget.Entry previouslySelected = (MultiplayerServerListWidget.Entry)this.getSelectedOrNull();
-            List<MultiplayerServerListWidget.Entry> entries = new ArrayList<>(this.bep$currentEntries);
-            entries.add(this.scanningEntry);
-            entries.addAll(this.lanServers);
+            ServerSelectionList.Entry previouslySelected = (ServerSelectionList.Entry)this.getSelected();
+            List<ServerSelectionList.Entry> entries = new ArrayList<>(this.bep$currentEntries);
+            entries.add(this.lanHeader);
+            entries.addAll(this.networkServers);
             this.replaceEntries(entries);
             if (previouslySelected != null) {
-                MultiplayerServerListWidget.Entry restored = null;
+                ServerSelectionList.Entry restored = null;
 
-                for (MultiplayerServerListWidget.Entry entryx : entries) {
+                for (ServerSelectionList.Entry entryx : entries) {
                     if (bep$sameEntry(entryx, previouslySelected)) {
                         restored = entryx;
                         break;
@@ -145,8 +145,8 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
                 this.setSelected(restored);
             }
 
-            if (this.getSelectedOrNull() == null) {
-                this.setScrollY(0.0);
+            if (this.getSelected() == null) {
+                this.setScrollAmount(0.0);
             }
 
             ci.cancel();
@@ -171,9 +171,9 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
     }
 
     @Unique
-    private static boolean bep$sameEntry(MultiplayerServerListWidget.Entry a, MultiplayerServerListWidget.Entry b) {
-        if (a instanceof ServerEntry serverA && b instanceof ServerEntry serverB) {
-            return serverA.getServer() == serverB.getServer();
+    private static boolean bep$sameEntry(ServerSelectionList.Entry a, ServerSelectionList.Entry b) {
+        if (a instanceof OnlineServerEntry serverA && b instanceof OnlineServerEntry serverB) {
+            return serverA.getServerData() == serverB.getServerData();
         } else {
             return a instanceof BepFolderEntry folderA && b instanceof BepFolderEntry folderB
                 ? folderA.getFolder().getId().equals(folderB.getFolder().getId())
@@ -182,16 +182,16 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
     }
 
     @Unique
-    private void bep$buildRootEntries(ServerOrganizer organizer, Map<String, ServerEntry> serverEntryMap) {
+    private void bep$buildRootEntries(ServerOrganizer organizer, Map<String, OnlineServerEntry> serverEntryMap) {
         List<SortableEntryData> allEntries = new ArrayList<>();
         int vanillaIndex = 0;
 
-        for (ServerEntry serverEntry : this.servers) {
-            ServerInfo info = serverEntry.getServer();
+        for (OnlineServerEntry serverEntry : this.onlineServers) {
+            ServerData info = serverEntry.getServerData();
             if (info == null) {
                 vanillaIndex++;
             } else {
-                ServerMetadata meta = organizer.getMetadata(info.address);
+                ServerMetadata meta = organizer.getMetadata(info.ip);
                 if (meta == null || meta.getFolderId() == null) {
                     int sortOrder;
                     if (meta != null) {
@@ -200,7 +200,7 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
                         sortOrder = vanillaIndex;
                     }
 
-                    allEntries.add(new SortableEntryData(serverEntry, sortOrder, info.address.toLowerCase()));
+                    allEntries.add(new SortableEntryData(serverEntry, sortOrder, info.ip.toLowerCase()));
                 }
 
                 vanillaIndex++;
@@ -224,7 +224,7 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
                 se.sortOrder = order++;
                 if (se.entry instanceof BepFolderEntry fe) {
                     fe.getFolder().setSortOrder(se.sortOrder);
-                } else if (se.entry instanceof ServerEntry) {
+                } else if (se.entry instanceof OnlineServerEntry) {
                     ServerMetadata meta = organizer.getOrCreateMetadata(se.id);
                     meta.setSortOrder(se.sortOrder);
                 }
@@ -237,7 +237,7 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
 
         for (SortableEntryData sex : allEntries) {
             this.bep$currentEntries.add(sex.entry);
-            if (sex.entry instanceof ServerEntry && organizer.getMetadata(sex.id) == null) {
+            if (sex.entry instanceof OnlineServerEntry && organizer.getMetadata(sex.id) == null) {
                 implicitOrders.put(sex.id, sex.sortOrder);
             }
         }
@@ -246,7 +246,7 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
     }
 
     @Unique
-    private void bep$buildFolderEntries(ServerOrganizer organizer, Map<String, ServerEntry> serverEntryMap) {
+    private void bep$buildFolderEntries(ServerOrganizer organizer, Map<String, OnlineServerEntry> serverEntryMap) {
         String currentFolderId = this.bep$currentFolder.getId();
         List<SortableEntryData> allEntries = new ArrayList<>();
         Set<String> serversInFolderSet = new HashSet<>();
@@ -257,10 +257,10 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
 
         int vanillaIndex = 0;
 
-        for (ServerEntry serverEntry : this.servers) {
-            ServerInfo info = serverEntry.getServer();
-            if (info != null && serversInFolderSet.contains(info.address.toLowerCase())) {
-                ServerMetadata meta = organizer.getMetadata(info.address);
+        for (OnlineServerEntry serverEntry : this.onlineServers) {
+            ServerData info = serverEntry.getServerData();
+            if (info != null && serversInFolderSet.contains(info.ip.toLowerCase())) {
+                ServerMetadata meta = organizer.getMetadata(info.ip);
                 int sortOrder;
                 if (meta != null) {
                     sortOrder = meta.getSortOrder();
@@ -268,7 +268,7 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
                     sortOrder = vanillaIndex;
                 }
 
-                allEntries.add(new SortableEntryData(serverEntry, sortOrder, info.address.toLowerCase()));
+                allEntries.add(new SortableEntryData(serverEntry, sortOrder, info.ip.toLowerCase()));
             }
 
             vanillaIndex++;
@@ -290,7 +290,7 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
                 se.sortOrder = order++;
                 if (se.entry instanceof BepFolderEntry fe) {
                     fe.getFolder().setSortOrder(se.sortOrder);
-                } else if (se.entry instanceof ServerEntry) {
+                } else if (se.entry instanceof OnlineServerEntry) {
                     ServerMetadata meta = organizer.getOrCreateMetadata(se.id);
                     meta.setFolderId(currentFolderId);
                     meta.setSortOrder(se.sortOrder);
@@ -322,13 +322,13 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
     private void bep$persistCurrentOrder(ServerOrganizer organizer) {
         int order = 0;
 
-        for (MultiplayerServerListWidget.Entry entry : this.bep$currentEntries) {
+        for (ServerSelectionList.Entry entry : this.bep$currentEntries) {
             if (entry instanceof BepFolderEntry fe) {
                 fe.getFolder().setSortOrder(order);
-            } else if (entry instanceof ServerEntry se) {
-                ServerInfo info = se.getServer();
+            } else if (entry instanceof OnlineServerEntry se) {
+                ServerData info = se.getServerData();
                 if (info != null) {
-                    ServerMetadata meta = organizer.getOrCreateMetadata(info.address);
+                    ServerMetadata meta = organizer.getOrCreateMetadata(info.ip);
                     meta.setSortOrder(order);
                 }
             }
@@ -340,20 +340,20 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
     }
 
     @Unique
-    private void bep$populateFolderEntry(BepFolderEntry folderEntry, ServerOrganizer organizer, Map<String, ServerEntry> serverEntryMap) {
+    private void bep$populateFolderEntry(BepFolderEntry folderEntry, ServerOrganizer organizer, Map<String, OnlineServerEntry> serverEntryMap) {
         String folderId = folderEntry.getFolder().getId();
 
         for (String serverAddress : organizer.getServersInFolder(folderId)) {
-            ServerEntry serverEntry = serverEntryMap.get(serverAddress.toLowerCase());
+            OnlineServerEntry serverEntry = serverEntryMap.get(serverAddress.toLowerCase());
             if (serverEntry != null) {
                 folderEntry.addEntry(serverEntry);
             }
         }
     }
 
-    public void swapEntriesOnPositions(int pos1, int pos2) {
+    public void swap(int pos1, int pos2) {
         if (this.bep$currentEntries.isEmpty()) {
-            super.swapEntriesOnPositions(pos1, pos2);
+            super.swap(pos1, pos2);
         } else {
             this.bep$swapEntries(pos1, pos2);
         }

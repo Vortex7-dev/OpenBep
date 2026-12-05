@@ -115,14 +115,14 @@ public final class Lang {
         vanillaFont = needsVanillaFont(loaded);
         if (vanillaFont != wasVanilla) {
             MeteorClient.EVENT_BUS.post(CustomFontChangedEvent.get());
-            if (MeteorClient.mc != null && MeteorClient.mc.currentScreen instanceof WidgetScreen screen) {
+            if (MeteorClient.mc != null && MeteorClient.mc.screen instanceof WidgetScreen screen) {
                 screen.invalidate();
             }
         }
     }
 
     private static String selectedLanguage() {
-        return MeteorClient.mc != null && MeteorClient.mc.getLanguageManager() != null ? MeteorClient.mc.getLanguageManager().getLanguage() : "en_us";
+        return MeteorClient.mc != null && MeteorClient.mc.getLanguageManager() != null ? MeteorClient.mc.getLanguageManager().getSelected() : "en_us";
     }
 
     static String catalogFor(String language) {

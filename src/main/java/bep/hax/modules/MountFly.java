@@ -16,21 +16,21 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.DoubleSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.vehicle.AbstractBoatEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.MovementType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.vehicle.AbstractMinecartEntity;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec2f;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.network.packet.s2c.play.EntityPassengersSetS2CPacket;
-import net.minecraft.network.packet.s2c.play.EntityPositionS2CPacket;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.registry.Registries;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
+import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 
 public class MountFly extends Module {
     private static final double FLOAT_THRESHOLD = 0.03125;
@@ -146,7 +146,7 @@ public class MountFly extends Module {
         MountFly module = instance;
         return module != null
             && module.isActive()
-            && MeteorClient.mc.world != null
+            && MeteorClient.mc.level != null
             && MeteorClient.mc.player != null
             && module.drives(MeteorClient.mc.player.getVehicle());
     }
@@ -210,28 +210,28 @@ public class MountFly extends Module {
     }
 
     public static boolean drivable(Entity entity) {
-        ClientPlayerEntity player = MeteorClient.mc.player;
+        LocalPlayer player = MeteorClient.mc.player;
         return player != null
             && entity != null
             && entity != player
-            && (entity instanceof LivingEntity || entity instanceof AbstractBoatEntity)
+            && (entity instanceof LivingEntity || entity instanceof AbstractBoat)
             && entity.getControllingPassenger() == player;
     }
 
     private boolean controlsMount(Entity entity) {
         return this.isActive()
             && this.bypass.get() != MountFly.Bypass.PigStack
-            && this.mc.world != null
+            && this.mc.level != null
             && entity instanceof LivingEntity
             && drivable(entity);
     }
 
     private boolean controlsBoat(Entity entity) {
-        return this.isActive() && this.mc.world != null && entity instanceof AbstractBoatEntity && drivable(entity);
+        return this.isActive() && this.mc.level != null && entity instanceof AbstractBoat && drivable(entity);
     }
 
     private boolean drives(Entity vehicle) {
-        return !drivable(vehicle) ? false : this.bypass.get() != MountFly.Bypass.PigStack || vehicle instanceof AbstractBoatEntity && this.stackTicks >= 5;
+        return !drivable(vehicle) ? false : this.bypass.get() != MountFly.Bypass.PigStack || vehicle instanceof AbstractBoat && this.stackTicks >= 5;
     }
 
     private void updateStack(Entity vehicle) {
@@ -245,7 +245,7 @@ public class MountFly extends Module {
         String next = null;
         boolean armed = false;
         if (this.controlsBoat(vehicle)) {
-            for (Entity middle : vehicle.getPassengerList()) {
+            for (Entity middle : vehicle.getPassengers()) {
                 if (middle != this.mc.player) {
                     Entity rider = this.stackRider(vehicle, middle);
                     if (rider != null) {
@@ -269,13 +269,13 @@ public class MountFly extends Module {
     }
 
     private Entity stackRider(Entity boat, Entity middle) {
-        Box hull = boat.getBoundingBox();
+        AABB hull = boat.getBoundingBox();
 
-        for (Entity rider : middle.getPassengersDeep()) {
+        for (Entity rider : middle.getIndirectPassengers()) {
             boolean pushable = GrimPigStack.pushable(
                 rider instanceof LivingEntity,
-                rider instanceof AbstractBoatEntity,
-                rider instanceof AbstractMinecartEntity,
+                rider instanceof AbstractBoat,
+                rider instanceof AbstractMinecart,
                 rider.getType() == EntityType.ARMOR_STAND || rider.getType() == EntityType.BAT || rider.getType() == EntityType.PARROT
             );
             if (rider.isAlive()
@@ -289,7 +289,7 @@ public class MountFly extends Module {
     }
 
     private static String label(Entity e) {
-        return e instanceof PlayerEntity ? e.getName().getString() : Registries.ENTITY_TYPE.getId(e.getType()).getPath();
+        return e instanceof Player ? e.getName().getString() : BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath();
     }
 
     @EventHandler
@@ -297,15 +297,15 @@ public class MountFly extends Module {
         int boat = this.stackBoatId;
         if (boat != -1 && this.mc.player != null && BepSettings.debug()) {
             long now = System.currentTimeMillis();
-            if (event.packet instanceof EntityPassengersSetS2CPacket passengers) {
-                if (passengers.getEntityId() != boat
+            if (event.packet instanceof ClientboundSetPassengersPacket passengers) {
+                if (passengers.getVehicle() != boat
                     || now - this.stackDroveAt > 1000L
                     || now - this.stackDismountAt < 1000L
-                    || this.mc.options.sneakKey.isPressed()) {
+                    || this.mc.options.keyShift.isDown()) {
                     return;
                 }
 
-                for (int id : passengers.getPassengerIds()) {
+                for (int id : passengers.getPassengers()) {
                     if (id == this.mc.player.getId()) {
                         return;
                     }
@@ -313,49 +313,49 @@ public class MountFly extends Module {
 
                 this.stackDismountAt = now;
                 this.stackEvents.add("dismount");
-            } else if (event.packet instanceof EntityPositionS2CPacket teleport
-                && teleport.entityId() == boat
+            } else if (event.packet instanceof ClientboundTeleportEntityPacket teleport
+                && teleport.id() == boat
                 && (now - this.stackDroveAt < 1000L || now - this.stackDismountAt < 2000L)) {
                 this.stackEvents.add("snap");
             }
         }
     }
 
-    private Vec3d pathVelocity(Entity e) {
+    private Vec3 pathVelocity(Entity e) {
         if (!MountPathing.isPathing()) {
             return null;
         } else {
-            Vec3d direction = MountPathing.direction(e.getEntityPos(), Math.max((Double)this.pathLookahead.get(), (Double)this.speed.get() * 4.0));
+            Vec3 direction = MountPathing.direction(e.position(), Math.max((Double)this.pathLookahead.get(), (Double)this.speed.get() * 4.0));
             if (direction == null) {
                 return null;
             } else {
-                if ((Boolean)this.pathLook.get() && direction.horizontalLength() > 0.1) {
+                if ((Boolean)this.pathLook.get() && direction.horizontalDistance() > 0.1) {
                     float yaw = (float)Math.toDegrees(Math.atan2(-direction.x, direction.z));
-                    this.mc.player.setYaw(turnToward(this.mc.player.getYaw(), yaw));
-                    if (e instanceof AbstractBoatEntity) {
-                        e.setYaw(turnToward(e.getYaw(), yaw));
+                    this.mc.player.setYRot(turnToward(this.mc.player.getYRot(), yaw));
+                    if (e instanceof AbstractBoat) {
+                        e.setYRot(turnToward(e.getYRot(), yaw));
                     }
                 }
 
-                double y = MathHelper.clamp(
+                double y = Mth.clamp(
                     direction.y * (Double)this.speed.get(), -(Double)this.verticalSpeed.get(), (Double)this.verticalSpeed.get()
                 );
                 if (Math.abs(y) < (Double)this.glide.get()) {
                     y = -(Double)this.glide.get();
                 }
 
-                return new Vec3d(direction.x * (Double)this.speed.get(), y, direction.z * (Double)this.speed.get());
+                return new Vec3(direction.x * (Double)this.speed.get(), y, direction.z * (Double)this.speed.get());
             }
         }
     }
 
     private static float turnToward(float from, float to) {
-        return from + MathHelper.clamp(MathHelper.wrapDegrees(to - from), -8.0F, 8.0F);
+        return from + Mth.clamp(Mth.wrapDegrees(to - from), -8.0F, 8.0F);
     }
 
     private double floatReset(Entity e, double y) {
         long now = System.currentTimeMillis();
-        if (e.isOnGround()) {
+        if (e.onGround()) {
             this.lastDescent = now;
             this.dipTicks = 0;
             return y;
@@ -381,7 +381,7 @@ public class MountFly extends Module {
         if (!this.controlsMount(e)) {
             return false;
         } else {
-            Vec3d path = this.pathVelocity(e);
+            Vec3 path = this.pathVelocity(e);
             double x;
             double y;
             double z;
@@ -390,7 +390,7 @@ public class MountFly extends Module {
                 y = path.y;
                 z = path.z;
             } else {
-                Vec2f in = this.mc.player.input.getMovementInput();
+                Vec2 in = this.mc.player.input.getMoveVector();
                 double s = in.x;
                 double f = in.y;
                 x = 0.0;
@@ -399,7 +399,7 @@ public class MountFly extends Module {
                 if (len > 1.0E-4) {
                     s /= len;
                     f /= len;
-                    double yaw = Math.toRadians(this.mc.player.getYaw());
+                    double yaw = Math.toRadians(this.mc.player.getYRot());
                     double sin = Math.sin(yaw);
                     double cos = Math.cos(yaw);
                     x = (s * cos - f * sin) * (Double)this.speed.get();
@@ -409,9 +409,9 @@ public class MountFly extends Module {
                 y = this.vertical();
             }
 
-            e.setVelocity(this.budget(x, this.floatReset(e, y), z));
-            e.move(MovementType.SELF, e.getVelocity());
-            e.onLanding();
+            e.setDeltaMovement(this.budget(x, this.floatReset(e, y), z));
+            e.move(MoverType.SELF, e.getDeltaMovement());
+            e.resetFallDistance();
             return true;
         }
     }
@@ -430,7 +430,7 @@ public class MountFly extends Module {
                     this.dipTicks = 0;
                 }
 
-                Vec3d path = this.pathVelocity(e);
+                Vec3 path = this.pathVelocity(e);
                 double x;
                 double y;
                 double z;
@@ -439,8 +439,8 @@ public class MountFly extends Module {
                     y = path.y;
                     z = path.z;
                 } else {
-                    double f = Math.signum(this.mc.player.input.getMovementInput().y);
-                    double yaw = Math.toRadians(e.getYaw());
+                    double f = Math.signum(this.mc.player.input.getMoveVector().y);
+                    double yaw = Math.toRadians(e.getYRot());
                     x = -Math.sin(yaw) * f * (Double)this.speed.get();
                     z = Math.cos(yaw) * f * (Double)this.speed.get();
                     y = this.vertical();
@@ -449,9 +449,9 @@ public class MountFly extends Module {
                 if (stack) {
                     return this.driveStack(e, this.budget(x, this.stackVertical(e, y), z));
                 } else {
-                    e.setVelocity(this.budget(x, this.floatReset(e, y), z));
-                    e.move(MovementType.SELF, e.getVelocity());
-                    e.onLanding();
+                    e.setDeltaMovement(this.budget(x, this.floatReset(e, y), z));
+                    e.move(MoverType.SELF, e.getDeltaMovement());
+                    e.resetFallDistance();
                     return true;
                 }
             }
@@ -459,43 +459,43 @@ public class MountFly extends Module {
     }
 
     private double stackVertical(Entity e, double y) {
-        if (!e.isTouchingWater()) {
+        if (!e.isInWater()) {
             return this.floatReset(e, y);
         } else {
             this.lastDescent = System.currentTimeMillis();
             this.dipTicks = 0;
-            return y > 0.0 ? y : e.getVelocity().y;
+            return y > 0.0 ? y : e.getDeltaMovement().y;
         }
     }
 
-    private boolean driveStack(Entity e, Vec3d want) {
-        Vec3d predicted = e.getVelocity();
-        if (!this.columnLoaded(e.getEntityPos().add(GrimPigStack.limit(want, predicted)))) {
-            want = new Vec3d(0.0, want.y, 0.0);
+    private boolean driveStack(Entity e, Vec3 want) {
+        Vec3 predicted = e.getDeltaMovement();
+        if (!this.columnLoaded(e.position().add(GrimPigStack.limit(want, predicted)))) {
+            want = new Vec3(0.0, want.y, 0.0);
         }
 
-        Box hull = e.getBoundingBox();
-        GrimPigStack.Plan plan = GrimPigStack.plan(want, predicted, v -> Entity.adjustMovementForCollisions(e, v, hull, this.mc.world, List.of()));
+        AABB hull = e.getBoundingBox();
+        GrimPigStack.Plan plan = GrimPigStack.plan(want, predicted, v -> Entity.collideBoundingBox(e, v, hull, this.mc.level, List.of()));
         if (plan == null) {
             return false;
         } else {
-            Vec3d from = e.getEntityPos();
-            e.setVelocity(plan.carried());
-            e.move(MovementType.SELF, plan.move());
-            e.onLanding();
+            Vec3 from = e.position();
+            e.setDeltaMovement(plan.carried());
+            e.move(MoverType.SELF, plan.move());
+            e.resetFallDistance();
             this.stackDriving = true;
-            this.stackSpeed = e.getEntityPos().distanceTo(from);
+            this.stackSpeed = e.position().distanceTo(from);
             this.stackBoatId = e.getId();
             this.stackDroveAt = System.currentTimeMillis();
             return true;
         }
     }
 
-    private boolean columnLoaded(Vec3d at) {
-        return this.mc.world.getChunkManager().isChunkLoaded(MathHelper.floor(at.x) >> 4, MathHelper.floor(at.z) >> 4);
+    private boolean columnLoaded(Vec3 at) {
+        return this.mc.level.getChunkSource().hasChunk(Mth.floor(at.x) >> 4, Mth.floor(at.z) >> 4);
     }
 
-    private Vec3d budget(double x, double y, double z) {
+    private Vec3 budget(double x, double y, double z) {
         double max = (Double)this.speed.get();
         if (Math.abs(y) > max) {
             y = Math.copySign(max, y);
@@ -509,7 +509,7 @@ public class MountFly extends Module {
             z *= scale;
         }
 
-        return new Vec3d(x, y, z);
+        return new Vec3(x, y, z);
     }
 
     public String getInfoString() {
@@ -532,8 +532,8 @@ public class MountFly extends Module {
     }
 
     private double vertical() {
-        boolean up = this.mc.options.jumpKey.isPressed();
-        boolean down = this.mc.options.sprintKey.isPressed();
+        boolean up = this.mc.options.keyJump.isDown();
+        boolean down = this.mc.options.keySprint.isDown();
         return up == down ? -(Double)this.glide.get() : (up ? (Double)this.verticalSpeed.get() : -(Double)this.verticalSpeed.get());
     }
 

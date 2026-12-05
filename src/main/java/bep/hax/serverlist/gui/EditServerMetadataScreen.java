@@ -90,7 +90,7 @@ public class EditServerMetadataScreen extends WindowScreen {
         ServerOrganizer organizer = ServerOrganizer.get();
         organizer.setDisplayName(this.serverAddress, displayName.isEmpty() ? null : displayName);
         organizer.setServerFolder(this.serverAddress, this.selectedFolderId);
-        this.close();
+        this.onClose();
     }
 
     protected void onClosed() {

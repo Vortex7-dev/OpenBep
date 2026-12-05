@@ -10,8 +10,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Semaphore;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -49,8 +49,8 @@ public final class PorpoiseSolver {
         int legTick,
         double relativeY,
         double halfHeight,
-        Vec3d velocity,
-        Vec3d lastLook,
+        Vec3 velocity,
+        Vec3 lastLook,
         float yaw,
         TravelForecast.Model model
     ) {
@@ -64,7 +64,7 @@ public final class PorpoiseSolver {
 
             float pitch = legs.pitch(descending, legTick++, relativeY, halfHeight);
             pitches[tick] = pitch;
-            Vec3d look = Vec3d.fromPolar(pitch, yaw);
+            Vec3 look = Vec3.directionFromRotation(pitch, yaw);
             velocity = TravelForecast.step(velocity, look, lastLook, pitch, model, true, true);
             relativeY += velocity.y;
             lastLook = look;
@@ -106,8 +106,8 @@ public final class PorpoiseSolver {
         Executor executor
     ) {
         validate(height, yaw, yawAlign, pitchAlign, threshold, anti, gravity);
-        float key = MathHelper.floorMod(yaw, 90.0F);
-        int bucket = Math.min(7, MathHelper.floor(key / 11.25F));
+        float key = Mth.positiveModulo(yaw, 90.0F);
+        int bucket = Math.min(7, Mth.floor(key / 11.25F));
         boolean refine = asymmetric || pump;
         PorpoiseSolver.Key k = new PorpoiseSolver.Key(height, bucket, yawAlign, pitchAlign, threshold, anti, asymmetric, pump, gravity, slowFalling);
         float centre = (bucket + 0.5F) * 11.25F;
@@ -374,8 +374,8 @@ public final class PorpoiseSolver {
         boolean diving = true;
         int legTick = 0;
         float pitch = legs.pitch(true, 0, 0.0, half);
-        Vec3d look = Vec3d.fromPolar(pitch, yaw);
-        Vec3d v = look.multiply(0.5);
+        Vec3 look = Vec3.directionFromRotation(pitch, yaw);
+        Vec3 v = look.scale(0.5);
         double alt = 0.0;
         double travelledX = 0.0;
         double travelledZ = 0.0;
@@ -413,14 +413,14 @@ public final class PorpoiseSolver {
             }
 
             float wanted = legs.pitch(diving, legTick, alt, half);
-            Vec3d lastLook = look;
+            Vec3 lastLook = look;
             if (wanted != pitch) {
                 pitch = wanted;
-                look = Vec3d.fromPolar(wanted, yaw);
+                look = Vec3.directionFromRotation(wanted, yaw);
             }
 
             double g = slowFalling && v.y <= 0.0 ? Math.min(gravity, 0.01) : gravity;
-            Vec3d next = RideWindow.ride(v, look, lastLook, pitch, g, threshold, anti, yawAlign, pitchAlign, Double.MAX_VALUE);
+            Vec3 next = RideWindow.ride(v, look, lastLook, pitch, g, threshold, anti, yawAlign, pitchAlign, Double.MAX_VALUE);
             if (next == null) {
                 next = RideWindow.vanillaGlide(v, look, pitch, g);
             }
@@ -429,7 +429,7 @@ public final class PorpoiseSolver {
             alt += next.y;
             travelledX += next.x;
             travelledZ += next.z;
-            legGround += next.horizontalLength();
+            legGround += next.horizontalDistance();
             legTick++;
         }
 

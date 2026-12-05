@@ -16,8 +16,8 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.misc.Keybind;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.GuiGraphics;
 
 public class EmoteWheel extends Module {
     private static final double DEAD_ZONE = 18.0;
@@ -187,8 +187,8 @@ public class EmoteWheel extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null) {
-            if (this.mc.currentScreen != null) {
+        if (this.mc.player != null && this.mc.level != null) {
+            if (this.mc.screen != null) {
                 wheelActive = false;
             } else {
                 boolean keyPressed = ((Keybind)this.activationKey.get()).isPressed();
@@ -206,7 +206,7 @@ public class EmoteWheel extends Module {
                     }
 
                     this.resetCursor();
-                    KeyBinding.unpressAll();
+                    KeyMapping.releaseAll();
                 } else if (!keyPressed && wheelActive) {
                     wheelActive = false;
                     this.executeSelection();
@@ -264,18 +264,18 @@ public class EmoteWheel extends Module {
     private void resetCursor() {
         this.cursorX = 0.0;
         this.cursorY = 0.0;
-        this.lastRawX = this.mc.mouse.getX();
-        this.lastRawY = this.mc.mouse.getY();
+        this.lastRawX = this.mc.mouseHandler.xpos();
+        this.lastRawY = this.mc.mouseHandler.ypos();
     }
 
     private void updateCursor() {
-        double rawX = this.mc.mouse.getX();
-        double rawY = this.mc.mouse.getY();
-        int screenWidth = this.mc.getWindow().getWidth();
-        int screenHeight = this.mc.getWindow().getHeight();
+        double rawX = this.mc.mouseHandler.xpos();
+        double rawY = this.mc.mouseHandler.ypos();
+        int screenWidth = this.mc.getWindow().getScreenWidth();
+        int screenHeight = this.mc.getWindow().getScreenHeight();
         if (screenWidth > 0 && screenHeight > 0) {
-            this.cursorX = this.cursorX + (rawX - this.lastRawX) * this.mc.getWindow().getScaledWidth() / screenWidth;
-            this.cursorY = this.cursorY + (rawY - this.lastRawY) * this.mc.getWindow().getScaledHeight() / screenHeight;
+            this.cursorX = this.cursorX + (rawX - this.lastRawX) * this.mc.getWindow().getGuiScaledWidth() / screenWidth;
+            this.cursorY = this.cursorY + (rawY - this.lastRawY) * this.mc.getWindow().getGuiScaledHeight() / screenHeight;
         }
 
         this.lastRawX = rawX;
@@ -311,9 +311,9 @@ public class EmoteWheel extends Module {
                 this.updateCursor();
             }
 
-            DrawContext context = event.drawContext;
-            int centerX = this.mc.getWindow().getScaledWidth() / 2 + (Integer)this.wheelX.get();
-            int centerY = this.mc.getWindow().getScaledHeight() / 2 + (Integer)this.wheelY.get();
+            GuiGraphics context = event.drawContext;
+            int centerX = this.mc.getWindow().getGuiScaledWidth() / 2 + (Integer)this.wheelX.get();
+            int centerY = this.mc.getWindow().getGuiScaledHeight() / 2 + (Integer)this.wheelY.get();
             int radius = (Integer)this.wheelRadius.get();
             int background = this.fade.apply(((SettingColor)this.backgroundColor.get()).getPacked());
             int border = this.fade.apply(-1879048192);
@@ -347,7 +347,7 @@ public class EmoteWheel extends Module {
         }
     }
 
-    private void drawSliceLabel(DrawContext context, int centerX, int centerY, int radius, int index, int slots, UUID playing) {
+    private void drawSliceLabel(GuiGraphics context, int centerX, int centerY, int radius, int index, int slots, UUID playing) {
         String label;
         int color;
         if (index == 0) {
@@ -375,24 +375,24 @@ public class EmoteWheel extends Module {
         this.drawCenteredLabel(context, label, labelX, labelY - (int)(9.0 * (Double)this.textScale.get() / 2.0), color);
     }
 
-    private void drawCenteredLabel(DrawContext context, String label, int x, int y, int color) {
+    private void drawCenteredLabel(GuiGraphics context, String label, int x, int y, int color) {
         float scale = ((Double)this.textScale.get()).floatValue();
-        int textWidth = this.mc.textRenderer.getWidth(label);
-        context.getMatrices().pushMatrix();
-        context.getMatrices().translate(x, y);
-        context.getMatrices().scale(scale, scale);
-        context.drawText(this.mc.textRenderer, label, -textWidth / 2, 0, color, false);
-        context.getMatrices().popMatrix();
+        int textWidth = this.mc.font.width(label);
+        context.pose().pushMatrix();
+        context.pose().translate(x, y);
+        context.pose().scale(scale, scale);
+        context.drawString(this.mc.font, label, -textWidth / 2, 0, color, false);
+        context.pose().popMatrix();
     }
 
-    private void drawCursor(DrawContext context, int centerX, int centerY) {
+    private void drawCursor(GuiGraphics context, int centerX, int centerY) {
         int x = centerX + (int)Math.round(this.cursorX);
         int y = centerY + (int)Math.round(this.cursorY);
         this.drawFilledCircle(context, x, y, 4, this.fade.apply(-16777216));
         this.drawFilledCircle(context, x, y, 2, this.fade.apply(((SettingColor)this.textColor.get()).getPacked()));
     }
 
-    private void drawFilledCircle(DrawContext context, int centerX, int centerY, int radius, int packedColor) {
+    private void drawFilledCircle(GuiGraphics context, int centerX, int centerY, int radius, int packedColor) {
         int radiusSq = radius * radius;
         int runX = -1;
         int runTop = 0;
@@ -414,7 +414,7 @@ public class EmoteWheel extends Module {
         }
     }
 
-    private void drawRing(DrawContext context, int centerX, int centerY, int outerRadius, int innerRadius, int packedColor) {
+    private void drawRing(GuiGraphics context, int centerX, int centerY, int outerRadius, int innerRadius, int packedColor) {
         int outerSq = outerRadius * outerRadius;
         int innerSq = innerRadius * innerRadius;
         int runOuter = 0;
@@ -436,7 +436,7 @@ public class EmoteWheel extends Module {
         this.fillRingRun(context, centerX, centerY, runOuter, runInner, runTop, outerRadius + 1, packedColor);
     }
 
-    private void fillRingRun(DrawContext context, int centerX, int centerY, int xOuter, int xInner, int top, int bottom, int packedColor) {
+    private void fillRingRun(GuiGraphics context, int centerX, int centerY, int xOuter, int xInner, int top, int bottom, int packedColor) {
         if (xOuter > 0) {
             if (xInner <= 0) {
                 context.fill(centerX - xOuter, centerY + top, centerX + xOuter + 1, centerY + bottom, packedColor);
@@ -447,7 +447,7 @@ public class EmoteWheel extends Module {
         }
     }
 
-    private void drawSlice(DrawContext context, int centerX, int centerY, int radius, int index, int slots, int packedColor) {
+    private void drawSlice(GuiGraphics context, int centerX, int centerY, int radius, int index, int slots, int packedColor) {
         double sliceAngle = (Math.PI * 2) / slots;
         double startAngle = index * sliceAngle - (Math.PI / 2) - sliceAngle / 2.0;
         double endAngle = startAngle + sliceAngle;

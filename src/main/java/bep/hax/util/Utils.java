@@ -22,23 +22,23 @@ import meteordevelopment.meteorclient.utils.misc.input.Input;
 import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Arm;
-import net.minecraft.network.message.ChatVisibility;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.text.Text;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.common.ClientOptionsC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.network.packet.c2s.common.SyncedClientOptions;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndOnGround;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ServerboundClientInformationPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.ChatVisiblity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public class Utils {
@@ -69,10 +69,10 @@ public class Utils {
     }
 
     public static void illegalDisconnect(boolean disableAutoReconnect, Utils.IllegalDisconnectMethod illegalDisconnectMethod, boolean waitForKick) {
-        ClientPlayNetworkHandler listener = MeteorClient.mc.getNetworkHandler();
+        ClientPacketListener listener = MeteorClient.mc.getConnection();
         if (listener != null) {
             Runnable disconnect = () -> {
-                if (MeteorClient.mc.getNetworkHandler() == listener && listener.getConnection().isOpen()) {
+                if (MeteorClient.mc.getConnection() == listener && listener.getConnection().isConnected()) {
                     long closeAfter = 0L;
 
                     try {
@@ -80,24 +80,24 @@ public class Utils {
                             disableAutoReconnect();
                         }
                         Packet<?> illegalPacket = (Packet<?>)(switch (illegalDisconnectMethod) {
-                            case Slot -> new UpdateSelectedSlotC2SPacket(-69);
+                            case Slot -> new ServerboundSetCarriedItemPacket(-69);
                             case Chat -> {
-                                listener.sendChatMessage("\u00a7");
+                                listener.sendChat("\u00a7");
                                 yield null;
                             }
-                            case Movement -> new PositionAndOnGround(Double.NaN, Double.NaN, Double.NaN, false, false);
-                            case SequenceBreak -> new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, -420, 13.37F, 69.69F);
-                            case InvalidSettings -> new ClientOptionsC2SPacket(
-                                new SyncedClientOptions(
-                                    MeteorClient.mc.options.language,
+                            case Movement -> new Pos(Double.NaN, Double.NaN, Double.NaN, false, false);
+                            case SequenceBreak -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, -420, 13.37F, 69.69F);
+                            case InvalidSettings -> new ServerboundClientInformationPacket(
+                                new ClientInformation(
+                                    MeteorClient.mc.options.languageCode,
                                     -69,
-                                    (ChatVisibility)MeteorClient.mc.options.getChatVisibility().getValue(),
-                                    (Boolean)MeteorClient.mc.options.getChatColors().getValue(),
-                                    MeteorClient.mc.options.getSyncedOptions().playerModelParts(),
-                                    (Arm)MeteorClient.mc.options.getMainArm().getValue(),
-                                    MeteorClient.mc.options.getSyncedOptions().filtersText(),
-                                    (Boolean)MeteorClient.mc.options.getAllowServerListing().getValue(),
-                                    MeteorClient.mc.options.getSyncedOptions().particleStatus()
+                                    (ChatVisiblity)MeteorClient.mc.options.chatVisibility().get(),
+                                    (Boolean)MeteorClient.mc.options.chatColors().get(),
+                                    MeteorClient.mc.options.buildPlayerInformation().modelCustomisation(),
+                                    (HumanoidArm)MeteorClient.mc.options.mainHand().get(),
+                                    MeteorClient.mc.options.buildPlayerInformation().textFilteringEnabled(),
+                                    (Boolean)MeteorClient.mc.options.allowServerListing().get(),
+                                    MeteorClient.mc.options.buildPlayerInformation().particleStatus()
                                 )
                             );
                         });
@@ -117,7 +117,7 @@ public class Utils {
                     }
                 }
             };
-            if (!MeteorClient.mc.isOnThread() && (waitForKick || illegalDisconnectMethod == Utils.IllegalDisconnectMethod.Chat)) {
+            if (!MeteorClient.mc.isSameThread() && (waitForKick || illegalDisconnectMethod == Utils.IllegalDisconnectMethod.Chat)) {
                 MeteorClient.mc.execute(disconnect);
             } else {
                 disconnect.run();
@@ -125,9 +125,9 @@ public class Utils {
         }
     }
 
-    private static void closeIllegally(ClientPlayNetworkHandler listener) {
-        if (MeteorClient.mc.getNetworkHandler() == listener && listener.getConnection().isOpen()) {
-            listener.getConnection().disconnect(Text.literal("[BepHax] " + Lang.tr("Illegal Disconnect")));
+    private static void closeIllegally(ClientPacketListener listener) {
+        if (MeteorClient.mc.getConnection() == listener && listener.getConnection().isConnected()) {
+            listener.getConnection().disconnect(Component.literal("[BepHax] " + Lang.tr("Illegal Disconnect")));
         }
     }
 
@@ -141,8 +141,8 @@ public class Utils {
         }
     }
 
-    public static int firework(MinecraftClient mc, boolean elytraRequired) {
-        if (mc.player == null || mc.interactionManager == null || mc.getNetworkHandler() == null) {
+    public static int firework(Minecraft mc, boolean elytraRequired) {
+        if (mc.player == null || mc.gameMode == null || mc.getConnection() == null) {
             return -1;
         } else if (mc.player.isUsingItem()) {
             return -2;
@@ -150,14 +150,14 @@ public class Utils {
             SwapManager swap = SwapManager.getInstance();
             if (swap.isActionConflictTick() && !swap.isGlideBurstOnlyConflict()) {
                 return -2;
-            } else if (elytraRequired && !mc.player.getInventory().getStack(38).isOf(Items.ELYTRA)) {
+            } else if (elytraRequired && !mc.player.getInventory().getItem(38).is(Items.ELYTRA)) {
                 FindItemResult elytra = InvUtils.findInHotbar(new Item[]{Items.ELYTRA});
                 if (elytra.found() && elytra.isHotbar()) {
                     int slot = elytra.slot();
                     if (!swap.hold(FIREWORK_SWAP_OWNER, slot, 35, true, 2)) {
                         return -2;
                     } else {
-                        swap.actAsHeld(slot, () -> ChestSwapReconciler.get().swap(Hand.MAIN_HAND, LogUtil::warn) >= 0);
+                        swap.actAsHeld(slot, () -> ChestSwapReconciler.get().swap(InteractionHand.MAIN_HAND, LogUtil::warn) >= 0);
                         swap.releaseNow(FIREWORK_SWAP_OWNER);
                         return -2;
                     }
@@ -178,10 +178,10 @@ public class Utils {
         }
     }
 
-    public static boolean fireworkAtHand(MinecraftClient mc) {
+    public static boolean fireworkAtHand(Minecraft mc) {
         if (mc.player == null) {
             return false;
-        } else if (mc.player.getOffHandStack().isOf(Items.FIREWORK_ROCKET)) {
+        } else if (mc.player.getOffhandItem().is(Items.FIREWORK_ROCKET)) {
             return true;
         } else if (hotbarRocket(mc) >= 0) {
             return !SwapManager.getInstance().isForeignSession(FIREWORK_SWAP_OWNER, 34);
@@ -191,8 +191,8 @@ public class Utils {
         }
     }
 
-    public static int prepareFirework(MinecraftClient mc) {
-        if (mc.player == null || mc.interactionManager == null || mc.getNetworkHandler() == null) {
+    public static int prepareFirework(Minecraft mc) {
+        if (mc.player == null || mc.gameMode == null || mc.getConnection() == null) {
             return -1;
         } else if (mc.player.isUsingItem()) {
             return -2;
@@ -201,7 +201,7 @@ public class Utils {
             boolean behindBurst = swap.isGlideBurstOnlyConflict();
             if (swap.isActionConflictTick() && !behindBurst) {
                 return -2;
-            } else if (mc.player.getOffHandStack().isOf(Items.FIREWORK_ROCKET)) {
+            } else if (mc.player.getOffhandItem().is(Items.FIREWORK_ROCKET)) {
                 return 40;
             } else {
                 int slot = hotbarRocket(mc);
@@ -227,17 +227,17 @@ public class Utils {
         }
     }
 
-    public static boolean usePreparedFirework(int slot, Predicate<Hand> light) {
+    public static boolean usePreparedFirework(int slot, Predicate<InteractionHand> light) {
         if (slot == 40) {
-            return light.test(Hand.OFF_HAND);
+            return light.test(InteractionHand.OFF_HAND);
         } else {
             SwapManager swap = SwapManager.getInstance();
             if (swap.isGlideBurstOnlyConflict()) {
-                return swap.borrow(FIREWORK_SWAP_OWNER, slot, () -> light.test(Hand.MAIN_HAND));
+                return swap.borrow(FIREWORK_SWAP_OWNER, slot, () -> light.test(InteractionHand.MAIN_HAND));
             } else {
                 boolean var3;
                 try {
-                    var3 = swap.actAsHeld(slot, () -> light.test(Hand.MAIN_HAND));
+                    var3 = swap.actAsHeld(slot, () -> light.test(InteractionHand.MAIN_HAND));
                 } finally {
                     swap.releaseNow(FIREWORK_SWAP_OWNER);
                 }
@@ -247,25 +247,25 @@ public class Utils {
         }
     }
 
-    private static boolean lightFirework(Hand hand) {
-        if (MeteorClient.mc.player.getStackInHand(hand).isOf(Items.FIREWORK_ROCKET)
-            && MeteorClient.mc.interactionManager.interactItem(MeteorClient.mc.player, hand).isAccepted()) {
-            MeteorClient.mc.player.swingHand(hand);
+    private static boolean lightFirework(InteractionHand hand) {
+        if (MeteorClient.mc.player.getItemInHand(hand).is(Items.FIREWORK_ROCKET)
+            && MeteorClient.mc.gameMode.useItem(MeteorClient.mc.player, hand).consumesAction()) {
+            MeteorClient.mc.player.swing(hand);
             return true;
         } else {
             return false;
         }
     }
 
-    private static int hotbarRocket(MinecraftClient mc) {
-        PlayerInventory inventory = mc.player.getInventory();
+    private static int hotbarRocket(Minecraft mc) {
+        Inventory inventory = mc.player.getInventory();
         DeepSwapManager deep = DeepSwapManager.getInstance();
         int selected = inventory.getSelectedSlot();
-        if (inventory.getStack(selected).isOf(Items.FIREWORK_ROCKET) && !deep.isReservedByOther(FIREWORK_SWAP_OWNER, selected)) {
+        if (inventory.getItem(selected).is(Items.FIREWORK_ROCKET) && !deep.isReservedByOther(FIREWORK_SWAP_OWNER, selected)) {
             return selected;
         } else {
             for (int slot = 0; slot < 9; slot++) {
-                if (inventory.getStack(slot).isOf(Items.FIREWORK_ROCKET) && !deep.isReservedByOther(FIREWORK_SWAP_OWNER, slot)) {
+                if (inventory.getItem(slot).is(Items.FIREWORK_ROCKET) && !deep.isReservedByOther(FIREWORK_SWAP_OWNER, slot)) {
                     return slot;
                 }
             }
@@ -274,12 +274,12 @@ public class Utils {
         }
     }
 
-    private static int inventoryRocket(MinecraftClient mc) {
-        PlayerInventory inventory = mc.player.getInventory();
+    private static int inventoryRocket(Minecraft mc) {
+        Inventory inventory = mc.player.getInventory();
         DeepSwapManager deep = DeepSwapManager.getInstance();
 
         for (int slot = 9; slot < 36; slot++) {
-            if (Replenish.flightRocket(inventory.getStack(slot)) && !deep.isReservedByOther(FIREWORK_SWAP_OWNER, slot)) {
+            if (Replenish.flightRocket(inventory.getItem(slot)) && !deep.isReservedByOther(FIREWORK_SWAP_OWNER, slot)) {
                 return slot;
             }
         }
@@ -295,35 +295,35 @@ public class Utils {
         return rocketFetch;
     }
 
-    public static void setPressed(KeyBinding key, boolean pressed) {
-        key.setPressed(pressed);
+    public static void setPressed(KeyMapping key, boolean pressed) {
+        key.setDown(pressed);
         Input.setKeyState(key, pressed);
     }
 
-    public static Vec3d positionInDirection(Vec3d pos, double yaw, double distance) {
-        Vec3d offset = yawToDirection(yaw).multiply(distance);
+    public static Vec3 positionInDirection(Vec3 pos, double yaw, double distance) {
+        Vec3 offset = yawToDirection(yaw).scale(distance);
         return pos.add(offset);
     }
 
-    public static Vec3d yawToDirection(double yaw) {
+    public static Vec3 yawToDirection(double yaw) {
         yaw = yaw * Math.PI / 180.0;
         double x = -Math.sin(yaw);
         double z = Math.cos(yaw);
-        return new Vec3d(x, 0.0, z);
+        return new Vec3(x, 0.0, z);
     }
 
-    public static double distancePointToDirection(Vec3d point, Vec3d direction, @Nullable Vec3d start) {
+    public static double distancePointToDirection(Vec3 point, Vec3 direction, @Nullable Vec3 start) {
         if (start == null) {
-            start = Vec3d.ZERO;
+            start = Vec3.ZERO;
         }
 
-        point = point.multiply(new Vec3d(1.0, 0.0, 1.0));
-        start = start.multiply(new Vec3d(1.0, 0.0, 1.0));
-        direction = direction.multiply(new Vec3d(1.0, 0.0, 1.0));
-        Vec3d directionVec = point.subtract(start);
-        double projectionLength = directionVec.dotProduct(direction) / direction.lengthSquared();
-        Vec3d projection = direction.multiply(projectionLength);
-        Vec3d perp = directionVec.subtract(projection);
+        point = point.multiply(new Vec3(1.0, 0.0, 1.0));
+        start = start.multiply(new Vec3(1.0, 0.0, 1.0));
+        direction = direction.multiply(new Vec3(1.0, 0.0, 1.0));
+        Vec3 directionVec = point.subtract(start);
+        double projectionLength = directionVec.dot(direction) / direction.lengthSqr();
+        Vec3 projection = direction.scale(projectionLength);
+        Vec3 perp = directionVec.subtract(projection);
         return perp.length();
     }
 

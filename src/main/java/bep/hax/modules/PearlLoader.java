@@ -33,26 +33,26 @@ import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.meteorclient.utils.player.SlotUtils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.block.TrapdoorBlock;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.block.BlockState;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class PearlLoader extends Module {
     private static final int MAX_INTERACT_RETRIES = 3;
@@ -163,7 +163,7 @@ public class PearlLoader extends Module {
     private int sequenceTicks = 0;
     private PearlLoader.IPhase ipPhase = PearlLoader.IPhase.ROTATE;
     private int ipTicks = 0;
-    private PlayerEntity dropPlayer;
+    private Player dropPlayer;
     private int ipRetries = 0;
     private int reApproaches = 0;
     private int closeRetries = 0;
@@ -183,9 +183,9 @@ public class PearlLoader extends Module {
         super(Bep.CATEGORY, "PearlLoader", "Anti-AFK loop with pearl loading capability");
     }
 
-    public NbtCompound toTag() {
-        NbtCompound tag = super.toTag();
-        NbtList locationsList = new NbtList();
+    public CompoundTag toTag() {
+        CompoundTag tag = super.toTag();
+        ListTag locationsList = new ListTag();
 
         for (PearlLoader.LoadLocation location : this.loadLocations) {
             locationsList.add(location.toTag());
@@ -195,16 +195,16 @@ public class PearlLoader extends Module {
         return tag;
     }
 
-    public Module fromTag(NbtCompound tag) {
+    public Module fromTag(CompoundTag tag) {
         super.fromTag(tag);
         this.loadLocations.clear();
         if (tag.contains("loadLocations")) {
-            Optional<NbtList> locationsListOpt = tag.getList("loadLocations");
+            Optional<ListTag> locationsListOpt = tag.getList("loadLocations");
             if (locationsListOpt.isPresent()) {
-                NbtList locationsList = locationsListOpt.get();
+                ListTag locationsList = locationsListOpt.get();
 
                 for (int i = 0; i < locationsList.size(); i++) {
-                    Optional<NbtCompound> compoundOpt = locationsList.getCompound(i);
+                    Optional<CompoundTag> compoundOpt = locationsList.getCompound(i);
                     if (compoundOpt.isPresent()) {
                         PearlLoader.LoadLocation location = new PearlLoader.LoadLocation();
                         location.fromTag(compoundOpt.get());
@@ -314,7 +314,7 @@ public class PearlLoader extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.isActive && this.mc.player != null && this.mc.world != null) {
+        if (this.isActive && this.mc.player != null && this.mc.level != null) {
             if (this.pathGrace > 0) {
                 this.pathGrace--;
             }
@@ -430,15 +430,15 @@ public class PearlLoader extends Module {
     }
 
     private BlockPos coverPos() {
-        return this.loadPos().up();
+        return this.loadPos().above();
     }
 
     private boolean redirectIfCoverClosed(PearlLoader.State returnState) {
         if (!this.currentLoadLocation.useCover) {
             return false;
         } else {
-            BlockState cover = this.mc.world.getBlockState(this.coverPos());
-            if (cover.getBlock() instanceof TrapdoorBlock && !(Boolean)cover.get(TrapdoorBlock.OPEN)) {
+            BlockState cover = this.mc.level.getBlockState(this.coverPos());
+            if (cover.getBlock() instanceof TrapDoorBlock && !(Boolean)cover.getValue(TrapDoorBlock.OPEN)) {
                 if (++this.revertRedirects > 2) {
                     this.error("Cover trapdoor keeps closing mid-sequence, aborting", new Object[0]);
                     this.finishLoad();
@@ -456,8 +456,8 @@ public class PearlLoader extends Module {
     }
 
     private void handleCoverClose() {
-        BlockState load = this.mc.world.getBlockState(this.loadPos());
-        if (load.getBlock() instanceof TrapdoorBlock && !(Boolean)load.get(TrapdoorBlock.OPEN)) {
+        BlockState load = this.mc.level.getBlockState(this.loadPos());
+        if (load.getBlock() instanceof TrapDoorBlock && !(Boolean)load.getValue(TrapDoorBlock.OPEN)) {
             if (++this.revertRedirects > 2) {
                 this.error("Load trapdoor keeps reverting to closed, aborting", new Object[0]);
                 this.finishLoad();
@@ -604,9 +604,9 @@ public class PearlLoader extends Module {
     }
 
     private void handleLoadWait() {
-        if (this.stateTicks < 15 && this.mc.world != null) {
-            BlockState state = this.mc.world.getBlockState(this.loadPos());
-            if (state.getBlock() instanceof TrapdoorBlock && (Boolean)state.get(TrapdoorBlock.OPEN)) {
+        if (this.stateTicks < 15 && this.mc.level != null) {
+            BlockState state = this.mc.level.getBlockState(this.loadPos());
+            if (state.getBlock() instanceof TrapDoorBlock && (Boolean)state.getValue(TrapDoorBlock.OPEN)) {
                 if (++this.closeRetries > 2) {
                     this.error("Load trapdoor keeps reverting to open, aborting", new Object[0]);
                     this.finishLoad();
@@ -671,14 +671,14 @@ public class PearlLoader extends Module {
             }
 
             if (this.dropPlayer == this.mc.player && this.mc.player.isAlive()) {
-                PlayerEntity target = this.resolveDropTarget();
+                Player target = this.resolveDropTarget();
                 if (target == null) {
                     if (++this.stateTicks >= 20) {
                         this.warning("No player nearby to receive the pearl, skipping drop", new Object[0]);
                         this.finishLoad();
                     }
                 } else {
-                    float[] rot = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), target.getEyePos());
+                    float[] rot = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), target.getEyePosition());
                     RotationUtils.getInstance().setRotationSilent(rot[0], rot[1], BepSettings.aimTurnSpeed());
                     this.stateTicks++;
                     if (RotationUtils.getInstance().isAligned()) {
@@ -701,14 +701,14 @@ public class PearlLoader extends Module {
     }
 
     private PearlLoader.DropResult dropPearls() {
-        PlayerScreenHandler menu = this.mc.player.playerScreenHandler;
-        if (this.mc.player.currentScreenHandler == menu && menu.getCursorStack().isEmpty()) {
+        InventoryMenu menu = this.mc.player.inventoryMenu;
+        if (this.mc.player.containerMenu == menu && menu.getCarried().isEmpty()) {
             FindItemResult pearl = InvUtils.find(new Item[]{Items.ENDER_PEARL});
             int slot = pearl.found() ? SlotUtils.indexToId(pearl.slot()) : -1;
-            if (slot < 0 || !menu.getSlot(slot).getStack().isOf(Items.ENDER_PEARL)) {
+            if (slot < 0 || !menu.getSlot(slot).getItem().is(Items.ENDER_PEARL)) {
                 this.warning("No ender pearls in inventory to drop", new Object[0]);
                 return PearlLoader.DropResult.SKIP;
-            } else if (DeepSwapManager.getInstance().reserveInventoryClick(false) && InventoryManager.getInstance().click(menu, slot, 0, SlotActionType.THROW)
+            } else if (DeepSwapManager.getInstance().reserveInventoryClick(false) && InventoryManager.getInstance().click(menu, slot, 0, ClickType.THROW)
                 )
              {
                 this.info("Dropped a pearl to player", new Object[0]);
@@ -721,11 +721,11 @@ public class PearlLoader extends Module {
         }
     }
 
-    private PlayerEntity resolveDropTarget() {
-        if (this.mc.world == null) {
+    private Player resolveDropTarget() {
+        if (this.mc.level == null) {
             return null;
         } else if (this.currentTriggerSender != null && !this.currentTriggerSender.isEmpty()) {
-            for (PlayerEntity p : this.mc.world.getPlayers()) {
+            for (Player p : this.mc.level.players()) {
                 if (p != this.mc.player && p.getName().getString().equalsIgnoreCase(this.currentTriggerSender)) {
                     return p;
                 }
@@ -733,12 +733,12 @@ public class PearlLoader extends Module {
 
             return null;
         } else {
-            PlayerEntity nearest = null;
+            Player nearest = null;
             double bestSq = 256.0;
 
-            for (PlayerEntity px : this.mc.world.getPlayers()) {
+            for (Player px : this.mc.level.players()) {
                 if (px != this.mc.player) {
-                    double d = px.getEntityPos().squaredDistanceTo(this.mc.player.getEntityPos());
+                    double d = px.position().distanceToSqr(this.mc.player.position());
                     if (d < bestSq) {
                         bestSq = d;
                         nearest = px;
@@ -751,16 +751,16 @@ public class PearlLoader extends Module {
     }
 
     private PearlLoader.StepResult stepTrapdoor(BlockPos pos, boolean wantOpen) {
-        if (this.mc.player != null && this.mc.world != null) {
-            BlockState state = this.mc.world.getBlockState(pos);
-            if (!(state.getBlock() instanceof TrapdoorBlock)) {
+        if (this.mc.player != null && this.mc.level != null) {
+            BlockState state = this.mc.level.getBlockState(pos);
+            if (!(state.getBlock() instanceof TrapDoorBlock)) {
                 this.error("No trapdoor found at %s", new Object[]{pos.toShortString()});
                 return PearlLoader.StepResult.FAIL;
-            } else if (state.isOf(Blocks.IRON_TRAPDOOR)) {
+            } else if (state.is(Blocks.IRON_TRAPDOOR)) {
                 this.error("Iron trapdoor at %s can't be opened by hand", new Object[]{pos.toShortString()});
                 return PearlLoader.StepResult.FAIL;
             } else {
-                boolean correct = (Boolean)state.get(TrapdoorBlock.OPEN) == wantOpen;
+                boolean correct = (Boolean)state.getValue(TrapDoorBlock.OPEN) == wantOpen;
                 if (this.ipPhase == PearlLoader.IPhase.VERIFY) {
                     if (correct) {
                         if (BepSettings.debug()) {
@@ -785,7 +785,7 @@ public class PearlLoader extends Module {
 
                     return PearlLoader.StepResult.DONE;
                 } else {
-                    Vec3d eye = this.mc.player.getEyePos();
+                    Vec3 eye = this.mc.player.getEyePosition();
                     BlockHitResult hit = this.trapdoorHit(pos, state, eye);
                     if (hit == null) {
                         if (BepSettings.debug()) {
@@ -793,10 +793,10 @@ public class PearlLoader extends Module {
                         }
 
                         return PearlLoader.StepResult.TOO_FAR;
-                    } else if (eye.distanceTo(hit.getPos()) > 4.25) {
+                    } else if (eye.distanceTo(hit.getLocation()) > 4.25) {
                         return PearlLoader.StepResult.TOO_FAR;
                     } else {
-                        Vec3d aim = hit.getPos();
+                        Vec3 aim = hit.getLocation();
                         switch (this.ipPhase) {
                             case ROTATE:
                                 float[] rotx = RotationUtils.getRotationsTo(eye, aim);
@@ -816,9 +816,9 @@ public class PearlLoader extends Module {
                                 }
                                 break;
                             case INTERACT:
-                                this.mc.options.sneakKey.setPressed(false);
-                                this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, hit);
-                                this.mc.player.swingHand(Hand.MAIN_HAND);
+                                this.mc.options.keyShift.setDown(false);
+                                this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit);
+                                this.mc.player.swing(InteractionHand.MAIN_HAND);
                                 this.ipPhase = PearlLoader.IPhase.VERIFY;
                                 this.ipTicks = 0;
                         }
@@ -857,30 +857,30 @@ public class PearlLoader extends Module {
         }
     }
 
-    private BlockHitResult trapdoorHit(BlockPos pos, BlockState state, Vec3d eye) {
-        VoxelShape shape = state.getOutlineShape(this.mc.world, pos);
-        Box box = shape.isEmpty() ? new Box(pos) : shape.getBoundingBox().offset(pos.getX(), pos.getY(), pos.getZ());
-        Box inset = box.expand(-0.01);
-        Vec3d closest = new Vec3d(
+    private BlockHitResult trapdoorHit(BlockPos pos, BlockState state, Vec3 eye) {
+        VoxelShape shape = state.getShape(this.mc.level, pos);
+        AABB box = shape.isEmpty() ? new AABB(pos) : shape.bounds().move(pos.getX(), pos.getY(), pos.getZ());
+        AABB inset = box.inflate(-0.01);
+        Vec3 closest = new Vec3(
             clamp(eye.x, inset.minX, inset.maxX),
             clamp(eye.y, inset.minY, inset.maxY),
             clamp(eye.z, inset.minZ, inset.maxZ)
         );
-        Vec3d center = box.getCenter();
-        Vec3d[] candidates = new Vec3d[]{
+        Vec3 center = box.getCenter();
+        Vec3[] candidates = new Vec3[]{
             closest,
             center,
-            new Vec3d(center.x, inset.maxY, center.z),
-            new Vec3d(center.x, inset.minY, center.z),
-            new Vec3d(inset.minX, center.y, center.z),
-            new Vec3d(inset.maxX, center.y, center.z),
-            new Vec3d(center.x, center.y, inset.minZ),
-            new Vec3d(center.x, center.y, inset.maxZ)
+            new Vec3(center.x, inset.maxY, center.z),
+            new Vec3(center.x, inset.minY, center.z),
+            new Vec3(inset.minX, center.y, center.z),
+            new Vec3(inset.maxX, center.y, center.z),
+            new Vec3(center.x, center.y, inset.minZ),
+            new Vec3(center.x, center.y, inset.maxZ)
         };
 
-        for (Vec3d aim : candidates) {
+        for (Vec3 aim : candidates) {
             if (!(eye.distanceTo(aim) > 4.25)) {
-                BlockHitResult clip = this.mc.world.raycast(new RaycastContext(eye, aim, ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
+                BlockHitResult clip = this.mc.level.clip(new ClipContext(eye, aim, Block.OUTLINE, Fluid.NONE, this.mc.player));
                 if (clip.getType() == Type.BLOCK && clip.getBlockPos().equals(pos)) {
                     return clip;
                 }
@@ -899,15 +899,15 @@ public class PearlLoader extends Module {
         int[] dys = new int[]{0, -1, -2, 1, 2};
         if (this.currentLoadLocation.useCover) {
             for (int dy : dys) {
-                BlockPos p = base.up(dy);
-                if (this.isTrapdoorAt(p) && this.isTrapdoorAt(p.up())) {
+                BlockPos p = base.above(dy);
+                if (this.isTrapdoorAt(p) && this.isTrapdoorAt(p.above())) {
                     return p;
                 }
             }
         }
 
         for (int dyx : dys) {
-            BlockPos p = base.up(dyx);
+            BlockPos p = base.above(dyx);
             if (this.isTrapdoorAt(p)) {
                 return p;
             }
@@ -917,22 +917,22 @@ public class PearlLoader extends Module {
     }
 
     private boolean isTrapdoorAt(BlockPos pos) {
-        return this.mc.world.getBlockState(pos).getBlock() instanceof TrapdoorBlock;
+        return this.mc.level.getBlockState(pos).getBlock() instanceof TrapDoorBlock;
     }
 
     private boolean isChunkLoaded(BlockPos pos) {
-        return this.mc.world != null && this.mc.world.getChunkManager().isChunkLoaded(pos.getX() >> 4, pos.getZ() >> 4);
+        return this.mc.level != null && this.mc.level.getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4);
     }
 
     private BlockPos getLoadApproachPosition() {
-        if (this.mc.world != null && this.mc.player != null) {
+        if (this.mc.level != null && this.mc.player != null) {
             BlockPos trapPos = this.loadPos();
             BlockPos cPos = this.coverPos();
             boolean cover = this.currentLoadLocation.useCover;
             int heightOffset = cover ? (Integer)this.coverStandHeight.get() : 0;
-            BlockState loadState = this.mc.world.getBlockState(trapPos);
-            BlockState coverState = this.mc.world.getBlockState(cPos);
-            boolean coverClosed = cover && coverState.getBlock() instanceof TrapdoorBlock && !(Boolean)coverState.get(TrapdoorBlock.OPEN);
+            BlockState loadState = this.mc.level.getBlockState(trapPos);
+            BlockState coverState = this.mc.level.getBlockState(cPos);
+            boolean coverClosed = cover && coverState.getBlock() instanceof TrapDoorBlock && !(Boolean)coverState.getValue(TrapDoorBlock.OPEN);
             BlockPos bestLos = null;
             BlockPos bestReach = null;
             double bestLosDist = Double.MAX_VALUE;
@@ -942,18 +942,18 @@ public class PearlLoader extends Module {
                 for (int dx = -2; dx <= 2; dx++) {
                     for (int dz = -2; dz <= 2; dz++) {
                         if (dx != 0 || dz != 0) {
-                            BlockPos checkPos = trapPos.add(dx, dy, dz);
+                            BlockPos checkPos = trapPos.offset(dx, dy, dz);
                             if (this.isStandable(checkPos)
                                 && !(this.interactReachFrom(checkPos, trapPos) > 4.25)
                                 && (!cover || !(this.interactReachFrom(checkPos, cPos) > 4.25))) {
-                                double dist = this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(checkPos));
+                                double dist = this.mc.player.position().distanceTo(Vec3.atCenterOf(checkPos));
                                 if (dist < bestReachDist) {
                                     bestReachDist = dist;
                                     bestReach = checkPos;
                                 }
 
                                 if (!(dist >= bestLosDist)) {
-                                    Vec3d eye = Vec3d.of(checkPos).add(0.5, 1.62, 0.5);
+                                    Vec3 eye = Vec3.atLowerCornerOf(checkPos).add(0.5, 1.62, 0.5);
                                     if ((!cover || this.trapdoorHit(cPos, coverState, eye) != null)
                                         && (coverClosed || this.trapdoorHit(trapPos, loadState, eye) != null)) {
                                         bestLosDist = dist;
@@ -981,20 +981,20 @@ public class PearlLoader extends Module {
     }
 
     private boolean isStandable(BlockPos pos) {
-        return this.mc.world.getBlockState(pos).getCollisionShape(this.mc.world, pos).isEmpty()
-            && this.mc.world.getBlockState(pos.up()).getCollisionShape(this.mc.world, pos.up()).isEmpty()
-            && !this.mc.world.getBlockState(pos.down()).getCollisionShape(this.mc.world, pos.down()).isEmpty();
+        return this.mc.level.getBlockState(pos).getCollisionShape(this.mc.level, pos).isEmpty()
+            && this.mc.level.getBlockState(pos.above()).getCollisionShape(this.mc.level, pos.above()).isEmpty()
+            && !this.mc.level.getBlockState(pos.below()).getCollisionShape(this.mc.level, pos.below()).isEmpty();
     }
 
     private double interactReachFrom(BlockPos standPos, BlockPos target) {
-        Vec3d eye = Vec3d.of(standPos).add(0.5, 1.62, 0.5);
-        BlockState state = this.mc.world.getBlockState(target);
-        VoxelShape shape = state.getOutlineShape(this.mc.world, target);
-        Box box = shape.isEmpty()
-            ? new Box(target)
-            : shape.getBoundingBox().offset(target.getX(), target.getY(), target.getZ());
+        Vec3 eye = Vec3.atLowerCornerOf(standPos).add(0.5, 1.62, 0.5);
+        BlockState state = this.mc.level.getBlockState(target);
+        VoxelShape shape = state.getShape(this.mc.level, target);
+        AABB box = shape.isEmpty()
+            ? new AABB(target)
+            : shape.bounds().move(target.getX(), target.getY(), target.getZ());
         return eye.distanceTo(
-            new Vec3d(
+            new Vec3(
                 clamp(eye.x, box.minX, box.maxX),
                 clamp(eye.y, box.minY, box.maxY),
                 clamp(eye.z, box.minZ, box.maxZ)
@@ -1003,7 +1003,7 @@ public class PearlLoader extends Module {
     }
 
     private double getDistanceToTarget(BlockPos target) {
-        return this.mc.player != null && target != null ? this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(target)) : Double.MAX_VALUE;
+        return this.mc.player != null && target != null ? this.mc.player.position().distanceTo(Vec3.atCenterOf(target)) : Double.MAX_VALUE;
     }
 
     private void startPathing(BlockPos target) {
@@ -1201,7 +1201,7 @@ public class PearlLoader extends Module {
             WButton setPosButton = (WButton)posButtons.add(theme.button("Set Load to Player Pos")).widget();
             setPosButton.action = () -> {
                 if (this.mc.player != null) {
-                    location.position = this.mc.player.getBlockPos();
+                    location.position = this.mc.player.blockPosition();
                     this.refreshWidget();
                 }
             };
@@ -1285,11 +1285,11 @@ public class PearlLoader extends Module {
         }
 
         public BlockPos coverPos() {
-            return this.position.up();
+            return this.position.above();
         }
 
-        public NbtCompound toTag() {
-            NbtCompound tag = new NbtCompound();
+        public CompoundTag toTag() {
+            CompoundTag tag = new CompoundTag();
             tag.putString("keyword", this.triggerKeyword);
             tag.putString("owner", this.owner);
             tag.putString("mode", this.mode.name());
@@ -1302,7 +1302,7 @@ public class PearlLoader extends Module {
             return tag;
         }
 
-        public PearlLoader.LoadLocation fromTag(NbtCompound tag) {
+        public PearlLoader.LoadLocation fromTag(CompoundTag tag) {
             this.triggerKeyword = tag.getString("keyword").orElse("");
             this.owner = tag.getString("owner").orElse("");
             this.mode = PearlLoader.LoadMode.valueOf(tag.getString("mode").orElse("TRAPDOOR"));

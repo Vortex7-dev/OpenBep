@@ -1,6 +1,7 @@
 package bep.hax.gui.theme;
 
 import bep.hax.gui.theme.layout.KeyMask;
+import com.mojang.blaze3d.platform.MacosUtil;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
@@ -15,11 +16,10 @@ import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.render.color.Color;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Pair;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.util.MacWindowUtil;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.util.Tuple;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 public final class BepPlatform {
     public static final int LEFT = 0;
@@ -32,7 +32,7 @@ public final class BepPlatform {
     public static final int KEY_TAB = 258;
     public static final int KEY_ENTER = 257;
     public static final int KEY_KP_ENTER = 335;
-    public static final boolean MAC = MacWindowUtil.IS_MAC;
+    public static final boolean MAC = MacosUtil.IS_MACOS;
     private static final int SHORTCUT_MASK = MAC ? 8 : 2;
     private static final int LOCK_MASK = 48;
     private static final MethodHandle FILL = findFill();
@@ -41,7 +41,7 @@ public final class BepPlatform {
     }
 
     public static Screen screen() {
-        return MeteorClient.mc.currentScreen;
+        return MeteorClient.mc.screen;
     }
 
     public static void open(Screen screen) {
@@ -49,19 +49,19 @@ public final class BepPlatform {
     }
 
     public static String clipboard() {
-        return MeteorClient.mc.keyboard.getClipboard();
+        return MeteorClient.mc.keyboardHandler.getClipboard();
     }
 
     public static void hideHud(boolean hidden) {
-        MeteorClient.mc.options.hudHidden = hidden;
+        MeteorClient.mc.options.hideGui = hidden;
     }
 
     public static boolean windowActive() {
-        return MeteorClient.mc.isWindowFocused();
+        return MeteorClient.mc.isWindowActive();
     }
 
     public static double screenAlpha() {
-        return MeteorClient.mc.currentScreen instanceof WidgetScreen widgetScreen ? widgetScreen.animProgress : 1.0;
+        return MeteorClient.mc.screen instanceof WidgetScreen widgetScreen ? widgetScreen.animProgress : 1.0;
     }
 
     public static boolean ctrlOnly(int mods) {
@@ -73,12 +73,12 @@ public final class BepPlatform {
     }
 
     public static ItemStack stack(Item item) {
-        return item.getDefaultStack();
+        return item.getDefaultInstance();
     }
 
     public static void searchTitles(String text, BiConsumer<Module, String> out) {
-        for (Pair<Module, String> hit : Modules.get().searchTitles(text)) {
-            out.accept((Module)hit.getLeft(), (String)hit.getRight());
+        for (Tuple<Module, String> hit : Modules.get().searchTitles(text)) {
+            out.accept((Module)hit.getA(), (String)hit.getB());
         }
     }
 

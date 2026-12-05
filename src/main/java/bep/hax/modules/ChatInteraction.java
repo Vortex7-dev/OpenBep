@@ -7,17 +7,17 @@ import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.network.message.ChatVisibility;
-import net.minecraft.network.ClientConnection;
-import net.minecraft.network.packet.c2s.common.ClientOptionsC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientTickEndC2SPacket;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.common.ServerboundClientInformationPacket;
+import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.world.entity.player.ChatVisiblity;
 
 public final class ChatInteraction {
     private static ChatInteraction instance;
     private final ChatInteraction.Timing timing = new ChatInteraction.Timing();
-    private volatile ClientConnection connection;
-    private volatile ChatVisibility sentVisibility;
+    private volatile Connection connection;
+    private volatile ChatVisiblity sentVisibility;
     private volatile long completedTick = -1L;
     private Object player;
     private Object level;
@@ -39,27 +39,27 @@ public final class ChatInteraction {
     )
     private void onTick(Pre event) {
         this.timing.tick();
-        if (this.player != MeteorClient.mc.player || this.level != MeteorClient.mc.world) {
+        if (this.player != MeteorClient.mc.player || this.level != MeteorClient.mc.level) {
             this.timing.clearRequests();
             this.player = MeteorClient.mc.player;
-            this.level = MeteorClient.mc.world;
+            this.level = MeteorClient.mc.level;
         }
     }
 
     @EventHandler
     private synchronized void onSent(Sent event) {
-        if (event.packet instanceof ClientOptionsC2SPacket || event.packet instanceof PlayerMoveC2SPacket || event.packet instanceof ClientTickEndC2SPacket) {
+        if (event.packet instanceof ServerboundClientInformationPacket || event.packet instanceof ServerboundMovePlayerPacket || event.packet instanceof ServerboundClientTickEndPacket) {
             if (this.connection != event.connection) {
                 this.connection = event.connection;
                 this.sentVisibility = null;
                 this.completedTick = -1L;
             }
 
-            if (event.packet instanceof ClientOptionsC2SPacket packet) {
-                this.sentVisibility = packet.options().chatVisibility();
+            if (event.packet instanceof ServerboundClientInformationPacket packet) {
+                this.sentVisibility = packet.information().chatVisibility();
             }
 
-            if (event.packet instanceof PlayerMoveC2SPacket || event.packet instanceof ClientTickEndC2SPacket) {
+            if (event.packet instanceof ServerboundMovePlayerPacket || event.packet instanceof ServerboundClientTickEndPacket) {
                 this.completedTick = this.timing.tick;
             }
         }
@@ -75,11 +75,11 @@ public final class ChatInteraction {
 
     public String restriction(boolean command) {
         if (MeteorClient.mc.player != null
-            && MeteorClient.mc.world != null
-            && MeteorClient.mc.getNetworkHandler() != null
+            && MeteorClient.mc.level != null
+            && MeteorClient.mc.getConnection() != null
             && MeteorClient.mc.player.isAlive()) {
-            if (MeteorClient.mc.options.getChatVisibility().getValue() != ChatVisibility.HIDDEN && this.sentVisibility != ChatVisibility.HIDDEN) {
-                if (!MeteorClient.mc.getChatRestriction().allowsChat(MeteorClient.mc.isInSingleplayer())) {
+            if (MeteorClient.mc.options.chatVisibility().get() != ChatVisiblity.HIDDEN && this.sentVisibility != ChatVisiblity.HIDDEN) {
+                if (!MeteorClient.mc.getChatStatus().isChatAllowed(MeteorClient.mc.isLocalServer())) {
                     return command ? "Minecraft does not currently allow commands." : "Minecraft does not currently allow chat messages.";
                 } else {
                     return null;
@@ -93,7 +93,7 @@ public final class ChatInteraction {
     }
 
     public boolean request(Object owner) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null && this.timing.rateReady(System.nanoTime())) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null && this.timing.rateReady(System.nanoTime())) {
             this.timing.request(owner);
             return true;
         } else {
@@ -103,8 +103,8 @@ public final class ChatInteraction {
 
     public boolean ready(Object owner) {
         return MeteorClient.mc.player != null
-            && MeteorClient.mc.getNetworkHandler() != null
-            && this.connection == MeteorClient.mc.getNetworkHandler().getConnection()
+            && MeteorClient.mc.getConnection() != null
+            && this.connection == MeteorClient.mc.getConnection().getConnection()
             && this.timing.ready(owner, System.nanoTime(), this.completedTick);
     }
 
@@ -148,9 +148,9 @@ public final class ChatInteraction {
 
     private void dispatch(String normalized) {
         if (normalized.startsWith("/")) {
-            MeteorClient.mc.player.networkHandler.sendChatCommand(normalized.substring(1));
+            MeteorClient.mc.player.connection.sendCommand(normalized.substring(1));
         } else {
-            MeteorClient.mc.player.networkHandler.sendChatMessage(normalized);
+            MeteorClient.mc.player.connection.sendChat(normalized);
         }
     }
 

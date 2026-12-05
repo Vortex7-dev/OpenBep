@@ -19,7 +19,7 @@ import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.render.Nametags;
 import meteordevelopment.meteorclient.utils.render.color.Color;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -60,8 +60,8 @@ public abstract class NametagsMixin extends Module {
         method = {"renderNametagPlayer"},
         at = {@At("HEAD")}
     )
-    private void bephax$captureEmoji(Render2DEvent event, PlayerEntity player, boolean ignored, CallbackInfo ci) {
-        this.bephax$emojiSuffix = player == null ? "" : (String)bephax$emojiSuffixes.get(player.getUuid(), NametagEmoji::suffixFor);
+    private void bephax$captureEmoji(Render2DEvent event, Player player, boolean ignored, CallbackInfo ci) {
+        this.bephax$emojiSuffix = player == null ? "" : (String)bephax$emojiSuffixes.get(player.getUUID(), NametagEmoji::suffixFor);
     }
 
     @Inject(
@@ -111,7 +111,7 @@ public abstract class NametagsMixin extends Module {
         )}
     )
     private void bephax$renderEndEmoji(
-        Render2DEvent event, PlayerEntity player, boolean ignored, CallbackInfo ci, @Local(index = 33) double widthHalf, @Local(index = 39) double y
+        Render2DEvent event, Player player, boolean ignored, CallbackInfo ci, @Local(index = 33) double widthHalf, @Local(index = 39) double y
     ) {
         if (!this.bephax$emojiSuffix.isEmpty()) {
             try {
@@ -132,7 +132,7 @@ public abstract class NametagsMixin extends Module {
         method = {"renderNametagPlayer"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/text/Text;getString()Ljava/lang/String;"
+            target = "Lnet/minecraft/network/chat/Component;getString()Ljava/lang/String;"
         )}
     )
     private String bephax$filterPlayerName(String name) {

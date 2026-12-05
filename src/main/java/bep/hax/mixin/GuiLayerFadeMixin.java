@@ -2,7 +2,7 @@ package bep.hax.mixin;
 
 import bep.hax.util.FadedGuiElement;
 import bep.hax.util.ScreenFade;
-import net.minecraft.client.gui.render.state.SimpleGuiElementRenderState;
+import net.minecraft.client.gui.render.state.GuiElementRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(
-    targets = {"net/minecraft/client/gui/render/state/GuiRenderState$Layer"}
+    targets = {"net/minecraft/client/gui/render/state/GuiRenderState$Node"}
 )
 public abstract class GuiLayerFadeMixin {
     @Unique
@@ -23,7 +23,7 @@ public abstract class GuiLayerFadeMixin {
     }
 
     @Inject(
-        method = {"addItem", "addText", "addSpecialElement"},
+        method = {"submitItem", "submitText", "submitPicturesInPictureState"},
         at = {@At("HEAD")}
     )
     private void bephax$tagDeferred(CallbackInfo ci) {
@@ -34,26 +34,26 @@ public abstract class GuiLayerFadeMixin {
     }
 
     @ModifyVariable(
-        method = {"addSimpleElement"},
+        method = {"submitGuiElement"},
         at = @At("HEAD"),
         argsOnly = true
     )
-    private SimpleGuiElementRenderState bephax$fadeSimple(SimpleGuiElementRenderState element) {
+    private GuiElementRenderState bephax$fadeSimple(GuiElementRenderState element) {
         if (ScreenFade.capturing()) {
             this.bephax$faded = true;
             this.bephax$fadeAlpha = ScreenFade.alpha();
             return new FadedGuiElement(element, this.bephax$fadeAlpha);
         } else {
-            return (SimpleGuiElementRenderState)(this.bephax$faded ? new FadedGuiElement(element, this.bephax$fadeAlpha) : element);
+            return (GuiElementRenderState)(this.bephax$faded ? new FadedGuiElement(element, this.bephax$fadeAlpha) : element);
         }
     }
 
     @ModifyVariable(
-        method = {"addPreparedText"},
+        method = {"submitGlyph"},
         at = @At("HEAD"),
         argsOnly = true
     )
-    private SimpleGuiElementRenderState bephax$fadePreparedText(SimpleGuiElementRenderState element) {
-        return (SimpleGuiElementRenderState)(this.bephax$faded ? new FadedGuiElement(element, this.bephax$fadeAlpha) : element);
+    private GuiElementRenderState bephax$fadePreparedText(GuiElementRenderState element) {
+        return (GuiElementRenderState)(this.bephax$faded ? new FadedGuiElement(element, this.bephax$fadeAlpha) : element);
     }
 }

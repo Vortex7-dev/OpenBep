@@ -9,8 +9,8 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.BlockPosSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 
 public class AngleCalculator extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -35,7 +35,7 @@ public class AngleCalculator extends Module {
     }
 
     public void onActivate() {
-        if (this.mc.player == null || this.mc.world == null) {
+        if (this.mc.player == null || this.mc.level == null) {
             this.toggle();
         } else if (!this.computeYaw()) {
             MsgUtil.sendModuleMsg(Lang.tr("You are already at the target point - nothing to aim at."), this.name);
@@ -53,7 +53,7 @@ public class AngleCalculator extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             if (this.computeYaw()) {
                 this.applyView();
             }
@@ -69,7 +69,7 @@ public class AngleCalculator extends Module {
             if (dx == 0.0 && dz == 0.0) {
                 return false;
             } else {
-                this.targetYaw = MathHelper.wrapDegrees((float)(Math.toDegrees(Math.atan2(dz, dx)) - 90.0));
+                this.targetYaw = Mth.wrapDegrees((float)(Math.toDegrees(Math.atan2(dz, dx)) - 90.0));
                 return true;
             }
         }
@@ -77,15 +77,15 @@ public class AngleCalculator extends Module {
 
     private void applyView() {
         if (this.mc.player != null) {
-            this.mc.player.setYaw(this.targetYaw);
+            this.mc.player.setYRot(this.targetYaw);
             if ((Boolean)this.snapPitch.get()) {
-                this.mc.player.setPitch(0.0F);
+                this.mc.player.setXRot(0.0F);
             }
 
-            if (this.mc.player.hasVehicle()) {
-                this.mc.player.getVehicle().setYaw(this.targetYaw);
+            if (this.mc.player.isPassenger()) {
+                this.mc.player.getVehicle().setYRot(this.targetYaw);
                 if ((Boolean)this.snapPitch.get()) {
-                    this.mc.player.getVehicle().setPitch(0.0F);
+                    this.mc.player.getVehicle().setXRot(0.0F);
                 }
             }
         }

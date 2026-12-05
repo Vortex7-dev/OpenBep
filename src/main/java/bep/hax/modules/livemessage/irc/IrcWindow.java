@@ -8,15 +8,15 @@ import bep.hax.util.Lang;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import net.minecraft.text.Text;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.client.toast.SystemToast;
-import net.minecraft.client.toast.ToastManager;
-import net.minecraft.client.toast.SystemToast.Type;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.toasts.SystemToast;
+import net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId;
+import net.minecraft.client.gui.components.toasts.ToastManager;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 
 public class IrcWindow extends LiveWindow {
@@ -28,7 +28,7 @@ public class IrcWindow extends LiveWindow {
     private int historyMessageCount = 0;
     private boolean connectionLost = false;
     private static final int MAX_HISTORY_MESSAGES = 20;
-    public TextFieldWidget inputField;
+    public EditBox inputField;
     private static final int USER_LIST_WIDTH = 120;
     private final int chatBoxY = titlebarHeight + 16;
     private final int chatBoxX = 5;
@@ -56,13 +56,13 @@ public class IrcWindow extends LiveWindow {
         this.closeButton = true;
         this.ircClient = new IrcClient();
         this.setupIrcCallbacks();
-        this.inputField = new TextFieldWidget(this.mc.textRenderer, 9, this.h - 16, this.w - 18 - 120, 12, Text.literal(""));
+        this.inputField = new EditBox(this.mc.font, 9, this.h - 16, this.w - 18 - 120, 12, Component.literal(""));
         this.inputField.setMaxLength(450);
-        this.inputField.setDrawsBackground(false);
+        this.inputField.setBordered(false);
         this.inputField.setFocused(true);
-        this.inputField.setText("");
-        this.inputField.setEditableColor(-1);
-        this.inputField.setUneditableColor(-8355712);
+        this.inputField.setValue("");
+        this.inputField.setTextColor(-1);
+        this.inputField.setTextColorUneditable(-8355712);
         this.initButtons();
     }
 
@@ -168,20 +168,20 @@ public class IrcWindow extends LiveWindow {
 
     private void handleMentionNotification(IrcMessage msg) {
         if (IrcConfig.hasToastNotifications()) {
-            MinecraftClient mc = MinecraftClient.getInstance();
+            Minecraft mc = Minecraft.getInstance();
             ToastManager toastManager = mc.getToastManager();
             String senderName = msg.getSender() != null ? msg.getSender().getNickname() : "IRC";
-            toastManager.add(
+            toastManager.addToast(
                 new SystemToast(
-                    Type.NARRATOR_TOGGLE, Text.literal(Lang.f("IRC Mention from %s", senderName)), Text.literal(msg.getContent())
+                    SystemToastId.NARRATOR_TOGGLE, Component.literal(Lang.f("IRC Mention from %s", senderName)), Component.literal(msg.getContent())
                 )
             );
         }
 
         if (IrcConfig.hasSoundNotifications()) {
-            MinecraftClient mc = MinecraftClient.getInstance();
+            Minecraft mc = Minecraft.getInstance();
             if (mc.player != null) {
-                mc.player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
+                mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
             }
         }
     }
@@ -265,7 +265,7 @@ public class IrcWindow extends LiveWindow {
             this.showModMenu = false;
         } else {
             if (keyCode == 257 || keyCode == 335) {
-                String text = this.inputField.getText().trim();
+                String text = this.inputField.getValue().trim();
                 if (!text.isEmpty()) {
                     if (text.startsWith("/")) {
                         this.handleCommand(text.substring(1));
@@ -273,7 +273,7 @@ public class IrcWindow extends LiveWindow {
                         this.ircClient.sendMessage(text);
                     }
 
-                    this.inputField.setText("");
+                    this.inputField.setValue("");
                 }
             } else if (keyCode == 266) {
                 this.chatScrollPosition = Math.max(0, this.chatScrollPosition - 10);
@@ -358,7 +358,7 @@ public class IrcWindow extends LiveWindow {
     public void mouseWheel(int mWheelState) {
         int userListX = this.w - 120 - 5;
         boolean inUserList = this.lastMouseX > this.x + userListX && this.lastMouseX < this.x + this.w - 5;
-        boolean shift = GLFW.glfwGetKey(this.mc.getWindow().getHandle(), 340) == 1;
+        boolean shift = GLFW.glfwGetKey(this.mc.getWindow().handle(), 340) == 1;
         int scrollAmount = shift ? 10 : 1;
         if (inUserList) {
             int maxUserScroll = this.getMaxUserScroll();
@@ -416,7 +416,7 @@ public class IrcWindow extends LiveWindow {
                 return rows;
             }
 
-            String trimmed = this.fontRenderer.trimToWidth(content, maxContentWidth);
+            String trimmed = this.fontRenderer.plainSubstrByWidth(content, maxContentWidth);
             if (content.equals(trimmed) || trimmed.isEmpty()) {
                 return rows;
             }
@@ -466,7 +466,7 @@ public class IrcWindow extends LiveWindow {
                     int relY = mouseY - this.y - this.chatBoxY;
                     float scrollRatio = (float)relY / chatHeight;
                     this.chatScrollPosition = (int)(scrollRatio * maxScroll);
-                    this.chatScrollPosition = MathHelper.clamp(this.chatScrollPosition, 0, maxScroll);
+                    this.chatScrollPosition = Mth.clamp(this.chatScrollPosition, 0, maxScroll);
                 }
             } else if (mouseButton == 0 && this.mouseInRect(userScrollbarX, this.chatBoxY, this.scrollBarWidth, chatHeight, mouseX, mouseY)) {
                 this.userScrollDragging = true;
@@ -475,7 +475,7 @@ public class IrcWindow extends LiveWindow {
                     int relY = mouseY - this.y - this.chatBoxY;
                     float scrollRatio = (float)relY / chatHeight;
                     this.userScrollPosition = (int)(scrollRatio * maxScroll);
-                    this.userScrollPosition = MathHelper.clamp(this.userScrollPosition, 0, maxScroll);
+                    this.userScrollPosition = Mth.clamp(this.userScrollPosition, 0, maxScroll);
                 }
             } else {
                 for (LiveWindow.LiveButton btn : this.liveButtons) {
@@ -544,15 +544,15 @@ public class IrcWindow extends LiveWindow {
         if (this.chatScrollDragging || this.userScrollDragging) {
             int chatHeight = this.h - this.chatBoxY - 20 - 5;
             int relY = mouseY - this.y - this.chatBoxY;
-            float scrollRatio = MathHelper.clamp((float)relY / chatHeight, 0.0F, 1.0F);
+            float scrollRatio = Mth.clamp((float)relY / chatHeight, 0.0F, 1.0F);
             if (this.chatScrollDragging) {
                 int maxScroll = this.getMaxChatScroll();
                 this.chatScrollPosition = (int)(scrollRatio * maxScroll);
-                this.chatScrollPosition = MathHelper.clamp(this.chatScrollPosition, 0, maxScroll);
+                this.chatScrollPosition = Mth.clamp(this.chatScrollPosition, 0, maxScroll);
             } else if (this.userScrollDragging) {
                 int maxScroll = this.getMaxUserScroll();
                 this.userScrollPosition = (int)(scrollRatio * maxScroll);
-                this.userScrollPosition = MathHelper.clamp(this.userScrollPosition, 0, maxScroll);
+                this.userScrollPosition = Mth.clamp(this.userScrollPosition, 0, maxScroll);
             }
         }
     }
@@ -595,7 +595,7 @@ public class IrcWindow extends LiveWindow {
     }
 
     @Override
-    public void preDrawWindow(DrawContext context) {
+    public void preDrawWindow(GuiGraphics context) {
         super.preDrawWindow(context);
         int maxLines = this.getChatMaxLines();
         if (this.lastChatMaxLines != -1 && maxLines != this.lastChatMaxLines && this.chatScrollPosition >= this.chatBottomIndex(this.lastChatMaxLines)) {
@@ -603,7 +603,7 @@ public class IrcWindow extends LiveWindow {
         }
 
         this.lastChatMaxLines = maxLines;
-        context.getMatrices().translate(this.x, this.y);
+        context.pose().translate(this.x, this.y);
         int statusX = 5;
         int statusY = titlebarHeight + 5;
         context.fill(statusX, statusY, statusX + 6, statusY + 6, GuiUtil.fade(this.statusColor));
@@ -655,11 +655,11 @@ public class IrcWindow extends LiveWindow {
             btn.drawTooltips(context);
         }
 
-        context.getMatrices().translate(-this.x, -this.y);
+        context.pose().translate(-this.x, -this.y);
     }
 
     private void drawScrollbar(
-        DrawContext context, int x, int y, int width, int height, int scrollPos, int maxScroll, int totalItems, int visibleItems, boolean dragging
+        GuiGraphics context, int x, int y, int width, int height, int scrollPos, int maxScroll, int totalItems, int visibleItems, boolean dragging
     ) {
         context.fill(x, y, x + width, y + height, GuiUtil.fade(GuiUtil.getSingleRGB(16)));
         if (totalItems > visibleItems && maxScroll > 0) {
@@ -667,7 +667,7 @@ public class IrcWindow extends LiveWindow {
             int thumbHeight = Math.max(20, (int)(height * viewRatio));
             float scrollRatio = (float)scrollPos / maxScroll;
             int thumbY = y + (int)((height - thumbHeight) * scrollRatio);
-            thumbY = MathHelper.clamp(thumbY, y, y + height - thumbHeight);
+            thumbY = Mth.clamp(thumbY, y, y + height - thumbHeight);
             int thumbColor = GuiUtil.getSingleRGB(80);
             int mouseRelX = this.lastMouseX - this.x;
             int mouseRelY = this.lastMouseY - this.y;
@@ -681,7 +681,7 @@ public class IrcWindow extends LiveWindow {
         }
     }
 
-    private void drawChatMessages(DrawContext context, int x, int y, int width, int height) {
+    private void drawChatMessages(GuiGraphics context, int x, int y, int width, int height) {
         if (this.messages.isEmpty()) {
             this.drawText(context, Lang.tr("No messages yet. Type to chat!"), x, y, GuiUtil.getSingleRGB(96), false);
         } else {
@@ -732,7 +732,7 @@ public class IrcWindow extends LiveWindow {
                     if (maxContentWidth <= 10) {
                         this.drawText(
                             context,
-                            this.fontRenderer.trimToWidth(content, Math.max(1, x + width - 5 - contentX)),
+                            this.fontRenderer.plainSubstrByWidth(content, Math.max(1, x + width - 5 - contentX)),
                             contentX,
                             y + drawHeight * lineHeight,
                             contentColor,
@@ -742,7 +742,7 @@ public class IrcWindow extends LiveWindow {
                         break;
                     }
 
-                    String trimmed = this.fontRenderer.trimToWidth(content, maxContentWidth);
+                    String trimmed = this.fontRenderer.plainSubstrByWidth(content, maxContentWidth);
                     this.drawText(context, trimmed, contentX, y + drawHeight * lineHeight, contentColor, false);
                     drawHeight++;
                     if (content.equals(trimmed)) {
@@ -760,7 +760,7 @@ public class IrcWindow extends LiveWindow {
         }
     }
 
-    private void drawUserList(DrawContext context, int x, int y, int width, int height) {
+    private void drawUserList(GuiGraphics context, int x, int y, int width, int height) {
         this.drawText(context, Lang.f("Users (%s)", this.sortedUsers.size()), x, y, GuiUtil.getSingleRGB(180), false);
         int lineHeight = 12;
         int startY = y + lineHeight + 2;
@@ -794,7 +794,7 @@ public class IrcWindow extends LiveWindow {
                 : (user.getRole() == IrcUser.Role.NORMAL ? -5592406 : user.getNameColor());
             String away = Lang.tr(" (away)");
             int awayWidth = user.isAway() ? this.getTextWidth(away) : 0;
-            String displayName = this.fontRenderer.trimToWidth(user.getNickname(), Math.max(1, width - prefixWidth - awayWidth - 2));
+            String displayName = this.fontRenderer.plainSubstrByWidth(user.getNickname(), Math.max(1, width - prefixWidth - awayWidth - 2));
             this.drawText(context, displayName, nameX, drawY, nameColor, false);
             if (user.isAway()) {
                 this.drawText(context, away, nameX + this.getTextWidth(displayName), drawY, GuiUtil.getSingleRGB(96), false);
@@ -804,7 +804,7 @@ public class IrcWindow extends LiveWindow {
         }
     }
 
-    private void drawModMenu(DrawContext context) {
+    private void drawModMenu(GuiGraphics context) {
         if (this.selectedUser != null) {
             String[] options = this.getModOptions();
             int itemHeight = 14;
@@ -839,15 +839,15 @@ public class IrcWindow extends LiveWindow {
     }
 
     @Override
-    public void drawTextFields(DrawContext context) {
+    public void drawTextFields(GuiGraphics context) {
         if (!(LivemessageGui.currentFadeAlpha < 0.999F)) {
-            context.getMatrices().translate(this.x, this.y);
+            context.pose().translate(this.x, this.y);
             int inputFieldY = this.h - 20 + 4;
             this.inputField.setX(8);
             this.inputField.setY(inputFieldY);
             this.inputField.setWidth(this.w - 120 - 20);
             this.inputField.render(context, this.lastMouseX - this.x, this.lastMouseY - this.y, 0.0F);
-            context.getMatrices().translate(-this.x, -this.y);
+            context.pose().translate(-this.x, -this.y);
         }
     }
 

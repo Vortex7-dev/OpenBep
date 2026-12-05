@@ -25,14 +25,14 @@ import java.util.regex.Pattern;
 import meteordevelopment.meteorclient.systems.friends.Friend;
 import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
-import net.minecraft.text.Text;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.client.gui.PlayerSkinDrawer;
 import org.lwjgl.glfw.GLFW;
 
 public class ChatWindow extends LiveWindow {
@@ -43,7 +43,7 @@ public class ChatWindow extends LiveWindow {
     int scrollBarHeight = 50;
     int chatScrollPosition = 0;
     boolean scrolling = false;
-    public TextFieldWidget inputField;
+    public EditBox inputField;
     public LivemessageUtil.ChatSettings chatSettings;
     final int chatBoxY = titlebarHeight + 44;
     final int chatBoxX = 5;
@@ -54,23 +54,23 @@ public class ChatWindow extends LiveWindow {
     private static final DateFormat DATE_FORMAT = new SimpleDateFormat("MMMM dd, yyyy");
     private static final DateFormat TIME_FORMAT = new SimpleDateFormat("<HH:mm> ");
     private static final Pattern URL_PATTERN = Pattern.compile("(https?://[^\\s]+|www\\.[^\\s]+)", 2);
-    private static final Formatting[] MINECRAFT_COLORS = new Formatting[]{
-        Formatting.BLACK,
-        Formatting.DARK_BLUE,
-        Formatting.DARK_GREEN,
-        Formatting.DARK_AQUA,
-        Formatting.DARK_RED,
-        Formatting.DARK_PURPLE,
-        Formatting.GOLD,
-        Formatting.GRAY,
-        Formatting.DARK_GRAY,
-        Formatting.BLUE,
-        Formatting.GREEN,
-        Formatting.AQUA,
-        Formatting.RED,
-        Formatting.LIGHT_PURPLE,
-        Formatting.YELLOW,
-        Formatting.WHITE
+    private static final ChatFormatting[] MINECRAFT_COLORS = new ChatFormatting[]{
+        ChatFormatting.BLACK,
+        ChatFormatting.DARK_BLUE,
+        ChatFormatting.DARK_GREEN,
+        ChatFormatting.DARK_AQUA,
+        ChatFormatting.DARK_RED,
+        ChatFormatting.DARK_PURPLE,
+        ChatFormatting.GOLD,
+        ChatFormatting.GRAY,
+        ChatFormatting.DARK_GRAY,
+        ChatFormatting.BLUE,
+        ChatFormatting.GREEN,
+        ChatFormatting.AQUA,
+        ChatFormatting.RED,
+        ChatFormatting.LIGHT_PURPLE,
+        ChatFormatting.YELLOW,
+        ChatFormatting.WHITE
     };
 
     ChatWindow(UUID uuid) {
@@ -94,13 +94,13 @@ public class ChatWindow extends LiveWindow {
             this.loadChatHistory();
             this.initButtons();
             this.msgString = "/msg " + liveProfile.username + " ";
-            this.inputField = new TextFieldWidget(this.mc.textRenderer, 9, this.h - 16, this.w - 18, 12, Text.literal(""));
+            this.inputField = new EditBox(this.mc.font, 9, this.h - 16, this.w - 18, 12, Component.literal(""));
             this.inputField.setMaxLength(256 - this.msgString.length());
-            this.inputField.setDrawsBackground(false);
+            this.inputField.setBordered(false);
             this.inputField.setFocused(true);
-            this.inputField.setText("");
-            this.inputField.setEditableColor(-1);
-            this.inputField.setUneditableColor(-8355712);
+            this.inputField.setValue("");
+            this.inputField.setTextColor(-1);
+            this.inputField.setTextColorUneditable(-8355712);
             this.chatScrollPosition = Math.max(0, this.chatHistory.size() - 1);
         }
     }
@@ -146,7 +146,7 @@ public class ChatWindow extends LiveWindow {
             ChatUtils.error(restriction, new Object[0]);
             return false;
         } else {
-            this.mc.player.networkHandler.sendChatCommand(command);
+            this.mc.player.connection.sendCommand(command);
             return true;
         }
     }
@@ -175,8 +175,8 @@ public class ChatWindow extends LiveWindow {
             currentIndex = -1;
         } else {
             for (int i = 0; i < MINECRAFT_COLORS.length; i++) {
-                if (MINECRAFT_COLORS[i].isColor() && MINECRAFT_COLORS[i].getColorValue() != null) {
-                    int colorValue = MINECRAFT_COLORS[i].getColorValue() | 0xFF000000;
+                if (MINECRAFT_COLORS[i].isColor() && MINECRAFT_COLORS[i].getColor() != null) {
+                    int colorValue = MINECRAFT_COLORS[i].getColor() | 0xFF000000;
                     if (this.chatSettings.customColor == colorValue) {
                         currentIndex = i;
                         break;
@@ -191,8 +191,8 @@ public class ChatWindow extends LiveWindow {
             this.primaryColor = GuiUtil.getWindowColor(this.liveProfile.uuid);
             LiveMessage.LOG
                 .info("Reset window color for {} to default (0x{})", this.liveProfile.username, Integer.toHexString(this.primaryColor).toUpperCase());
-        } else if (MINECRAFT_COLORS[currentIndex].isColor() && MINECRAFT_COLORS[currentIndex].getColorValue() != null) {
-            this.chatSettings.customColor = MINECRAFT_COLORS[currentIndex].getColorValue() | 0xFF000000;
+        } else if (MINECRAFT_COLORS[currentIndex].isColor() && MINECRAFT_COLORS[currentIndex].getColor() != null) {
+            this.chatSettings.customColor = MINECRAFT_COLORS[currentIndex].getColor() | 0xFF000000;
             this.primaryColor = this.chatSettings.customColor;
             LiveMessage.LOG
                 .info(
@@ -256,20 +256,20 @@ public class ChatWindow extends LiveWindow {
     public void keyTyped(char typedChar, int keyCode) {
         this.markAsRead();
         if (keyCode == 257 || keyCode == 335) {
-            String s = this.inputField.getText().trim();
+            String s = this.inputField.getValue().trim();
             if (!s.isEmpty()) {
                 if (EmojiData.enabled()) {
                     s = EmojiData.expand(s);
                 }
 
                 if (this.sendGuardedCommand("msg " + this.liveProfile.username + " " + s)) {
-                    this.inputField.setText("");
+                    this.inputField.setValue("");
                 }
             }
         } else if (keyCode == 266) {
-            this.chatScrollPosition = MathHelper.clamp(this.chatScrollPosition - 10, 0, Math.max(this.chatHistory.size() - 1, 0));
+            this.chatScrollPosition = Mth.clamp(this.chatScrollPosition - 10, 0, Math.max(this.chatHistory.size() - 1, 0));
         } else if (keyCode == 267) {
-            this.chatScrollPosition = MathHelper.clamp(this.chatScrollPosition + 10, 0, Math.max(this.chatHistory.size() - 1, 0));
+            this.chatScrollPosition = Mth.clamp(this.chatScrollPosition + 10, 0, Math.max(this.chatHistory.size() - 1, 0));
         } else {
             if (keyCode != 0 && this.lastKeyInput != null) {
                 this.inputField.keyPressed(this.lastKeyInput);
@@ -286,7 +286,7 @@ public class ChatWindow extends LiveWindow {
     @Override
     public void mouseWheel(int mWheelState) {
         this.markAsRead();
-        boolean shift = GLFW.glfwGetKey(this.mc.getWindow().getHandle(), 340) == 1;
+        boolean shift = GLFW.glfwGetKey(this.mc.getWindow().handle(), 340) == 1;
         int scrollAmount = shift ? 10 : 1;
         if (mWheelState < 0) {
             this.chatScrollPosition = Math.min(this.chatScrollPosition + scrollAmount, Math.max(this.chatHistory.size() - 1, 0));
@@ -309,7 +309,7 @@ public class ChatWindow extends LiveWindow {
             int totalPixels = this.h - (this.chatBoxY + 10 + 13 + this.scrollBarHeight);
             int maxScroll = this.chatHistory.size() - 1;
             int relativeMouseY = (int)mouseY - (this.dragY + this.chatBoxY + this.y);
-            this.chatScrollPosition = (int)MathHelper.clamp((float)(relativeMouseY * maxScroll) / totalPixels, 0.0F, maxScroll);
+            this.chatScrollPosition = (int)Mth.clamp((float)(relativeMouseY * maxScroll) / totalPixels, 0.0F, maxScroll);
         } else {
             super.handleMouseDrag(mouseX, mouseY);
         }
@@ -380,7 +380,7 @@ public class ChatWindow extends LiveWindow {
                 url = "https://" + url;
             }
 
-            Util.getOperatingSystem().open(url);
+            Util.getPlatform().openUri(url);
             LiveMessage.LOG.info("Opening URL: {}", url);
         } catch (Exception var3) {
             LiveMessage.LOG.error("Failed to open URL: {}", url, var3);
@@ -397,7 +397,7 @@ public class ChatWindow extends LiveWindow {
         LivemessageGui.unreadMessages.put(this.liveProfile.uuid, 0);
     }
 
-    private void drawChatHistory(DrawContext context, int chatBoxX, int chatBoxY, int chatColorMe, int chatColorOther) {
+    private void drawChatHistory(GuiGraphics context, int chatBoxX, int chatBoxY, int chatColorMe, int chatColorOther) {
         this.clickableLinks.clear();
         if (this.chatHistory.size() == 0) {
             this.drawText(context, Lang.f("You're chatting with %s", this.liveProfile.username), chatBoxX + 4, chatBoxY + 5, GuiUtil.getSingleRGB(96), false);
@@ -430,7 +430,7 @@ public class ChatWindow extends LiveWindow {
                             }
 
                             int maxWidth = this.w - (chatBoxX * 2 + 8 + (isTrimmed ? this.getTextWidth("<00:00> ") : 0) + 10 - 5);
-                            String trimmed = this.fontRenderer.trimToWidth(message, maxWidth);
+                            String trimmed = this.fontRenderer.plainSubstrByWidth(message, maxWidth);
                             int baseX = chatBoxX + 4 + (isTrimmed ? this.getTextWidth("<00:00> ") : 0);
                             int baseY = chatBoxY + 5 + 12 * drawHeight;
                             int baseColor = chatMessage.sentByMe ? chatColorMe : chatColorOther;
@@ -453,7 +453,7 @@ public class ChatWindow extends LiveWindow {
         }
     }
 
-    private void drawTextWithUrls(DrawContext context, String text, int x, int y, int baseColor) {
+    private void drawTextWithUrls(GuiGraphics context, String text, int x, int y, int baseColor) {
         Matcher matcher = URL_PATTERN.matcher(text);
         int lastEnd = 0;
 
@@ -504,7 +504,7 @@ public class ChatWindow extends LiveWindow {
         return (int)(progress * 128.0F);
     }
 
-    private void drawProfilePic(DrawContext context, int x, int y) {
+    private void drawProfilePic(GuiGraphics context, int x, int y) {
         boolean removeHat = this.lastMouseX > this.x + x
             && this.lastMouseX < this.x + x + 32
             && this.lastMouseY > this.y + y
@@ -513,14 +513,14 @@ public class ChatWindow extends LiveWindow {
         int displaySize = Math.round(32.0F + progress * 224.0F);
         int displayX = Math.round(x - progress * 32.0F);
         int displayY = Math.round(y - progress * 32.0F);
-        PlayerListEntry entry = this.mc.getNetworkHandler().getPlayerListEntry(this.liveProfile.uuid);
+        PlayerInfo entry = this.mc.getConnection().getPlayerInfo(this.liveProfile.uuid);
         if (entry != null) {
-            PlayerSkinDrawer.draw(context, entry.getSkinTextures(), displayX, displayY, displaySize, GuiUtil.fade(-1));
+            PlayerFaceRenderer.draw(context, entry.getSkin(), displayX, displayY, displaySize, GuiUtil.fade(-1));
         }
     }
 
     @Override
-    public void drawWindow(DrawContext context, int bgColor, int fgColor) {
+    public void drawWindow(GuiGraphics context, int bgColor, int fgColor) {
         boolean online = LivemessageUtil.checkOnlineStatus(this.liveProfile.uuid);
         this.title = Lang.f("[DM] %s", this.liveProfile.username);
         int unreads = LivemessageGui.unreadMessages.getOrDefault(this.liveProfile.uuid, 0);
@@ -530,7 +530,7 @@ public class ChatWindow extends LiveWindow {
 
         this.scrollBarHeight = this.chatHistory.size() < 2
             ? 0
-            : (int)MathHelper.clamp(
+            : (int)Mth.clamp(
                 Math.floor((this.h - (this.chatBoxY + 10 + 13)) / Math.max((this.chatHistory.size() - 1) / 10, 1)),
                 10.0,
                 (this.h - (this.chatBoxY + 10 + 13)) / 2
@@ -612,14 +612,14 @@ public class ChatWindow extends LiveWindow {
     }
 
     @Override
-    public void drawTextFields(DrawContext context) {
-        context.getMatrices().translate(this.x, this.y);
-        this.inputField.setEditableColor(this.active ? -1 : -8355712);
+    public void drawTextFields(GuiGraphics context) {
+        context.pose().translate(this.x, this.y);
+        this.inputField.setTextColor(this.active ? -1 : -8355712);
         this.inputField.setX(8);
         this.inputField.setY(this.h - 13 - 2);
         this.inputField.setWidth(this.w - 18);
         this.inputField.render(context, this.lastMouseX - this.x, this.lastMouseY - this.y, 0.0F);
-        context.getMatrices().translate(-this.x, -this.y);
+        context.pose().translate(-this.x, -this.y);
     }
 
     public static class ChatMessage {

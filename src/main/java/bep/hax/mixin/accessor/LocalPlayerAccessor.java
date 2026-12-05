@@ -1,17 +1,17 @@
 package bep.hax.mixin.accessor;
 
-import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.player.LocalPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin({ClientPlayerEntity.class})
+@Mixin({LocalPlayer.class})
 public interface LocalPlayerAccessor {
-    @Accessor("lastXClient")
+    @Accessor("xLast")
     double getXLast();
 
-    @Accessor("lastYClient")
+    @Accessor("yLast")
     double getYLast();
 
-    @Accessor("lastZClient")
+    @Accessor("zLast")
     double getZLast();
 }

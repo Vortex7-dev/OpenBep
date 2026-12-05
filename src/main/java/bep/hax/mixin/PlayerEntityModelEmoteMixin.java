@@ -5,17 +5,17 @@ import bep.hax.util.LogUtil;
 import bep.hax.util.prox.emote.EmoteApplier;
 import bep.hax.util.prox.emote.EmoteButt;
 import bep.hax.util.prox.emote.EmotePose;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.entity.model.PlayerCapeModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.player.PlayerCapeModel;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin({PlayerEntityModel.class})
+@Mixin({PlayerModel.class})
 public abstract class PlayerEntityModelEmoteMixin {
     @Unique
     private ModelPart bephax$butt;
@@ -29,9 +29,9 @@ public abstract class PlayerEntityModelEmoteMixin {
     )
     private void bephax$attachButt(CallbackInfo ci) {
         if (!((Object)this instanceof PlayerCapeModel)) {
-            if (!((PlayerEntityModel)(Object)this).jacket.isEmpty()) {
+            if (!((PlayerModel)(Object)this).jacket.isEmpty()) {
                 try {
-                    this.bephax$butt = EmoteButt.attach(((PlayerEntityModel)(Object)this).body);
+                    this.bephax$butt = EmoteButt.attach(((PlayerModel)(Object)this).body);
                 } catch (Throwable var3) {
                     LogUtil.warn("Could not attach emote butt part: " + var3, "ProxChat");
                 }
@@ -40,10 +40,10 @@ public abstract class PlayerEntityModelEmoteMixin {
     }
 
     @Inject(
-        method = {"setAngles"},
+        method = {"setupAnim"},
         at = {@At("TAIL")}
     )
-    private void bephax$applyEmote(PlayerEntityRenderState state, CallbackInfo ci) {
+    private void bephax$applyEmote(AvatarRenderState state, CallbackInfo ci) {
         EmotePose pose = ((EmotePoseAccess)state).bephax$getEmotePose();
         boolean butt = pose != null && pose.isAnimated("butt") && this.bephax$butt != null;
         if (this.bephax$butt != null) {
@@ -51,7 +51,7 @@ public abstract class PlayerEntityModelEmoteMixin {
         }
 
         if (pose != null) {
-            PlayerEntityModel self = (PlayerEntityModel)(Object)this;
+            PlayerModel self = (PlayerModel)(Object)this;
             EmoteApplier.apply(pose, "head", self.head);
             EmoteApplier.apply(pose, "torso", self.body);
             EmoteApplier.apply(pose, "right_arm", self.rightArm);

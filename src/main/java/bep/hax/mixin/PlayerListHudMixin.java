@@ -12,14 +12,14 @@ import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.render.BetterTab;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.hud.PlayerListHud;
-import net.minecraft.text.StringVisitable;
-import net.minecraft.text.OrderedText;
-import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerTabOverlay;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,7 +31,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(
-    value = {PlayerListHud.class},
+    value = {PlayerTabOverlay.class},
     priority = 1100
 )
 public class PlayerListHudMixin {
@@ -44,11 +44,11 @@ public class PlayerListHudMixin {
     }
 
     @Inject(
-        method = {"renderLatencyIcon"},
+        method = {"renderPingIcon"},
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void onRenderLatencyIcon(DrawContext context, int width, int x, int y, PlayerListEntry entry, CallbackInfo ci) {
+    private void onRenderLatencyIcon(GuiGraphics context, int width, int x, int y, PlayerInfo entry, CallbackInfo ci) {
         BetterTab betterTab = (BetterTab)Modules.get().get(BetterTab.class);
         if (betterTab != null && betterTab.isActive()) {
             if (BetterTabConfigHolder.shouldHidePing()) {
@@ -58,18 +58,18 @@ public class PlayerListHudMixin {
     }
 
     @ModifyExpressionValue(
-        method = {"collectPlayerEntries"},
+        method = {"getPlayerInfos"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/network/ClientPlayNetworkHandler;getListedPlayerListEntries()Ljava/util/Collection;"
+            target = "Lnet/minecraft/client/multiplayer/ClientPacketListener;getListedOnlinePlayers()Ljava/util/Collection;"
         )}
     )
-    private Collection<PlayerListEntry> filterPlayerEntries(Collection<PlayerListEntry> entries) {
+    private Collection<PlayerInfo> filterPlayerEntries(Collection<PlayerInfo> entries) {
         BetterTab betterTab = (BetterTab)Modules.get().get(BetterTab.class);
         if (betterTab != null && betterTab.isActive()) {
             boolean hideEnemies = BetterTabConfigHolder.shouldHideEnemies();
             boolean showOnlyFriends = BetterTabConfigHolder.shouldShowOnlyFriends();
-            return (Collection<PlayerListEntry>)(!hideEnemies && !showOnlyFriends ? entries : entries.stream().filter(entry -> {
+            return (Collection<PlayerInfo>)(!hideEnemies && !showOnlyFriends ? entries : entries.stream().filter(entry -> {
                 if (entry != null && entry.getProfile() != null) {
                     String name = entry.getProfile().name();
                     if (showOnlyFriends) {
@@ -90,7 +90,7 @@ public class PlayerListHudMixin {
         method = {"render"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/MinecraftClient;isInSingleplayer()Z"
+            target = "Lnet/minecraft/client/Minecraft;isLocalServer()Z"
         )}
     )
     private boolean bephax$hideHeadColumnSingleplayer(boolean original) {
@@ -101,7 +101,7 @@ public class PlayerListHudMixin {
         method = {"render"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/network/ClientConnection;isEncrypted()Z"
+            target = "Lnet/minecraft/network/Connection;isEncrypted()Z"
         )}
     )
     private boolean bephax$hideHeadColumnEncrypted(boolean original) {
@@ -118,11 +118,11 @@ public class PlayerListHudMixin {
         method = {"render"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/PlayerSkinDrawer;draw(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/util/Identifier;IIIZZI)V"
+            target = "Lnet/minecraft/client/gui/components/PlayerFaceRenderer;draw(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/resources/Identifier;IIIZZI)V"
         )}
     )
     private void wrapDrawSkin(
-        DrawContext context, Identifier texture, int x, int y, int size, boolean hasHatLayer, boolean hasJacketLayer, int alpha, Operation<Void> original
+        GuiGraphics context, Identifier texture, int x, int y, int size, boolean hasHatLayer, boolean hasJacketLayer, int alpha, Operation<Void> original
     ) {
         BetterTab betterTab = (BetterTab)Modules.get().get(BetterTab.class);
         if (betterTab == null || !betterTab.isActive() || !BetterTabConfigHolder.shouldHideIcons()) {
@@ -138,10 +138,10 @@ public class PlayerListHudMixin {
         method = {"render"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/DrawContext;fill(IIIII)V"
+            target = "Lnet/minecraft/client/gui/GuiGraphics;fill(IIIII)V"
         )}
     )
-    private void wrapFill(DrawContext context, int x1, int y1, int x2, int y2, int color, Operation<Void> original) {
+    private void wrapFill(GuiGraphics context, int x1, int y1, int x2, int y2, int color, Operation<Void> original) {
         if (BetterTabConfigHolder.isFadeActive()) {
             color = BetterTabConfigHolder.applyFadeAlpha(color);
         }
@@ -153,10 +153,10 @@ public class PlayerListHudMixin {
         method = {"render"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithShadow(Lnet/minecraft/client/font/TextRenderer;Lnet/minecraft/text/OrderedText;III)V"
+            target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)V"
         )}
     )
-    private void wrapDrawOrderedText(DrawContext context, TextRenderer textRenderer, OrderedText text, int x, int y, int color, Operation<Void> original) {
+    private void wrapDrawOrderedText(GuiGraphics context, Font textRenderer, FormattedCharSequence text, int x, int y, int color, Operation<Void> original) {
         if (BetterTabConfigHolder.isFadeActive()) {
             color = BetterTabConfigHolder.applyFadeAlpha(color);
         }
@@ -173,16 +173,16 @@ public class PlayerListHudMixin {
         method = {"render"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithShadow(Lnet/minecraft/client/font/TextRenderer;Lnet/minecraft/text/Text;III)V"
+            target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"
         )}
     )
-    private void wrapDrawText(DrawContext context, TextRenderer textRenderer, Text text, int x, int y, int color, Operation<Void> original) {
+    private void wrapDrawText(GuiGraphics context, Font textRenderer, Component text, int x, int y, int color, Operation<Void> original) {
         if (BetterTabConfigHolder.isFadeActive()) {
             color = BetterTabConfigHolder.applyFadeAlpha(color);
         }
 
         if (bephax$customFontActive()) {
-            TabFontRenderer.get().submit(text.asOrderedText(), x, y, color);
+            TabFontRenderer.get().submit(text.getVisualOrderText(), x, y, color);
             original.call(new Object[]{context, textRenderer, text, x, y, color & 16777215 | 16777216});
         } else {
             original.call(new Object[]{context, textRenderer, text, x, y, color});
@@ -190,28 +190,28 @@ public class PlayerListHudMixin {
     }
 
     @WrapOperation(
-        method = {"renderLatencyIcon", "renderHearts"},
+        method = {"renderPingIcon", "renderTablistHearts"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/DrawContext;drawGuiTexture(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/util/Identifier;IIII)V"
+            target = "Lnet/minecraft/client/gui/GuiGraphics;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"
         )}
     )
-    private void bephax$fadeSprite(DrawContext context, RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height, Operation<Void> original) {
+    private void bephax$fadeSprite(GuiGraphics context, RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height, Operation<Void> original) {
         if (BetterTabConfigHolder.isFadeActive()) {
-            context.drawGuiTexture(pipeline, sprite, x, y, width, height, BetterTabConfigHolder.applyFadeAlpha(-1));
+            context.blitSprite(pipeline, sprite, x, y, width, height, BetterTabConfigHolder.applyFadeAlpha(-1));
         } else {
             original.call(new Object[]{context, pipeline, sprite, x, y, width, height});
         }
     }
 
     @WrapOperation(
-        method = {"renderScoreboardObjective", "renderHearts"},
+        method = {"renderTablistScore", "renderTablistHearts"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithShadow(Lnet/minecraft/client/font/TextRenderer;Lnet/minecraft/text/Text;III)V"
+            target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"
         )}
     )
-    private void bephax$fadeScoreText(DrawContext context, TextRenderer textRenderer, Text text, int x, int y, int color, Operation<Void> original) {
+    private void bephax$fadeScoreText(GuiGraphics context, Font textRenderer, Component text, int x, int y, int color, Operation<Void> original) {
         if (BetterTabConfigHolder.isFadeActive()) {
             color = BetterTabConfigHolder.applyFadeAlpha(color);
         }
@@ -223,10 +223,10 @@ public class PlayerListHudMixin {
         method = {"render"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/font/TextRenderer;getWidth(Lnet/minecraft/text/StringVisitable;)I"
+            target = "Lnet/minecraft/client/gui/Font;width(Lnet/minecraft/network/chat/FormattedText;)I"
         )}
     )
-    private int bephax$visitableWidthWithCustomFont(TextRenderer textRenderer, StringVisitable text, Operation<Integer> original) {
+    private int bephax$visitableWidthWithCustomFont(Font textRenderer, FormattedText text, Operation<Integer> original) {
         return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : (Integer)original.call(new Object[]{textRenderer, text});
     }
 
@@ -234,10 +234,10 @@ public class PlayerListHudMixin {
         method = {"render"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/font/TextRenderer;getWidth(Lnet/minecraft/text/OrderedText;)I"
+            target = "Lnet/minecraft/client/gui/Font;width(Lnet/minecraft/util/FormattedCharSequence;)I"
         )}
     )
-    private int bephax$orderedWidthWithCustomFont(TextRenderer textRenderer, OrderedText text, Operation<Integer> original) {
+    private int bephax$orderedWidthWithCustomFont(Font textRenderer, FormattedCharSequence text, Operation<Integer> original) {
         return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : (Integer)original.call(new Object[]{textRenderer, text});
     }
 
@@ -245,10 +245,10 @@ public class PlayerListHudMixin {
         method = {"render"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/font/TextRenderer;getWidth(Ljava/lang/String;)I"
+            target = "Lnet/minecraft/client/gui/Font;width(Ljava/lang/String;)I"
         )}
     )
-    private int bephax$stringWidthWithCustomFont(TextRenderer textRenderer, String text, Operation<Integer> original) {
+    private int bephax$stringWidthWithCustomFont(Font textRenderer, String text, Operation<Integer> original) {
         return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : (Integer)original.call(new Object[]{textRenderer, text});
     }
 
@@ -278,7 +278,7 @@ public class PlayerListHudMixin {
         if (!BetterTabConfigHolder.useFixedSectionWidth()) {
             return columnWidth;
         } else {
-            int max = MeteorClient.mc.getWindow().getScaledWidth() - 50;
+            int max = MeteorClient.mc.getWindow().getGuiScaledWidth() - 50;
             return Math.min(BetterTabConfigHolder.getSectionWidth(), Math.max(20, max));
         }
     }

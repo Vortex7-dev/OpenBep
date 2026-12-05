@@ -4,7 +4,7 @@ import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
 
 public final class GrimShulkerState {
     public static final int CAPACITY = 512;
@@ -35,7 +35,7 @@ public final class GrimShulkerState {
                 this.pending.clear();
                 this.overflow = true;
             } else {
-                this.pending.addLast(new GrimShulkerState.Observation(position.toImmutable(), closing));
+                this.pending.addLast(new GrimShulkerState.Observation(position.immutable(), closing));
             }
         }
     }

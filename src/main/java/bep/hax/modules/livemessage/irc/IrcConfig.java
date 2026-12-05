@@ -7,7 +7,7 @@ import com.google.gson.JsonObject;
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -139,7 +139,7 @@ public class IrcConfig {
         if (useCustomServer && nickname != null && !nickname.isEmpty()) {
             return nickname;
         } else {
-            MinecraftClient mc = MinecraftClient.getInstance();
+            Minecraft mc = Minecraft.getInstance();
             return mc.player != null ? mc.player.getName().getString() : "BepUser" + (int)(Math.random() * 9999.0);
         }
     }

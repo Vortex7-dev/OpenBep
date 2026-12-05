@@ -2,14 +2,14 @@ package bep.hax.util;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
 
 public class PositionUtil {
     public PositionUtil() {
     }
 
-    public static List<BlockPos> getAllInBox(Box box) {
+    public static List<BlockPos> getAllInBox(AABB box) {
         List<BlockPos> intersections = new ArrayList<>();
 
         for (int x = (int)Math.floor(box.minX); x < Math.ceil(box.maxX); x++) {

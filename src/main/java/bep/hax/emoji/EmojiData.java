@@ -16,11 +16,11 @@ import java.util.Map;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.minecraft.text.Text;
-import net.minecraft.text.TranslatableTextContent;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.TextContent;
-import net.minecraft.text.PlainTextContent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentContents;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.network.chat.contents.TranslatableContents;
 
 public final class EmojiData {
     private static final Pattern SHORTCODE = Pattern.compile(":([A-Za-z0-9_+\\-]+):");
@@ -141,28 +141,28 @@ public final class EmojiData {
         }
     }
 
-    public static Text expandText(Text text) {
+    public static Component expandText(Component text) {
         if (text == null) {
             return text;
         } else {
             String flat = text.getString();
             boolean hasShortcodes = !MAP.isEmpty() && flat.indexOf(58) >= 0;
-            return (Text)(!hasShortcodes && stripUnrenderable(flat) == flat ? text : mapStrings(text, EmojiData::expand));
+            return (Component)(!hasShortcodes && stripUnrenderable(flat) == flat ? text : mapStrings(text, EmojiData::expand));
         }
     }
 
-    public static MutableText mapStrings(Text text, UnaryOperator<String> map) {
-        TextContent content = text.getContent();
-        MutableText out;
-        if (content instanceof PlainTextContent plain) {
-            out = MutableText.of(PlainTextContent.of(map.apply(plain.string())));
-        } else if (content instanceof TranslatableTextContent tr) {
+    public static MutableComponent mapStrings(Component text, UnaryOperator<String> map) {
+        ComponentContents content = text.getContents();
+        MutableComponent out;
+        if (content instanceof PlainTextContents plain) {
+            out = MutableComponent.create(PlainTextContents.create(map.apply(plain.text())));
+        } else if (content instanceof TranslatableContents tr) {
             Object[] args = tr.getArgs();
             Object[] newArgs = new Object[args.length];
 
             for (int i = 0; i < args.length; i++) {
                 Object a = args[i];
-                if (a instanceof Text t) {
+                if (a instanceof Component t) {
                     newArgs[i] = mapStrings(t, map);
                 } else if (a instanceof String s) {
                     newArgs[i] = map.apply(s);
@@ -171,14 +171,14 @@ public final class EmojiData {
                 }
             }
 
-            out = MutableText.of(new TranslatableTextContent(tr.getKey(), tr.getFallback(), newArgs));
+            out = MutableComponent.create(new TranslatableContents(tr.getKey(), tr.getFallback(), newArgs));
         } else {
-            out = MutableText.of(content);
+            out = MutableComponent.create(content);
         }
 
         out.setStyle(text.getStyle());
 
-        for (Text sibling : text.getSiblings()) {
+        for (Component sibling : text.getSiblings()) {
             out.append(mapStrings(sibling, map));
         }
 

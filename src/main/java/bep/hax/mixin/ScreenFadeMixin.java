@@ -2,8 +2,8 @@ package bep.hax.mixin;
 
 import bep.hax.util.InventoryTweaksConfigHolder;
 import bep.hax.util.ScreenFade;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -15,11 +15,11 @@ public abstract class ScreenFadeMixin {
     }
 
     @Inject(
-        method = {"renderWithTooltip"},
+        method = {"renderWithTooltipAndSubtitles"},
         at = {@At("HEAD")}
     )
     private void bephax$fadeBegin(CallbackInfo ci) {
-        if ((Object)this instanceof HandledScreen) {
+        if ((Object)this instanceof AbstractContainerScreen) {
             if (InventoryTweaksConfigHolder.isFadeActive()) {
                 InventoryTweaksConfigHolder.updateFade(true);
                 float a = InventoryTweaksConfigHolder.getFadeAlpha();
@@ -31,7 +31,7 @@ public abstract class ScreenFadeMixin {
     }
 
     @Inject(
-        method = {"renderWithTooltip"},
+        method = {"renderWithTooltipAndSubtitles"},
         at = {@At("RETURN")}
     )
     private void bephax$fadeEnd(CallbackInfo ci) {

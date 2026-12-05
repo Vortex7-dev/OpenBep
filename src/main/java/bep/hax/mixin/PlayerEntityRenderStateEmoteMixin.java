@@ -3,11 +3,11 @@ package bep.hax.mixin;
 import bep.hax.accessor.EmotePoseAccess;
 import bep.hax.util.prox.emote.EmoteInstance;
 import bep.hax.util.prox.emote.EmotePose;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
-@Mixin({PlayerEntityRenderState.class})
+@Mixin({AvatarRenderState.class})
 public class PlayerEntityRenderStateEmoteMixin implements EmotePoseAccess {
     @Unique
     private EmotePose bephax$emotePose;

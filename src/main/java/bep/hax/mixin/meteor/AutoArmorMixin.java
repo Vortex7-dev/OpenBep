@@ -14,14 +14,14 @@ import meteordevelopment.meteorclient.systems.modules.combat.AutoArmor;
 import meteordevelopment.meteorclient.systems.modules.combat.AutoArmor.Protection;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
-import net.minecraft.component.type.EquippableComponent;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.entity.EquipmentSlot.Type;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EquipmentSlot.Type;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.equipment.Equippable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -46,7 +46,7 @@ public abstract class AutoArmorMixin extends Module {
     private Setting<Integer> delay;
     @Shadow
     @Final
-    private Setting<Set<RegistryKey<Enchantment>>> avoidedEnchantments;
+    private Setting<Set<ResourceKey<Enchantment>>> avoidedEnchantments;
     @Shadow
     @Final
     private Setting<Boolean> blastLeggings;
@@ -130,17 +130,17 @@ public abstract class AutoArmorMixin extends Module {
         cancellable = true
     )
     private void bephax$onTick(CallbackInfo ci) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             if (this.bephax$mode != null && this.bephax$mode.get() == AutoArmorBepMode.Mending) {
                 ci.cancel();
                 if (this.bephax$cooldownTicks > 0) {
                     this.bephax$cooldownTicks--;
-                } else if (this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler) {
+                } else if (this.mc.player.containerMenu == this.mc.player.inventoryMenu) {
                     EquipmentSlot[] armorSlots = new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
                     for (EquipmentSlot slot : armorSlots) {
                         if (slot != EquipmentSlot.CHEST || !ChestSwapGlide.ownsChestSlot()) {
-                            ItemStack equipped = this.mc.player.getEquippedStack(slot);
+                            ItemStack equipped = this.mc.player.getItemBySlot(slot);
                             if (equipped.isEmpty()) {
                                 int bestSlot = this.bephax$findLowestDurabilitySlot(slot);
                                 if (bestSlot != -1) {
@@ -152,7 +152,7 @@ public abstract class AutoArmorMixin extends Module {
                                 if (durabilityPercent >= (Double)this.bephax$durabilityThreshold.get()) {
                                     int bestSlot = this.bephax$findLowestDurabilitySlot(slot);
                                     if (bestSlot != -1) {
-                                        ItemStack candidate = this.mc.player.getInventory().getStack(bestSlot);
+                                        ItemStack candidate = this.mc.player.getInventory().getItem(bestSlot);
                                         double candidateDurability = this.bephax$getDurabilityPercent(candidate);
                                         if (candidateDurability < durabilityPercent) {
                                             this.bephax$swapArmorPiece(bestSlot, slot);
@@ -170,12 +170,12 @@ public abstract class AutoArmorMixin extends Module {
 
     @Unique
     private double bephax$getDurabilityPercent(ItemStack stack) {
-        if (!stack.isEmpty() && stack.isDamageable()) {
+        if (!stack.isEmpty() && stack.isDamageableItem()) {
             int maxDamage = stack.getMaxDamage();
             if (maxDamage == 0) {
                 return 100.0;
             } else {
-                int currentDamage = stack.getDamage();
+                int currentDamage = stack.getDamageValue();
                 return (double)(maxDamage - currentDamage) / maxDamage * 100.0;
             }
         } else {
@@ -190,14 +190,14 @@ public abstract class AutoArmorMixin extends Module {
         } else {
             int bestSlot = -1;
             double lowestDurability = 100.0;
-            int targetSlotId = targetSlot.getEntitySlotId();
+            int targetSlotId = targetSlot.getIndex();
             int pair = ChestSwapGlide.reservedPairSlot();
 
             for (int i = 0; i < 36; i++) {
-                ItemStack stack = this.mc.player.getInventory().getStack(i);
+                ItemStack stack = this.mc.player.getInventory().getItem(i);
                 if (!stack.isEmpty() && i != pair) {
                     int itemSlotId = this.bephax$getItemSlotId(stack);
-                    if (itemSlotId == targetSlotId && Utils.hasEnchantment(stack, Enchantments.MENDING) && stack.getDamage() != 0) {
+                    if (itemSlotId == targetSlotId && Utils.hasEnchantment(stack, Enchantments.MENDING) && stack.getDamageValue() != 0) {
                         double durability = this.bephax$getDurabilityPercent(stack);
                         if (durability < lowestDurability) {
                             lowestDurability = durability;
@@ -213,13 +213,13 @@ public abstract class AutoArmorMixin extends Module {
 
     @Unique
     private int bephax$getItemSlotId(ItemStack stack) {
-        if (stack.contains(DataComponentTypes.GLIDER)) {
+        if (stack.has(DataComponents.GLIDER)) {
             return 2;
         } else {
-            if (stack.contains(DataComponentTypes.EQUIPPABLE)) {
-                EquipmentSlot slot = ((EquippableComponent)stack.get(DataComponentTypes.EQUIPPABLE)).slot();
+            if (stack.has(DataComponents.EQUIPPABLE)) {
+                EquipmentSlot slot = ((Equippable)stack.get(DataComponents.EQUIPPABLE)).slot();
                 if (slot.getType() == Type.HUMANOID_ARMOR) {
-                    return slot.getEntitySlotId();
+                    return slot.getIndex();
                 }
             }
 

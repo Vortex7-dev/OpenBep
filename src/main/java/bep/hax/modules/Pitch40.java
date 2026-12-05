@@ -27,15 +27,15 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.movement.elytrafly.ElytraFlightModes;
 import meteordevelopment.meteorclient.systems.modules.movement.elytrafly.ElytraFly;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.projectile.FireworkRocketEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.world.World;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.registry.RegistryKey;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 public class Pitch40 extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -62,7 +62,7 @@ public class Pitch40 extends Module {
                     .visible(this.guardedEconomy::get))
                 .build()
         );
-    private Vec3d economyPosition;
+    private Vec3 economyPosition;
     private boolean economyEmergency;
     private boolean economyNeedsRocket;
     private String economyStatus = "calibrating";
@@ -176,7 +176,7 @@ public class Pitch40 extends Module {
     private final Pitch40.OwnedBound upperBound = new Pitch40.OwnedBound();
     private Object flightPlayer;
     private Object flightWorld;
-    private Vec3d lastGlidePosition;
+    private Vec3 lastGlidePosition;
     private Set<Integer> attachedRockets = Set.of();
     private boolean conflictPaused;
     private boolean resumeBoostAfterConflict;
@@ -196,7 +196,7 @@ public class Pitch40 extends Module {
     private boolean waypointRocket;
     private ElytraRecast elytraRecast = null;
     private boolean recastToggledByUs = false;
-    private RegistryKey<World> lastDimension = null;
+    private ResourceKey<Level> lastDimension = null;
     private boolean userDisabledElytraFly = false;
     private boolean wasElytraFlyActive = false;
     private boolean waitingNoticeShown = false;
@@ -232,7 +232,7 @@ public class Pitch40 extends Module {
             && mode != null
             && mode.get() == ElytraFlightModes.Pitch40
             && this.mc.player != null
-            && this.mc.player.isGliding()
+            && this.mc.player.isFallFlying()
             && !this.movementConflict();
     }
 
@@ -357,7 +357,7 @@ public class Pitch40 extends Module {
     }
 
     private void driveBoost() {
-        if (this.mc.player != null && this.mc.player.isGliding()) {
+        if (this.mc.player != null && this.mc.player.isFallFlying()) {
             RocketBoost boost = this.getRocketBoost();
             if (boost != null && boost.isActive()) {
                 boost.declareTravelling();
@@ -471,7 +471,7 @@ public class Pitch40 extends Module {
             return true;
         } else {
             ControlFly control = (ControlFly)Modules.get().get(ControlFly.class);
-            return control != null && control.isActive() && this.mc.player != null && this.mc.player.isGliding();
+            return control != null && control.isActive() && this.mc.player != null && this.mc.player.isFallFlying();
         }
     }
 
@@ -570,12 +570,12 @@ public class Pitch40 extends Module {
             this.resumeBoostAfterConflict = false;
             this.resumeRecastAfterConflict = false;
             this.flightPlayer = this.mc.player;
-            this.flightWorld = this.mc.world;
+            this.flightWorld = this.mc.level;
             this.launchRetryDelay = 0;
             this.elytraFlyRetryDelay = 0;
             this.debugTicks = 0;
             this.elytraRecast = (ElytraRecast)Modules.get().get(ElytraRecast.class);
-            this.lastDimension = this.mc.world != null ? this.mc.world.getRegistryKey() : null;
+            this.lastDimension = this.mc.level != null ? this.mc.level.dimension() : null;
             this.userDisabledElytraFly = false;
             this.waitingNoticeShown = false;
             this.noRocketsNoticeShown = false;
@@ -633,14 +633,14 @@ public class Pitch40 extends Module {
     )
     private void onTick(Pre event) {
         if (this.isActive()) {
-            if (this.mc.player != null && this.mc.world != null) {
+            if (this.mc.player != null && this.mc.level != null) {
                 WaypointFollower follower = (WaypointFollower)Modules.get().get(WaypointFollower.class);
                 this.waypointRocket = this.waypointRocket | (follower != null && follower.consumeRocketRequest(this));
                 if (this.launchRetryDelay > 0) {
                     this.launchRetryDelay--;
                 }
 
-                if (this.mc.player.isGliding()) {
+                if (this.mc.player.isFallFlying()) {
                     TickPacer.arm();
                 }
 
@@ -656,7 +656,7 @@ public class Pitch40 extends Module {
                     Module fly = this.getElytraFly();
                     if (fly != null) {
                         boolean elytraRecastRecovering = this.elytraRecast != null && this.elytraRecast.isActive() && this.elytraRecast.isRecovering();
-                        RegistryKey<World> currentDimension = this.mc.world.getRegistryKey();
+                        ResourceKey<Level> currentDimension = this.mc.level.dimension();
                         if (this.lastDimension != null && !this.lastDimension.equals(currentDimension)) {
                             this.info("Dimension changed! Syncing bounds to ElytraFly.", new Object[0]);
                             this.lastDimension = currentDimension;
@@ -681,10 +681,10 @@ public class Pitch40 extends Module {
                             boolean wantBurst = this.rocketWanted;
                             this.rocketWanted = false;
                             boolean supportedGlide = this.mc.player.isAlive()
-                                && this.mc.player.isGliding()
-                                && !this.mc.player.isOnGround()
-                                && !this.mc.player.hasVehicle()
-                                && !this.mc.player.isTouchingWater()
+                                && this.mc.player.isFallFlying()
+                                && !this.mc.player.onGround()
+                                && !this.mc.player.isPassenger()
+                                && !this.mc.player.isInWater()
                                 && !this.mc.player.isInLava();
                             boolean rocketBurst = wantBurst
                                 && elytraFlyActive
@@ -706,7 +706,7 @@ public class Pitch40 extends Module {
                             this.glideSwap.tick((Boolean)this.chestSwap.get() && elytraFlyActive && supportedGlide && !elytraRecastRecovering, rocketBurst);
                             if (!elytraFlyActive) {
                                 this.resetGlideTracking();
-                                boolean isValidDimension = World.OVERWORLD.equals(currentDimension) || World.END.equals(currentDimension);
+                                boolean isValidDimension = Level.OVERWORLD.equals(currentDimension) || Level.END.equals(currentDimension);
                                 if (this.elytraFlyRetryDelay > 0) {
                                     this.elytraFlyRetryDelay--;
                                 } else {
@@ -770,8 +770,8 @@ public class Pitch40 extends Module {
     }
 
     private boolean steerEconomy() {
-        Vec3d position = this.mc.player.getEntityPos();
-        Vec3d velocity = this.economyPosition == null ? null : position.subtract(this.economyPosition);
+        Vec3 position = this.mc.player.position();
+        Vec3 velocity = this.economyPosition == null ? null : position.subtract(this.economyPosition);
         this.economyPosition = position;
         if (velocity != null && !(velocity.length() > 40.0)) {
             RocketBoost boost = this.getRocketBoost();
@@ -780,12 +780,12 @@ public class Pitch40 extends Module {
                 this.releaseEconomyAim();
                 return false;
             } else {
-                double gravity = this.mc.player.getAttributeValue(EntityAttributes.GRAVITY);
+                double gravity = this.mc.player.getAttributeValue(Attributes.GRAVITY);
                 if (Double.isFinite(gravity)
                     && !(gravity < 0.0)
-                    && !this.mc.player.isClimbing()
-                    && !this.mc.player.hasStatusEffect(StatusEffects.LEVITATION)
-                    && !this.mc.player.noClip) {
+                    && !this.mc.player.onClimbable()
+                    && !this.mc.player.hasEffect(MobEffects.LEVITATION)
+                    && !this.mc.player.noPhysics) {
                     double y = position.y;
                     double lower = (Double)this.pitch40LowerBounds.get();
                     double upper = (Double)this.pitch40UpperBounds.get();
@@ -798,7 +798,7 @@ public class Pitch40 extends Module {
                     boolean possible = powered || this.rocket.pending() || spending;
                     TravelForecast.Model model = new TravelForecast.Model(
                         gravity,
-                        this.mc.player.hasStatusEffect(StatusEffects.SLOW_FALLING),
+                        this.mc.player.hasEffect(MobEffects.SLOW_FALLING),
                         this.riding() ? boost.windowThreshold() : 0.0,
                         RocketBoost.antiTickSkipping(),
                         0.0,
@@ -810,8 +810,8 @@ public class Pitch40 extends Module {
                         this.economyStatus = "movement owner";
                         return false;
                     } else {
-                        Vec3d lastLook = Vec3d.fromPolar(rotation.getServerPitch(), rotation.getServerYaw());
-                        float yaw = this.mc.player.getYaw();
+                        Vec3 lastLook = Vec3.directionFromRotation(rotation.getServerPitch(), rotation.getServerYaw());
+                        float yaw = this.mc.player.getYRot();
                         float preferred = !this.economyEmergency && !spending
                             ? (y >= upper - 8.0 ? 20.0F : (velocity.y > 0.02 ? -5.0F : 10.0F))
                             : -30.0F;
@@ -826,7 +826,7 @@ public class Pitch40 extends Module {
                                 possible,
                                 Math.min(0.0, lower - 8.0 - y),
                                 Math.max(0.0, upper + 8.0 - y),
-                                (offset, step) -> FlightPathClearance.isClear(this.mc.player, this.mc.world, offset, step)
+                                (offset, step) -> FlightPathClearance.isClear(this.mc.player, this.mc.level, offset, step)
                             );
                             if (Double.isFinite(score)) {
                                 if (!rotation.setRotationFullInstant(this, 0, yaw, pitch)) {
@@ -860,11 +860,11 @@ public class Pitch40 extends Module {
     }
 
     private int rocketCount() {
-        int count = this.mc.player.getOffHandStack().isOf(Items.FIREWORK_ROCKET) ? this.mc.player.getOffHandStack().getCount() : 0;
+        int count = this.mc.player.getOffhandItem().is(Items.FIREWORK_ROCKET) ? this.mc.player.getOffhandItem().getCount() : 0;
 
         for (int slot = 0; slot < 36; slot++) {
-            ItemStack stack = this.mc.player.getInventory().getStack(slot);
-            if (stack.isOf(Items.FIREWORK_ROCKET)) {
+            ItemStack stack = this.mc.player.getInventory().getItem(slot);
+            if (stack.is(Items.FIREWORK_ROCKET)) {
                 count += stack.getCount();
             }
         }
@@ -914,9 +914,9 @@ public class Pitch40 extends Module {
     }
 
     private void refreshFlightContext() {
-        if (this.flightPlayer != this.mc.player || this.flightWorld != this.mc.world) {
+        if (this.flightPlayer != this.mc.player || this.flightWorld != this.mc.level) {
             this.flightPlayer = this.mc.player;
-            this.flightWorld = this.mc.world;
+            this.flightWorld = this.mc.level;
             this.resetFlightState();
             this.glideSwap.reset();
             Module fly = this.getElytraFly();
@@ -934,14 +934,14 @@ public class Pitch40 extends Module {
     }
 
     private void trackGlideCycle() {
-        Vec3d position = this.mc.player.getEntityPos();
+        Vec3 position = this.mc.player.position();
         if (this.lastGlidePosition != null) {
-            this.blocksSinceRocket = this.blocksSinceRocket + position.subtract(this.lastGlidePosition).horizontalLength();
+            this.blocksSinceRocket = this.blocksSinceRocket + position.subtract(this.lastGlidePosition).horizontalDistance();
         }
 
         this.lastGlidePosition = position;
         double playerY = this.mc.player.getY();
-        double velocityY = this.mc.player.getVelocity().y;
+        double velocityY = this.mc.player.getDeltaMovement().y;
         boolean shortApex = this.cycle
             .sample(
                 playerY,
@@ -961,11 +961,11 @@ public class Pitch40 extends Module {
     }
 
     private double getSpeedBPS() {
-        return this.mc.player.getVelocity().length() * 20.0;
+        return this.mc.player.getDeltaMovement().length() * 20.0;
     }
 
     private boolean isClimbing() {
-        return this.mc.player.getPitch() < 0.0F || this.mc.player.getVelocity().y > 0.02;
+        return this.mc.player.getXRot() < 0.0F || this.mc.player.getDeltaMovement().y > 0.02;
     }
 
     private boolean isRocketBoosting() {
@@ -973,12 +973,12 @@ public class Pitch40 extends Module {
     }
 
     private Set<Integer> attachedRocketIds() {
-        return this.mc.player != null && this.mc.world != null
+        return this.mc.player != null && this.mc.level != null
             ? this.mc
-                .world
-                .getEntitiesByClass(
+                .level
+                .getEntitiesOfClass(
                     FireworkRocketEntity.class,
-                    this.mc.player.getBoundingBox().expand(2.0),
+                    this.mc.player.getBoundingBox().inflate(2.0),
                     entity -> ((FireworkRocketEntityAccessor)entity).getAttachedToEntity() == this.mc.player
                 )
                 .stream()
@@ -999,13 +999,13 @@ public class Pitch40 extends Module {
 
     private void spendRocket(boolean recovering) {
         if (this.rockets.get() != Pitch40.Rockets.Off) {
-            if (this.mc.player.isGliding()) {
+            if (this.mc.player.isFallFlying()) {
                 if (recovering) {
                     this.cycle.needsRocket = false;
                     this.cycle.rideArmed = false;
                 } else {
                     double playerY = this.mc.player.getY();
-                    Vec3d velocity = this.mc.player.getVelocity();
+                    Vec3 velocity = this.mc.player.getDeltaMovement();
                     double floor = (Double)this.pitch40LowerBounds.get();
                     boolean emergency = this.waypointRocket || playerY < floor - 10.0 && (velocity.length() < 0.8 || playerY < floor - 30.0);
                     if ((Boolean)this.guardedEconomy.get()) {
@@ -1019,8 +1019,8 @@ public class Pitch40 extends Module {
                             return;
                         }
 
-                        Vec3d look = Vec3d.fromPolar(rotation.getSentPitch(), rotation.getSentYaw());
-                        if (!emergency && !this.riding() && velocity.dotProduct(look) >= 0.7) {
+                        Vec3 look = Vec3.directionFromRotation(rotation.getSentPitch(), rotation.getSentYaw());
+                        if (!emergency && !this.riding() && velocity.dot(look) >= 0.7) {
                             return;
                         }
                     }
@@ -1031,7 +1031,7 @@ public class Pitch40 extends Module {
                         } else {
                             if (!emergency && !(Boolean)this.guardedEconomy.get()) {
                                 if (this.riding()) {
-                                    if (this.cycle.goingUp && this.mc.player.getPitch() >= 5.0F) {
+                                    if (this.cycle.goingUp && this.mc.player.getXRot() >= 5.0F) {
                                         this.cycle.rideArmed = true;
                                     }
 
@@ -1043,7 +1043,7 @@ public class Pitch40 extends Module {
                                         return;
                                     }
 
-                                    if (velocity.dotProduct(this.mc.player.getRotationVector()) >= 0.7) {
+                                    if (velocity.dot(this.mc.player.getLookAngle()) >= 0.7) {
                                         return;
                                     }
                                 }
@@ -1085,7 +1085,7 @@ public class Pitch40 extends Module {
                                                         this.rocket.attempts(),
                                                         emergency ? "under the floor" : (this.cycle.rocketForBoost ? "for the boost" : "to hold the corridor"),
                                                         playerY,
-                                                        this.mc.player.getPitch(),
+                                                        this.mc.player.getXRot(),
                                                         this.getSpeedBPS(),
                                                         this.blocksSinceRocket,
                                                         this.riding() ? ", RocketBoost riding it" : ""
@@ -1109,16 +1109,16 @@ public class Pitch40 extends Module {
         if (this.mc.player == null) {
             return "no player";
         } else {
-            Vec3d velocity = this.mc.player.getVelocity();
+            Vec3 velocity = this.mc.player.getDeltaMovement();
             String rocketStatus = this.rocket.pending()
                 ? "rocket requested " + this.rocket.age() + " ticks ago, attachment unconfirmed"
                 : (this.isRocketBoosting() ? "a rocket attached" : "no rocket");
             return String.format(
                 "%s at %.0f b/s (%.1f vertical), pitch %.0f, Y %.0f, %s%s",
                 this.cycle.goingUp ? "climb" : "dive",
-                velocity.horizontalLength() * 20.0,
+                velocity.horizontalDistance() * 20.0,
                 velocity.y * 20.0,
-                this.mc.player.getPitch(),
+                this.mc.player.getXRot(),
                 this.mc.player.getY(),
                 rocketStatus,
                 this.riding() ? ", RocketBoost riding" : ""
@@ -1129,14 +1129,14 @@ public class Pitch40 extends Module {
     private void debugLine() {
         if (BepSettings.debug() && ++this.debugTicks >= 40) {
             this.debugTicks = 0;
-            Vec3d velocity = this.mc.player.getVelocity();
+            Vec3 velocity = this.mc.player.getDeltaMovement();
             this.info(
                 "%.1f b/s | %.1f b/s vertical | Y %.0f | pitch %.0f | %d rocket requests, %.0f blocks since%s%s | %s, %d catch-up ticks paced",
                 new Object[]{
-                    velocity.horizontalLength() * 20.0,
+                    velocity.horizontalDistance() * 20.0,
                     velocity.y * 20.0,
                     this.mc.player.getY(),
-                    this.mc.player.getPitch(),
+                    this.mc.player.getXRot(),
                     this.rocket.attempts(),
                     this.blocksSinceRocket,
                     this.riding() ? " | ride" : "",

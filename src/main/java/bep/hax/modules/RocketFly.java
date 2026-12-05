@@ -17,16 +17,16 @@ import meteordevelopment.meteorclient.settings.IntSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.projectile.FireworkRocketEntity;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 
 public class RocketFly extends Module {
     private long lastRocketUse = 0L;
@@ -140,7 +140,7 @@ public class RocketFly extends Module {
         this.rocket.reset();
         this.attachedRockets = Set.of();
         this.flightPlayer = this.mc.player;
-        this.flightWorld = this.mc.world;
+        this.flightWorld = this.mc.level;
         this.lastRocketUse = 0L;
         this.launched = false;
         this.yTarget = -1.0;
@@ -156,7 +156,7 @@ public class RocketFly extends Module {
             this.enableBoost();
         }
 
-        if (this.mc.player == null || !this.mc.player.isGliding()) {
+        if (this.mc.player == null || !this.mc.player.isFallFlying()) {
             this.info("You must be flying before enabling RocketFly.", new Object[0]);
         }
     }
@@ -177,7 +177,7 @@ public class RocketFly extends Module {
 
     private void setJumpKey(boolean down) {
         this.jumpKeyDown = down;
-        this.mc.options.jumpKey.setPressed(down);
+        this.mc.options.keyJump.setDown(down);
     }
 
     private void releaseJumpKey() {
@@ -223,7 +223,7 @@ public class RocketFly extends Module {
             }
 
             RocketBoost boost = (RocketBoost)Modules.get().get(RocketBoost.class);
-            if (boost != null && boost.isActive() && this.mc.player.isGliding()) {
+            if (boost != null && boost.isActive() && this.mc.player.isFallFlying()) {
                 boost.declareTravelling();
             }
         }
@@ -232,7 +232,7 @@ public class RocketFly extends Module {
     public void tickFlyLogic() {
         if (this.mc.player != null) {
             double currentY = this.mc.player.getY();
-            if (this.mc.player.isGliding()) {
+            if (this.mc.player.isFallFlying()) {
                 this.releaseJumpKey();
                 if (this.yTarget == -1.0 || !this.launched) {
                     if ((Boolean)this.useManualY.get()) {
@@ -265,11 +265,11 @@ public class RocketFly extends Module {
                         this.targetPitch = 0.0F;
                     }
 
-                    float currentPitch = this.mc.player.getPitch();
+                    float currentPitch = this.mc.player.getXRot();
                     float pitchDiff = this.targetPitch - currentPitch;
-                    this.mc.player.setPitch(currentPitch + pitchDiff * 0.1F);
+                    this.mc.player.setXRot(currentPitch + pitchDiff * 0.1F);
                     if ((Boolean)this.useBoost.get() && (Boolean)this.diagonalSnap.get() && !this.steeredByWaypointFollower()) {
-                        this.mc.player.setYaw(snapToDiagonal(this.mc.player.getYaw()));
+                        this.mc.player.setYRot(snapToDiagonal(this.mc.player.getYRot()));
                     }
                 }
 
@@ -279,7 +279,7 @@ public class RocketFly extends Module {
             } else {
                 this.endPorpoise();
                 if (!this.launched) {
-                    if (this.mc.player.isOnGround()) {
+                    if (this.mc.player.onGround()) {
                         if (++this.groundedTicks > 40) {
                             this.releaseJumpKey();
                             if (!this.groundStuckWarned) {
@@ -313,12 +313,12 @@ public class RocketFly extends Module {
 
     private boolean porpoiseTravel(double y) {
         if ((Boolean)this.useBoost.get() && (Boolean)this.boostPorpoise.get() && this.boostWindowGrace != 0) {
-            if (!(Math.abs(this.mc.player.getAttributeValue(EntityAttributes.GRAVITY) - 0.08) > 1.0E-9)
-                && !this.mc.player.hasStatusEffect(StatusEffects.SLOW_FALLING)
-                && !this.mc.player.hasStatusEffect(StatusEffects.LEVITATION)
-                && !this.mc.player.isTouchingWater()
+            if (!(Math.abs(this.mc.player.getAttributeValue(Attributes.GRAVITY) - 0.08) > 1.0E-9)
+                && !this.mc.player.hasEffect(MobEffects.SLOW_FALLING)
+                && !this.mc.player.hasEffect(MobEffects.LEVITATION)
+                && !this.mc.player.isInWater()
                 && !this.mc.player.isInLava()
-                && !this.mc.player.isClimbing()) {
+                && !this.mc.player.onClimbable()) {
                 double half = ((Integer)this.porpoiseHeight.get()).intValue() / 2.0;
                 if (!this.porpoising) {
                     this.porpoising = true;
@@ -330,8 +330,8 @@ public class RocketFly extends Module {
                     this.porpoiseFlipTicks--;
                 }
 
-                boolean manualUp = this.mc.options.jumpKey.isPressed();
-                boolean manualDown = this.mc.options.sneakKey.isPressed();
+                boolean manualUp = this.mc.options.keyJump.isDown();
+                boolean manualDown = this.mc.options.keyShift.isDown();
                 if (manualUp || manualDown) {
                     this.porpoiseDescending = manualDown;
                     if (!(Boolean)this.useManualY.get()) {
@@ -345,7 +345,7 @@ public class RocketFly extends Module {
                     }
                 }
 
-                float yaw = this.mc.player.getYaw();
+                float yaw = this.mc.player.getYRot();
                 if ((Boolean)this.diagonalSnap.get() && !this.steeredByWaypointFollower()) {
                     yaw = snapToDiagonal(yaw);
                 }
@@ -378,7 +378,7 @@ public class RocketFly extends Module {
         double threshold = boost == null ? 1.7 : boost.windowThreshold();
         return PorpoiseSolver.solvePitch(
             ((Integer)this.porpoiseHeight.get()).intValue(),
-            this.mc.player.getYaw(),
+            this.mc.player.getYRot(),
             alignment,
             pitchAlignment,
             threshold,
@@ -396,14 +396,14 @@ public class RocketFly extends Module {
     }
 
     private boolean legObstructed(float yaw, float pitch) {
-        if (this.mc.world == null) {
+        if (this.mc.level == null) {
             return false;
         } else {
-            Vec3d look = Vec3d.fromPolar(pitch, yaw);
-            Vec3d eye = this.mc.player.getEyePos();
+            Vec3 look = Vec3.directionFromRotation(pitch, yaw);
+            Vec3 eye = this.mc.player.getEyePosition();
             HitResult hit = this.mc
-                .world
-                .raycast(new RaycastContext(eye, eye.add(look.multiply(32.0)), ShapeType.COLLIDER, FluidHandling.NONE, this.mc.player));
+                .level
+                .clip(new ClipContext(eye, eye.add(look.scale(32.0)), Block.COLLIDER, Fluid.NONE, this.mc.player));
             return hit.getType() != Type.MISS;
         }
     }
@@ -427,27 +427,27 @@ public class RocketFly extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.mc.player != this.flightPlayer || this.mc.world != this.flightWorld) {
+        if (this.mc.player != this.flightPlayer || this.mc.level != this.flightWorld) {
             this.releaseJumpKey();
             this.endPorpoise();
             this.resetYLock();
             this.rocket.reset();
             this.flightPlayer = this.mc.player;
-            this.flightWorld = this.mc.world;
+            this.flightWorld = this.mc.level;
         }
 
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             this.attachedRockets = this.mc
-                .world
-                .getEntitiesByClass(
+                .level
+                .getEntitiesOfClass(
                     FireworkRocketEntity.class,
-                    this.mc.player.getBoundingBox().expand(2.0),
+                    this.mc.player.getBoundingBox().inflate(2.0),
                     entity -> entity.isAlive() && ((FireworkRocketEntityAccessor)entity).getAttachedToEntity() == this.mc.player
                 )
                 .stream()
                 .<Integer>map(Entity::getId)
                 .collect(Collectors.toUnmodifiableSet());
-            if (!this.mc.player.isGliding()) {
+            if (!this.mc.player.isFallFlying()) {
                 this.rocket.clearPending();
             } else if (this.rocket.tick(this.attachedRockets) == RocketLaunchTracker.Observation.UNCONFIRMED && BepSettings.debug()) {
                 this.warning("Rocket attachment not observed after %d ticks; no longer waiting on it.", new Object[]{40});
@@ -459,7 +459,7 @@ public class RocketFly extends Module {
             ElytraBounce bounce = (ElytraBounce)Modules.get().get(ElytraBounce.class);
             ElytraRecast recast = (ElytraRecast)Modules.get().get(ElytraRecast.class);
             if (this.mc.player.isAlive()
-                && !this.mc.player.hasVehicle()
+                && !this.mc.player.isPassenger()
                 && (control == null || !control.isActive())
                 && (pitch40 == null || !pitch40.isActive())
                 && (bounce == null || !bounce.enabled())
@@ -475,7 +475,7 @@ public class RocketFly extends Module {
     }
 
     private void tryUseFirework() {
-        if (this.mc.player.isGliding() && !this.rocket.pending()) {
+        if (this.mc.player.isFallFlying() && !this.rocket.pending()) {
             int used = Utils.firework(this.mc, false);
             if (used == -2) {
                 if (++this.clickBlockedTicks == 40) {

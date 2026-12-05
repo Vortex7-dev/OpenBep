@@ -66,7 +66,7 @@ public class TimerSpeedHud extends HudElement {
 
     public void render(HudRenderer renderer) {
         double multiplier = this.getTimerMultiplier();
-        if (MeteorClient.mc.world != null && MeteorClient.mc.player != null) {
+        if (MeteorClient.mc.level != null && MeteorClient.mc.player != null) {
             double curX = this.x;
             double curY = this.y;
             double maxWidth = 0.0;

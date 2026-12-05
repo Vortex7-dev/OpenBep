@@ -14,12 +14,12 @@ import meteordevelopment.meteorclient.systems.hud.HudElementInfo;
 import meteordevelopment.meteorclient.systems.hud.HudRenderer;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.Language;
-import net.minecraft.component.ComponentMap;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.locale.Language;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public class ItemCounterHud extends HudElement {
     public static final HudElementInfo<ItemCounterHud> INFO = new HudElementInfo(
@@ -207,7 +207,7 @@ public class ItemCounterHud extends HudElement {
                 Math.max(titleWidth, itemSize + spacing + renderer.textWidth("64", (Boolean)this.textShadow.get(), (Double)this.textScale.get())),
                 titleHeight + rowHeight
             );
-        } else if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        } else if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             if ((Boolean)this.showTitle.get()) {
                 String title = (String)this.titleText.get();
                 renderer.text(title, startX, this.y, (Color)this.textColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
@@ -325,11 +325,11 @@ public class ItemCounterHud extends HudElement {
 
     private void updateCounts() {
         this.counts.clear();
-        PlayerInventory inventory = MeteorClient.mc.player.getInventory();
-        int size = inventory.size();
+        Inventory inventory = MeteorClient.mc.player.getInventory();
+        int size = inventory.getContainerSize();
 
         for (int i = 0; i <= size; i++) {
-            ItemStack stack = inventory.getStack(i);
+            ItemStack stack = inventory.getItem(i);
             if (!stack.isEmpty()) {
                 this.counts.addTo(stack.getItem(), stack.getCount());
             }
@@ -338,7 +338,7 @@ public class ItemCounterHud extends HudElement {
 
     private ItemCounterHud.ItemDisplay displayOf(Item item) {
         ItemCounterHud.ItemDisplay display = (ItemCounterHud.ItemDisplay)this.displays.get(item);
-        if (display == null || display.components != item.getComponents() || display.language != Language.getInstance()) {
+        if (display == null || display.components != item.components() || display.language != Language.getInstance()) {
             display = new ItemCounterHud.ItemDisplay(item);
             this.displays.put(item, display);
         }
@@ -347,17 +347,17 @@ public class ItemCounterHud extends HudElement {
     }
 
     private static class ItemDisplay {
-        final ComponentMap components;
+        final DataComponentMap components;
         final Language language;
         final ItemStack stack;
         final int maxStackSize;
         final String name;
 
         ItemDisplay(Item item) {
-            this.components = item.getComponents();
+            this.components = item.components();
             this.language = Language.getInstance();
             this.stack = new ItemStack(item);
-            this.maxStackSize = this.stack.getMaxCount();
+            this.maxStackSize = this.stack.getMaxStackSize();
             String itemName = item.getName().getString();
             this.name = itemName.length() > 10 ? itemName.substring(0, 8) + ".." : itemName;
         }

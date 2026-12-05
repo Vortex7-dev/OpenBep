@@ -1,27 +1,27 @@
 package bep.hax.mixin;
 
 import bep.hax.managers.DeepSwapManager;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.client.gui.hud.InGameHud;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-@Mixin({InGameHud.class})
+@Mixin({Gui.class})
 public class InGameHudStagedSlotMixin {
     public InGameHudStagedSlotMixin() {
     }
 
     @Redirect(
-        method = {"renderHotbar"},
+        method = {"renderItemHotbar"},
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/entity/player/PlayerInventory;getStack(I)Lnet/minecraft/item/ItemStack;"
+            target = "Lnet/minecraft/world/entity/player/Inventory;getItem(I)Lnet/minecraft/world/item/ItemStack;"
         )
     )
-    private ItemStack bephax$maskStagedSlot(PlayerInventory inventory, int slot) {
+    private ItemStack bephax$maskStagedSlot(Inventory inventory, int slot) {
         ItemStack masked = DeepSwapManager.getInstance().maskedStack(slot);
-        return masked != null ? masked : inventory.getStack(slot);
+        return masked != null ? masked : inventory.getItem(slot);
     }
 }

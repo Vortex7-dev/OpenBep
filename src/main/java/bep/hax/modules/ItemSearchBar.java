@@ -23,31 +23,31 @@ import meteordevelopment.meteorclient.utils.render.RenderUtils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.decoration.ItemFrameEntity;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.Generic3x3ContainerScreenHandler;
-import net.minecraft.screen.AbstractFurnaceScreenHandler;
-import net.minecraft.screen.HopperScreenHandler;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.screen.HorseScreenHandler;
-import net.minecraft.screen.ShulkerBoxScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.registry.Registries;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.AbstractFurnaceMenu;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.DispenserMenu;
+import net.minecraft.world.inventory.HopperMenu;
+import net.minecraft.world.inventory.HorseInventoryMenu;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.ShulkerBoxMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class ItemSearchBar extends Module {
     private final WeakHashMap<ItemStack, Boolean> highlightCache = new WeakHashMap<>();
     private final WeakHashMap<ItemStack, Boolean> frameMatchCache = new WeakHashMap<>();
-    private final List<ItemFrameEntity> matchingFrames = new ArrayList<>();
-    private ClientWorld frameLevel;
+    private final List<ItemFrame> matchingFrames = new ArrayList<>();
+    private ClientLevel frameLevel;
     private String cachedQuery = "";
     private String[] cachedSplitQueries = null;
     private Map<String, Item> itemNameLookup = null;
@@ -301,10 +301,10 @@ public class ItemSearchBar extends Module {
 
     @EventHandler
     private void onTick(Post event) {
-        if (this.mc.player != null && this.mc.world != null) {
-            if (this.frameLevel != this.mc.world) {
+        if (this.mc.player != null && this.mc.level != null) {
+            if (this.frameLevel != this.mc.level) {
                 this.invalidateCache();
-                this.frameLevel = this.mc.world;
+                this.frameLevel = this.mc.level;
             }
 
             if (!((String)this.searchQuery.get()).equals(this.currentSearchQuery)) {
@@ -313,17 +313,17 @@ public class ItemSearchBar extends Module {
 
             this.updateMatchingFrames();
             if ((Boolean)this.chestTrackerIntegration.get() && ((Keybind)this.clickToSearchKey.get()).isSet()) {
-                if (this.mc.currentScreen != null && this.mc.currentScreen instanceof HandledScreen<?> screen) {
+                if (this.mc.screen != null && this.mc.screen instanceof AbstractContainerScreen<?> screen) {
                     boolean var7 = ((Keybind)this.clickToSearchKey.get()).isPressed();
                     Slot hoveredSlot = ((HandledScreenAccessor)screen).meteor$getFocusedSlot();
-                    ItemStack hoveredStack = hoveredSlot != null && hoveredSlot.hasStack() ? hoveredSlot.getStack() : null;
+                    ItemStack hoveredStack = hoveredSlot != null && hoveredSlot.hasItem() ? hoveredSlot.getItem() : null;
                     if (hoveredStack != null) {
                         if (var7 && !this.middleMousePressed) {
                             this.middleMousePressed = true;
                             this.lastHoveredItem = hoveredStack;
                         } else if (!var7 && this.middleMousePressed && this.lastHoveredItem != null) {
                             this.middleMousePressed = false;
-                            String itemName = this.lastHoveredItem.getName().getString();
+                            String itemName = this.lastHoveredItem.getHoverName().getString();
                             this.updateSearchQuery(itemName);
                             this.info("Searching for: %s", new Object[]{itemName});
                             this.lastHoveredItem = null;
@@ -343,21 +343,21 @@ public class ItemSearchBar extends Module {
         }
     }
 
-    private boolean shouldIgnoreCurrentScreenHandler(ClientPlayerEntity player) {
-        if (this.mc.currentScreen == null) {
+    private boolean shouldIgnoreCurrentScreenHandler(LocalPlayer player) {
+        if (this.mc.screen == null) {
             return true;
-        } else if (player.currentScreenHandler == null) {
+        } else if (player.containerMenu == null) {
             return true;
         } else {
-            ScreenHandler handler = player.currentScreenHandler;
-            return handler instanceof PlayerScreenHandler
+            AbstractContainerMenu handler = player.containerMenu;
+            return handler instanceof InventoryMenu
                 ? !(Boolean)this.ownInventory.get()
-                : !(handler instanceof AbstractFurnaceScreenHandler)
-                    && !(handler instanceof GenericContainerScreenHandler)
-                    && !(handler instanceof Generic3x3ContainerScreenHandler)
-                    && !(handler instanceof ShulkerBoxScreenHandler)
-                    && !(handler instanceof HopperScreenHandler)
-                    && !(handler instanceof HorseScreenHandler);
+                : !(handler instanceof AbstractFurnaceMenu)
+                    && !(handler instanceof ChestMenu)
+                    && !(handler instanceof DispenserMenu)
+                    && !(handler instanceof ShulkerBoxMenu)
+                    && !(handler instanceof HopperMenu)
+                    && !(handler instanceof HorseInventoryMenu);
         }
     }
 
@@ -390,12 +390,12 @@ public class ItemSearchBar extends Module {
     }
 
     private Map<String, Item> itemNameLookup() {
-        String language = this.mc.getLanguageManager().getLanguage();
+        String language = this.mc.getLanguageManager().getSelected();
         if (this.itemNameLookup == null || !language.equals(this.itemNameLookupLanguage)) {
             Map<String, Item> lookup = new HashMap<>();
 
-            for (Item item : Registries.ITEM) {
-                lookup.putIfAbsent(item.getDefaultStack().getName().getString().toLowerCase(), item);
+            for (Item item : BuiltInRegistries.ITEM) {
+                lookup.putIfAbsent(item.getDefaultInstance().getHoverName().getString().toLowerCase(), item);
             }
 
             this.itemNameLookup = lookup;
@@ -420,9 +420,9 @@ public class ItemSearchBar extends Module {
 
                 searchItem = this.itemNameLookup().get(searchQuery);
                 if (searchItem == null) {
-                    for (Item item : Registries.ITEM) {
-                        String itemName = item.getDefaultStack().getName().getString().toLowerCase();
-                        String translationKey = item.getTranslationKey().toLowerCase();
+                    for (Item item : BuiltInRegistries.ITEM) {
+                        String itemName = item.getDefaultInstance().getHoverName().getString().toLowerCase();
+                        String translationKey = item.getDescriptionId().toLowerCase();
                         String simplifiedKey = translationKey.replace("item.minecraft.", "").replace("block.minecraft.", "").replace("_", " ");
                         if (itemName.contains(searchQuery) || simplifiedKey.contains(searchQuery) || translationKey.contains(searchQuery)) {
                             searchItem = item;
@@ -433,12 +433,12 @@ public class ItemSearchBar extends Module {
 
                 chestTracker.searchItem(searchItem);
                 if (searchItem != null) {
-                    String itemDisplayName = searchItem.getDefaultStack().getName().getString();
+                    String itemDisplayName = searchItem.getDefaultInstance().getHoverName().getString();
                     this.info("ChestTracker: Searching for \u00a7e%s", new Object[]{itemDisplayName});
                     List<TrackedContainer> results = chestTracker.getSharedData().searchItem(searchItem);
                     if (!results.isEmpty()) {
                         Item finalSearchItem = searchItem;
-                        int totalCount = results.stream().mapToInt(c -> c.getItemCount(Registries.ITEM.getId(finalSearchItem).toString())).sum();
+                        int totalCount = results.stream().mapToInt(c -> c.getItemCount(BuiltInRegistries.ITEM.getKey(finalSearchItem).toString())).sum();
                         this.info("Found \u00a7a%s\u00a7r items in \u00a7e%s\u00a7r containers", new Object[]{totalCount, results.size()});
                     }
                 } else {
@@ -552,14 +552,14 @@ public class ItemSearchBar extends Module {
 
     private boolean matchesItem(ItemStack stack, String query) {
         if ((Boolean)this.searchItemName.get()) {
-            String displayName = stack.getName().getString();
+            String displayName = stack.getHoverName().getString();
             if (this.matchesSearchQuery(displayName, query)) {
                 return true;
             }
         }
 
         if ((Boolean)this.searchItemType.get()) {
-            String typeName = stack.getItem().getDefaultStack().getName().getString();
+            String typeName = stack.getItem().getDefaultInstance().getHoverName().getString();
             if (this.matchesSearchQuery(typeName, query)) {
                 return true;
             }
@@ -585,9 +585,9 @@ public class ItemSearchBar extends Module {
                     double range = ((Integer)this.frameRenderDistance.get()).intValue();
                     double rangeSq = range * range;
 
-                    for (Entity entity : this.mc.world.getEntities()) {
-                        if (entity instanceof ItemFrameEntity frame && !(this.mc.player.squaredDistanceTo(frame) > rangeSq)) {
-                            ItemStack heldStack = frame.getHeldItemStack();
+                    for (Entity entity : this.mc.level.entitiesForRendering()) {
+                        if (entity instanceof ItemFrame frame && !(this.mc.player.distanceToSqr(frame) > rangeSq)) {
+                            ItemStack heldStack = frame.getItem();
                             if (!heldStack.isEmpty() && this.matchesItemForFrame(heldStack, query)) {
                                 this.matchingFrames.add(frame);
                             }
@@ -600,7 +600,7 @@ public class ItemSearchBar extends Module {
 
     @EventHandler
     private void onRender3D(Render3DEvent event) {
-        if (this.mc.world != null && this.mc.player != null && this.frameLevel == this.mc.world) {
+        if (this.mc.level != null && this.mc.player != null && this.frameLevel == this.mc.level) {
             if ((Boolean)this.highlightItemFrames.get() && !this.matchingFrames.isEmpty()) {
                 ShapeMode shapeMode = this.getShapeMode((Boolean)this.frameRenderFill.get(), (Boolean)this.frameRenderOutline.get());
                 boolean renderTracer = (Boolean)this.frameRenderTracer.get();
@@ -608,15 +608,15 @@ public class ItemSearchBar extends Module {
                     Color fillColor = new Color((Color)this.frameFillColor.get());
                     Color outlineColor = new Color((Color)this.frameOutlineColor.get());
 
-                    for (ItemFrameEntity frame : this.matchingFrames) {
+                    for (ItemFrame frame : this.matchingFrames) {
                         if (!frame.isRemoved()) {
-                            Box box = frame.getBoundingBox();
+                            AABB box = frame.getBoundingBox();
                             if (shapeMode != null) {
                                 event.renderer.box(box, fillColor, outlineColor, shapeMode, 0);
                             }
 
                             if (renderTracer) {
-                                Vec3d center = box.getCenter();
+                                Vec3 center = box.getCenter();
                                 event.renderer
                                     .line(
                                         RenderUtils.center.x,

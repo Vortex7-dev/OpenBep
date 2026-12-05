@@ -1,30 +1,30 @@
 package bep.hax.util;
 
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.world.World;
-import net.minecraft.block.BedBlock;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.entity.EntityDimensions;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.util.math.ChunkSectionPos;
-import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 
 public final class BounceEnvironment {
     private BounceEnvironment() {
     }
 
-    private static boolean chunksLoaded(World level, Box box) {
-        int maxX = ChunkSectionPos.getSectionCoord(MathHelper.ceil(box.maxX));
-        int maxZ = ChunkSectionPos.getSectionCoord(MathHelper.ceil(box.maxZ));
+    private static boolean chunksLoaded(Level level, AABB box) {
+        int maxX = SectionPos.blockToSectionCoord(Mth.ceil(box.maxX));
+        int maxZ = SectionPos.blockToSectionCoord(Mth.ceil(box.maxZ));
 
-        for (int x = ChunkSectionPos.getSectionCoord(MathHelper.floor(box.minX)); x <= maxX; x++) {
-            for (int z = ChunkSectionPos.getSectionCoord(MathHelper.floor(box.minZ)); z <= maxZ; z++) {
-                if (!level.getChunkManager().isChunkLoaded(x, z)) {
+        for (int x = SectionPos.blockToSectionCoord(Mth.floor(box.minX)); x <= maxX; x++) {
+            for (int z = SectionPos.blockToSectionCoord(Mth.floor(box.minZ)); z <= maxZ; z++) {
+                if (!level.getChunkSource().hasChunk(x, z)) {
                     return false;
                 }
             }
@@ -33,75 +33,75 @@ public final class BounceEnvironment {
         return true;
     }
 
-    public static BounceEnvironment.Snapshot capture(PlayerEntity player, World level, BounceEnvironment.Surface previousSurface) {
+    public static BounceEnvironment.Snapshot capture(Player player, Level level, BounceEnvironment.Surface previousSurface) {
         if (player != null && level != null) {
-            if (player.getEntityWorld() != level) {
+            if (player.level() != level) {
                 return unsupported("player world changed");
             } else if (!player.isAlive()
-                || player.noClip
+                || player.noPhysics
                 || player.isSleeping()
-                || player.hasVehicle()
+                || player.isPassenger()
                 || player.getAbilities().flying
                 || player.isSpectator()
-                || player.isUsingRiptide()) {
+                || player.isAutoSpinAttack()) {
                 return unsupported("movement state");
-            } else if (player.isTouchingWater() || player.isInLava() || player.isClimbing()) {
+            } else if (player.isInWater() || player.isInLava() || player.onClimbable()) {
                 return unsupported("fluid or climbing");
-            } else if (player.isSneaking() || player.isUsingItem() || player.shouldEscapePowderSnow()) {
+            } else if (player.isShiftKeyDown() || player.isUsingItem() || player.isFreezing()) {
                 return unsupported("slowed movement");
-            } else if (!player.hasStatusEffect(StatusEffects.LEVITATION) && !player.hasStatusEffect(StatusEffects.BLINDNESS)) {
-                if (player.hasNoGravity() || player.getAttributeValue(EntityAttributes.GRAVITY) <= 0.0) {
+            } else if (!player.hasEffect(MobEffects.LEVITATION) && !player.hasEffect(MobEffects.BLINDNESS)) {
+                if (player.isNoGravity() || player.getAttributeValue(Attributes.GRAVITY) <= 0.0) {
                     return unsupported("no falling gravity");
-                } else if (player.hasNoDrag()) {
+                } else if (player.shouldDiscardFriction()) {
                     return unsupported("restitution or drag");
                 } else {
-                    EntityDimensions glide = player.getDimensions(EntityPose.GLIDING);
-                    EntityDimensions standing = player.getDimensions(EntityPose.STANDING);
-                    EntityDimensions crouching = player.getDimensions(EntityPose.CROUCHING);
+                    EntityDimensions glide = player.getDimensions(Pose.FALL_FLYING);
+                    EntityDimensions standing = player.getDimensions(Pose.STANDING);
+                    EntityDimensions crouching = player.getDimensions(Pose.CROUCHING);
                     if (!(glide.width() > 8.0F) && !(standing.height() > 16.0F)) {
-                        BlockPos footing = player.getVelocityAffectingPos();
-                        if (!chunksLoaded(level, player.getBoundingBox().expand(1.0))
-                            || !level.getChunkManager()
-                                .isChunkLoaded(ChunkSectionPos.getSectionCoord(footing.getX()), ChunkSectionPos.getSectionCoord(footing.getZ()))) {
+                        BlockPos footing = player.getBlockPosBelowThatAffectsMyMovement();
+                        if (!chunksLoaded(level, player.getBoundingBox().inflate(1.0))
+                            || !level.getChunkSource()
+                                .hasChunk(SectionPos.blockToSectionCoord(footing.getX()), SectionPos.blockToSectionCoord(footing.getZ()))) {
                             return unsupported("unloaded terrain");
-                        } else if (level.getStatesInBox(player.getBoundingBox()).anyMatch(BounceEnvironment::specialBlock)) {
+                        } else if (level.getBlockStates(player.getBoundingBox()).anyMatch(BounceEnvironment::specialBlock)) {
                             return unsupported("special collision block");
                         } else {
                             BounceEnvironment.Surface surface = previousSurface;
-                            if (player.isOnGround()) {
-                                BlockState here = level.getBlockState(player.getBlockPos());
-                                BlockState below = level.getBlockState(player.getVelocityAffectingPos());
-                                BlockState on = player.getSteppingBlockState();
+                            if (player.onGround()) {
+                                BlockState here = level.getBlockState(player.blockPosition());
+                                BlockState below = level.getBlockState(player.getBlockPosBelowThatAffectsMyMovement());
+                                BlockState on = player.getBlockStateOn();
                                 if (specialBlock(here)
                                     || specialBlock(below)
                                     || specialBlock(on)
-                                    || here.getBlock().getVelocityMultiplier() != 1.0F
-                                    || below.getBlock().getVelocityMultiplier() != 1.0F) {
+                                    || here.getBlock().getSpeedFactor() != 1.0F
+                                    || below.getBlock().getSpeedFactor() != 1.0F) {
                                     return unsupported("special landing surface");
                                 }
 
-                                float jumpFactor = here.getBlock().getJumpVelocityMultiplier();
+                                float jumpFactor = here.getBlock().getJumpFactor();
                                 if (jumpFactor == 1.0F) {
-                                    jumpFactor = below.getBlock().getJumpVelocityMultiplier();
+                                    jumpFactor = below.getBlock().getJumpFactor();
                                 }
 
-                                surface = new BounceEnvironment.Surface(below.getBlock().getSlipperiness(), jumpFactor);
+                                surface = new BounceEnvironment.Surface(below.getBlock().getFriction(), jumpFactor);
                             }
 
                             if (surface == null) {
                                 return unsupported("land to calibrate");
                             } else {
-                                float jumpPower = (float)player.getAttributeValue(EntityAttributes.JUMP_STRENGTH) * 1.0F * surface.jumpFactor() + player.getJumpBoostVelocityModifier();
+                                float jumpPower = (float)player.getAttributeValue(Attributes.JUMP_STRENGTH) * 1.0F * surface.jumpFactor() + player.getJumpBoostPower();
 
                                 try {
                                     BounceSolver.Physics physics = new BounceSolver.Physics(
-                                        player.getAttributeValue(EntityAttributes.GRAVITY),
+                                        player.getAttributeValue(Attributes.GRAVITY),
                                         jumpPower,
-                                        (float)player.getAttributeValue(EntityAttributes.MOVEMENT_SPEED),
+                                        (float)player.getAttributeValue(Attributes.MOVEMENT_SPEED),
                                         surface.friction(),
                                         1.0F,
                                         1.0F,
-                                        player.hasStatusEffect(StatusEffects.SLOW_FALLING),
+                                        player.hasEffect(MobEffects.SLOW_FALLING),
                                         player.isSprinting(),
                                         glide.width(),
                                         standing.height(),
@@ -145,12 +145,12 @@ public final class BounceEnvironment {
 
     private static boolean specialBlock(BlockState state) {
         return state.getBlock() instanceof BedBlock
-            || state.isOf(Blocks.COBWEB)
-            || state.isOf(Blocks.SWEET_BERRY_BUSH)
-            || state.isOf(Blocks.POWDER_SNOW)
-            || state.isOf(Blocks.HONEY_BLOCK)
-            || state.isOf(Blocks.SLIME_BLOCK)
-            || state.isOf(Blocks.BUBBLE_COLUMN);
+            || state.is(Blocks.COBWEB)
+            || state.is(Blocks.SWEET_BERRY_BUSH)
+            || state.is(Blocks.POWDER_SNOW)
+            || state.is(Blocks.HONEY_BLOCK)
+            || state.is(Blocks.SLIME_BLOCK)
+            || state.is(Blocks.BUBBLE_COLUMN);
     }
 
     private static BounceEnvironment.Snapshot unsupported(String reason) {

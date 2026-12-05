@@ -20,43 +20,42 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.MovementType;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Box;
-import net.minecraft.block.FluidBlock;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.block.BlockState;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.network.packet.c2s.play.TeleportConfirmC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.network.packet.c2s.play.ClientTickEndC2SPacket;
-import net.minecraft.util.math.BlockPos.Mutable;
-import net.minecraft.util.math.Direction.Axis;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.BlockPos.MutableBlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
+import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class TridentFly extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -204,7 +203,7 @@ public class TridentFly extends Module {
     private boolean planDirect;
     private long windowStart;
     private boolean hovering;
-    private Vec3d savedVelocity;
+    private Vec3 savedVelocity;
     private boolean hoverSetback;
     private int hoverDropTick = -100;
     private int airborneTicks;
@@ -278,10 +277,10 @@ public class TridentFly extends Module {
     private boolean supportedGlide() {
         return this.mc.player != null
             && this.mc.player.isAlive()
-            && this.mc.player.isGliding()
-            && !this.mc.player.isOnGround()
-            && !this.mc.player.hasVehicle()
-            && !this.mc.player.isTouchingWater()
+            && this.mc.player.isFallFlying()
+            && !this.mc.player.onGround()
+            && !this.mc.player.isPassenger()
+            && !this.mc.player.isInWater()
             && !this.mc.player.isInLava();
     }
 
@@ -290,9 +289,9 @@ public class TridentFly extends Module {
             ? "no player"
             : String.format(
                 "trident-fly at %.0f b/s, Y %.0f, pitch %.0f",
-                this.mc.player.getVelocity().horizontalLength() * 20.0,
+                this.mc.player.getDeltaMovement().horizontalDistance() * 20.0,
                 this.mc.player.getY(),
-                this.mc.player.getPitch()
+                this.mc.player.getXRot()
             );
     }
 
@@ -300,11 +299,11 @@ public class TridentFly extends Module {
         if (!(Boolean)this.debugLog.get() && !BepSettings.debug()) {
             this.tTicks = this.tPushDue = this.tPushLanded = this.tSetback = this.tBurstSent = 0;
         } else if (this.mc.player != null && ++this.tTicks >= 20) {
-            double spd = this.mc.player.getVelocity().horizontalLength() * 20.0;
+            double spd = this.mc.player.getDeltaMovement().horizontalDistance() * 20.0;
             double drift = this.mc.player.getY() - this.target;
             String swap = !this.chestSwap.get() ? "no-swap" : (this.glideSwap.isEngaged() ? "swap+" + this.glideSwap.bursts() : "swap-off");
             ItemStack ely = ChestSwapGlide.gliderStack();
-            String dur = !ely.isEmpty() && ely.getMaxDamage() != 0 ? "ely " + (ely.getMaxDamage() - ely.getDamage()) : "ely?";
+            String dur = !ely.isEmpty() && ely.getMaxDamage() != 0 ? "ely " + (ely.getMaxDamage() - ely.getDamageValue()) : "ely?";
             this.info(
                 "tfly 1s: push %d/%d due, %d burst | setback %d | %.0f b/s | dY %+.2f | %s | %s",
                 new Object[]{this.tPushLanded, this.tPushDue, this.tBurstSent, this.tSetback, spd, drift, swap, dur}
@@ -316,7 +315,7 @@ public class TridentFly extends Module {
     public String getInfoString() {
         if (this.mc.player == null) {
             return null;
-        } else if (!this.mc.player.isGliding()) {
+        } else if (!this.mc.player.isFallFlying()) {
             return this.autoTakeoff.get() ? "taking off" : "not gliding";
         } else {
             String base;
@@ -325,7 +324,7 @@ public class TridentFly extends Module {
             } else if (this.hovering) {
                 base = "hover";
             } else {
-                base = String.format("%.0f b/s", this.mc.player.getVelocity().horizontalLength() * 20.0);
+                base = String.format("%.0f b/s", this.mc.player.getDeltaMovement().horizontalDistance() * 20.0);
             }
 
             if ((Boolean)this.chestSwap.get() && this.glideSwap.isEngaged()) {
@@ -355,8 +354,8 @@ public class TridentFly extends Module {
     }
 
     private void holdSlot(int slot) {
-        if (this.mc.getNetworkHandler() != null && slot >= 0 && slot != this.serverSlot) {
-            this.mc.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(slot));
+        if (this.mc.getConnection() != null && slot >= 0 && slot != this.serverSlot) {
+            this.mc.getConnection().send(new ServerboundSetCarriedItemPacket(slot));
             this.serverSlot = slot;
         }
     }
@@ -400,7 +399,7 @@ public class TridentFly extends Module {
         this.plannedVertical = this.plannedBaritone = false;
         this.releaseTickEnd();
         if (this.hovering && this.savedVelocity != null && this.mc.player != null) {
-            this.mc.player.setVelocity(this.savedVelocity);
+            this.mc.player.setDeltaMovement(this.savedVelocity);
         }
 
         this.hovering = false;
@@ -418,7 +417,7 @@ public class TridentFly extends Module {
 
     @EventHandler
     private void onPreTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null && this.mc.getNetworkHandler() != null) {
+        if (this.mc.player != null && this.mc.level != null && this.mc.getConnection() != null) {
             this.ticks++;
             this.emitTelemetry();
             if (!this.sentFloating && System.currentTimeMillis() - this.lastMoveSentMs >= 100L) {
@@ -435,7 +434,7 @@ public class TridentFly extends Module {
                 this.dipStarted = false;
                 this.sentDipRun = 0;
                 if (this.hovering) {
-                    this.savedVelocity = this.mc.player.getVelocity();
+                    this.savedVelocity = this.mc.player.getDeltaMovement();
                     this.hoverSetback = true;
                 }
 
@@ -461,7 +460,7 @@ public class TridentFly extends Module {
                 this.holdSlot(this.selectedSlot());
                 ChestSwapGlide.releasePongs(this);
                 this.glideSwap.tick(false);
-            } else if (!this.mc.player.isGliding()) {
+            } else if (!this.mc.player.isFallFlying()) {
                 if (this.pushNext) {
                     this.restoreAfterTick = true;
                 }
@@ -490,10 +489,10 @@ public class TridentFly extends Module {
                 }
 
                 double y = this.mc.player.getY();
-                double vy = this.mc.player.getVelocity().y;
-                double speed = this.mc.player.getVelocity().horizontalLength() * 20.0;
-                boolean up = this.mc.options.jumpKey.isPressed();
-                boolean down = this.mc.options.sneakKey.isPressed();
+                double vy = this.mc.player.getDeltaMovement().y;
+                double speed = this.mc.player.getDeltaMovement().horizontalDistance() * 20.0;
+                boolean up = this.mc.options.keyJump.isDown();
+                boolean down = this.mc.options.keyShift.isDown();
                 int climb = up != down ? (up ? 1 : -1) : 0;
                 if (climb != 0) {
                     this.target = y;
@@ -504,11 +503,11 @@ public class TridentFly extends Module {
                 }
 
                 this.climbing = climb;
-                this.realYaw = this.mc.player.getYaw();
-                this.realPitch = this.mc.player.getPitch();
-                int sideKeys = (this.mc.options.rightKey.isPressed() ? 1 : 0) - (this.mc.options.leftKey.isPressed() ? 1 : 0);
-                int fwdKeys = (!this.mc.options.forwardKey.isPressed() && !this.autoForward.get() ? 0 : 1)
-                    - (this.mc.options.backKey.isPressed() ? 1 : 0);
+                this.realYaw = this.mc.player.getYRot();
+                this.realPitch = this.mc.player.getXRot();
+                int sideKeys = (this.mc.options.keyRight.isDown() ? 1 : 0) - (this.mc.options.keyLeft.isDown() ? 1 : 0);
+                int fwdKeys = (!this.mc.options.keyUp.isDown() && !this.autoForward.get() ? 0 : 1)
+                    - (this.mc.options.keyDown.isDown() ? 1 : 0);
                 boolean steerKeys = (Boolean)this.hover.get();
                 boolean keys = sideKeys != 0 || fwdKeys != 0;
                 this.horizKeys = keys;
@@ -524,7 +523,7 @@ public class TridentFly extends Module {
                 boolean verticalOnly = climb != 0 && !keys;
                 if (this.hovering) {
                     if (!wasHovering) {
-                        this.savedVelocity = this.mc.player.getVelocity();
+                        this.savedVelocity = this.mc.player.getDeltaMovement();
                         this.hoverSetback = false;
                         this.dbg(String.format("trident-fly: hover at y %.2f, %.1f b/s kept", y, speed));
                     }
@@ -558,8 +557,8 @@ public class TridentFly extends Module {
         this.suppressBaritoneFireworks();
         this.pushStrength = this.riptideBoost() / 20.0;
         this.hovering = false;
-        this.realYaw = this.mc.player.getYaw();
-        this.realPitch = this.mc.player.getPitch();
+        this.realYaw = this.mc.player.getYRot();
+        this.realPitch = this.mc.player.getXRot();
         if (this.pushNext) {
             this.pushNext = false;
             this.push(this.lockedYaw, this.lockedPitch);
@@ -568,10 +567,10 @@ public class TridentFly extends Module {
         } else {
             float aimYaw = this.realYaw;
             float aimPitch = this.realPitch;
-            double speed = this.mc.player.getVelocity().horizontalLength() * 20.0;
+            double speed = this.mc.player.getDeltaMovement().horizontalDistance() * 20.0;
             if (this.pushReady(speed, 50L) && this.planColumn(this.mc.player.getY()) && this.paperWindowOk(60L)) {
-                double after = glideStep(this.mc.player.getVelocity().add(pushVector(aimYaw, aimPitch, this.pushStrength)), aimYaw, aimPitch)
-                    .horizontalLength();
+                double after = glideStep(this.mc.player.getDeltaMovement().add(pushVector(aimYaw, aimPitch, this.pushStrength)), aimYaw, aimPitch)
+                    .horizontalDistance();
                 if (this.underCap(after)) {
                     this.plannedBaritone = true;
                     this.plannedDirYaw = aimYaw;
@@ -627,20 +626,20 @@ public class TridentFly extends Module {
     }
 
     private void attemptTakeoff() {
-        if (!this.mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA)) {
+        if (!this.mc.player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA)) {
             if (!this.warnedNoElytra) {
                 this.warning("Auto-takeoff needs an elytra equipped.", new Object[0]);
                 this.warnedNoElytra = true;
             }
         } else {
             this.warnedNoElytra = false;
-            if (this.mc.player.isOnGround()) {
+            if (this.mc.player.onGround()) {
                 this.airborneTicks = 0;
-                this.mc.player.jump();
-            } else if (!this.mc.player.isTouchingWater() && !this.mc.player.hasVehicle()) {
+                this.mc.player.jumpFromGround();
+            } else if (!this.mc.player.isInWater() && !this.mc.player.isPassenger()) {
                 if (++this.airborneTicks >= 2) {
-                    if (this.mc.player.checkGliding()) {
-                        this.mc.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(this.mc.player, Mode.START_FALL_FLYING));
+                    if (this.mc.player.tryToStartFallFlying()) {
+                        this.mc.getConnection().send(new ServerboundPlayerCommandPacket(this.mc.player, Action.START_FALL_FLYING));
                         this.target = this.mc.player.getY() + 30.0;
                     }
                 }
@@ -650,7 +649,7 @@ public class TridentFly extends Module {
 
     @EventHandler
     private void onMove(PlayerMoveEvent event) {
-        if (event.type == MovementType.SELF) {
+        if (event.type == MoverType.SELF) {
             if (this.hovering) {
                 ((IVec3d)event.movement).meteor$set(0.0, 0.0, 0.0);
             }
@@ -674,21 +673,21 @@ public class TridentFly extends Module {
     @EventHandler
     private void onSend(Send event) {
         if (this.mc.player != null) {
-            if (event.packet instanceof TeleportConfirmC2SPacket) {
+            if (event.packet instanceof ServerboundAcceptTeleportationPacket) {
                 this.teleportAnswer = true;
-            } else if (this.teleportAnswer && event.packet instanceof PlayerMoveC2SPacket packet && packet.changesPosition()) {
+            } else if (this.teleportAnswer && event.packet instanceof ServerboundMovePlayerPacket packet && packet.hasPosition()) {
                 this.teleportAnswer = false;
                 this.answerSending = true;
                 return;
             }
 
-            if (this.hovering && !this.burstAfterTick && event.packet instanceof PlayerMoveC2SPacket packet) {
-                if (packet.changesPosition()) {
+            if (this.hovering && !this.burstAfterTick && event.packet instanceof ServerboundMovePlayerPacket packet) {
+                if (packet.hasPosition()) {
                     this.sendNested(
                         event,
-                        new LookAndOnGround(
-                            packet.getYaw(this.mc.player.getYaw()),
-                            packet.getPitch(this.mc.player.getPitch()),
+                        new Rot(
+                            packet.getYRot(this.mc.player.getYRot()),
+                            packet.getXRot(this.mc.player.getXRot()),
                             packet.isOnGround(),
                             packet.horizontalCollision()
                         )
@@ -696,7 +695,7 @@ public class TridentFly extends Module {
                 }
 
                 event.cancel();
-            } else if (event.packet instanceof PlayerInteractItemC2SPacket || event.packet instanceof PlayerInteractBlockC2SPacket) {
+            } else if (event.packet instanceof ServerboundUseItemPacket || event.packet instanceof ServerboundUseItemOnPacket) {
                 long now = System.currentTimeMillis();
                 if (now - this.windowStart >= 300L) {
                     this.windowStart = now;
@@ -708,7 +707,7 @@ public class TridentFly extends Module {
     private void sendNested(Send event, Packet<?> packet) {
         Packet<?> outer = event.packet;
         boolean cancelled = event.isCancelled();
-        this.mc.getNetworkHandler().sendPacket(packet);
+        this.mc.getConnection().send(packet);
         event.packet = outer;
         event.setCancelled(cancelled);
     }
@@ -717,7 +716,7 @@ public class TridentFly extends Module {
         priority = 300
     )
     private void onSendTickEnd(Send event) {
-        if (event.packet instanceof ClientTickEndC2SPacket && !this.tickEndReleasing && this.mc.player != null && this.burstAfterTick) {
+        if (event.packet instanceof ServerboundClientTickEndPacket && !this.tickEndReleasing && this.mc.player != null && this.burstAfterTick) {
             event.cancel();
             this.tickEndHeld = true;
         }
@@ -726,11 +725,11 @@ public class TridentFly extends Module {
     private void releaseTickEnd() {
         if (this.tickEndHeld) {
             this.tickEndHeld = false;
-            if (this.mc.getNetworkHandler() != null) {
+            if (this.mc.getConnection() != null) {
                 this.tickEndReleasing = true;
 
                 try {
-                    this.mc.getNetworkHandler().sendPacket(ClientTickEndC2SPacket.INSTANCE);
+                    this.mc.getConnection().send(ServerboundClientTickEndPacket.INSTANCE);
                 } finally {
                     this.tickEndReleasing = false;
                 }
@@ -748,16 +747,16 @@ public class TridentFly extends Module {
 
     @EventHandler
     private void onSent(Sent event) {
-        if (this.mc.player != null && this.mc.world != null) {
-            if (event.packet instanceof PlayerMoveC2SPacket packet) {
-                if (packet.changesLook()) {
-                    this.sentYaw = packet.getYaw(0.0F);
-                    this.sentPitch = packet.getPitch(0.0F);
+        if (this.mc.player != null && this.mc.level != null) {
+            if (event.packet instanceof ServerboundMovePlayerPacket packet) {
+                if (packet.hasRotation()) {
+                    this.sentYaw = packet.getYRot(0.0F);
+                    this.sentPitch = packet.getXRot(0.0F);
                 }
 
                 if (this.answerSending) {
                     this.answerSending = false;
-                    if (packet.changesPosition()) {
+                    if (packet.hasPosition()) {
                         this.lastSentY = packet.getY(this.lastSentY);
                     }
                 } else {
@@ -769,7 +768,7 @@ public class TridentFly extends Module {
 
     @EventHandler
     private void onReceive(Receive event) {
-        if (event.packet instanceof PlayerPositionLookS2CPacket) {
+        if (event.packet instanceof ClientboundPlayerPositionPacket) {
             this.setbackSeen = true;
         }
     }
@@ -786,7 +785,7 @@ public class TridentFly extends Module {
     private void postTick() {
         if (this.mc.player != null) {
             if (this.hovering && this.savedVelocity != null) {
-                this.mc.player.setVelocity(this.savedVelocity);
+                this.mc.player.setDeltaMovement(this.savedVelocity);
             }
 
             if (this.restoreAfterTick) {
@@ -813,23 +812,23 @@ public class TridentFly extends Module {
                     this.tvx = this.pvx;
                     this.tvy = this.pvy;
                     this.tvz = this.pvz;
-                    Vec3d v = this.mc.player.getVelocity();
+                    Vec3 v = this.mc.player.getDeltaMovement();
                     this.pushStrength = this.riptideBoost() / 20.0;
                     this.bestPush(v.x, v.y, v.z, this.plannedUp);
-                    this.lockedYaw = this.plannedDirYaw + MathHelper.wrapDegrees(this.bestYaw - this.plannedDirYaw);
+                    this.lockedYaw = this.plannedDirYaw + Mth.wrapDegrees(this.bestYaw - this.plannedDirYaw);
                     this.lockedPitch = this.bestPitch;
                 } else {
                     this.lockedYaw = this.plannedAim
-                        ? this.aimPush(this.mc.player.getVelocity(), this.plannedDirYaw, this.lockedPitch, this.plannedTurn)
-                        : flightYaw(this.mc.player.getVelocity(), this.plannedDirYaw);
+                        ? this.aimPush(this.mc.player.getDeltaMovement(), this.plannedDirYaw, this.lockedPitch, this.plannedTurn)
+                        : flightYaw(this.mc.player.getDeltaMovement(), this.plannedDirYaw);
                 }
 
                 double after = glideStep(
-                        this.mc.player.getVelocity().add(pushVector(this.lockedYaw, this.lockedPitch, this.riptideBoost() / 20.0)),
+                        this.mc.player.getDeltaMovement().add(pushVector(this.lockedYaw, this.lockedPitch, this.riptideBoost() / 20.0)),
                         this.lockedYaw,
                         this.lockedPitch
                     )
-                    .horizontalLength();
+                    .horizontalDistance();
                 if (!this.underCap(after)) {
                     this.dbg(String.format("trident-fly: push dropped, %.1f b/s past max-speed %d", after * 20.0, this.maxSpeed.get()));
                 } else if (this.planColumn(this.mc.player.getY()) && this.levelLookClear() && this.paperWindowOk(0L)) {
@@ -847,9 +846,9 @@ public class TridentFly extends Module {
     }
 
     private void smartTick(double y, double speed, float steerYaw) {
-        Vec3d m = this.mc.player.getVelocity();
+        Vec3 m = this.mc.player.getDeltaMovement();
         this.pushStrength = this.riptideBoost() / 20.0;
-        double s = m.horizontalLength() + (this.horizKeys ? this.pushStrength : 0.0);
+        double s = m.horizontalDistance() + (this.horizKeys ? this.pushStrength : 0.0);
         double rad = Math.toRadians(steerYaw);
         this.tvx = -Math.sin(rad) * s;
         this.tvz = Math.cos(rad) * s;
@@ -860,7 +859,7 @@ public class TridentFly extends Module {
             this.restoreAfterTick = true;
             this.smartLook(this.lockedYaw, this.lockedPitch, true);
         } else {
-            float yaw = this.realYaw + MathHelper.wrapDegrees(this.glideYaw(m.x, m.z) - this.realYaw);
+            float yaw = this.realYaw + Mth.wrapDegrees(this.glideYaw(m.x, m.z) - this.realYaw);
             float pitch = this.pitchFor(m.x, m.y, m.z, yaw, this.tvy);
             if (this.pushReady(speed, 50L)) {
                 this.tPushDue++;
@@ -916,7 +915,7 @@ public class TridentFly extends Module {
                 && Math.abs(this.target - y) < 0.1
                 && inWaterBand(y)
                 && this.pushReady(speed, 100L)
-                && m.horizontalLength() * 0.98 + this.pushStrength <= this.speedCap() + 1.0E-6) {
+                && m.horizontalDistance() * 0.98 + this.pushStrength <= this.speedCap() + 1.0E-6) {
                 pitch = this.pitchFor(m.x, m.y, m.z, yaw, (this.target - y + 0.0784) / 1.98);
             }
 
@@ -936,12 +935,12 @@ public class TridentFly extends Module {
             : (
                 this.climbing < 0
                     ? -0.8
-                    : (Math.abs(err) < 2.0 ? MathHelper.clamp(err * 0.35, -0.3, 0.2) : MathHelper.clamp(err * 0.12, -0.6, 0.5))
+                    : (Math.abs(err) < 2.0 ? Mth.clamp(err * 0.35, -0.3, 0.2) : Mth.clamp(err * 0.12, -0.6, 0.5))
             );
         float pitchLimit = this.climbing != 0 ? 50.0F : 35.0F;
         double hs = Math.max(speed / 20.0, 0.5);
         float level = (float)(-Math.toDegrees(Math.asin(Math.min(1.0, 0.02 / (0.128 * hs)))));
-        double gain = MathHelper.clamp(224.0 / hs, 20.0, 160.0);
+        double gain = Mth.clamp(224.0 / hs, 20.0, 160.0);
         float pitch = (float)Math.max((double)(-pitchLimit), Math.min((double)(pitchLimit - 5.0F), (vy - wantVy) * gain + level));
         if (speed < 15.0) {
             pitch = Math.max(pitch, -3.0F);
@@ -951,17 +950,17 @@ public class TridentFly extends Module {
         boolean elytraSteer = this.pushSteering.get() == TridentFly.PushSteering.Elytra;
         boolean aimed = !elytraSteer;
         boolean turnPush = false;
-        Vec3d motion = this.mc.player.getVelocity();
+        Vec3 motion = this.mc.player.getDeltaMovement();
         if (aimed && speed > 10.0) {
             float vYaw = (float)Math.toDegrees(Math.atan2(-motion.x, motion.z));
-            turnPush = (Integer)this.turnAngle.get() < 180 && Math.abs(MathHelper.wrapDegrees(yaw - vYaw)) > ((Integer)this.turnAngle.get()).intValue();
+            turnPush = (Integer)this.turnAngle.get() < 180 && Math.abs(Mth.wrapDegrees(yaw - vYaw)) > ((Integer)this.turnAngle.get()).intValue();
         }
 
         boolean constant = aimed && (Boolean)this.constantPush.get();
         boolean steadyPush = false;
         if (constant && speed > 10.0) {
             float vYaw = (float)Math.toDegrees(Math.atan2(-motion.x, motion.z));
-            steadyPush = Math.abs(MathHelper.wrapDegrees(yaw - vYaw)) > 8.0F;
+            steadyPush = Math.abs(Mth.wrapDegrees(yaw - vYaw)) > 8.0F;
         }
 
         float pushPitch = elytraSteer ? flightPitch(motion) : (turnPush ? 0.0F : (this.climbing > 0 ? this.climbPushPitch(vy) : 0.0F));
@@ -977,7 +976,7 @@ public class TridentFly extends Module {
             this.push(yaw, pitch);
             this.restoreAfterTick = true;
         } else if (this.pushReady(speed)
-            && this.underCap(glideStep(motion.add(pushVector(pushYaw, pushPitch, this.riptideBoost() / 20.0)), pushYaw, pushPitch).horizontalLength())
+            && this.underCap(glideStep(motion.add(pushVector(pushYaw, pushPitch, this.riptideBoost() / 20.0)), pushYaw, pushPitch).horizontalDistance())
             && this.planColumn(y + (vy - 0.08) * 0.98)
             && this.paperWindowOk(60L)) {
             pitch = 90.0F;
@@ -1033,19 +1032,19 @@ public class TridentFly extends Module {
             if (found == null) {
                 return false;
             } else {
-                int px = MathHelper.floor(this.mc.player.getX());
-                int pz = MathHelper.floor(this.mc.player.getZ());
-                int carpetY = MathHelper.floor(y - 1.889);
-                if (carpetY + 1 > this.mc.world.getTopYInclusive()) {
-                    return this.why("above the build limit (y " + this.mc.world.getTopYInclusive() + ")");
-                } else if (!this.mc.world.getBlockState(new BlockPos(px, carpetY + 1, pz)).isAir()) {
+                int px = Mth.floor(this.mc.player.getX());
+                int pz = Mth.floor(this.mc.player.getZ());
+                int carpetY = Mth.floor(y - 1.889);
+                if (carpetY + 1 > this.mc.level.getMaxY()) {
+                    return this.why("above the build limit (y " + this.mc.level.getMaxY() + ")");
+                } else if (!this.mc.level.getBlockState(new BlockPos(px, carpetY + 1, pz)).isAir()) {
                     return this.why("something where the water goes");
                 } else {
                     BlockPos carpetPos = new BlockPos(px, carpetY, pz);
-                    BlockState carpetCell = this.mc.world.getBlockState(carpetPos);
+                    BlockState carpetCell = this.mc.level.getBlockState(carpetPos);
                     if (!carpetCell.isAir()) {
-                        if (!(carpetCell.getBlock() instanceof FluidBlock)
-                            && carpetCell.isSideSolidFullSquare(this.mc.world, carpetPos, Direction.UP)) {
+                        if (!(carpetCell.getBlock() instanceof LiquidBlock)
+                            && carpetCell.isFaceSturdy(this.mc.level, carpetPos, Direction.UP)) {
                             this.items = found;
                             this.planDirect = true;
                             this.planCarpetY = carpetY;
@@ -1069,10 +1068,10 @@ public class TridentFly extends Module {
     }
 
     private void sendBurst() {
-        ClientPlayNetworkHandler con = this.mc.getNetworkHandler();
+        ClientPacketListener con = this.mc.getConnection();
         if (con != null && this.items != null) {
-            int px = MathHelper.floor(this.mc.player.getX());
-            int pz = MathHelper.floor(this.mc.player.getZ());
+            int px = Mth.floor(this.mc.player.getX());
+            int pz = Mth.floor(this.mc.player.getZ());
             this.serverSlot = this.selectedSlot();
             ChestSwapGlide.holdPongsFor(this, 1000L);
             float useYaw = this.burstYaw();
@@ -1082,14 +1081,14 @@ public class TridentFly extends Module {
                 this.holdSlot(this.items.block);
 
                 for (int i = 0; i < 11; i++) {
-                    con.sendPacket(new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, GrimUtils.nextGhostSequence(), useYaw, usePitch));
+                    con.send(new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, GrimUtils.nextGhostSequence(), useYaw, usePitch));
                 }
 
                 BlockPos cell = new BlockPos(px, this.planCarpetY, pz);
-                con.sendPacket(
-                    new PlayerInteractBlockC2SPacket(
-                        Hand.MAIN_HAND,
-                        new BlockHitResult(new Vec3d(px + 0.5, this.planCarpetY + 1, pz + 0.5), Direction.UP, cell, false),
+                con.send(
+                    new ServerboundUseItemOnPacket(
+                        InteractionHand.MAIN_HAND,
+                        new BlockHitResult(new Vec3(px + 0.5, this.planCarpetY + 1, pz + 0.5), Direction.UP, cell, false),
                         GrimUtils.nextGhostSequence()
                     )
                 );
@@ -1097,8 +1096,8 @@ public class TridentFly extends Module {
             }
 
             this.holdSlot(this.items.bucket);
-            con.sendPacket(
-                new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, GrimUtils.nextGhostSequence(), dropped ? useYaw : this.lockedYaw, dropped ? usePitch : this.lockedPitch)
+            con.send(
+                new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, GrimUtils.nextGhostSequence(), dropped ? useYaw : this.lockedYaw, dropped ? usePitch : this.lockedPitch)
             );
             if (this.serverSlot == this.items.trident) {
                 this.holdSlot(this.items.trident == 0 ? 1 : 0);
@@ -1111,16 +1110,16 @@ public class TridentFly extends Module {
     }
 
     private void push(float yaw, float pitch) {
-        ClientPlayNetworkHandler con = this.mc.getNetworkHandler();
+        ClientPacketListener con = this.mc.getConnection();
         if (con != null && this.items != null) {
             if ((Boolean)this.useTrick.get() && this.items.useItem >= 0) {
                 this.holdSlot(this.items.useItem);
-                con.sendPacket(new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, GrimUtils.nextGhostSequence(), yaw, pitch));
+                con.send(new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, GrimUtils.nextGhostSequence(), yaw, pitch));
                 this.holdSlot(this.items.trident);
             }
 
-            con.sendPacket(new PlayerActionC2SPacket(Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, Direction.DOWN));
-            float strength = EnchantmentHelper.getTridentSpinAttackStrength(this.mc.player.getInventory().getStack(this.items.trident), this.mc.player);
+            con.send(new ServerboundPlayerActionPacket(net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.RELEASE_USE_ITEM, BlockPos.ZERO, Direction.DOWN));
+            float strength = EnchantmentHelper.getTridentSpinAttackStrength(this.mc.player.getInventory().getItem(this.items.trident), this.mc.player);
             float yawRad = yaw * (float) (Math.PI / 180.0);
             float pitchRad = pitch * (float) (Math.PI / 180.0);
             float pitchCos = TridentFly.OldTrig.cos(pitchRad);
@@ -1129,7 +1128,7 @@ public class TridentFly extends Module {
             float z = TridentFly.OldTrig.cos(yawRad) * pitchCos;
             float multiplier = strength / (float)Math.sqrt(x * x + yy * yy + z * z);
             double vyAdd = this.mc.player.verticalCollision ? 0.0 : (double)yy * multiplier;
-            this.mc.player.addVelocity(x * multiplier, vyAdd, z * multiplier);
+            this.mc.player.push(x * multiplier, vyAdd, z * multiplier);
             this.lastPushTick = this.ticks;
             this.lastPushMs = System.currentTimeMillis();
             this.tPushLanded++;
@@ -1138,7 +1137,7 @@ public class TridentFly extends Module {
                     "trident-fly: push %.2f at y %.3f, %.1f b/s",
                     strength,
                     this.mc.player.getY(),
-                    this.mc.player.getVelocity().horizontalLength() * 20.0
+                    this.mc.player.getDeltaMovement().horizontalDistance() * 20.0
                 )
             );
         }
@@ -1149,19 +1148,19 @@ public class TridentFly extends Module {
         if (slot < 0) {
             return 60.0;
         } else {
-            float best = EnchantmentHelper.getTridentSpinAttackStrength(this.mc.player.getInventory().getStack(slot), this.mc.player);
+            float best = EnchantmentHelper.getTridentSpinAttackStrength(this.mc.player.getInventory().getItem(slot), this.mc.player);
             return best > 0.0F ? best * 20.0F : 60.0;
         }
     }
 
     private int pickTrident() {
-        PlayerInventory inv = this.mc.player.getInventory();
+        Inventory inv = this.mc.player.getInventory();
         int best = -1;
         float bestStrength = 0.0F;
 
         for (int i = 0; i < 9; i++) {
-            ItemStack stack = inv.getStack(i);
-            if (stack.isOf(Items.TRIDENT)) {
+            ItemStack stack = inv.getItem(i);
+            if (stack.is(Items.TRIDENT)) {
                 float strength = EnchantmentHelper.getTridentSpinAttackStrength(stack, this.mc.player);
                 if (strength > bestStrength) {
                     bestStrength = strength;
@@ -1175,28 +1174,28 @@ public class TridentFly extends Module {
 
     private boolean fakeBlockItem(ItemStack stack) {
         if (stack.getItem() instanceof BlockItem item) {
-            return stack.isOf(Items.WATER_BUCKET)
+            return stack.is(Items.WATER_BUCKET)
                 ? false
-                : item.getBlock().getDefaultState().isFullCube(this.mc.world, BlockPos.ORIGIN);
+                : item.getBlock().defaultBlockState().isCollisionShapeFullBlock(this.mc.level, BlockPos.ZERO);
         } else {
             return false;
         }
     }
 
     private TridentFly.Items_ findItems() {
-        PlayerInventory inv = this.mc.player.getInventory();
+        Inventory inv = this.mc.player.getInventory();
         int trident = this.pickTrident();
         int bucket = -1;
         int useItem = -1;
         int block = -1;
 
         for (int i = 0; i < 9; i++) {
-            ItemStack stack = inv.getStack(i);
-            if (!stack.isOf(Items.TRIDENT)) {
-                if (stack.isOf(Items.WATER_BUCKET)) {
+            ItemStack stack = inv.getItem(i);
+            if (!stack.is(Items.TRIDENT)) {
+                if (stack.is(Items.WATER_BUCKET)) {
                     bucket = i;
                 } else if (useItem >= 0
-                    || !stack.isOf(Items.SPYGLASS) && !stack.isOf(Items.SHIELD) && !stack.isOf(Items.GOAT_HORN)
+                    || !stack.is(Items.SPYGLASS) && !stack.is(Items.SHIELD) && !stack.is(Items.GOAT_HORN)
                     )
                  {
                     if (block < 0 && this.fakeBlockItem(stack)) {
@@ -1242,11 +1241,11 @@ public class TridentFly extends Module {
         this.groundNearSinceMs = -1L;
     }
 
-    private void trackSentMove(PlayerMoveC2SPacket packet) {
+    private void trackSentMove(ServerboundMovePlayerPacket packet) {
         long now = System.currentTimeMillis();
         boolean due = this.sentFloating && this.ticksSinceSure(now) >= 40.0;
         double dy = 0.0;
-        if (packet.changesPosition()) {
+        if (packet.hasPosition()) {
             double y = packet.getY(this.lastSentY);
             if (!Double.isNaN(this.lastSentY)) {
                 dy = y - this.lastSentY;
@@ -1294,19 +1293,19 @@ public class TridentFly extends Module {
     }
 
     private boolean realBlocksAround(double x, double y, double z) {
-        int x0 = MathHelper.floor(x - 0.3625);
-        int x1 = MathHelper.floor(x + 0.3625);
-        int z0 = MathHelper.floor(z - 0.3625);
-        int z1 = MathHelper.floor(z + 0.3625);
-        int y0 = MathHelper.floor(y - 0.6125);
-        int y1 = MathHelper.floor(y + 1.8625);
-        Mutable pos = new Mutable();
+        int x0 = Mth.floor(x - 0.3625);
+        int x1 = Mth.floor(x + 0.3625);
+        int z0 = Mth.floor(z - 0.3625);
+        int z1 = Mth.floor(z + 0.3625);
+        int y0 = Mth.floor(y - 0.6125);
+        int y1 = Mth.floor(y + 1.8625);
+        MutableBlockPos pos = new MutableBlockPos();
 
         for (int bx = x0; bx <= x1; bx++) {
             for (int by = y0; by <= y1; by++) {
                 for (int bz = z0; bz <= z1; bz++) {
                     pos.set(bx, by, bz);
-                    if (!this.mc.world.getBlockState(pos).isAir()) {
+                    if (!this.mc.level.getBlockState(pos).isAir()) {
                         return true;
                     }
                 }
@@ -1317,23 +1316,23 @@ public class TridentFly extends Module {
     }
 
     private boolean realGroundWithin(double x, double y, double z, double depth) {
-        int x0 = MathHelper.floor(x - 0.3);
-        int x1 = MathHelper.floor(x + 0.3);
-        int z0 = MathHelper.floor(z - 0.3);
-        int z1 = MathHelper.floor(z + 0.3);
-        int y0 = MathHelper.floor(y - depth - 1.0);
-        int y1 = MathHelper.floor(y);
-        Mutable pos = new Mutable();
+        int x0 = Mth.floor(x - 0.3);
+        int x1 = Mth.floor(x + 0.3);
+        int z0 = Mth.floor(z - 0.3);
+        int z1 = Mth.floor(z + 0.3);
+        int y0 = Mth.floor(y - depth - 1.0);
+        int y1 = Mth.floor(y);
+        MutableBlockPos pos = new MutableBlockPos();
 
         for (int bx = x0; bx <= x1; bx++) {
             for (int bz = z0; bz <= z1; bz++) {
                 for (int by = y1; by >= y0; by--) {
                     pos.set(bx, by, bz);
-                    BlockState state = this.mc.world.getBlockState(pos);
+                    BlockState state = this.mc.level.getBlockState(pos);
                     if (!state.isAir()) {
-                        VoxelShape shape = state.getCollisionShape(this.mc.world, pos);
+                        VoxelShape shape = state.getCollisionShape(this.mc.level, pos);
                         if (!shape.isEmpty()) {
-                            double top = by + shape.getMax(Axis.Y);
+                            double top = by + shape.max(Axis.Y);
                             if (top <= y + 1.0E-6 && top >= y - depth) {
                                 return true;
                             }
@@ -1365,10 +1364,10 @@ public class TridentFly extends Module {
     }
 
     private boolean chunksAhead() {
-        if (this.mc.player != null && this.mc.world != null) {
-            Vec3d v = this.mc.player.getVelocity();
-            double len = v.horizontalLength();
-            double ahead = MathHelper.clamp(len * 16.0, 24.0, 48.0);
+        if (this.mc.player != null && this.mc.level != null) {
+            Vec3 v = this.mc.player.getDeltaMovement();
+            double len = v.horizontalDistance();
+            double ahead = Mth.clamp(len * 16.0, 24.0, 48.0);
             if (!this.chunkLoadedAt(this.mc.player.getX(), this.mc.player.getZ())) {
                 return this.paceCoast();
             } else {
@@ -1389,7 +1388,7 @@ public class TridentFly extends Module {
     }
 
     private boolean chunkLoadedAt(double x, double z) {
-        return this.mc.world.getChunkManager().isChunkLoaded(MathHelper.floor(x) >> 4, MathHelper.floor(z) >> 4);
+        return this.mc.level.getChunkSource().hasChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4);
     }
 
     private boolean paceCoast() {
@@ -1420,9 +1419,9 @@ public class TridentFly extends Module {
     }
 
     private boolean levelLookClear() {
-        Vec3d eye = this.mc.player.getEyePos();
-        Vec3d end = eye.add(Vec3d.fromPolar(this.lockedPitch, this.lockedYaw).multiply(6.0));
-        BlockHitResult hit = this.mc.world.raycast(new RaycastContext(eye, end, ShapeType.OUTLINE, FluidHandling.SOURCE_ONLY, this.mc.player));
+        Vec3 eye = this.mc.player.getEyePosition();
+        Vec3 end = eye.add(Vec3.directionFromRotation(this.lockedPitch, this.lockedYaw).scale(6.0));
+        BlockHitResult hit = this.mc.level.clip(new ClipContext(eye, end, Block.OUTLINE, Fluid.SOURCE_ONLY, this.mc.player));
         return hit.getType() == Type.MISS || this.why("a block in front of you (the bucket could really place)");
     }
 
@@ -1551,11 +1550,11 @@ public class TridentFly extends Module {
         return Math.cos(Math.toRadians(yaw)) * Math.cos(Math.toRadians(pitch)) * this.pushStrength;
     }
 
-    private float bandSeekPitch(Vec3d m, double y, float yaw) {
+    private float bandSeekPitch(Vec3 m, double y, float yaw) {
         float best = Float.NaN;
         double bestOff = Double.MAX_VALUE;
 
-        for (int k = MathHelper.floor(y) - 3; k <= MathHelper.floor(y) + 4; k++) {
+        for (int k = Mth.floor(y) - 3; k <= Mth.floor(y) + 4; k++) {
             double want = (k + 0.995 - y + 0.0784) / 1.98;
             if (!(Math.abs(want - this.tvy) >= bestOff)) {
                 float pitch = this.pitchFor(m.x, m.y, m.z, yaw, want);
@@ -1603,11 +1602,11 @@ public class TridentFly extends Module {
         out[2] = vz * 0.99;
     }
 
-    private static Vec3d glideStep(Vec3d v, float yaw, float pitch) {
+    private static Vec3 glideStep(Vec3 v, float yaw, float pitch) {
         double pr = Math.toRadians(pitch);
-        Vec3d look = Vec3d.fromPolar(pitch, yaw);
+        Vec3 look = Vec3.directionFromRotation(pitch, yaw);
         double hl = Math.sqrt(look.x * look.x + look.z * look.z);
-        double hs = v.horizontalLength();
+        double hs = v.horizontalDistance();
         double cp = Math.cos(pr);
         cp = cp * cp * Math.min(1.0, look.length() / 0.4);
         v = v.add(0.0, 0.08 * (-1.0 + cp * 0.75), 0.0);
@@ -1628,27 +1627,27 @@ public class TridentFly extends Module {
         return v.multiply(0.99, 0.98, 0.99);
     }
 
-    private static float flightYaw(Vec3d v, float near) {
-        if (v.horizontalLength() < 0.3) {
+    private static float flightYaw(Vec3 v, float near) {
+        if (v.horizontalDistance() < 0.3) {
             return near;
         } else {
-            float off = MathHelper.wrapDegrees(velYaw(v.x, v.z) - near);
+            float off = Mth.wrapDegrees(velYaw(v.x, v.z) - near);
             return Math.abs(off) > 90.0F ? near : near + off;
         }
     }
 
-    private static float flightPitch(Vec3d v) {
-        double hs = v.horizontalLength();
-        return hs < 0.3 ? 0.0F : (float)MathHelper.clamp(-Math.toDegrees(Math.atan2(v.y, hs)), -35.0, 0.0);
+    private static float flightPitch(Vec3 v) {
+        double hs = v.horizontalDistance();
+        return hs < 0.3 ? 0.0F : (float)Mth.clamp(-Math.toDegrees(Math.atan2(v.y, hs)), -35.0, 0.0);
     }
 
     private float climbPushPitch(double vy) {
         double vyAtPush = (vy - 0.08) * 0.98;
-        double sin = MathHelper.clamp((1.0 - vyAtPush) / (this.riptideBoost() / 20.0), 0.0, Math.sin(Math.toRadians(35.0)));
+        double sin = Mth.clamp((1.0 - vyAtPush) / (this.riptideBoost() / 20.0), 0.0, Math.sin(Math.toRadians(35.0)));
         return (float)(-Math.toDegrees(Math.asin(sin)));
     }
 
-    private float aimPush(Vec3d v, float dirYaw, float pitch, boolean turn) {
+    private float aimPush(Vec3 v, float dirYaw, float pitch, boolean turn) {
         double strength = this.riptideBoost() / 20.0;
         float best = dirYaw;
         double bestCost = Double.MAX_VALUE;
@@ -1660,9 +1659,9 @@ public class TridentFly extends Module {
 
             for (int i = 0; i < count; i++) {
                 float yaw = from + i * step;
-                Vec3d after = glideStep(v.add(pushVector(yaw, pitch, strength)), yaw, pitch);
-                double spd = after.horizontalLength();
-                double err = Math.abs(MathHelper.wrapDegrees(velYaw(after.x, after.z) - dirYaw));
+                Vec3 after = glideStep(v.add(pushVector(yaw, pitch, strength)), yaw, pitch);
+                double spd = after.horizontalDistance();
+                double err = Math.abs(Mth.wrapDegrees(velYaw(after.x, after.z) - dirYaw));
                 double speedCost = turn && this.constantPush.get() ? -15.0 * spd : -3.0 * spd;
                 double c = err + 80.0 * Math.max(0.0, 1.5 - spd) + speedCost;
                 if (c < bestCost) {
@@ -1673,31 +1672,31 @@ public class TridentFly extends Module {
             }
         }
 
-        return dirYaw + MathHelper.wrapDegrees(best - dirYaw);
+        return dirYaw + Mth.wrapDegrees(best - dirYaw);
     }
 
     private static float velYaw(double x, double z) {
         return (float)Math.toDegrees(Math.atan2(-x, z));
     }
 
-    private boolean pushPathClear(Vec3d v, float yaw, float pitch) {
-        Vec3d after = v.add(pushVector(yaw, pitch, this.riptideBoost() / 20.0));
+    private boolean pushPathClear(Vec3 v, float yaw, float pitch) {
+        Vec3 after = v.add(pushVector(yaw, pitch, this.riptideBoost() / 20.0));
         double len = after.length();
         if (len < 0.001) {
             return true;
         } else {
-            Vec3d dir = after.multiply(1.0 / len);
+            Vec3 dir = after.scale(1.0 / len);
             double dist = len * 20.0 + 4.0;
-            Box box = this.mc.player.getBoundingBox();
+            AABB box = this.mc.player.getBoundingBox();
             double cx = (box.minX + box.maxX) / 2.0;
             double cz = (box.minZ + box.maxZ) / 2.0;
 
             for (double fy : new double[]{box.minY + 0.05, box.maxY - 0.05}) {
-                Vec3d from = new Vec3d(cx, fy, cz);
+                Vec3 from = new Vec3(cx, fy, cz);
                 BlockHitResult hit = this.mc
-                    .world
-                    .raycast(
-                        new RaycastContext(from, from.add(dir.multiply(dist)), ShapeType.COLLIDER, FluidHandling.NONE, this.mc.player)
+                    .level
+                    .clip(
+                        new ClipContext(from, from.add(dir.scale(dist)), Block.COLLIDER, Fluid.NONE, this.mc.player)
                     );
                 if (hit.getType() != Type.MISS) {
                     return false;
@@ -1708,10 +1707,10 @@ public class TridentFly extends Module {
         }
     }
 
-    private static Vec3d pushVector(float yaw, float pitch, double strength) {
+    private static Vec3 pushVector(float yaw, float pitch, double strength) {
         double y = Math.toRadians(yaw);
         double p = Math.toRadians(pitch);
-        return new Vec3d(-Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p)).multiply(strength);
+        return new Vec3(-Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p)).scale(strength);
     }
 
     private record Items_(int trident, int bucket, int useItem, int block) {

@@ -17,19 +17,19 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.client.gui.Click;
-import net.minecraft.text.Text;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.gui.Element;
-import net.minecraft.client.toast.SystemToast;
-import net.minecraft.client.toast.ToastManager;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.toast.SystemToast.Type;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.toasts.SystemToast;
+import net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId;
+import net.minecraft.client.gui.components.toasts.ToastManager;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 
 public class LivemessageGui extends Screen {
     public static List<UUID> chats = new CopyOnWriteArrayList<>();
@@ -46,8 +46,8 @@ public class LivemessageGui extends Screen {
     private boolean closing = false;
 
     public LivemessageGui() {
-        super(Text.literal("Livemessage"));
-        if (this.client != null) {
+        super(Component.literal("Livemessage"));
+        if (this.minecraft != null) {
             this.setScl();
         }
     }
@@ -73,8 +73,8 @@ public class LivemessageGui extends Screen {
     public void setScl() {
         double guiScale = (Double)LiveMessage.INSTANCE.guiScale.get();
         scl = 1.0 / guiScale;
-        screenHeight = (int)(this.client.getWindow().getScaledHeight() / guiScale);
-        screenWidth = (int)(this.client.getWindow().getScaledWidth() / guiScale);
+        screenHeight = (int)(this.minecraft.getWindow().getGuiScaledHeight() / guiScale);
+        screenWidth = (int)(this.minecraft.getWindow().getGuiScaledWidth() / guiScale);
     }
 
     protected void init() {
@@ -163,7 +163,7 @@ public class LivemessageGui extends Screen {
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
-    public boolean mouseDragged(Click click, double deltaX, double deltaY) {
+    public boolean mouseDragged(MouseButtonEvent click, double deltaX, double deltaY) {
         if (this.activeWindow != null) {
             int virtualX = (int)(click.x() / (Double)LiveMessage.INSTANCE.guiScale.get());
             int virtualY = (int)(click.y() / (Double)LiveMessage.INSTANCE.guiScale.get());
@@ -183,7 +183,7 @@ public class LivemessageGui extends Screen {
         super.mouseMoved(mouseX, mouseY);
     }
 
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         if (!liveWindows.isEmpty()) {
             double guiScale = (Double)LiveMessage.INSTANCE.guiScale.get();
             int virtualX = (int)(click.x() / guiScale);
@@ -214,7 +214,7 @@ public class LivemessageGui extends Screen {
         return super.mouseClicked(click, doubled);
     }
 
-    public boolean mouseReleased(Click click) {
+    public boolean mouseReleased(MouseButtonEvent click) {
         if (this.activeWindow != null) {
             int virtualX = (int)(click.x() / (Double)LiveMessage.INSTANCE.guiScale.get());
             int virtualY = (int)(click.y() / (Double)LiveMessage.INSTANCE.guiScale.get());
@@ -225,7 +225,7 @@ public class LivemessageGui extends Screen {
         return super.mouseReleased(click);
     }
 
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         if (!liveWindows.isEmpty()) {
             LiveWindow activeWindow = liveWindows.get(liveWindows.size() - 1);
             activeWindow.handleKeyInput(input);
@@ -239,7 +239,7 @@ public class LivemessageGui extends Screen {
         }
     }
 
-    public boolean charTyped(CharInput input) {
+    public boolean charTyped(CharacterEvent input) {
         if (!liveWindows.isEmpty()) {
             LiveWindow activeWindow = liveWindows.get(liveWindows.size() - 1);
             activeWindow.handleCharInput(input);
@@ -262,7 +262,7 @@ public class LivemessageGui extends Screen {
                     FileWriter fw = new FileWriter(LivemessageUtil.MESSAGES_FOLDER.resolve(uuid.toString() + ".jsonl").toFile(), true);
                     BufferedWriter bw = new BufferedWriter(fw);
                     bw.write(
-                        gson.toJson(new ChatWindow.ChatMessage(message, sentByMe, System.currentTimeMillis(), MinecraftClient.getInstance().player.getUuid()))
+                        gson.toJson(new ChatWindow.ChatMessage(message, sentByMe, System.currentTimeMillis(), Minecraft.getInstance().player.getUUID()))
                     );
                     bw.newLine();
                     bw.close();
@@ -285,19 +285,19 @@ public class LivemessageGui extends Screen {
                     if (!sentByMe) {
                         unreadMessages.put(uuid, unreadMessages.getOrDefault(uuid, 0) + 1);
                         if ((Boolean)LiveMessage.INSTANCE.toastsEnabled.get()) {
-                            MinecraftClient mc = MinecraftClient.getInstance();
+                            Minecraft mc = Minecraft.getInstance();
                             ToastManager toastManager = mc.getToastManager();
-                            toastManager.add(
+                            toastManager.addToast(
                                 new SystemToast(
-                                    Type.NARRATOR_TOGGLE,
-                                    Text.literal(Lang.f("DM from %s", username)),
-                                    Text.literal(WordFilter.apply(WordFilter.Surface.DIRECT_MESSAGES, message))
+                                    SystemToastId.NARRATOR_TOGGLE,
+                                    Component.literal(Lang.f("DM from %s", username)),
+                                    Component.literal(WordFilter.apply(WordFilter.Surface.DIRECT_MESSAGES, message))
                                 )
                             );
                         }
 
                         if ((Boolean)LiveMessage.INSTANCE.soundsEnabled.get()) {
-                            MinecraftClient.getInstance().player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
+                            Minecraft.getInstance().player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
                         }
                     } else if ((Boolean)LiveMessage.INSTANCE.readOnReply.get()) {
                         unreadMessages.put(uuid, 0);
@@ -325,22 +325,22 @@ public class LivemessageGui extends Screen {
         }
     }
 
-    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta) {
         if (LiveMessage.INSTANCE != null && (Boolean)LiveMessage.INSTANCE.enableBlur.get()) {
             super.renderBackground(context, mouseX, mouseY, delta);
         }
     }
 
-    public void close() {
+    public void onClose() {
         boolean fadeEnabled = LiveMessage.INSTANCE != null && (Boolean)LiveMessage.INSTANCE.fadeAnimation.get();
         if (fadeEnabled && !this.closing && currentFadeAlpha > 0.001F) {
             this.closing = true;
         } else {
-            super.close();
+            super.onClose();
         }
     }
 
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
         boolean fadeEnabled = LiveMessage.INSTANCE != null && (Boolean)LiveMessage.INSTANCE.fadeAnimation.get();
         double fadeDur = LiveMessage.INSTANCE != null ? (Double)LiveMessage.INSTANCE.fadeDuration.get() : 0.2;
@@ -371,31 +371,31 @@ public class LivemessageGui extends Screen {
                 }
             }
 
-            context.getMatrices().scale(reverseGuiScale, reverseGuiScale);
+            context.pose().scale(reverseGuiScale, reverseGuiScale);
 
             for (LiveWindow liveWindowx : liveWindows) {
                 liveWindowx.preDrawWindow(context);
                 liveWindowx.drawTextFields(context);
             }
 
-            context.getMatrices().scale((float)scl, (float)scl);
+            context.pose().scale((float)scl, (float)scl);
         } else {
             this.closing = false;
             currentFadeAlpha = 1.0F;
-            super.close();
+            super.onClose();
         }
     }
 
-    public boolean shouldPause() {
+    public boolean isPauseScreen() {
         return false;
     }
 
-    public Element getFocused() {
-        TextFieldWidget focused = this.getFocusedTextField();
-        return (Element)(focused != null ? focused : super.getFocused());
+    public GuiEventListener getFocused() {
+        EditBox focused = this.getFocusedTextField();
+        return (GuiEventListener)(focused != null ? focused : super.getFocused());
     }
 
-    private TextFieldWidget getFocusedTextField() {
+    private EditBox getFocusedTextField() {
         for (LiveWindow window : liveWindows) {
             if (window instanceof ChatWindow chatWindow) {
                 if (chatWindow.inputField != null && chatWindow.inputField.isFocused()) {

@@ -12,22 +12,22 @@ import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.meteorclient.utils.world.TickRate;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.network.ClientConnection;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.block.BlockState;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.network.packet.s2c.play.PlayerActionResponseS2CPacket;
-import net.minecraft.client.network.PendingUpdateManager;
+import net.minecraft.client.multiplayer.prediction.BlockStatePredictionHandler;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundBlockChangedAckPacket;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public final class GhostFloor {
     private static final float DOWN_PITCH = 89.9F;
@@ -66,15 +66,15 @@ public final class GhostFloor {
 
     public void aimDown() {
         if (MeteorClient.mc.player != null) {
-            RotationUtils.getInstance().setRotationFullInstant(this, 35, MeteorClient.mc.player.getYaw(), 89.9F);
+            RotationUtils.getInstance().setRotationFullInstant(this, 35, MeteorClient.mc.player.getYRot(), 89.9F);
             this.spoofed = true;
         }
     }
 
     public GhostFloor.Result plant(BlockPos cell, double reach, LongPredicate ghostCell) {
         if (MeteorClient.mc.player != null
-            && MeteorClient.mc.world != null
-            && MeteorClient.mc.getNetworkHandler() != null
+            && MeteorClient.mc.level != null
+            && MeteorClient.mc.getConnection() != null
             && MeteorClient.mc.player.isAlive()) {
             int slot = this.floorSlot();
             if (slot < 0) {
@@ -87,7 +87,7 @@ public final class GhostFloor {
                     return this.block("an entity is in the cell");
                 } else {
                     BlockHitResult hit = PlacementUtils.getAirPlaceHit(cell, reach);
-                    if (hit != null && hit.getSide() == Direction.UP) {
+                    if (hit != null && hit.getDirection() == Direction.UP) {
                         BlockPos throwaway = throwawayFor(cell, ghostCell);
                         if (throwaway == null) {
                             return this.block("nothing below to place the throwaway into");
@@ -106,26 +106,26 @@ public final class GhostFloor {
 
                                 List<Packet<?>> burst = new ArrayList<>(15);
                                 if (slot != realSlot) {
-                                    burst.add(new UpdateSelectedSlotC2SPacket(slot));
+                                    burst.add(new ServerboundSetCarriedItemPacket(slot));
                                 }
 
                                 for (int i = 0; i < 11; i++) {
-                                    burst.add(new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, nextSequence(), yaw, pitch));
+                                    burst.add(new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, nextSequence(), yaw, pitch));
                                 }
 
                                 int sequence = nextSequence();
                                 burst.add(
-                                    new PlayerInteractBlockC2SPacket(Hand.MAIN_HAND, new BlockHitResult(hit.getPos(), Direction.UP, cell, false), sequence)
+                                    new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, new BlockHitResult(hit.getLocation(), Direction.UP, cell, false), sequence)
                                 );
                                 burst.add(
-                                    new PlayerInteractBlockC2SPacket(
-                                        Hand.MAIN_HAND,
-                                        new BlockHitResult(Vec3d.ofCenter(throwaway).add(0.0, 0.5, 0.0), Direction.UP, throwaway, false),
+                                    new ServerboundUseItemOnPacket(
+                                        InteractionHand.MAIN_HAND,
+                                        new BlockHitResult(Vec3.atCenterOf(throwaway).add(0.0, 0.5, 0.0), Direction.UP, throwaway, false),
                                         sequence
                                     )
                                 );
                                 if (slot != realSlot) {
-                                    burst.add(new UpdateSelectedSlotC2SPacket(realSlot));
+                                    burst.add(new ServerboundSetCarriedItemPacket(realSlot));
                                 }
 
                                 sendInOneFlush(burst);
@@ -137,7 +137,7 @@ public final class GhostFloor {
                                     this.ringHead = (this.ringHead + 1) % 128;
                                 }
 
-                                this.lastCell = cell.toImmutable();
+                                this.lastCell = cell.immutable();
                                 this.lastThrowaway = throwaway;
                                 this.lastSequence = sequence;
                                 this.lastPackets = burst.size();
@@ -155,7 +155,7 @@ public final class GhostFloor {
     }
 
     private static void sendInOneFlush(List<Packet<?>> burst) {
-        ClientConnection connection = MeteorClient.mc.getNetworkHandler().getConnection();
+        Connection connection = MeteorClient.mc.getConnection().getConnection();
 
         for (Packet<?> packet : burst) {
             if (!((Send)MeteorClient.EVENT_BUS.post(new Send(packet, connection))).isCancelled()) {
@@ -164,15 +164,15 @@ public final class GhostFloor {
             }
         }
 
-        connection.flush();
+        connection.flushChannel();
     }
 
     private static int nextSequence() {
-        PendingUpdateManager prediction = MeteorClient.mc.world.getPendingUpdateManager().incrementSequence();
+        BlockStatePredictionHandler prediction = MeteorClient.mc.level.getBlockStatePredictionHandler().startPredicting();
 
         int var1;
         try {
-            var1 = prediction.getSequence();
+            var1 = prediction.currentSequence();
         } catch (Throwable var4) {
             if (prediction != null) {
                 try {
@@ -217,9 +217,9 @@ public final class GhostFloor {
     }
 
     private static int fullBlockCount(int slot) {
-        ItemStack stack = MeteorClient.mc.player.getInventory().getStack(slot);
+        ItemStack stack = MeteorClient.mc.player.getInventory().getItem(slot);
         return stack.getItem() instanceof BlockItem item
-                && item.getBlock().getDefaultState().isFullCube(MeteorClient.mc.world, MeteorClient.mc.player.getBlockPos())
+                && item.getBlock().defaultBlockState().isCollisionShapeFullBlock(MeteorClient.mc.level, MeteorClient.mc.player.blockPosition())
             ? stack.getCount()
             : 0;
     }
@@ -248,16 +248,16 @@ public final class GhostFloor {
 
     private static BlockPos throwawayFor(BlockPos cell, LongPredicate ghostCell) {
         for (int depth = 3; depth >= 1; depth--) {
-            BlockPos pos = cell.down(depth);
-            if (MeteorClient.mc.world.getBlockState(pos).isAir() && !ghostCell.test(pos.asLong()) && !occupied(pos)) {
+            BlockPos pos = cell.below(depth);
+            if (MeteorClient.mc.level.getBlockState(pos).isAir() && !ghostCell.test(pos.asLong()) && !occupied(pos)) {
                 return pos;
             }
         }
 
         for (int depthx = 3; depthx >= 1; depthx--) {
-            BlockPos pos = cell.down(depthx);
-            BlockState state = MeteorClient.mc.world.getBlockState(pos);
-            if (state.isReplaceable() && !ghostCell.test(pos.asLong()) && !occupied(pos)) {
+            BlockPos pos = cell.below(depthx);
+            BlockState state = MeteorClient.mc.level.getBlockState(pos);
+            if (state.canBeReplaced() && !ghostCell.test(pos.asLong()) && !occupied(pos)) {
                 return pos;
             }
         }
@@ -267,13 +267,13 @@ public final class GhostFloor {
 
     private static boolean occupied(BlockPos pos) {
         return !MeteorClient.mc
-            .world
-            .getOtherEntities(MeteorClient.mc.player, new Box(pos), entity -> entity.isAlive() && !entity.isSpectator())
+            .level
+            .getEntities(MeteorClient.mc.player, new AABB(pos), entity -> entity.isAlive() && !entity.isSpectator())
             .isEmpty();
     }
 
     public static boolean hasFloorBlock() {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             for (int slot = 0; slot < 9; slot++) {
                 if (fullBlockCount(slot) > 0) {
                     return true;
@@ -318,13 +318,13 @@ public final class GhostFloor {
 
     @EventHandler
     private void onReceive(Receive event) {
-        if (event.packet instanceof PlayerActionResponseS2CPacket ack) {
+        if (event.packet instanceof ClientboundBlockChangedAckPacket ack) {
             int sequence = ack.sequence();
             if (sequence > 0) {
                 synchronized (this.ringLock) {
                     for (int i = 0; i < 128; i++) {
                         if (this.ringSeq[i] == sequence) {
-                            this.refused.add(new GhostFloor.Refused(BlockPos.fromLong(this.ringCell[i]), sequence));
+                            this.refused.add(new GhostFloor.Refused(BlockPos.of(this.ringCell[i]), sequence));
                             this.ringSeq[i] = 0;
                             return;
                         }

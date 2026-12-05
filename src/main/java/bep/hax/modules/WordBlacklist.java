@@ -125,8 +125,8 @@ public class WordBlacklist extends Module {
     }
 
     private void refreshChat() {
-        if (this.mc.inGameHud != null) {
-            this.mc.inGameHud.getChatHud().reset();
+        if (this.mc.gui != null) {
+            this.mc.gui.getChat().rescaleChat();
         }
     }
 

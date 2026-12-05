@@ -19,17 +19,17 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.render.RenderUtils;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.world.World;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.registry.RegistryKey;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class ODMob extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -255,24 +255,24 @@ public class ODMob extends Module {
 
     @EventHandler
     private void onRender(Render3DEvent event) {
-        if (this.mc.world != null && this.mc.player != null) {
+        if (this.mc.level != null && this.mc.player != null) {
             ShapeMode shapeMode = this.getShapeMode();
-            RegistryKey<World> currentDimension = this.mc.world.getRegistryKey();
-            if (currentDimension != World.NETHER || (Boolean)this.detectInNether.get()) {
-                if (currentDimension != World.OVERWORLD || (Boolean)this.detectInOverworld.get()) {
-                    if (currentDimension != World.END || (Boolean)this.detectInEnd.get()) {
+            ResourceKey<Level> currentDimension = this.mc.level.dimension();
+            if (currentDimension != Level.NETHER || (Boolean)this.detectInNether.get()) {
+                if (currentDimension != Level.OVERWORLD || (Boolean)this.detectInOverworld.get()) {
+                    if (currentDimension != Level.END || (Boolean)this.detectInEnd.get()) {
                         Set<Integer> currentODMobs = new HashSet<>();
                         SettingColor fill = (SettingColor)this.fillColor.get();
                         SettingColor outline = (SettingColor)this.outlineColor.get();
                         boolean tracer = (Boolean)this.renderTracer.get();
                         SettingColor tracerCol = (SettingColor)this.tracerColor.get();
 
-                        for (Entity entity : this.mc.world.getEntities()) {
+                        for (Entity entity : this.mc.level.entitiesForRendering()) {
                             if (entity instanceof LivingEntity && entity != this.mc.player) {
                                 EntityType<?> type = entity.getType();
                                 boolean isOutOfDimension = false;
                                 String originDimension = null;
-                                if (currentDimension == World.NETHER) {
+                                if (currentDimension == Level.NETHER) {
                                     if (((Set)this.overworldMobs.get()).contains(type)) {
                                         isOutOfDimension = true;
                                         originDimension = "Overworld";
@@ -284,7 +284,7 @@ public class ODMob extends Module {
                                     if (isOutOfDimension && type == EntityType.CHICKEN && this.isNaturalChickenJockey(entity)) {
                                         isOutOfDimension = false;
                                     }
-                                } else if (currentDimension == World.OVERWORLD) {
+                                } else if (currentDimension == Level.OVERWORLD) {
                                     if (((Set)this.netherMobs.get()).contains(type)) {
                                         isOutOfDimension = true;
                                         originDimension = "Nether";
@@ -292,7 +292,7 @@ public class ODMob extends Module {
                                         isOutOfDimension = true;
                                         originDimension = "End";
                                     }
-                                } else if (currentDimension == World.END) {
+                                } else if (currentDimension == Level.END) {
                                     if (((Set)this.overworldMobs.get()).contains(type)) {
                                         isOutOfDimension = true;
                                         originDimension = "Overworld";
@@ -304,10 +304,10 @@ public class ODMob extends Module {
 
                                 if (isOutOfDimension) {
                                     currentODMobs.add(entity.getId());
-                                    Box box = entity.getBoundingBox();
-                                    double offsetX = MathHelper.lerp(event.tickDelta, entity.lastRenderX, entity.getX()) - entity.getX();
-                                    double offsetY = MathHelper.lerp(event.tickDelta, entity.lastRenderY, entity.getY()) - entity.getY();
-                                    double offsetZ = MathHelper.lerp(event.tickDelta, entity.lastRenderZ, entity.getZ()) - entity.getZ();
+                                    AABB box = entity.getBoundingBox();
+                                    double offsetX = Mth.lerp(event.tickDelta, entity.xOld, entity.getX()) - entity.getX();
+                                    double offsetY = Mth.lerp(event.tickDelta, entity.yOld, entity.getY()) - entity.getY();
+                                    double offsetZ = Mth.lerp(event.tickDelta, entity.zOld, entity.getZ()) - entity.getZ();
                                     if (shapeMode != null) {
                                         event.renderer
                                             .box(
@@ -325,7 +325,7 @@ public class ODMob extends Module {
                                     }
 
                                     if (tracer) {
-                                        Vec3d boxCenter = box.getCenter();
+                                        Vec3 boxCenter = box.getCenter();
                                         event.renderer
                                             .line(
                                                 RenderUtils.center.x,
@@ -344,7 +344,7 @@ public class ODMob extends Module {
                                         if ((Boolean)this.chatNotification.get()) {
                                             String message;
                                             if ((Boolean)this.showCoords.get()) {
-                                                BlockPos pos = entity.getBlockPos();
+                                                BlockPos pos = entity.blockPosition();
                                                 message = Lang.f(
                                                     "\u00a7d\u00a7oFound %s from %s at \u00a78[\u00a77\u00a7o%d\u00a78, \u00a77\u00a7o%d\u00a78, \u00a77\u00a7o%d\u00a78]",
                                                     entityName,
@@ -363,15 +363,15 @@ public class ODMob extends Module {
                                         if ((Boolean)this.soundNotification.get()) {
                                             this.mc
                                                 .player
-                                                .playSound((SoundEvent)SoundEvents.BLOCK_NOTE_BLOCK_BELL.value(), ((Double)this.soundVolume.get()).floatValue(), 1.5F);
+                                                .playSound((SoundEvent)SoundEvents.NOTE_BLOCK_BELL.value(), ((Double)this.soundVolume.get()).floatValue(), 1.5F);
                                         }
 
                                         if (Utils.XAERO_AVAILABLE && (Boolean)this.addWaypoints.get()) {
-                                            BlockPos pos = entity.getBlockPos();
+                                            BlockPos pos = entity.blockPosition();
                                             boolean hasNearbyWaypoint = this.waypointPositions
                                                 .keySet()
                                                 .stream()
-                                                .anyMatch(existingPos -> existingPos.isWithinDistance(pos, 5.0));
+                                                .anyMatch(existingPos -> existingPos.closerThan(pos, 5.0));
                                             if (!hasNearbyWaypoint) {
                                                 String wpName = entityName + " from " + originDimension;
                                                 XaeroWaypointManager.addWaypoint(
@@ -398,7 +398,7 @@ public class ODMob extends Module {
     }
 
     private String getEntityDisplayName(EntityType<?> type) {
-        String translationKey = type.getTranslationKey();
+        String translationKey = type.getDescriptionId();
         String[] parts = translationKey.split("\\.");
         if (parts.length > 0) {
             String name = parts[parts.length - 1];
@@ -418,7 +418,7 @@ public class ODMob extends Module {
     }
 
     private boolean isNaturalChickenJockey(Entity chicken) {
-        for (Entity passenger : chicken.getPassengerList()) {
+        for (Entity passenger : chicken.getPassengers()) {
             if (passenger.getType() == EntityType.ZOMBIFIED_PIGLIN) {
                 return true;
             }

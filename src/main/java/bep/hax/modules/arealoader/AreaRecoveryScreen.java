@@ -19,7 +19,7 @@ import meteordevelopment.meteorclient.gui.widgets.input.WTextBox;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WButton;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
 
 public class AreaRecoveryScreen extends WindowScreen {
     private static final double TEXT_WIDTH = 320.0;
@@ -165,7 +165,7 @@ public class AreaRecoveryScreen extends WindowScreen {
         }
 
         WButton cancel = (WButton)saveRow.add(this.theme.button("Cancel")).expandX().widget();
-        cancel.action = this::close;
+        cancel.action = this::onClose;
     }
 
     private WTextBox[] coordRow(WTable table, String name, String tooltip, int x, int z) {
@@ -478,7 +478,7 @@ public class AreaRecoveryScreen extends WindowScreen {
         } else {
             this.persistSettings();
             ChatUtils.info("Recovery state saved. Go to %d %d and enable AreaLoader.", new Object[]{this.resumeX, this.resumeZ});
-            this.close();
+            this.onClose();
         }
     }
 
@@ -501,7 +501,7 @@ public class AreaRecoveryScreen extends WindowScreen {
                 ChatUtils.info("Recovery state saved. Go to the corner and enable AreaLoader.", new Object[0]);
             }
 
-            this.close();
+            this.onClose();
         }
     }
 

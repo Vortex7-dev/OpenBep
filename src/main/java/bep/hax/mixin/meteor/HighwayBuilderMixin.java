@@ -22,13 +22,13 @@ import meteordevelopment.meteorclient.systems.modules.world.HighwayBuilder.Doubl
 import meteordevelopment.meteorclient.utils.misc.HorizontalDirection;
 import meteordevelopment.meteorclient.utils.misc.MBlockPos;
 import meteordevelopment.meteorclient.utils.player.CustomPlayerInput;
-import net.minecraft.util.PlayerInput;
-import net.minecraft.util.Hand;
-import net.minecraft.world.GameMode;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.client.input.Input;
-import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.player.ClientInput;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -45,7 +45,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 )
 public abstract class HighwayBuilderMixin implements IHighwayBuilder {
     @Shadow
-    public Vec3d start;
+    public Vec3 start;
     @Shadow
     private HorizontalDirection dir;
     @Shadow
@@ -57,7 +57,7 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
     @Shadow
     private CustomPlayerInput input;
     @Shadow
-    private Input prevInput;
+    private ClientInput prevInput;
     @Shadow
     @Final
     private Setting<Integer> width;
@@ -88,11 +88,11 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
     @Unique
     private CustomPlayerInput bephax$steeredInput;
     @Unique
-    private PlayerInput bephax$beforeSteering;
+    private Input bephax$beforeSteering;
     @Unique
-    private PlayerInput bephax$steeredKeys;
+    private Input bephax$steeredKeys;
     @Unique
-    private ClientPlayerEntity bephax$inputOwner;
+    private LocalPlayer bephax$inputOwner;
     @Unique
     private boolean bephax$inputParked;
 
@@ -169,7 +169,7 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
     private void bephax$gateToSurvival(Pre event, CallbackInfo ci) {
         this.bephax$restoreSteering();
         this.bephax$stateTicked = false;
-        if (MeteorClient.mc.player == null || MeteorClient.mc.world == null || MeteorClient.mc.interactionManager == null) {
+        if (MeteorClient.mc.player == null || MeteorClient.mc.level == null || MeteorClient.mc.gameMode == null) {
             this.bephax$pause();
             ci.cancel();
         } else if (!MeteorClient.mc.player.isAlive() && !this.suspended && this.dir != null) {
@@ -178,7 +178,7 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
             ci.cancel();
         } else {
             this.bephax$followPlayer();
-            if (MeteorClient.mc.player.isAlive() && MeteorClient.mc.interactionManager.getCurrentGameMode() == GameMode.SURVIVAL) {
+            if (MeteorClient.mc.player.isAlive() && MeteorClient.mc.gameMode.getPlayerMode() == GameType.SURVIVAL) {
                 this.bephax$unparkInput();
             } else {
                 this.bephax$pause();
@@ -201,7 +201,7 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
 
     @Unique
     private void bephax$followPlayer() {
-        ClientPlayerEntity previous = this.bephax$inputOwner;
+        LocalPlayer previous = this.bephax$inputOwner;
         this.bephax$inputOwner = MeteorClient.mc.player;
         if (previous != null && previous != MeteorClient.mc.player && !this.suspended && this.input != null) {
             this.bephax$pauseBaritone();
@@ -283,8 +283,8 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
     @Override
     public void bephax$snapToLine(MBlockPos pos) {
         if (this.start != null && this.dir != null) {
-            int laneX = MathHelper.floor(this.start.x);
-            int laneZ = MathHelper.floor(this.start.z);
+            int laneX = Mth.floor(this.start.x);
+            int laneZ = Mth.floor(this.start.z);
             if (!this.dir.diagonal) {
                 if (this.dir.offsetX == 0) {
                     pos.x = laneX;
@@ -305,11 +305,11 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
         method = {"tickDoubleMine"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/network/ClientPlayerEntity;swingHand(Lnet/minecraft/util/Hand;)V",
+            target = "Lnet/minecraft/client/player/LocalPlayer;swing(Lnet/minecraft/world/InteractionHand;)V",
             remap = true
         )}
     )
-    private boolean bephax$skipSwingWhileDelegating(ClientPlayerEntity player, Hand hand) {
+    private boolean bephax$skipSwingWhileDelegating(LocalPlayer player, InteractionHand hand) {
         BepMine bepMine = (BepMine)Modules.get().get(BepMine.class);
         return bepMine == null || !bepMine.canDelegateMining();
     }
@@ -320,7 +320,7 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
         require = 1
     )
     private void bephax$keepOnLine(Pre event, CallbackInfo ci) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             if (!this.bephax$stateTicked) {
                 this.bephax$pauseBaritone();
             } else if (this.bephax$baritoneMovement != null && (Boolean)this.bephax$baritoneMovement.get() && BaritoneHelper.isAvailable()) {
@@ -345,8 +345,8 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
                     && this.dir != null
                     && this.input != null
                     && MeteorClient.mc.player.input == this.input) {
-                    Vec3d p = MeteorClient.mc.player.getEntityPos();
-                    Vec3d v = MeteorClient.mc.player.getVelocity();
+                    Vec3 p = MeteorClient.mc.player.position();
+                    Vec3 v = MeteorClient.mc.player.getDeltaMovement();
                     double laneX = Math.floor(this.start.x) + 0.5;
                     double laneZ = Math.floor(this.start.z) + 0.5;
                     HighwayCentering.Keys keys = HighwayCentering.steer(
@@ -358,19 +358,19 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
                         v.z,
                         laneX,
                         laneZ,
-                        MeteorClient.mc.player.getYaw(),
+                        MeteorClient.mc.player.getYRot(),
                         this.bephax$advancing
                     );
                     if (keys != null) {
                         this.bephax$steeredInput = this.input;
-                        this.bephax$beforeSteering = this.input.playerInput;
+                        this.bephax$beforeSteering = this.input.keyPresses;
                         this.input.forward(keys.forward() > 0);
                         this.input.backward(keys.forward() < 0);
                         this.input.left(keys.sideways() > 0);
                         this.input.right(keys.sideways() < 0);
                         this.input.sprint(false);
                         this.input.sneak(true);
-                        this.bephax$steeredKeys = this.input.playerInput;
+                        this.bephax$steeredKeys = this.input.keyPresses;
                     }
                 }
             }
@@ -385,22 +385,22 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
         } else {
             double px = MeteorClient.mc.player.getX();
             double pz = MeteorClient.mc.player.getZ();
-            int laneX = MathHelper.floor(this.start.x);
-            int laneZ = MathHelper.floor(this.start.z);
+            int laneX = Mth.floor(this.start.x);
+            int laneZ = Mth.floor(this.start.z);
             int hx;
             int hz;
             if (!this.dir.diagonal) {
                 if (this.dir.offsetX == 0) {
                     hx = laneX;
-                    hz = MathHelper.floor(pz);
+                    hz = Mth.floor(pz);
                 } else {
-                    hx = MathHelper.floor(px);
+                    hx = Mth.floor(px);
                     hz = laneZ;
                 }
             } else {
                 int dx = this.dir.offsetX;
                 int dz = this.dir.offsetZ;
-                int t = Math.round(((MathHelper.floor(px) - laneX) * dx + (MathHelper.floor(pz) - laneZ) * dz) / 2.0F);
+                int t = Math.round(((Mth.floor(px) - laneX) * dx + (Mth.floor(pz) - laneZ) * dz) / 2.0F);
                 hx = laneX + t * dx;
                 hz = laneZ + t * dz;
             }
@@ -408,7 +408,7 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
             if (this.bephax$advancing || !this.bephax$baritoneEngaged) {
                 this.bephax$headX = hx;
                 this.bephax$headZ = hz;
-                this.bephax$headY = MathHelper.floor(MeteorClient.mc.player.getY());
+                this.bephax$headY = Mth.floor(MeteorClient.mc.player.getY());
             }
 
             this.bephax$baritoneEngaged = true;
@@ -484,8 +484,8 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
 
     @Unique
     private void bephax$restoreSteering() {
-        if (this.bephax$steeredInput != null && this.bephax$steeredInput.playerInput == this.bephax$steeredKeys) {
-            this.bephax$steeredInput.playerInput = this.bephax$beforeSteering;
+        if (this.bephax$steeredInput != null && this.bephax$steeredInput.keyPresses == this.bephax$steeredKeys) {
+            this.bephax$steeredInput.keyPresses = this.bephax$beforeSteering;
         }
 
         this.bephax$steeredInput = null;

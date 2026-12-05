@@ -20,28 +20,28 @@ import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.component.type.EquippableComponent;
-import net.minecraft.screen.sync.ItemStackHash;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResult;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.item.ItemStack;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.InventoryS2CPacket;
-import net.minecraft.network.packet.s2c.play.ScreenHandlerSlotUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
-import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.network.packet.s2c.play.PlayerActionResponseS2CPacket;
-import net.minecraft.client.network.PendingUpdateManager;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.EnchantmentEffectComponentTypes;
-import net.minecraft.network.packet.s2c.play.SetCursorItemS2CPacket;
-import net.minecraft.network.packet.s2c.play.SetPlayerInventoryS2CPacket;
-import net.minecraft.util.ActionResult.Success;
+import net.minecraft.client.multiplayer.prediction.BlockStatePredictionHandler;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.HashedStack;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundBlockChangedAckPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundSetCursorItemPacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResult.Success;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.equipment.Equippable;
 
 public final class ChestSwapReconciler {
     private static ChestSwapReconciler instance;
@@ -78,10 +78,10 @@ public final class ChestSwapReconciler {
         return !this.respawning && !this.stale() && this.ledger.canPredict(TickPacer.clientTick());
     }
 
-    public static boolean handUsable(Hand hand) {
+    public static boolean handUsable(InteractionHand hand) {
         if (MeteorClient.mc.player == null) {
             return false;
-        } else if (hand == Hand.OFF_HAND) {
+        } else if (hand == InteractionHand.OFF_HAND) {
             return true;
         } else {
             int server = SwapManager.getInstance().getServerSlot();
@@ -90,58 +90,58 @@ public final class ChestSwapReconciler {
     }
 
     public static boolean binding(ItemStack stack) {
-        return MeteorClient.mc.player != null && !MeteorClient.mc.player.isCreative() && EnchantmentHelper.hasAnyEnchantmentsWith(stack, EnchantmentEffectComponentTypes.PREVENT_ARMOR_CHANGE);
+        return MeteorClient.mc.player != null && !MeteorClient.mc.player.isCreative() && EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE);
     }
 
-    public static boolean canSwap(Hand hand) {
-        return handUsable(hand) && canEquip(MeteorClient.mc.player.getStackInHand(hand));
+    public static boolean canSwap(InteractionHand hand) {
+        return handUsable(hand) && canEquip(MeteorClient.mc.player.getItemInHand(hand));
     }
 
     public static boolean canEquip(ItemStack held) {
         if (MeteorClient.mc.player != null
-            && MeteorClient.mc.world != null
-            && MeteorClient.mc.getNetworkHandler() != null
+            && MeteorClient.mc.level != null
+            && MeteorClient.mc.getConnection() != null
             && MeteorClient.mc.player.isAlive()
             && !MeteorClient.mc.player.isSpectator()
             && !MeteorClient.mc.player.isUsingItem()) {
-            ItemStack chest = MeteorClient.mc.player.getEquippedStack(EquipmentSlot.CHEST);
-            EquippableComponent equipment = (EquippableComponent)held.get(DataComponentTypes.EQUIPPABLE);
+            ItemStack chest = MeteorClient.mc.player.getItemBySlot(EquipmentSlot.CHEST);
+            Equippable equipment = (Equippable)held.get(DataComponents.EQUIPPABLE);
             return equipment != null
                 && equipment.swappable()
                 && equipment.slot() == EquipmentSlot.CHEST
                 && MeteorClient.mc.player.canUseSlot(EquipmentSlot.CHEST)
-                && equipment.allows(MeteorClient.mc.player.getType())
+                && equipment.canBeEquippedBy(MeteorClient.mc.player.getType())
                 && !held.isEmpty()
                 && held.getCount() == 1
-                && !held.contains(DataComponentTypes.CONSUMABLE)
-                && !MeteorClient.mc.player.getItemCooldownManager().isCoolingDown(held)
+                && !held.has(DataComponents.CONSUMABLE)
+                && !MeteorClient.mc.player.getCooldowns().isOnCooldown(held)
                 && !binding(chest)
                 && !binding(held)
-                && !ItemStack.areItemsAndComponentsEqual(held, chest);
+                && !ItemStack.isSameItemSameComponents(held, chest);
         } else {
             return false;
         }
     }
 
-    public synchronized int swap(Hand hand, Consumer<String> warning) {
+    public synchronized int swap(InteractionHand hand, Consumer<String> warning) {
         return this.swap(hand, warning, () -> {});
     }
 
-    public synchronized int swap(Hand hand, Consumer<String> warning, Runnable refused) {
+    public synchronized int swap(InteractionHand hand, Consumer<String> warning, Runnable refused) {
         if (this.ready() && canSwap(hand)) {
-            int slot = hand == Hand.OFF_HAND ? 40 : ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot();
-            ItemStack beforeChest = MeteorClient.mc.player.getEquippedStack(EquipmentSlot.CHEST).copy();
-            ItemStack beforeHand = MeteorClient.mc.player.getInventory().getStack(slot).copy();
-            if (!this.ledger.matchesPrediction(slot, beforeChest, beforeHand, ItemStack::areEqual)) {
+            int slot = hand == InteractionHand.OFF_HAND ? 40 : ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot();
+            ItemStack beforeChest = MeteorClient.mc.player.getItemBySlot(EquipmentSlot.CHEST).copy();
+            ItemStack beforeHand = MeteorClient.mc.player.getInventory().getItem(slot).copy();
+            if (!this.ledger.matchesPrediction(slot, beforeChest, beforeHand, ItemStack::matches)) {
                 return -1;
             } else {
-                ItemStack stack = MeteorClient.mc.player.getStackInHand(hand);
+                ItemStack stack = MeteorClient.mc.player.getItemInHand(hand);
                 RotationUtils rotation = RotationUtils.getInstance();
                 if (!rotation.prepareItemUse()) {
                     return -1;
                 } else {
                     try {
-                        PendingUpdateManager prediction = MeteorClient.mc.world.getPendingUpdateManager().incrementSequence();
+                        BlockStatePredictionHandler prediction = MeteorClient.mc.level.getBlockStatePredictionHandler().startPredicting();
 
                         byte var22;
                         label184: {
@@ -149,30 +149,30 @@ public final class ChestSwapReconciler {
                             int var14;
                             label185: {
                                 try {
-                                    int sequence = prediction.getSequence();
-                                    if (!this.dispatch(new PlayerInteractItemC2SPacket(hand, sequence, rotation.getSentYaw(), rotation.getSentPitch()))) {
+                                    int sequence = prediction.currentSequence();
+                                    if (!this.dispatch(new ServerboundUseItemPacket(hand, sequence, rotation.getSentYaw(), rotation.getSentPitch()))) {
                                         var22 = -1;
                                         break label184;
                                     }
 
                                     this.warning = warning;
                                     this.player = MeteorClient.mc.player;
-                                    this.world = MeteorClient.mc.world;
-                                    this.connection = MeteorClient.mc.getNetworkHandler().getConnection();
-                                    ActionResult result = stack.use(MeteorClient.mc.world, MeteorClient.mc.player, hand);
-                                    if (result instanceof Success success && success.getNewHandStack() != null) {
-                                        MeteorClient.mc.player.setStackInHand(hand, success.getNewHandStack());
+                                    this.world = MeteorClient.mc.level;
+                                    this.connection = MeteorClient.mc.getConnection().getConnection();
+                                    InteractionResult result = stack.use(MeteorClient.mc.level, MeteorClient.mc.player, hand);
+                                    if (result instanceof Success success && success.heldItemTransformedTo() != null) {
+                                        MeteorClient.mc.player.setItemInHand(hand, success.heldItemTransformedTo());
                                     }
 
-                                    ItemStack afterChest = MeteorClient.mc.player.getEquippedStack(EquipmentSlot.CHEST).copy();
-                                    ItemStack afterHand = MeteorClient.mc.player.getInventory().getStack(slot).copy();
+                                    ItemStack afterChest = MeteorClient.mc.player.getItemBySlot(EquipmentSlot.CHEST).copy();
+                                    ItemStack afterHand = MeteorClient.mc.player.getInventory().getItem(slot).copy();
                                     this.ledger.predict(sequence, TickPacer.clientTick(), slot, beforeChest, beforeHand, afterChest, afterHand);
-                                    if (ItemStack.areEqual(beforeHand, afterHand) && !ItemStack.areEqual(beforeChest, afterChest)) {
+                                    if (ItemStack.matches(beforeHand, afterHand) && !ItemStack.matches(beforeChest, afterChest)) {
                                         this.ledger.noEchoExpected();
                                     }
 
                                     this.refusals.addLast(refused);
-                                    if (result.isAccepted() && ItemStack.areEqual(beforeHand, afterChest)) {
+                                    if (result.consumesAction() && ItemStack.matches(beforeHand, afterChest)) {
                                         var24 = sequence;
                                         break label185;
                                     }
@@ -225,7 +225,7 @@ public final class ChestSwapReconciler {
         this.dispatched = false;
 
         try {
-            MeteorClient.mc.getNetworkHandler().sendPacket(packet);
+            MeteorClient.mc.getConnection().send(packet);
         } finally {
             this.awaitedDispatch = null;
         }
@@ -247,15 +247,15 @@ public final class ChestSwapReconciler {
     )
     private synchronized void onReceive(Receive event) {
         if (!event.isCancelled() && this.ledger.pending() && event.connection == this.connection) {
-            if (event.packet instanceof PlayerRespawnS2CPacket) {
+            if (event.packet instanceof ClientboundRespawnPacket) {
                 this.respawning = true;
             } else if (!this.respawning) {
-                if (event.packet instanceof PlayerActionResponseS2CPacket) {
+                if (event.packet instanceof ClientboundBlockChangedAckPacket) {
                     this.replies.addLast(event.packet);
                 } else if (playerInventory(event.packet)) {
                     this.replies.addLast(event.packet);
                     event.cancel();
-                } else if (event.packet instanceof InventoryS2CPacket || event.packet instanceof ScreenHandlerSlotUpdateS2CPacket) {
+                } else if (event.packet instanceof ClientboundContainerSetContentPacket || event.packet instanceof ClientboundContainerSetSlotPacket) {
                     this.ledger.changed();
                 }
             }
@@ -263,10 +263,10 @@ public final class ChestSwapReconciler {
     }
 
     static boolean playerInventory(Packet<?> packet) {
-        return packet instanceof InventoryS2CPacket sync && sync.syncId() == 0
-            || packet instanceof ScreenHandlerSlotUpdateS2CPacket slot && slot.getSyncId() == 0
-            || packet instanceof SetPlayerInventoryS2CPacket
-            || packet instanceof SetCursorItemS2CPacket;
+        return packet instanceof ClientboundContainerSetContentPacket sync && sync.containerId() == 0
+            || packet instanceof ClientboundContainerSetSlotPacket slot && slot.getContainerId() == 0
+            || packet instanceof ClientboundSetPlayerInventoryPacket
+            || packet instanceof ClientboundSetCursorItemPacket;
     }
 
     static int inventorySlot(int menuSlot) {
@@ -294,26 +294,26 @@ public final class ChestSwapReconciler {
         } else if (!this.respawning && this.ledger.pending()) {
             while (!this.replies.isEmpty()) {
                 Packet<?> packet = this.replies.removeFirst();
-                if (packet instanceof PlayerActionResponseS2CPacket ack) {
+                if (packet instanceof ClientboundBlockChangedAckPacket ack) {
                     this.ledger.acknowledge(ack.sequence());
-                } else if (packet instanceof InventoryS2CPacket sync) {
-                    sync.apply(MeteorClient.mc.getNetworkHandler());
+                } else if (packet instanceof ClientboundContainerSetContentPacket sync) {
+                    sync.handle(MeteorClient.mc.getConnection());
                     this.ledger.fullSync();
-                } else if (packet instanceof ScreenHandlerSlotUpdateS2CPacket slot) {
-                    slot.apply(MeteorClient.mc.getNetworkHandler());
+                } else if (packet instanceof ClientboundContainerSetSlotPacket slot) {
+                    slot.handle(MeteorClient.mc.getConnection());
                     this.ledger.authoritative(inventorySlot(slot.getSlot()));
-                } else if (packet instanceof SetPlayerInventoryS2CPacket slot) {
-                    slot.apply(MeteorClient.mc.getNetworkHandler());
+                } else if (packet instanceof ClientboundSetPlayerInventoryPacket slot) {
+                    slot.handle(MeteorClient.mc.getConnection());
                     this.ledger.authoritative(slot.slot());
-                } else if (packet instanceof SetCursorItemS2CPacket cursor) {
-                    cursor.apply(MeteorClient.mc.getNetworkHandler());
+                } else if (packet instanceof ClientboundSetCursorItemPacket cursor) {
+                    cursor.handle(MeteorClient.mc.getConnection());
                 }
             }
 
             this.ledger.expire(TickPacer.clientTick(), 40);
-            Map<Integer, ItemStack> restore = this.ledger.settle(MeteorClient.mc.player.getInventory()::getStack, ItemStack::areEqual);
+            Map<Integer, ItemStack> restore = this.ledger.settle(MeteorClient.mc.player.getInventory()::getItem, ItemStack::matches);
             if (restore != null) {
-                restore.forEach((slotx, stack) -> MeteorClient.mc.player.getInventory().setStack(slotx, stack.copy()));
+                restore.forEach((slotx, stack) -> MeteorClient.mc.player.getInventory().setItem(slotx, stack.copy()));
                 if (this.ledger.refused()) {
                     this.refusals.forEach(Runnable::run);
                 }
@@ -343,23 +343,23 @@ public final class ChestSwapReconciler {
 
     private void requestSync() {
         int now = TickPacer.clientTick();
-        if (now - this.resyncTick >= 40 && MeteorClient.mc.getNetworkHandler() != null) {
-            ScreenHandler menu = MeteorClient.mc.player.playerScreenHandler;
-            if (MeteorClient.mc.player.currentScreenHandler == menu && menu.getCursorStack().isEmpty() && DeepSwapManager.getInstance().reserveInventoryClick(true)
+        if (now - this.resyncTick >= 40 && MeteorClient.mc.getConnection() != null) {
+            AbstractContainerMenu menu = MeteorClient.mc.player.inventoryMenu;
+            if (MeteorClient.mc.player.containerMenu == menu && menu.getCarried().isEmpty() && DeepSwapManager.getInstance().reserveInventoryClick(true)
                 )
              {
                 this.resyncTick = now;
                 MeteorClient.mc
-                    .getNetworkHandler()
-                    .sendPacket(
-                        new ClickSlotC2SPacket(
-                            menu.syncId,
-                            menu.getRevision() - 1,
+                    .getConnection()
+                    .send(
+                        new ServerboundContainerClickPacket(
+                            menu.containerId,
+                            menu.getStateId() - 1,
                             (short)-999,
                             (byte)0,
-                            SlotActionType.PICKUP,
+                            ClickType.PICKUP,
                             Int2ObjectMaps.emptyMap(),
-                            ItemStackHash.EMPTY
+                            HashedStack.EMPTY
                         )
                     );
             }
@@ -370,11 +370,11 @@ public final class ChestSwapReconciler {
         return this.player != null
             && (
                 this.player != MeteorClient.mc.player
-                    || this.world != MeteorClient.mc.world
+                    || this.world != MeteorClient.mc.level
                     || MeteorClient.mc.player == null
                     || !MeteorClient.mc.player.isAlive()
-                    || MeteorClient.mc.getNetworkHandler() == null
-                    || this.connection != MeteorClient.mc.getNetworkHandler().getConnection()
+                    || MeteorClient.mc.getConnection() == null
+                    || this.connection != MeteorClient.mc.getConnection().getConnection()
             );
     }
 
@@ -386,18 +386,18 @@ public final class ChestSwapReconciler {
     private void clear() {
         if (!this.respawning
             && MeteorClient.mc.player == this.player
-            && MeteorClient.mc.world == this.world
-            && MeteorClient.mc.getNetworkHandler() != null
-            && MeteorClient.mc.getNetworkHandler().getConnection() == this.connection) {
+            && MeteorClient.mc.level == this.world
+            && MeteorClient.mc.getConnection() != null
+            && MeteorClient.mc.getConnection().getConnection() == this.connection) {
             for (Packet<?> packet : this.replies) {
-                if (packet instanceof InventoryS2CPacket sync) {
-                    sync.apply(MeteorClient.mc.getNetworkHandler());
-                } else if (packet instanceof ScreenHandlerSlotUpdateS2CPacket slot) {
-                    slot.apply(MeteorClient.mc.getNetworkHandler());
-                } else if (packet instanceof SetPlayerInventoryS2CPacket slot) {
-                    slot.apply(MeteorClient.mc.getNetworkHandler());
-                } else if (packet instanceof SetCursorItemS2CPacket cursor) {
-                    cursor.apply(MeteorClient.mc.getNetworkHandler());
+                if (packet instanceof ClientboundContainerSetContentPacket sync) {
+                    sync.handle(MeteorClient.mc.getConnection());
+                } else if (packet instanceof ClientboundContainerSetSlotPacket slot) {
+                    slot.handle(MeteorClient.mc.getConnection());
+                } else if (packet instanceof ClientboundSetPlayerInventoryPacket slot) {
+                    slot.handle(MeteorClient.mc.getConnection());
+                } else if (packet instanceof ClientboundSetCursorItemPacket cursor) {
+                    cursor.handle(MeteorClient.mc.getConnection());
                 }
             }
         }

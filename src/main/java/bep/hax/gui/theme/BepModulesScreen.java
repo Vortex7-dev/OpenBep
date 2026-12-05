@@ -11,7 +11,7 @@ import meteordevelopment.meteorclient.gui.widgets.WWidget;
 import meteordevelopment.meteorclient.gui.widgets.containers.WVerticalList;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.misc.NbtUtils;
-import net.minecraft.client.input.KeyInput;
+import net.minecraft.client.input.KeyEvent;
 import org.jspecify.annotations.NonNull;
 
 public abstract class BepModulesScreen extends TabScreen {
@@ -82,7 +82,7 @@ public abstract class BepModulesScreen extends TabScreen {
         return false;
     }
 
-    public boolean keyPressed(@NonNull KeyInput value) {
+    public boolean keyPressed(@NonNull KeyEvent value) {
         if (this.locked) {
             return false;
         } else if (this.keyEcho.pressed(value.key())) {
@@ -97,7 +97,7 @@ public abstract class BepModulesScreen extends TabScreen {
         }
     }
 
-    public void keyRepeated(KeyInput value) {
+    public void keyRepeated(KeyEvent value) {
         if (!this.locked && this.onKey(value.key(), value.modifiers(), true)) {
             this.keyEcho.repeated(value.key());
         } else {
@@ -105,7 +105,7 @@ public abstract class BepModulesScreen extends TabScreen {
         }
     }
 
-    public boolean keyReleased(@NonNull KeyInput value) {
+    public boolean keyReleased(@NonNull KeyEvent value) {
         this.keyEcho.released();
         return super.keyReleased(value);
     }

@@ -19,7 +19,7 @@ import meteordevelopment.meteorclient.systems.config.Config;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.misc.Keybind;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.gui.screen.ChatScreen;
+import net.minecraft.client.gui.screens.ChatScreen;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -271,9 +271,9 @@ public class LiveMessage extends Module {
     }
 
     public void openGui() {
-        if (this.mc.currentScreen == null) {
+        if (this.mc.screen == null) {
             this.mc.setScreen(new LivemessageGui());
-        } else if (this.mc.currentScreen instanceof LivemessageGui gui) {
+        } else if (this.mc.screen instanceof LivemessageGui gui) {
             boolean anyFieldFocused = false;
 
             for (LiveWindow window : LivemessageGui.liveWindows) {
@@ -294,7 +294,7 @@ public class LiveMessage extends Module {
             }
 
             if (!anyFieldFocused) {
-                gui.close();
+                gui.onClose();
             }
         }
     }

@@ -21,8 +21,8 @@ import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.PlayerLikeEntity;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.Avatar;
+import net.minecraft.world.entity.player.Player;
 
 public final class EmoteManager {
     private static final String[] BUNDLED = new String[]{
@@ -94,7 +94,7 @@ public final class EmoteManager {
 
     @EventHandler
     private void onTick(Post event) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             EmoteEngine.get().tick();
             this.lastRefresh.keySet().removeIf(uuid -> EmoteEngine.get().playing(uuid) == null);
             EmoteEffectsRunner.tick();
@@ -187,19 +187,19 @@ public final class EmoteManager {
         return result.isEmpty() ? fallback : result;
     }
 
-    public boolean play(PlayerLikeEntity player, UUID emoteUuid) {
+    public boolean play(Avatar player, UUID emoteUuid) {
         return this.play(player, emoteUuid, 0.0F);
     }
 
-    public boolean play(PlayerLikeEntity player, UUID emoteUuid, float startTick) {
+    public boolean play(Avatar player, UUID emoteUuid, float startTick) {
         if (player != null && emoteUuid != null) {
             this.ensureLoaded();
             EmoteManager.Emote emote = this.byUuid.get(emoteUuid);
             if (emote == null) {
                 return false;
             } else {
-                EmoteEngine.get().play(player.getUuid(), emote.animation(), startTick);
-                this.lastRefresh.put(player.getUuid(), System.currentTimeMillis());
+                EmoteEngine.get().play(player.getUUID(), emote.animation(), startTick);
+                this.lastRefresh.put(player.getUUID(), System.currentTimeMillis());
                 return true;
             }
         } else {
@@ -207,9 +207,9 @@ public final class EmoteManager {
         }
     }
 
-    public boolean isPlaying(PlayerLikeEntity player, UUID emoteUuid) {
+    public boolean isPlaying(Avatar player, UUID emoteUuid) {
         if (player != null && emoteUuid != null) {
-            EmoteAnimation playing = EmoteEngine.get().playing(player.getUuid());
+            EmoteAnimation playing = EmoteEngine.get().playing(player.getUUID());
             return playing != null && emoteUuid.equals(playing.uuid());
         } else {
             return false;
@@ -229,16 +229,16 @@ public final class EmoteManager {
     }
 
     public void stopStale(long timeoutMs) {
-        if (MeteorClient.mc.world != null && MeteorClient.mc.player != null) {
+        if (MeteorClient.mc.level != null && MeteorClient.mc.player != null) {
             long now = System.currentTimeMillis();
 
             for (UUID playerUuid : EmoteEngine.get().players()) {
-                if (!playerUuid.equals(MeteorClient.mc.player.getUuid())) {
+                if (!playerUuid.equals(MeteorClient.mc.player.getUUID())) {
                     EmoteAnimation animation = EmoteEngine.get().playing(playerUuid);
                     if (animation != null && animation.loops()) {
                         Long last = this.lastRefresh.get(playerUuid);
                         if (last == null || now - last >= timeoutMs) {
-                            PlayerEntity player = MeteorClient.mc.world.getPlayerByUuid(playerUuid);
+                            Player player = MeteorClient.mc.level.getPlayerByUUID(playerUuid);
                             if (player != null) {
                                 this.stop(player, null);
                             } else {
@@ -252,12 +252,12 @@ public final class EmoteManager {
         }
     }
 
-    public void stop(PlayerLikeEntity player, UUID emoteUuid) {
+    public void stop(Avatar player, UUID emoteUuid) {
         if (player != null) {
-            EmoteAnimation current = EmoteEngine.get().playing(player.getUuid());
+            EmoteAnimation current = EmoteEngine.get().playing(player.getUUID());
             if (emoteUuid == null || current == null || emoteUuid.equals(current.uuid())) {
-                this.lastRefresh.remove(player.getUuid());
-                EmoteEngine.get().stop(player.getUuid());
+                this.lastRefresh.remove(player.getUUID());
+                EmoteEngine.get().stop(player.getUUID());
             }
         }
     }
@@ -280,7 +280,7 @@ public final class EmoteManager {
         if (MeteorClient.mc.player == null) {
             return null;
         } else {
-            EmoteAnimation current = EmoteEngine.get().playing(MeteorClient.mc.player.getUuid());
+            EmoteAnimation current = EmoteEngine.get().playing(MeteorClient.mc.player.getUUID());
             this.stop(MeteorClient.mc.player, null);
             return current == null ? null : current.uuid();
         }
@@ -305,13 +305,13 @@ public final class EmoteManager {
         if (MeteorClient.mc.player == null) {
             return null;
         } else {
-            EmoteAnimation animation = EmoteEngine.get().playing(MeteorClient.mc.player.getUuid());
+            EmoteAnimation animation = EmoteEngine.get().playing(MeteorClient.mc.player.getUUID());
             return animation == null ? null : animation.uuid();
         }
     }
 
     public float localTicks() {
-        return MeteorClient.mc.player == null ? 0.0F : Math.max(EmoteEngine.get().ticks(MeteorClient.mc.player.getUuid()), 0.0F);
+        return MeteorClient.mc.player == null ? 0.0F : Math.max(EmoteEngine.get().ticks(MeteorClient.mc.player.getUUID()), 0.0F);
     }
 
     public int count() {

@@ -3,9 +3,9 @@ package bep.hax.mixin;
 import bep.hax.config.BepSettings;
 import bep.hax.serverlist.ServerOrganizer;
 import bep.hax.serverlist.gui.BepServerListWidgetAccessor;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerServerListWidget;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerServerListWidget.ServerEntry;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.OnlineServerEntry;
+import net.minecraft.client.multiplayer.ServerData;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -15,20 +15,20 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin({ServerEntry.class})
+@Mixin({OnlineServerEntry.class})
 public abstract class BepServerEntryMixin {
     @Shadow
     @Final
-    private ServerInfo server;
+    private ServerData serverData;
     @Shadow
     @Final
-    MultiplayerServerListWidget field_19117;
+    ServerSelectionList field_19117;
 
     public BepServerEntryMixin() {
     }
 
     @Inject(
-        method = {"swapEntries"},
+        method = {"swap"},
         at = {@At("HEAD")},
         cancellable = true
     )
@@ -40,10 +40,10 @@ public abstract class BepServerEntryMixin {
     }
 
     @ModifyArg(
-        method = {"render"},
+        method = {"renderContent"},
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithShadow(Lnet/minecraft/client/font/TextRenderer;Ljava/lang/String;III)V"
+            target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V"
         ),
         index = 1,
         require = 0
@@ -59,13 +59,13 @@ public abstract class BepServerEntryMixin {
             if (organizer == null) {
                 return originalText;
             } else {
-                String alias = organizer.getDisplayName(this.server);
+                String alias = organizer.getDisplayName(this.serverData);
                 if (alias == null || alias.isEmpty()) {
                     return originalText;
-                } else if (originalText.equals(this.server.name)) {
+                } else if (originalText.equals(this.serverData.name)) {
                     return alias;
                 } else {
-                    return originalText.contains(this.server.name) ? originalText.replace(this.server.name, alias) : originalText;
+                    return originalText.contains(this.serverData.name) ? originalText.replace(this.serverData.name, alias) : originalText;
                 }
             }
         } else {

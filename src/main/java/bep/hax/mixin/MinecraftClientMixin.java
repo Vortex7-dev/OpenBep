@@ -9,11 +9,11 @@ import com.llamalad7.mixinextras.sugar.Local;
 import meteordevelopment.meteorclient.gui.screens.ContainerInventoryScreen;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.render.PeekScreen;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.hit.HitResult.Type;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -23,16 +23,16 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin({MinecraftClient.class})
+@Mixin({Minecraft.class})
 public class MinecraftClientMixin {
     @Shadow
-    public ClientPlayerEntity player;
+    public LocalPlayer player;
     @Shadow
     @Nullable
-    public Screen currentScreen;
+    public Screen screen;
     @Shadow
     @Nullable
-    public HitResult crosshairTarget;
+    public HitResult hitResult;
     @Unique
     private int bephax$deferredTicks;
 
@@ -49,10 +49,10 @@ public class MinecraftClientMixin {
         } else {
             if (!PeekNavigationConfig.isNavigatingBack()
                 && (screen instanceof PeekScreen || screen instanceof ContainerInventoryScreen)
-                && this.currentScreen != null
-                && !(this.currentScreen instanceof PeekScreen)
-                && !(this.currentScreen instanceof ContainerInventoryScreen)) {
-                PeekNavigationConfig.pushScreen(this.currentScreen);
+                && this.screen != null
+                && !(this.screen instanceof PeekScreen)
+                && !(this.screen instanceof ContainerInventoryScreen)) {
+                PeekNavigationConfig.pushScreen(this.screen);
             }
         }
     }
@@ -66,10 +66,10 @@ public class MinecraftClientMixin {
     }
 
     @ModifyExpressionValue(
-        method = {"render"},
+        method = {"runTick"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/render/RenderTickCounter$Dynamic;beginRenderTick(JZ)I"
+            target = "Lnet/minecraft/client/DeltaTracker$Timer;advanceTime(JZ)I"
         )}
     )
     private int bephax$paceCatchUp(int ticksToDo, @Local(argsOnly = true) boolean tick) {
@@ -84,7 +84,7 @@ public class MinecraftClientMixin {
     }
 
     @Inject(
-        method = {"doItemUse"},
+        method = {"startUseItem"},
         at = {@At("HEAD")}
     )
     private void onDoItemUse(CallbackInfo ci) {
@@ -94,16 +94,16 @@ public class MinecraftClientMixin {
     }
 
     @Inject(
-        method = {"doAttack"},
+        method = {"startAttack"},
         at = {@At("HEAD")}
     )
     private void bephax$onStartAttack(CallbackInfoReturnable<Boolean> cir) {
         if (this.player != null) {
-            if (this.crosshairTarget != null) {
-                if (this.crosshairTarget.getType() == Type.ENTITY) {
+            if (this.hitResult != null) {
+                if (this.hitResult.getType() == Type.ENTITY) {
                     SwapManager.getInstance().onUserAttack();
                 } else {
-                    if (this.crosshairTarget.getType() == Type.BLOCK) {
+                    if (this.hitResult.getType() == Type.BLOCK) {
                         BepMine bepMine = (BepMine)Modules.get().get(BepMine.class);
                         if (bepMine == null || !bepMine.canDelegateMining()) {
                             SwapManager.getInstance().onUserAction();

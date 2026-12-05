@@ -11,9 +11,9 @@ import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.DoubleSetting.Builder;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.Tag;
 import org.slf4j.LoggerFactory;
 
 public class BepSettings {
@@ -257,7 +257,7 @@ public class BepSettings {
                         .defaultValue(true))
                     .onChanged(on -> {
                         Lang.setEnabled(on);
-                        if (MeteorClient.mc != null && MeteorClient.mc.currentScreen instanceof BepTab.BepScreen screen) {
+                        if (MeteorClient.mc != null && MeteorClient.mc.screen instanceof BepTab.BepScreen screen) {
                             screen.tab.openScreen(GuiThemes.get());
                         }
                     }))
@@ -480,10 +480,10 @@ public class BepSettings {
             private Saved() {
             }
 
-            private static NbtCompound read() {
+            private static CompoundTag read() {
                 Path file = FabricLoader.getInstance().getGameDir().resolve("meteor-client").resolve("bephax.nbt");
                 if (!Files.isRegularFile(file)) {
-                    return new NbtCompound();
+                    return new CompoundTag();
                 } else {
                     try {
                         return NbtIo.read(file).getCompoundOrEmpty("settings");
@@ -493,17 +493,17 @@ public class BepSettings {
                                 "{} Could not read {} early; the privacy switches use their defaults until it loads.",
                                 new Object[]{MsgUtil.getRawPrefix(), file, var2}
                             );
-                        return new NbtCompound();
+                        return new CompoundTag();
                     }
                 }
             }
 
-            private static boolean bool(NbtCompound settings, String name, boolean fallback) {
-                for (NbtElement group : settings.getListOrEmpty("groups")) {
-                    if (group instanceof NbtCompound g) {
-                        for (NbtElement setting : g.getListOrEmpty("settings")) {
-                            if (setting instanceof NbtCompound t && name.equals(t.getString("name", ""))) {
-                                return t.getBoolean("value", fallback);
+            private static boolean bool(CompoundTag settings, String name, boolean fallback) {
+                for (Tag group : settings.getListOrEmpty("groups")) {
+                    if (group instanceof CompoundTag g) {
+                        for (Tag setting : g.getListOrEmpty("settings")) {
+                            if (setting instanceof CompoundTag t && name.equals(t.getStringOr("name", ""))) {
+                                return t.getBooleanOr("value", fallback);
                             }
                         }
                     }
@@ -513,7 +513,7 @@ public class BepSettings {
             }
 
             static {
-                NbtCompound settings = read();
+                CompoundTag settings = read();
                 BLOCK_TELEMETRY = bool(settings, "block-telemetry", true);
                 BLOCK_REALMS = bool(settings, "block-realms", false);
                 DEBUG = bool(settings, "debug", false);

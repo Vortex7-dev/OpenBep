@@ -1,6 +1,6 @@
 package bep.hax.modules;
 
-import net.minecraft.util.StringHelper;
+import net.minecraft.util.StringUtil;
 import org.apache.commons.lang3.StringUtils;
 
 final class ChatText {
@@ -13,7 +13,7 @@ final class ChatText {
         } else {
             for (int i = 0; i < text.length(); i++) {
                 char character = text.charAt(i);
-                if (!StringHelper.isValidChar(character)) {
+                if (!StringUtil.isAllowedChatCharacter(character)) {
                     throw new IllegalArgumentException("Message contains a character Minecraft does not allow.");
                 }
 

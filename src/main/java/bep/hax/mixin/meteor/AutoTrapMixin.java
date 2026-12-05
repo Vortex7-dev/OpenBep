@@ -25,12 +25,12 @@ import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -166,9 +166,9 @@ public abstract class AutoTrapMixin extends Module {
 
         this.bephax$aimedThisTick = false;
         this.bephax$realPlacesThisTick = 0;
-        if (this.isActive() && this.mc.player != null && this.mc.world != null) {
+        if (this.isActive() && this.mc.player != null && this.mc.level != null) {
             if (this.bephax$placeMode.get() != SurroundPlaceMode.Meteor) {
-                if (this.bephax$pending != null && !this.mc.world.getBlockState(this.bephax$pending).isReplaceable()) {
+                if (this.bephax$pending != null && !this.mc.level.getBlockState(this.bephax$pending).canBeReplaced()) {
                     this.bephax$dropAim();
                 }
             }
@@ -212,7 +212,7 @@ public abstract class AutoTrapMixin extends Module {
                 return hotbar;
             } else {
                 int slot = deep.reach(this, isGood, 35, 20, true);
-                return slot == -1 ? hotbar : new FindItemResult(slot, this.mc.player.getInventory().getStack(slot).getCount());
+                return slot == -1 ? hotbar : new FindItemResult(slot, this.mc.player.getInventory().getItem(slot).getCount());
             }
         } else {
             return hotbar;
@@ -236,19 +236,19 @@ public abstract class AutoTrapMixin extends Module {
 
     @Unique
     private boolean bephax$grimPlace(BlockPos pos, FindItemResult item, SurroundPlaceMode mode) {
-        if (this.mc.player == null || this.mc.world == null) {
+        if (this.mc.player == null || this.mc.level == null) {
             return false;
         } else if (item.found() && BlockUtils.canPlace(pos)) {
             Integer retryAt = this.bephax$cooldown.get(pos);
             if (retryAt != null && this.bephax$tick < retryAt) {
                 return false;
             } else {
-                ItemStack stack = item.isOffhand() ? this.mc.player.getOffHandStack() : this.mc.player.getInventory().getStack(item.slot());
+                ItemStack stack = item.isOffhand() ? this.mc.player.getOffhandItem() : this.mc.player.getInventory().getItem(item.slot());
                 if (!(stack.getItem() instanceof BlockItem blockItem)) {
                     return false;
                 } else {
-                    BlockState var15 = blockItem.getBlock().getDefaultState();
-                    double reach = Math.min(4.5, this.mc.player.getBlockInteractionRange());
+                    BlockState var15 = blockItem.getBlock().defaultBlockState();
+                    double reach = Math.min(4.5, this.mc.player.blockInteractionRange());
                     BlockHitResult support = PlacementUtils.getSupportHit(pos, reach);
                     boolean exploit = mode == SurroundPlaceMode.AirPlaceAll || mode == SurroundPlaceMode.AirPlace && support == null;
                     if (exploit) {
@@ -258,7 +258,7 @@ public abstract class AutoTrapMixin extends Module {
                                 return false;
                             }
 
-                            if (!AirPlaceExecutor.place(hit, pos, item.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND, var15)) {
+                            if (!AirPlaceExecutor.place(hit, pos, item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, var15)) {
                                 return false;
                             }
 
@@ -275,7 +275,7 @@ public abstract class AutoTrapMixin extends Module {
                         if ((Boolean)this.rotate.get()) {
                             RotationUtils rot = RotationUtils.getInstance();
                             if (!this.bephax$aimedThisTick) {
-                                float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), support.getPos());
+                                float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), support.getLocation());
                                 boolean claimed = BepSettings.snapPlaceAim()
                                     ? rot.setRotationSilentDirect(this, 35, aim[0], aim[1], BepSettings.aimTurnSpeed())
                                     : rot.setRotationSilent(this, 35, aim[0], aim[1], BepSettings.aimTurnSpeed());
@@ -299,7 +299,7 @@ public abstract class AutoTrapMixin extends Module {
                         if (!this.bephax$hold(item)) {
                             return false;
                         } else {
-                            Hand hand = item.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND;
+                            InteractionHand hand = item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
                             if (!AirPlaceExecutor.silentPlace(support, pos, var15, hand, true)) {
                                 return false;
                             } else {

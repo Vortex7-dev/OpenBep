@@ -4,8 +4,8 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.BlockPos.Mutable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.BlockPos.MutableBlockPos;
 import org.jetbrains.annotations.Nullable;
 import xaero.common.minimap.waypoints.Waypoint;
 import xaero.hud.minimap.BuiltInHudModules;
@@ -149,7 +149,7 @@ public class MapUtil {
                 } else {
                     for (MinimapWorld world : rootContainer.getWorlds()) {
                         try {
-                            if ("overworld".equals(world.getDimId().getValue().getPath())) {
+                            if ("overworld".equals(world.getDimId().identifier().getPath())) {
                                 return world;
                             }
                         } catch (Exception var5) {
@@ -240,7 +240,7 @@ public class MapUtil {
                     return;
                 }
 
-                Mutable mPos = new Mutable();
+                MutableBlockPos mPos = new MutableBlockPos();
                 List<Waypoint> toRemove = new ObjectArrayList();
 
                 for (Waypoint wp : set.getWaypoints()) {

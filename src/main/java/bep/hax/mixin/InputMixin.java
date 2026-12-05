@@ -1,16 +1,16 @@
 package bep.hax.mixin;
 
 import bep.hax.accessor.InputAccessor;
-import net.minecraft.util.math.Vec2f;
-import net.minecraft.client.input.Input;
+import net.minecraft.client.player.ClientInput;
+import net.minecraft.world.phys.Vec2;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
-@Mixin({Input.class})
+@Mixin({ClientInput.class})
 public abstract class InputMixin implements InputAccessor {
     @Shadow
-    public Vec2f movementVector;
+    public Vec2 moveVector;
     @Unique
     private float bephax$overrideForward = Float.NaN;
     @Unique
@@ -24,7 +24,7 @@ public abstract class InputMixin implements InputAccessor {
         if (!Float.isNaN(this.bephax$overrideForward)) {
             return this.bephax$overrideForward;
         } else {
-            return this.movementVector != null ? this.movementVector.y : 0.0F;
+            return this.moveVector != null ? this.moveVector.y : 0.0F;
         }
     }
 
@@ -39,7 +39,7 @@ public abstract class InputMixin implements InputAccessor {
         if (!Float.isNaN(this.bephax$overrideSideways)) {
             return this.bephax$overrideSideways;
         } else {
-            return this.movementVector != null ? this.movementVector.x : 0.0F;
+            return this.moveVector != null ? this.moveVector.x : 0.0F;
         }
     }
 
@@ -51,9 +51,9 @@ public abstract class InputMixin implements InputAccessor {
 
     @Unique
     private void applyOverrides() {
-        if (this.movementVector != null) {
-            float sideways = Float.isNaN(this.bephax$overrideSideways) ? this.movementVector.x : this.bephax$overrideSideways;
-            float forward = Float.isNaN(this.bephax$overrideForward) ? this.movementVector.y : this.bephax$overrideForward;
+        if (this.moveVector != null) {
+            float sideways = Float.isNaN(this.bephax$overrideSideways) ? this.moveVector.x : this.bephax$overrideSideways;
+            float forward = Float.isNaN(this.bephax$overrideForward) ? this.moveVector.y : this.bephax$overrideForward;
             if (!Float.isNaN(this.bephax$overrideSideways) && !Float.isNaN(this.bephax$overrideForward)) {
                 float length = (float)Math.sqrt(sideways * sideways + forward * forward);
                 if (length > 1.0E-4) {
@@ -62,7 +62,7 @@ public abstract class InputMixin implements InputAccessor {
                 }
             }
 
-            this.movementVector = new Vec2f(sideways, forward);
+            this.moveVector = new Vec2(sideways, forward);
             this.bephax$overrideForward = Float.NaN;
             this.bephax$overrideSideways = Float.NaN;
         }

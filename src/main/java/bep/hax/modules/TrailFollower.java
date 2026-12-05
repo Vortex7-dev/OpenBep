@@ -24,14 +24,14 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.World;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.chunk.WorldChunk;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.client.world.ClientChunkManager;
+import net.minecraft.client.multiplayer.ClientChunkCache;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.Vec3;
 import xaeroplus.XaeroPlus;
 import xaeroplus.event.ChunkDataEvent;
 import xaeroplus.module.ModuleManager;
@@ -329,7 +329,7 @@ public class TrailFollower extends Module {
     private boolean changedRockets;
     private boolean chunkListenerRegistered;
     private boolean warnedElytraUnavailable;
-    private RegistryKey<World> lastDimension;
+    private ResourceKey<Level> lastDimension;
     private TrailFollower.FollowMode followMode;
     private boolean followingTrail = false;
     private final ArrayDeque<Long> possibleTrail = new ArrayDeque<>();
@@ -414,16 +414,16 @@ public class TrailFollower extends Module {
         }
 
         if (this.started) {
-            if (this.mc.player != null && this.mc.world != null) {
-                RegistryKey<World> currentDimension = this.mc.world.getRegistryKey();
+            if (this.mc.player != null && this.mc.level != null) {
+                ResourceKey<Level> currentDimension = this.mc.level.dimension();
                 if ((Boolean)this.oppositeDimension.get()) {
-                    if (currentDimension.equals(World.END)) {
+                    if (currentDimension.equals(Level.END)) {
                         this.info("There is no opposite dimension to the end. Disabling TrailFollower", new Object[0]);
                         this.toggle();
                         return;
                     }
 
-                    if (currentDimension.equals(World.NETHER)) {
+                    if (currentDimension.equals(Level.NETHER)) {
                         this.info("Following overworld trails from the nether is not supported yet, sorry. Disabling TrailFollower", new Object[0]);
                         this.toggle();
                         return;
@@ -432,7 +432,7 @@ public class TrailFollower extends Module {
 
                 if (this.flightMethod.get() != TrailFollower.FollowMode.AUTO) {
                     this.followMode = (TrailFollower.FollowMode)this.flightMethod.get();
-                } else if (!currentDimension.equals(World.NETHER)) {
+                } else if (!currentDimension.equals(Level.NETHER)) {
                     this.followMode = TrailFollower.FollowMode.YAWLOCK;
                     this.info("You are in the overworld or end, basic yaw mode will be used.", new Object[0]);
                 } else {
@@ -450,7 +450,7 @@ public class TrailFollower extends Module {
                 this.lastDimension = currentDimension;
                 this.warnedElytraUnavailable = false;
                 this.ensureXaeroModulesEnabled();
-                if (this.followMode == TrailFollower.FollowMode.YAWLOCK && !currentDimension.equals(World.NETHER)) {
+                if (this.followMode == TrailFollower.FollowMode.YAWLOCK && !currentDimension.equals(Level.NETHER)) {
                     if (this.overworldFlightMode.get() == TrailFollower.OverworldFlightMode.PITCH40) {
                         Pitch40 pitch40 = (Pitch40)Modules.get().get(Pitch40.class);
                         if ((Boolean)this.pitch40Firework.get() && pitch40.rockets.get() == Pitch40.Rockets.Off) {
@@ -476,7 +476,7 @@ public class TrailFollower extends Module {
                     }
                 }
 
-                this.initialYaw = this.getActualYaw(this.mc.player.getYaw());
+                this.initialYaw = this.getActualYaw(this.mc.player.getYRot());
                 this.targetYaw = this.initialYaw;
                 this.desiredYaw = this.initialYaw;
                 this.committedYaw = this.initialYaw;
@@ -595,7 +595,7 @@ public class TrailFollower extends Module {
                 this.targetYaw = this.committedYaw;
         }
 
-        if (this.mc.player.age % 100 == 0) {
+        if (this.mc.player.tickCount % 100 == 0) {
             this.log(
                 "Searching for trail chunks, abandoning trail in %s seconds.",
                 ((Double)this.trailTimeout.get() - (System.currentTimeMillis() - this.lastFoundTrailTime)) / 1000.0
@@ -605,7 +605,7 @@ public class TrailFollower extends Module {
 
     @EventHandler
     private void onTick(Post event) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             if (!this.started) {
                 this.started = true;
                 this.onActivate();
@@ -614,7 +614,7 @@ public class TrailFollower extends Module {
                 }
             }
 
-            if (this.lastDimension != null && !this.mc.world.getRegistryKey().equals(this.lastDimension)) {
+            if (this.lastDimension != null && !this.mc.level.dimension().equals(this.lastDimension)) {
                 this.log("Dimension changed, restarting trail detection.");
                 if (this.followMode == TrailFollower.FollowMode.BARITONE) {
                     this.stopBaritone();
@@ -650,7 +650,7 @@ public class TrailFollower extends Module {
                     }
                 }
 
-                if (this.mc.player.age % 200 == 0) {
+                if (this.mc.player.tickCount % 200 == 0) {
                     this.pruneGrid();
                 }
 
@@ -687,20 +687,20 @@ public class TrailFollower extends Module {
                                 this.baritoneSetGoalTicks--;
                             } else if (this.baritoneSetGoalTicks == 0) {
                                 this.baritoneSetGoalTicks = (Integer)this.baritoneUpdateTicks.get();
-                                if (this.mc.world.getRegistryKey().equals(World.NETHER)) {
-                                    Vec3d baritoneTarget;
+                                if (this.mc.level.dimension().equals(Level.NETHER)) {
+                                    Vec3 baritoneTarget;
                                     if (this.netherPathMode.get() == TrailFollower.NetherPathMode.OTHER && this.hasRoute) {
-                                        baritoneTarget = new Vec3d(this.goalX, this.mc.player.getY(), this.goalZ);
+                                        baritoneTarget = new Vec3(this.goalX, this.mc.player.getY(), this.goalZ);
                                     } else {
                                         baritoneTarget = Utils.positionInDirection(
-                                            this.mc.player.getEntityPos(), this.targetYaw, (Double)this.pathDistance.get()
+                                            this.mc.player.position(), this.targetYaw, (Double)this.pathDistance.get()
                                         );
                                     }
 
                                     this.setNetherGoal((int)baritoneTarget.x, (int)baritoneTarget.z);
                                 } else {
-                                    Vec3d targetPos = Utils.positionInDirection(
-                                        this.mc.player.getEntityPos(), this.targetYaw, (Double)this.pathDistance.get()
+                                    Vec3 targetPos = Utils.positionInDirection(
+                                        this.mc.player.position(), this.targetYaw, (Double)this.pathDistance.get()
                                     );
                                     BaritoneAPI.getProvider()
                                         .getPrimaryBaritone()
@@ -712,8 +712,8 @@ public class TrailFollower extends Module {
                         case YAWLOCK:
                             this.mc
                                 .player
-                                .setYaw(
-                                    Utils.smoothRotation(this.getActualYaw(this.mc.player.getYaw()), this.targetYaw, (Double)this.rotateScaling.get())
+                                .setYRot(
+                                    Utils.smoothRotation(this.getActualYaw(this.mc.player.getYRot()), this.targetYaw, (Double)this.rotateScaling.get())
                                 );
                     }
                 }
@@ -748,8 +748,8 @@ public class TrailFollower extends Module {
     @EventHandler
     private void onRender(Render3DEvent event) {
         if (BepSettings.debug() && this.mc.player != null) {
-            Vec3d playerPos = this.mc.player.getLerpedPos(event.tickDelta);
-            Vec3d targetPos = Utils.positionInDirection(playerPos, this.targetYaw, 10.0);
+            Vec3 playerPos = this.mc.player.getPosition(event.tickDelta);
+            Vec3 targetPos = Utils.positionInDirection(playerPos, this.targetYaw, 10.0);
             event.renderer
                 .line(
                     playerPos.x,
@@ -784,23 +784,23 @@ public class TrailFollower extends Module {
         priority = -1
     )
     public void onChunkData(ChunkDataEvent event) {
-        if (this.mc.player != null && this.mc.world != null) {
-            WorldChunk chunk = event.chunk();
+        if (this.mc.player != null && this.mc.level != null) {
+            LevelChunk chunk = event.chunk();
             ChunkPos chunkPos = chunk.getPos();
-            ChunkPos playerChunk = this.mc.player.getChunkPos();
+            ChunkPos playerChunk = this.mc.player.chunkPosition();
             int reach = Math.max(Math.abs(chunkPos.x - playerChunk.x), Math.abs(chunkPos.z - playerChunk.z));
             if (reach > this.viewSeenCurrent) {
                 this.viewSeenCurrent = reach;
             }
 
-            byte type = this.classify(chunkPos.x, chunkPos.z, this.mc.world.getRegistryKey(), chunk);
+            byte type = this.classify(chunkPos.x, chunkPos.z, this.mc.level.dimension(), chunk);
             if (type != 0) {
                 byte previous = this.grid.put(chunkPos.toLong(), type);
                 if (type == 1) {
                     long now = System.currentTimeMillis();
                     this.lastFoundTrailTime = now;
                     if (!this.followingTrail && previous != 1) {
-                        Vec3d pos = chunkPos.getCenterAtY(0).toCenterPos();
+                        Vec3 pos = chunkPos.getMiddleBlockPosition(0).getCenter();
                         if (!(
                             Math.abs(Utils.angleDifference(this.bearingTo(pos.x, pos.z), this.initialYaw))
                                 > (Double)this.forwardConeAngle.get()
@@ -843,24 +843,24 @@ public class TrailFollower extends Module {
         }
     }
 
-    private byte classify(int chunkX, int chunkZ, RegistryKey<World> dimension, WorldChunk loaded) {
+    private byte classify(int chunkX, int chunkZ, ResourceKey<Level> dimension, LevelChunk loaded) {
         if (this.paletteModule == null) {
             return 0;
         } else {
             int queryX = chunkX;
             int queryZ = chunkZ;
-            RegistryKey<World> queryDimension = dimension;
+            ResourceKey<Level> queryDimension = dimension;
             boolean canScan = true;
             if ((Boolean)this.oppositeDimension.get()) {
                 canScan = false;
-                if (dimension.equals(World.OVERWORLD)) {
+                if (dimension.equals(Level.OVERWORLD)) {
                     queryX = Math.floorDiv(chunkX, 8);
                     queryZ = Math.floorDiv(chunkZ, 8);
-                    queryDimension = World.NETHER;
-                } else if (dimension.equals(World.NETHER)) {
+                    queryDimension = Level.NETHER;
+                } else if (dimension.equals(Level.NETHER)) {
                     queryX = chunkX * 8 + 4;
                     queryZ = chunkZ * 8 + 4;
-                    queryDimension = World.OVERWORLD;
+                    queryDimension = Level.OVERWORLD;
                 }
             }
 
@@ -888,26 +888,26 @@ public class TrailFollower extends Module {
     }
 
     private void seedGrid() {
-        RegistryKey<World> dimension = this.mc.world.getRegistryKey();
-        ChunkPos playerChunk = this.mc.player.getChunkPos();
+        ResourceKey<Level> dimension = this.mc.level.dimension();
+        ChunkPos playerChunk = this.mc.player.chunkPosition();
         int view = this.renderRadius();
-        ClientChunkManager chunkSource = this.mc.world.getChunkManager();
+        ClientChunkCache chunkSource = this.mc.level.getChunkSource();
 
         for (int dz = -48; dz <= 48; dz++) {
             for (int dx = -48; dx <= 48; dx++) {
                 int chunkX = playerChunk.x + dx;
                 int chunkZ = playerChunk.z + dz;
-                WorldChunk loaded = Math.abs(dx) <= view && Math.abs(dz) <= view ? chunkSource.getWorldChunk(chunkX, chunkZ) : null;
+                LevelChunk loaded = Math.abs(dx) <= view && Math.abs(dz) <= view ? chunkSource.getChunkNow(chunkX, chunkZ) : null;
                 byte type = this.classify(chunkX, chunkZ, dimension, loaded);
                 if (type != 0) {
-                    this.grid.put(ChunkPos.toLong(chunkX, chunkZ), type);
+                    this.grid.put(ChunkPos.asLong(chunkX, chunkZ), type);
                 }
             }
         }
     }
 
     private int countTrailAhead() {
-        ChunkPos playerChunk = this.mc.player.getChunkPos();
+        ChunkPos playerChunk = this.mc.player.chunkPosition();
         int view = this.viewRadius();
         double px = this.mc.player.getX() / 16.0;
         double pz = this.mc.player.getZ() / 16.0;
@@ -917,7 +917,7 @@ public class TrailFollower extends Module {
             for (int dx = -view; dx <= view; dx++) {
                 int chunkX = playerChunk.x + dx;
                 int chunkZ = playerChunk.z + dz;
-                if (this.grid.get(ChunkPos.toLong(chunkX, chunkZ)) == 1) {
+                if (this.grid.get(ChunkPos.asLong(chunkX, chunkZ)) == 1) {
                     double bearing = this.yawOf(chunkX + 0.5 - px, chunkZ + 0.5 - pz);
                     if (Math.abs(Utils.angleDifference(bearing, this.initialYaw)) <= (Double)this.forwardConeAngle.get()) {
                         count++;
@@ -931,13 +931,13 @@ public class TrailFollower extends Module {
 
     private void pruneGrid() {
         if (this.grid.size() > 60000) {
-            ChunkPos playerChunk = this.mc.player.getChunkPos();
+            ChunkPos playerChunk = this.mc.player.chunkPosition();
             this.grid
                 .long2ByteEntrySet()
                 .removeIf(
                     entry -> Math.max(
-                            Math.abs(ChunkPos.getPackedX(entry.getLongKey()) - playerChunk.x),
-                            Math.abs(ChunkPos.getPackedZ(entry.getLongKey()) - playerChunk.z)
+                            Math.abs(ChunkPos.getX(entry.getLongKey()) - playerChunk.x),
+                            Math.abs(ChunkPos.getZ(entry.getLongKey()) - playerChunk.z)
                         )
                         > 160
                 );
@@ -945,7 +945,7 @@ public class TrailFollower extends Module {
     }
 
     private int renderRadius() {
-        return (this.mc.options != null ? (Integer)this.mc.options.getViewDistance().getValue() : 12) + 1;
+        return (this.mc.options != null ? (Integer)this.mc.options.renderDistance().get() : 12) + 1;
     }
 
     private int viewRadius() {
@@ -954,11 +954,11 @@ public class TrailFollower extends Module {
             seen = this.viewSeenLast;
         }
 
-        return seen > 0 ? MathHelper.clamp(seen + 1, 4, this.renderRadius()) : this.renderRadius();
+        return seen > 0 ? Mth.clamp(seen + 1, 4, this.renderRadius()) : this.renderRadius();
     }
 
     private int horizon() {
-        return MathHelper.clamp(this.viewRadius() + 5, 14, 40);
+        return Mth.clamp(this.viewRadius() + 5, 14, 40);
     }
 
     private void plan() {
@@ -966,16 +966,16 @@ public class TrailFollower extends Module {
         long previousGoal = this.goalKey;
         this.hasRoute = false;
         this.routeLen = 0;
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             int h = this.horizon();
             int w = 2 * h + 1;
             int n = w * w;
-            ChunkPos playerChunk = this.mc.player.getChunkPos();
+            ChunkPos playerChunk = this.mc.player.chunkPosition();
             int originX = playerChunk.x - h;
             int originZ = playerChunk.z - h;
 
             for (int i = 0; i < n; i++) {
-                this.winType[i] = this.grid.get(ChunkPos.toLong(originX + i % w, originZ + i / w));
+                this.winType[i] = this.grid.get(ChunkPos.asLong(originX + i % w, originZ + i / w));
             }
 
             this.computeWallDistance(w, n);
@@ -1069,7 +1069,7 @@ public class TrailFollower extends Module {
                                 value += sideBonus * Math.abs(lateral);
                             }
 
-                            if (hadRoute && ChunkPos.toLong(chunkX, chunkZ) == previousGoal) {
+                            if (hadRoute && ChunkPos.asLong(chunkX, chunkZ) == previousGoal) {
                                 previousIdx = j;
                                 previousValue = value;
                             }
@@ -1120,7 +1120,7 @@ public class TrailFollower extends Module {
                 this.aimZ = this.routeZ[aimIdx];
                 this.goalX = this.routeX[this.routeLen - 1];
                 this.goalZ = this.routeZ[this.routeLen - 1];
-                this.goalKey = ChunkPos.toLong(originX + best % w, originZ + best / w);
+                this.goalKey = ChunkPos.asLong(originX + best % w, originZ + best / w);
                 double aimDx = this.aimX - this.mc.player.getX();
                 double aimDz = this.aimZ - this.mc.player.getZ();
                 if (aimDx * aimDx + aimDz * aimDz >= 16.0) {
@@ -1182,7 +1182,7 @@ public class TrailFollower extends Module {
         for (int k = 0; k < 8; k++) {
             int nx = jx + DX[k];
             int nz = jz + DZ[k];
-            byte type = nx >= 0 && nz >= 0 && nx < w && nz < w ? this.winType[nz * w + nx] : this.grid.get(ChunkPos.toLong(originX + nx, originZ + nz));
+            byte type = nx >= 0 && nz >= 0 && nx < w && nz < w ? this.winType[nz * w + nx] : this.grid.get(ChunkPos.asLong(originX + nx, originZ + nz));
             if (type == 0) {
                 return true;
             }
@@ -1381,7 +1381,7 @@ public class TrailFollower extends Module {
 
         private static Method resolve() {
             try {
-                Method method = PaletteNewChunks.class.getDeclaredMethod("isNewChunk", RegistryKey.class, WorldChunk.class);
+                Method method = PaletteNewChunks.class.getDeclaredMethod("isNewChunk", ResourceKey.class, LevelChunk.class);
                 method.setAccessible(true);
                 return method;
             } catch (Throwable var1) {

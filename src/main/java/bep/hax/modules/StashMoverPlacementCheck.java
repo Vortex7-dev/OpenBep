@@ -1,7 +1,7 @@
 package bep.hax.modules;
 
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult.Type;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
 
 final class StashMoverPlacementCheck {
     private StashMoverPlacementCheck() {
@@ -9,8 +9,8 @@ final class StashMoverPlacementCheck {
 
     static boolean sameFace(BlockHitResult expected, BlockHitResult actual) {
         return actual.getType() == Type.BLOCK
-            && !actual.isInsideBlock()
+            && !actual.isInside()
             && actual.getBlockPos().equals(expected.getBlockPos())
-            && actual.getSide() == expected.getSide();
+            && actual.getDirection() == expected.getDirection();
     }
 }

@@ -29,17 +29,17 @@ import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.meteorclient.utils.player.Rotations;
-import net.minecraft.world.World;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.registry.RegistryKey;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 public abstract class AreaLoaderMode {
     protected static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     protected static final String WAYPOINT_CATEGORY = "AreaLoader";
     protected final AreaLoader searchArea;
-    protected final MinecraftClient mc;
+    protected final Minecraft mc;
     private final AreaLoaderModes type;
     protected BlockPos currentGoalWaypoint = null;
     private String currentGoalDimension;
@@ -94,14 +94,14 @@ public abstract class AreaLoaderMode {
     private ElytraRecast elytraRecast = null;
     private long recoveryCompletedTime = 0L;
     private static final long RECOVERY_COOLDOWN_MS = 5000L;
-    private WeakReference<World> lastSeenLevel = new WeakReference<>(null);
+    private WeakReference<Level> lastSeenLevel = new WeakReference<>(null);
     private long baritoneReadyAt = 0L;
     private static final long WORLD_SETTLE_MS = 5000L;
     private static final long CANCEL_SETTLE_MS = 1000L;
 
     public AreaLoaderMode(AreaLoaderModes type) {
         this.searchArea = (AreaLoader)Modules.get().get(AreaLoader.class);
-        this.mc = MinecraftClient.getInstance();
+        this.mc = Minecraft.getInstance();
         this.type = type;
     }
 
@@ -155,19 +155,19 @@ public abstract class AreaLoaderMode {
     }
 
     protected boolean isNether() {
-        return this.mc.world != null && this.mc.world.getRegistryKey().equals(World.NETHER);
+        return this.mc.level != null && this.mc.level.dimension().equals(Level.NETHER);
     }
 
     protected boolean isEnd() {
-        return this.mc.world != null && this.mc.world.getRegistryKey().equals(World.END);
+        return this.mc.level != null && this.mc.level.dimension().equals(Level.END);
     }
 
     protected boolean isSurvival() {
-        return this.mc.player != null && this.mc.interactionManager != null ? this.mc.interactionManager.getCurrentGameMode().isSurvivalLike() : false;
+        return this.mc.player != null && this.mc.gameMode != null ? this.mc.gameMode.getPlayerMode().isSurvival() : false;
     }
 
     protected AreaLoaderMode.CurrentDimension getDimension() {
-        if (this.mc.world == null) {
+        if (this.mc.level == null) {
             return AreaLoaderMode.CurrentDimension.UNKNOWN;
         } else if (this.isNether()) {
             return AreaLoaderMode.CurrentDimension.NETHER;
@@ -178,9 +178,9 @@ public abstract class AreaLoaderMode {
 
     protected boolean checkDimensionChange() {
         if (!this.dimensionStopped && this.isWorldReady()) {
-            if (this.activeDimension != null && !this.activeDimension.equals(this.mc.world.getRegistryKey().getValue().toString())) {
+            if (this.activeDimension != null && !this.activeDimension.equals(this.mc.level.dimension().identifier().toString())) {
                 this.dimensionStopped = true;
-                Utils.setPressed(this.mc.options.forwardKey, false);
+                Utils.setPressed(this.mc.options.keyUp, false);
                 this.cleanupFlightModes();
                 this.clearGoalWaypoint();
                 this.clearLegTargets();
@@ -204,10 +204,10 @@ public abstract class AreaLoaderMode {
     }
 
     private boolean isWorldReady() {
-        if (this.mc.world != null && this.mc.player != null) {
+        if (this.mc.level != null && this.mc.player != null) {
             try {
-                RegistryKey<World> key = this.mc.world.getRegistryKey();
-                return key != null && key.getValue() != null;
+                ResourceKey<Level> key = this.mc.level.dimension();
+                return key != null && key.identifier() != null;
             } catch (Exception var2) {
                 return false;
             }
@@ -231,7 +231,7 @@ public abstract class AreaLoaderMode {
                     this.debugInfo(
                         "AreaLoader: Initializing flight modes. currentDimension=%s, dimension=%s",
                         this.currentDimension,
-                        this.mc.world.getRegistryKey().getValue().toString()
+                        this.mc.level.dimension().identifier().toString()
                     );
                     if (this.currentDimension == AreaLoaderMode.CurrentDimension.NETHER) {
                         this.debugInfo("AreaLoader: In Nether, skipping overworld flight modules.");
@@ -398,13 +398,13 @@ public abstract class AreaLoaderMode {
     protected boolean isStuck() {
         if (this.mc.player != null && this.currentBaritoneGoal != null) {
             long now = System.currentTimeMillis();
-            BlockPos currentPos = this.mc.player.getBlockPos();
+            BlockPos currentPos = this.mc.player.blockPosition();
             if (now - this.lastMovementCheckTime < 1000L) {
                 return false;
             } else {
                 this.lastMovementCheckTime = now;
                 if (this.lastPlayerPos != null) {
-                    double movedDistance = Math.sqrt(currentPos.getSquaredDistance(this.lastPlayerPos));
+                    double movedDistance = Math.sqrt(currentPos.distSqr(this.lastPlayerPos));
                     if (movedDistance < 5.0) {
                         this.stuckCounter++;
                         if (this.stuckCounter >= 10) {
@@ -446,7 +446,7 @@ public abstract class AreaLoaderMode {
     }
 
     private void trackWorldChange() {
-        World level = this.mc.world;
+        Level level = this.mc.level;
         if (this.lastSeenLevel.get() != level) {
             this.lastSeenLevel = new WeakReference<>(level);
             if (level != null) {
@@ -456,7 +456,7 @@ public abstract class AreaLoaderMode {
     }
 
     public void onTick() {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             this.trackWorldChange();
             if (this.checkDimensionChange()) {
                 if (this.isInNether && this.searchArea.netherPathMode.get() != AreaLoader.NetherPathMode.BARITONE_ELYTRA && this.baritoneElytraStarted) {
@@ -484,14 +484,14 @@ public abstract class AreaLoaderMode {
         this.activeSaveFile = null;
         this.dimensionStopped = false;
         this.elytraRecast = (ElytraRecast)Modules.get().get(ElytraRecast.class);
-        if (this.mc.world != null) {
-            this.activeDimension = this.mc.world.getRegistryKey().getValue().toString();
+        if (this.mc.level != null) {
+            this.activeDimension = this.mc.level.dimension().identifier().toString();
             this.activeSaveFile = this.getJsonFileForDimension(this.saveFileName(), this.getDimensionSuffix());
         }
     }
 
     public void onDeactivate() {
-        Utils.setPressed(this.mc.options.forwardKey, false);
+        Utils.setPressed(this.mc.options.keyUp, false);
         this.cleanupFlightModes();
         this.clearGoalWaypoint();
         this.saveToJson(this.goingToStart, this.pathingData());
@@ -533,7 +533,7 @@ public abstract class AreaLoaderMode {
     }
 
     protected double horizontalDistanceTo(BlockPos target) {
-        return Math.sqrt(this.mc.player.getBlockPos().getSquaredDistance(target.getX(), this.mc.player.getY(), target.getZ()));
+        return Math.sqrt(this.mc.player.blockPosition().distToLowCornerSqr(target.getX(), this.mc.player.getY(), target.getZ()));
     }
 
     protected static float normalizeYaw(float yaw) {
@@ -560,14 +560,14 @@ public abstract class AreaLoaderMode {
 
     protected boolean tickTeleportGuard() {
         AreaLoaderMode.PathingData pd = this.pathingData();
-        BlockPos currentPos = this.mc.player.getBlockPos();
-        String currentTickDim = this.mc.world.getRegistryKey().getValue().toString();
+        BlockPos currentPos = this.mc.player.blockPosition();
+        String currentTickDim = this.mc.level.dimension().identifier().toString();
         if (!currentTickDim.equals(this.lastTickDimension)) {
             this.lastTickDimension = currentTickDim;
             this.lastTickPos = null;
         }
 
-        double tickDistance = this.lastTickPos != null ? Math.sqrt(this.lastTickPos.getSquaredDistance(currentPos)) : 0.0;
+        double tickDistance = this.lastTickPos != null ? Math.sqrt(this.lastTickPos.distSqr(currentPos)) : 0.0;
         if (this.lastTickPos != null && !this.goingToStart && !this.recovering && !this.teleportPaused && tickDistance > 100.0) {
             this.debugInfo("TELEPORT DETECTED! Moved %.0f blocks in one tick. Pausing path to protect state.", tickDistance);
             this.debugInfo(
@@ -582,7 +582,7 @@ public abstract class AreaLoaderMode {
             this.teleportPaused = true;
             this.teleportJumpDistance = tickDistance;
             this.teleportStableTicks = 0;
-            Utils.setPressed(this.mc.options.forwardKey, false);
+            Utils.setPressed(this.mc.options.keyUp, false);
             ChatUtils.info("%s PAUSED due to teleportation. State saved at last safe position.", new Object[]{this.type});
             if (tickDistance < 5000.0) {
                 ChatUtils.info("Waiting for the position to stabilize, then auto-resuming from the saved position.", new Object[0]);
@@ -594,7 +594,7 @@ public abstract class AreaLoaderMode {
         } else {
             this.lastTickPos = currentPos;
             if (this.teleportPaused) {
-                Utils.setPressed(this.mc.options.forwardKey, false);
+                Utils.setPressed(this.mc.options.keyUp, false);
                 if (tickDistance > 100.0) {
                     this.teleportStableTicks = 0;
                 } else {
@@ -630,8 +630,8 @@ public abstract class AreaLoaderMode {
                 this.clearLegTargets();
                 this.resetDriftDetectors();
             } else {
-                this.mc.player.setYaw((float)Rotations.getYaw(pd.currPos.toCenterPos()));
-                Utils.setPressed(this.mc.options.forwardKey, true);
+                this.mc.player.setYRot((float)Rotations.getYaw(pd.currPos.getCenter()));
+                Utils.setPressed(this.mc.options.keyUp, true);
             }
 
             return true;
@@ -653,8 +653,8 @@ public abstract class AreaLoaderMode {
                 this.resetDriftDetectors();
             } else {
                 this.updateGoalWaypoint(this.recoveryTarget);
-                this.mc.player.setYaw((float)Rotations.getYaw(this.recoveryTarget.toCenterPos()));
-                Utils.setPressed(this.mc.options.forwardKey, true);
+                this.mc.player.setYRot((float)Rotations.getYaw(this.recoveryTarget.getCenter()));
+                Utils.setPressed(this.mc.options.keyUp, true);
             }
 
             return true;
@@ -679,7 +679,7 @@ public abstract class AreaLoaderMode {
         } else if (distance >= 60.0) {
             return false;
         } else {
-            Vec3d vel = this.mc.player.getVelocity();
+            Vec3 vel = this.mc.player.getDeltaMovement();
             if (vel.x * vel.x + vel.z * vel.z < 0.04) {
                 return false;
             } else {
@@ -706,7 +706,7 @@ public abstract class AreaLoaderMode {
         }
 
         this.lastOffTrackDistance = offTrackDistance;
-        Vec3d vel = this.mc.player.getVelocity();
+        Vec3 vel = this.mc.player.getDeltaMovement();
         double horizontalSpeedSq = vel.x * vel.x + vel.z * vel.z;
         if (!Float.isNaN(this.supposedYaw) && horizontalSpeedSq > 0.04) {
             float motionYaw = normalizeYaw((float)Math.toDegrees(Math.atan2(-vel.x, vel.z)));
@@ -770,7 +770,7 @@ public abstract class AreaLoaderMode {
                 this.recoveryTarget = null;
                 this.offTrackCounter = 0;
                 this.recoveryCompletedTime = System.currentTimeMillis();
-                this.lastKnownGoodPosition = this.mc.player.getBlockPos();
+                this.lastKnownGoodPosition = this.mc.player.blockPosition();
                 this.clearLegTargets();
             } else if (this.needsNewGoal()) {
                 this.setBaritoneGoal(this.recoveryTarget);
@@ -798,8 +798,8 @@ public abstract class AreaLoaderMode {
             if (this.offTrackCounter >= 10) {
                 this.debugInfo("%s: Off-track by %.0f blocks. Saving state and initiating recovery...", this.type, offTrackDist);
                 AreaLoaderMode.PathingData pd = this.pathingData();
-                BlockPos currentPos = this.mc.player.getBlockPos();
-                double distToLastGood = this.lastKnownGoodPosition != null ? Math.sqrt(currentPos.getSquaredDistance(this.lastKnownGoodPosition)) : Double.MAX_VALUE;
+                BlockPos currentPos = this.mc.player.blockPosition();
+                double distToLastGood = this.lastKnownGoodPosition != null ? Math.sqrt(currentPos.distSqr(this.lastKnownGoodPosition)) : Double.MAX_VALUE;
                 if (this.lastKnownGoodPosition != null && distToLastGood > reachDist * 2) {
                     pd.currPos = this.lastKnownGoodPosition;
                     this.recoveryTarget = this.lastKnownGoodPosition;
@@ -823,21 +823,21 @@ public abstract class AreaLoaderMode {
             }
         } else {
             this.offTrackCounter = 0;
-            this.lastKnownGoodPosition = this.mc.player.getBlockPos();
+            this.lastKnownGoodPosition = this.mc.player.blockPosition();
         }
 
         return false;
     }
 
     protected String getDimensionSuffix() {
-        if (this.mc.world == null) {
+        if (this.mc.level == null) {
             return this.lastKnownDimensionSuffix != null ? this.lastKnownDimensionSuffix : null;
         } else {
             try {
                 String suffix;
-                if (this.mc.world.getRegistryKey().equals(World.NETHER)) {
+                if (this.mc.level.dimension().equals(Level.NETHER)) {
                     suffix = "_nether";
-                } else if (this.mc.world.getRegistryKey().equals(World.END)) {
+                } else if (this.mc.level.dimension().equals(Level.END)) {
                     suffix = "_end";
                 } else {
                     suffix = "_overworld";
@@ -891,10 +891,10 @@ public abstract class AreaLoaderMode {
             if (!goingToStart && !this.recovering && !this.teleportPaused) {
                 if (!this.dimensionStopped
                     && this.mc.player != null
-                    && this.mc.world != null
+                    && this.mc.level != null
                     && this.activeDimension != null
-                    && this.activeDimension.equals(this.mc.world.getRegistryKey().getValue().toString())) {
-                    pd.currPos = this.mc.player.getBlockPos();
+                    && this.activeDimension.equals(this.mc.level.dimension().identifier().toString())) {
+                    pd.currPos = this.mc.player.blockPosition();
                 } else if (this.activeDimension != null && this.activeDimension.equals(this.lastTickDimension) && this.lastTickPos != null) {
                     pd.currPos = this.lastTickPos;
                 }

@@ -20,17 +20,17 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.authlib.GameProfile;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.util.PlayerInput;
-import net.minecraft.entity.JumpingMount;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.Vec2f;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.input.Input;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.component.DataComponentTypes;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.ClientInput;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.world.entity.PlayerRideableJumping;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec2;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -39,29 +39,29 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(
-    value = {ClientPlayerEntity.class},
+    value = {LocalPlayer.class},
     priority = 1001
 )
-public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity implements VanillaCrystalAttack.LocalAttackState {
+public abstract class ClientPlayerEntityMixin extends AbstractClientPlayer implements VanillaCrystalAttack.LocalAttackState {
     @Unique
     private int bephax$lastItemUseTime = 0;
 
-    private ClientPlayerEntityMixin(ClientWorld world, GameProfile profile) {
+    private ClientPlayerEntityMixin(ClientLevel world, GameProfile profile) {
         super(world, profile);
     }
 
     @Override
     public int bephax$getAttackTicks() {
-        return this.ticksSinceLastAttack;
+        return this.attackStrengthTicker;
     }
 
     @Override
     public void bephax$setAttackTicks(int ticks) {
-        this.ticksSinceLastAttack = ticks;
+        this.attackStrengthTicker = ticks;
     }
 
     @Inject(
-        method = {"pushOutOfBlocks"},
+        method = {"moveTowardsClosestSpace"},
         at = {@At("HEAD")},
         cancellable = true
     )
@@ -78,11 +78,11 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
         at = {@At("HEAD")}
     )
     private void onTickStart(CallbackInfo ci) {
-        this.bephax$checkStartEating((ClientPlayerEntity)(Object)this);
+        this.bephax$checkStartEating((LocalPlayer)(Object)this);
     }
 
     @Inject(
-        method = {"dropSelectedItem"},
+        method = {"drop(Z)Z"},
         at = {@At("HEAD")}
     )
     private void bephax$onDrop(boolean fullStack, CallbackInfoReturnable<Boolean> cir) {
@@ -90,12 +90,12 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
     }
 
     @Unique
-    private void bephax$checkStartEating(ClientPlayerEntity player) {
+    private void bephax$checkStartEating(LocalPlayer player) {
         if (player != null) {
-            int currentUseTime = player.getItemUseTime();
+            int currentUseTime = player.getTicksUsingItem();
             if (currentUseTime == 1 && this.bephax$lastItemUseTime == 0) {
-                ItemStack activeStack = player.getActiveItem();
-                if (!activeStack.isEmpty() && activeStack.get(DataComponentTypes.FOOD) != null) {
+                ItemStack activeStack = player.getUseItem();
+                if (!activeStack.isEmpty() && activeStack.get(DataComponents.FOOD) != null) {
                     InventoryManager invManager = InventoryManager.getInstance();
                     int currentSlot = ((PlayerInventoryAccessor)player.getInventory()).getSelectedSlot();
                     if (invManager.getServerSlot() != currentSlot) {
@@ -109,7 +109,7 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
     }
 
     @Inject(
-        method = {"sendMovementPackets"},
+        method = {"sendPosition"},
         at = {@At("HEAD")}
     )
     private void bephax$elytraBounceBeforeSendPosition(CallbackInfo ci) {
@@ -117,7 +117,7 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
     }
 
     @Inject(
-        method = {"sendMovementPackets"},
+        method = {"sendPosition"},
         at = {@At("HEAD")}
     )
     private void bephax$flushProxTransport(CallbackInfo ci) {
@@ -125,7 +125,7 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
     }
 
     @Inject(
-        method = {"sendMovementPackets"},
+        method = {"sendPosition"},
         at = {@At("HEAD")}
     )
     private void bephax$controlFlyBeforeSendPosition(CallbackInfo ci) {
@@ -133,7 +133,7 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
     }
 
     @Inject(
-        method = {"sendMovementPackets"},
+        method = {"sendPosition"},
         at = {@At("TAIL")}
     )
     private void bephax$chestSwapAfterSendPosition(CallbackInfo ci) {
@@ -141,10 +141,10 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
     }
 
     @ModifyExpressionValue(
-        method = {"sendMovementPackets"},
+        method = {"sendPosition"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/network/ClientPlayerEntity;getYaw()F"
+            target = "Lnet/minecraft/client/player/LocalPlayer;getYRot()F"
         )}
     )
     private float bephax$modifyGetYaw(float original) {
@@ -152,7 +152,7 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
     }
 
     @Inject(
-        method = {"isBlockedFromSprinting"},
+        method = {"isSlowDueToUsingItem"},
         at = {@At("HEAD")},
         cancellable = true
     )
@@ -163,10 +163,10 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
     }
 
     @ModifyExpressionValue(
-        method = {"sendMovementPackets"},
+        method = {"sendPosition"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/network/ClientPlayerEntity;getPitch()F"
+            target = "Lnet/minecraft/client/player/LocalPlayer;getXRot()F"
         )}
     )
     private float bephax$modifyGetPitch(float original) {
@@ -174,10 +174,10 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
     }
 
     @ModifyExpressionValue(
-        method = {"sendMovementPackets"},
+        method = {"sendPosition"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/util/math/MathHelper;squaredMagnitude(DDD)D"
+            target = "Lnet/minecraft/util/Mth;lengthSquared(DDD)D"
         )}
     )
     private double bephax$forceMiningTickPacket(double original) {
@@ -186,74 +186,74 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
     }
 
     @Inject(
-        method = {"onTrackedDataSet"},
+        method = {"onSyncedDataUpdated(Lnet/minecraft/network/syncher/EntityDataAccessor;)V"},
         at = {@At("HEAD")}
     )
-    private void bephax$holdGlideClear(TrackedData<?> accessor, CallbackInfo ci) {
-        ClientPlayerEntity player = (ClientPlayerEntity)(Object)this;
+    private void bephax$holdGlideClear(EntityDataAccessor<?> accessor, CallbackInfo ci) {
+        LocalPlayer player = (LocalPlayer)(Object)this;
         if (accessor == EntitySyncedDataAccessor.bephax$sharedFlags()) {
-            if (!player.isGliding() && (ElytraBounce.onGlideClearApplied() || ChestSwapGlide.onGlideClearApplied())) {
-                player.startGliding();
+            if (!player.isFallFlying() && (ElytraBounce.onGlideClearApplied() || ChestSwapGlide.onGlideClearApplied())) {
+                player.startFallFlying();
             }
         } else if (accessor == EntitySyncedDataAccessor.bephax$pose()
-            && player.getPose() != EntityPose.GLIDING
+            && player.getPose() != Pose.FALL_FLYING
             && (ElytraBounce.holdsGlideClear() || ChestSwapGlide.holdsGlideClear())) {
-            player.setPose(EntityPose.GLIDING);
+            player.setPose(Pose.FALL_FLYING);
         }
     }
 
     @WrapOperation(
-        method = {"tickMovement"},
+        method = {"aiStep"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/network/ClientPlayerEntity;checkGliding()Z"
+            target = "Lnet/minecraft/client/player/LocalPlayer;tryToStartFallFlying()Z"
         )}
     )
-    private boolean bephax$vetoFallFlyingStart(ClientPlayerEntity player, Operation<Boolean> original) {
+    private boolean bephax$vetoFallFlyingStart(LocalPlayer player, Operation<Boolean> original) {
         return ElytraBounce.vetoesFallFlyingStart() ? false : (Boolean)original.call(new Object[]{player});
     }
 
     @WrapOperation(
-        method = {"tickMovement"},
+        method = {"aiStep"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/network/ClientPlayerEntity;getJumpingMount()Lnet/minecraft/entity/JumpingMount;"
+            target = "Lnet/minecraft/client/player/LocalPlayer;jumpableVehicle()Lnet/minecraft/world/entity/PlayerRideableJumping;"
         )}
     )
-    private JumpingMount bephax$mountFlyNoRidingJump(ClientPlayerEntity player, Operation<JumpingMount> original) {
-        return MountFly.drivesMount() ? null : (JumpingMount)original.call(new Object[]{player});
+    private PlayerRideableJumping bephax$mountFlyNoRidingJump(LocalPlayer player, Operation<PlayerRideableJumping> original) {
+        return MountFly.drivesMount() ? null : (PlayerRideableJumping)original.call(new Object[]{player});
     }
 
     @ModifyExpressionValue(
         method = {"tick"},
         at = {@At(
             value = "FIELD",
-            target = "Lnet/minecraft/client/input/Input;playerInput:Lnet/minecraft/util/PlayerInput;"
+            target = "Lnet/minecraft/client/player/ClientInput;keyPresses:Lnet/minecraft/world/entity/player/Input;"
         )}
     )
-    private PlayerInput bephax$rotateDeclaredInput(PlayerInput original) {
+    private Input bephax$rotateDeclaredInput(Input original) {
         return RotationUtils.getInstance().rotateDeclaredInput(original);
     }
 
     @ModifyExpressionValue(
-        method = {"tickMovementInput"},
+        method = {"applyInput"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/input/Input;getMovementInput()Lnet/minecraft/util/math/Vec2f;"
+            target = "Lnet/minecraft/client/player/ClientInput;getMoveVector()Lnet/minecraft/world/phys/Vec2;"
         )}
     )
-    private Vec2f bephax$rotateMovementInput(Vec2f original) {
+    private Vec2 bephax$rotateMovementInput(Vec2 original) {
         return RotationUtils.getInstance().rotateMovementInput(original);
     }
 
     @WrapOperation(
-        method = {"tickMovement", "canStartSprinting", "shouldStopSprinting"},
+        method = {"aiStep", "canStartSprinting", "shouldStopRunSprinting"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/input/Input;hasForwardMovement()Z"
+            target = "Lnet/minecraft/client/player/ClientInput;hasForwardImpulse()Z"
         )}
     )
-    private boolean bephax$blockIllegalSprint(Input clientInput, Operation<Boolean> original) {
+    private boolean bephax$blockIllegalSprint(ClientInput clientInput, Operation<Boolean> original) {
         return RotationUtils.getInstance().isSprintBlocked() ? false : (Boolean)original.call(new Object[]{clientInput});
     }
 }

@@ -7,17 +7,17 @@ import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.PlayerInput;
-import net.minecraft.util.math.Vec2f;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.network.ClientConnection;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.TeleportConfirmC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.network.packet.c2s.play.ClientTickEndC2SPacket;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
+import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 
 public class RotationUtils {
     private static RotationUtils INSTANCE;
@@ -87,28 +87,28 @@ public class RotationUtils {
     )
     public void onPacketSent(Sent event) {
         if (MeteorClient.mc.player != null
-            && MeteorClient.mc.world != null
-            && MeteorClient.mc.getNetworkHandler() != null
-            && event.connection == MeteorClient.mc.getNetworkHandler().getConnection()) {
-            if (event.packet instanceof TeleportConfirmC2SPacket
-                || event.packet instanceof PlayerInteractItemC2SPacket
-                || event.packet instanceof PlayerMoveC2SPacket
-                || event.packet instanceof ClientTickEndC2SPacket) {
-                if (!MeteorClient.mc.isOnThread()) {
+            && MeteorClient.mc.level != null
+            && MeteorClient.mc.getConnection() != null
+            && event.connection == MeteorClient.mc.getConnection().getConnection()) {
+            if (event.packet instanceof ServerboundAcceptTeleportationPacket
+                || event.packet instanceof ServerboundUseItemPacket
+                || event.packet instanceof ServerboundMovePlayerPacket
+                || event.packet instanceof ServerboundClientTickEndPacket) {
+                if (!MeteorClient.mc.isSameThread()) {
                     Packet<?> packet = event.packet;
-                    ClientConnection connection = event.connection;
+                    Connection connection = event.connection;
                     MeteorClient.mc.execute(() -> this.onPacketSent(new Sent(packet, connection)));
                 } else {
-                    if (event.packet instanceof TeleportConfirmC2SPacket) {
-                        this.beforeTeleportApplied(MeteorClient.mc.getNetworkHandler());
+                    if (event.packet instanceof ServerboundAcceptTeleportationPacket) {
+                        this.beforeTeleportApplied(MeteorClient.mc.getConnection());
                     }
 
-                    if (this.itemUseAim != null && event.packet instanceof PlayerInteractItemC2SPacket) {
+                    if (this.itemUseAim != null && event.packet instanceof ServerboundUseItemPacket) {
                         this.itemUseDispatched = true;
                     }
 
-                    boolean movement = event.packet instanceof PlayerMoveC2SPacket;
-                    boolean tickEnd = event.packet instanceof ClientTickEndC2SPacket;
+                    boolean movement = event.packet instanceof ServerboundMovePlayerPacket;
+                    boolean tickEnd = event.packet instanceof ServerboundClientTickEndPacket;
                     if (this.itemUseAim != null && isItemUseTickBoundary(movement, tickEnd, this.movedSinceTickEnd)) {
                         this.itemUseTickSent = true;
                     }
@@ -121,17 +121,17 @@ public class RotationUtils {
                         this.movedSinceTickEnd = false;
                     }
 
-                    if (event.packet instanceof PlayerMoveC2SPacket packet && packet.changesLook()) {
-                        this.serverYaw = packet.getYaw(this.serverYaw);
-                        this.serverPitch = packet.getPitch(this.serverPitch);
+                    if (event.packet instanceof ServerboundMovePlayerPacket packet && packet.hasRotation()) {
+                        this.serverYaw = packet.getYRot(this.serverYaw);
+                        this.serverPitch = packet.getXRot(this.serverPitch);
                     }
                 }
             }
         }
     }
 
-    public void beforeTeleportApplied(ClientPlayNetworkHandler listener) {
-        if (MeteorClient.mc.isOnThread() && listener != null && MeteorClient.mc.getNetworkHandler() == listener) {
+    public void beforeTeleportApplied(ClientPacketListener listener) {
+        if (MeteorClient.mc.isSameThread() && listener != null && MeteorClient.mc.getConnection() == listener) {
             this.itemUseAim = null;
             this.itemUseTickSent = this.movedSinceTickEnd = false;
             this.clearAfterItemUse = false;
@@ -168,7 +168,7 @@ public class RotationUtils {
         }
 
         this.inputStepsValid = false;
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             if (this.wireFreshTicks > 0) {
                 this.wireFreshTicks--;
                 this.wireNudge = this.wireNudge > 0.0F ? -0.01F : 0.01F;
@@ -177,8 +177,8 @@ public class RotationUtils {
             }
 
             if (!this.initialized) {
-                this.serverYaw = MeteorClient.mc.player.getYaw();
-                this.serverPitch = MeteorClient.mc.player.getPitch();
+                this.serverYaw = MeteorClient.mc.player.getYRot();
+                this.serverPitch = MeteorClient.mc.player.getXRot();
                 this.currentYaw = this.serverYaw;
                 this.currentPitch = this.serverPitch;
                 this.initialized = true;
@@ -186,17 +186,17 @@ public class RotationUtils {
 
             if (this.finalYaw != null || this.finalPitch != null) {
                 if (this.syncMovement
-                    || !MeteorClient.mc.player.isGliding() && !MeteorClient.mc.player.isSwimming() && !MeteorClient.mc.player.hasVehicle()) {
+                    || !MeteorClient.mc.player.isFallFlying() && !MeteorClient.mc.player.isSwimming() && !MeteorClient.mc.player.isPassenger()) {
                     if (this.decaying) {
-                        this.finalYaw = MeteorClient.mc.player.getYaw();
-                        this.finalPitch = MeteorClient.mc.player.getPitch();
+                        this.finalYaw = MeteorClient.mc.player.getYRot();
+                        this.finalPitch = MeteorClient.mc.player.getXRot();
                     }
 
                     boolean ease = !this.direct || this.decaying;
                     double maxStep = this.decaying ? Math.min(this.turnSpeed, 80.0) : this.turnSpeed;
                     double frac = 0.55 + 0.3 * this.random.nextDouble();
-                    double yawRemaining = MathHelper.wrapDegrees(this.finalYaw - this.currentYaw);
-                    double yawStep = MathHelper.clamp(ease ? yawRemaining * frac : yawRemaining, -maxStep, maxStep);
+                    double yawRemaining = Mth.wrapDegrees(this.finalYaw - this.currentYaw);
+                    double yawStep = Mth.clamp(ease ? yawRemaining * frac : yawRemaining, -maxStep, maxStep);
                     int yawDots = (int)Math.round(yawStep / this.quantum);
                     if (Math.abs(yawDots) >= 2) {
                         yawDots += this.random.nextInt(3) - 1;
@@ -204,13 +204,13 @@ public class RotationUtils {
 
                     this.currentYaw = this.currentYaw + yawDots * this.quantum;
                     double pitchRemaining = this.finalPitch - this.currentPitch;
-                    double pitchStep = MathHelper.clamp(ease ? pitchRemaining * frac : pitchRemaining, -maxStep, maxStep);
+                    double pitchStep = Mth.clamp(ease ? pitchRemaining * frac : pitchRemaining, -maxStep, maxStep);
                     int pitchDots = (int)Math.round(pitchStep / this.quantum);
                     if (Math.abs(pitchDots) >= 2) {
                         pitchDots += this.random.nextInt(3) - 1;
                     }
 
-                    this.currentPitch = MathHelper.clamp(this.currentPitch + pitchDots * this.quantum, -90.0F, 90.0F);
+                    this.currentPitch = Mth.clamp(this.currentPitch + pitchDots * this.quantum, -90.0F, 90.0F);
                 } else {
                     this.clearAll();
                 }
@@ -222,7 +222,7 @@ public class RotationUtils {
         priority = -200
     )
     public void onTickPost(Post event) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             if (this.offsetK != null && this.offsetKeepTicks-- <= 0) {
                 this.offsetK = null;
             }
@@ -308,7 +308,7 @@ public class RotationUtils {
         } else {
             yaw = this.shortestYaw(yaw);
             this.finalYaw = yaw;
-            this.finalPitch = MathHelper.clamp(pitch, -90.0F, 90.0F);
+            this.finalPitch = Mth.clamp(pitch, -90.0F, 90.0F);
             this.currentYaw = yaw;
             this.currentPitch = this.finalPitch;
             this.turnSpeed = 45.0;
@@ -329,7 +329,7 @@ public class RotationUtils {
             this.finalYaw = yaw;
             this.finalPitch = pitch;
             this.currentYaw = yaw;
-            this.currentPitch = MathHelper.clamp(pitch, -90.0F, 90.0F);
+            this.currentPitch = Mth.clamp(pitch, -90.0F, 90.0F);
             this.turnSpeed = 45.0;
             this.syncMovement = true;
             this.keepTicks = 2;
@@ -341,7 +341,7 @@ public class RotationUtils {
     }
 
     private float shortestYaw(float yaw) {
-        return this.serverYaw + MathHelper.wrapDegrees(yaw - this.serverYaw);
+        return this.serverYaw + Mth.wrapDegrees(yaw - this.serverYaw);
     }
 
     public boolean setRotationSmooth(float yaw, float pitch, double turnSpeed, boolean sync) {
@@ -374,7 +374,7 @@ public class RotationUtils {
             return false;
         } else {
             this.offsetK = k45;
-            this.offsetPitch = MathHelper.clamp(pitch, -90.0F, 90.0F);
+            this.offsetPitch = Mth.clamp(pitch, -90.0F, 90.0F);
             this.offsetKeepTicks = 2;
             this.finalYaw = null;
             this.finalPitch = null;
@@ -428,10 +428,10 @@ public class RotationUtils {
         if (this.itemUseAim != null) {
             return this.itemUseAim.yaw();
         } else if (this.offsetK != null && MeteorClient.mc.player != null) {
-            return MeteorClient.mc.player.getYaw() + this.offsetK.intValue() * 45.0F;
+            return MeteorClient.mc.player.getYRot() + this.offsetK.intValue() * 45.0F;
         } else {
             return this.finalYaw == null && this.finalPitch == null
-                ? (MeteorClient.mc.player != null ? MeteorClient.mc.player.getYaw() : 0.0F)
+                ? (MeteorClient.mc.player != null ? MeteorClient.mc.player.getYRot() : 0.0F)
                 : this.currentYaw;
         }
     }
@@ -443,7 +443,7 @@ public class RotationUtils {
             return this.offsetPitch;
         } else {
             return this.finalYaw == null && this.finalPitch == null
-                ? (MeteorClient.mc.player != null ? MeteorClient.mc.player.getPitch() : 0.0F)
+                ? (MeteorClient.mc.player != null ? MeteorClient.mc.player.getXRot() : 0.0F)
                 : this.currentPitch;
         }
     }
@@ -457,7 +457,7 @@ public class RotationUtils {
     }
 
     public boolean prepareItemUse() {
-        if (MeteorClient.mc.isOnThread() && MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        if (MeteorClient.mc.isSameThread() && MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             this.itemUseTickSent = false;
             if (this.itemUseAim != null) {
                 return true;
@@ -525,7 +525,7 @@ public class RotationUtils {
         } else if (!this.isRotating()) {
             return true;
         } else {
-            double dy = this.finalYaw == null ? 0.0 : Math.abs(MathHelper.wrapDegrees(this.finalYaw - this.currentYaw));
+            double dy = this.finalYaw == null ? 0.0 : Math.abs(Mth.wrapDegrees(this.finalYaw - this.currentYaw));
             double dp = this.finalPitch == null ? 0.0 : Math.abs(this.finalPitch - this.currentPitch);
             return dy <= eps && dp <= eps;
         }
@@ -565,8 +565,8 @@ public class RotationUtils {
             } else if (this.itemUseAim.offset() != null) {
                 return -this.itemUseAim.offset();
             } else {
-                float delta = MathHelper.wrapDegrees(MeteorClient.mc.player.getYaw() - this.itemUseAim.yaw());
-                return !MeteorClient.mc.player.isUsingItem() && !MeteorClient.mc.player.shouldSlowDown()
+                float delta = Mth.wrapDegrees(MeteorClient.mc.player.getYRot() - this.itemUseAim.yaw());
+                return !MeteorClient.mc.player.isUsingItem() && !MeteorClient.mc.player.isMovingSlowly()
                     ? Math.round(delta / 45.0F)
                     : 2 * Math.round(delta / 90.0F);
             }
@@ -577,8 +577,8 @@ public class RotationUtils {
         } else if (this.syncMovement) {
             return 0;
         } else {
-            float delta = MathHelper.wrapDegrees(MeteorClient.mc.player.getYaw() - this.currentYaw);
-            boolean scaled = MeteorClient.mc.player.isUsingItem() || MeteorClient.mc.player.isInSneakingPose() || MeteorClient.mc.player.isCrawling();
+            float delta = Mth.wrapDegrees(MeteorClient.mc.player.getYRot() - this.currentYaw);
+            boolean scaled = MeteorClient.mc.player.isUsingItem() || MeteorClient.mc.player.isCrouching() || MeteorClient.mc.player.isVisuallyCrawling();
             return scaled ? 2 * Math.round(delta / 90.0F) : Math.round(delta / 45.0F);
         }
     }
@@ -597,11 +597,11 @@ public class RotationUtils {
         }
     }
 
-    public PlayerInput rotateDeclaredInput(PlayerInput in) {
+    public Input rotateDeclaredInput(Input in) {
         return rotateInput(in, this.getInputSteps());
     }
 
-    static PlayerInput rotateInput(PlayerInput in, int k) {
+    static Input rotateInput(Input in, int k) {
         if (k == 0) {
             return in;
         } else {
@@ -622,20 +622,20 @@ public class RotationUtils {
                 }
 
                 boolean[] d = INPUT_DIRS[Math.floorMod(idx + k, 8)];
-                return new PlayerInput(d[0], d[1], d[2], d[3], in.jump(), in.sneak(), in.sprint());
+                return new Input(d[0], d[1], d[2], d[3], in.jump(), in.shift(), in.sprint());
             }
         }
     }
 
-    public Vec2f rotateMovementInput(Vec2f original) {
+    public Vec2 rotateMovementInput(Vec2 original) {
         return MeteorClient.mc.player != null && (this.itemUseAim == null ? this.offsetK : this.itemUseAim.offset()) != null
-            ? movementInput(this.rotateDeclaredInput(MeteorClient.mc.player.input.playerInput))
+            ? movementInput(this.rotateDeclaredInput(MeteorClient.mc.player.input.keyPresses))
             : original;
     }
 
-    static Vec2f movementInput(PlayerInput input) {
-        return new Vec2f((input.left() ? 1 : 0) - (input.right() ? 1 : 0), (input.forward() ? 1 : 0) - (input.backward() ? 1 : 0))
-            .normalize();
+    static Vec2 movementInput(Input input) {
+        return new Vec2((input.left() ? 1 : 0) - (input.right() ? 1 : 0), (input.forward() ? 1 : 0) - (input.backward() ? 1 : 0))
+            .normalized();
     }
 
     public float getMoveSpeedScale() {
@@ -649,7 +649,7 @@ public class RotationUtils {
                 if ((k & 1) == 0) {
                     return 1.0F;
                 } else {
-                    PlayerInput in = MeteorClient.mc.player.input.playerInput;
+                    Input in = MeteorClient.mc.player.input.keyPresses;
                     int s = (in.left() ? 1 : 0) - (in.right() ? 1 : 0);
                     int f = (in.forward() ? 1 : 0) - (in.backward() ? 1 : 0);
                     if (s == 0 && f == 0) {
@@ -670,12 +670,12 @@ public class RotationUtils {
             return false;
         } else {
             return MeteorClient.mc.player != null && !this.syncMovement && this.isRotating()
-                ? sprintBlocked(MeteorClient.mc.player.input.playerInput, this.getInputSteps())
+                ? sprintBlocked(MeteorClient.mc.player.input.keyPresses, this.getInputSteps())
                 : false;
         }
     }
 
-    static boolean sprintBlocked(PlayerInput input, int steps) {
+    static boolean sprintBlocked(Input input, int steps) {
         return steps != 0 && !rotateInput(input, steps).forward();
     }
 
@@ -687,23 +687,23 @@ public class RotationUtils {
         return this.serverPitch;
     }
 
-    public static float[] getRotationsTo(Vec3d src, Vec3d dest) {
+    public static float[] getRotationsTo(Vec3 src, Vec3 dest) {
         double diffX = dest.x - src.x;
         double diffY = dest.y - src.y;
         double diffZ = dest.z - src.z;
         double yaw = Math.toDegrees(Math.atan2(diffZ, diffX)) - 90.0;
         double pitch = -Math.toDegrees(Math.atan2(diffY, Math.hypot(diffX, diffZ)));
-        return new float[]{MathHelper.wrapDegrees((float)yaw), MathHelper.wrapDegrees((float)pitch)};
+        return new float[]{Mth.wrapDegrees((float)yaw), Mth.wrapDegrees((float)pitch)};
     }
 
-    public static Vec3d getRotationVector(float pitch, float yaw) {
+    public static Vec3 getRotationVector(float pitch, float yaw) {
         float pitchRad = pitch * (float) (Math.PI / 180.0);
         float yawRad = -yaw * (float) (Math.PI / 180.0);
-        float cosPitch = MathHelper.cos(pitchRad);
-        float sinPitch = MathHelper.sin(pitchRad);
-        float cosYaw = MathHelper.cos(yawRad);
-        float sinYaw = MathHelper.sin(yawRad);
-        return new Vec3d(sinYaw * cosPitch, -sinPitch, cosYaw * cosPitch);
+        float cosPitch = Mth.cos(pitchRad);
+        float sinPitch = Mth.sin(pitchRad);
+        float cosYaw = Mth.cos(yawRad);
+        float sinYaw = Mth.sin(yawRad);
+        return new Vec3(sinYaw * cosPitch, -sinPitch, cosYaw * cosPitch);
     }
 
     private record ItemUseAim(float yaw, float pitch, boolean sync, Integer offset) {

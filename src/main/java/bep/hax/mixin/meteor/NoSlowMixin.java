@@ -17,18 +17,18 @@ import meteordevelopment.meteorclient.settings.EnumSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.movement.NoSlow;
 import meteordevelopment.meteorclient.utils.misc.input.Input;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.Box;
-import net.minecraft.block.CobwebBlock;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.client.network.PendingUpdateManager;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.util.hit.HitResult.Type;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.multiplayer.prediction.BlockStatePredictionHandler;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.WebBlock;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -62,7 +62,7 @@ public abstract class NoSlowMixin {
     @Unique
     private Setting<Integer> bephax$unslowedTicks;
     @Unique
-    private KeyBinding bephax$webAttackKey;
+    private KeyMapping bephax$webAttackKey;
     @Unique
     private int bephax$dutyTick = 1;
     @Unique
@@ -206,7 +206,7 @@ public abstract class NoSlowMixin {
         }
 
         if (!NoSlowItemPolicy.permitsOverride(
-            MeteorClient.mc.player != null && MeteorClient.mc.player.isGliding(),
+            MeteorClient.mc.player != null && MeteorClient.mc.player.isFallFlying(),
             (Boolean)this.bephax$disableOnElytra.get(),
             this.bephax$grimMode.get() == NoSlowConfigHolder.Mode.DutyCycle,
             MeteorClient.mc.player != null && MeteorClient.mc.player.isUsingItem(),
@@ -224,41 +224,41 @@ public abstract class NoSlowMixin {
     )
     private void bephax$onPreTick(Pre event, CallbackInfo ci) {
         this.bephax$releaseWebAttack();
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null && MeteorClient.mc.interactionManager != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null && MeteorClient.mc.gameMode != null) {
             NoSlow noSlow = (NoSlow)(Object)this;
             if (noSlow.isActive()) {
-                if (!(Boolean)this.bephax$disableOnElytra.get() || !MeteorClient.mc.player.isGliding()) {
+                if (!(Boolean)this.bephax$disableOnElytra.get() || !MeteorClient.mc.player.isFallFlying()) {
                     NoSlowConfigHolder.Mode mode = (NoSlowConfigHolder.Mode)this.bephax$grimMode.get();
-                    if (mode == NoSlowConfigHolder.Mode.HandSwap && MeteorClient.mc.player.isUsingItem() && !MeteorClient.mc.player.isSneaking()) {
-                        if (MeteorClient.mc.player.getActiveHand() == Hand.OFF_HAND
-                            && this.bephax$checkStack(MeteorClient.mc.player.getMainHandStack())) {
-                            this.bephax$claimHand(Hand.MAIN_HAND);
-                        } else if (this.bephax$checkStack(MeteorClient.mc.player.getOffHandStack())) {
-                            this.bephax$claimHand(Hand.OFF_HAND);
+                    if (mode == NoSlowConfigHolder.Mode.HandSwap && MeteorClient.mc.player.isUsingItem() && !MeteorClient.mc.player.isShiftKeyDown()) {
+                        if (MeteorClient.mc.player.getUsedItemHand() == InteractionHand.OFF_HAND
+                            && this.bephax$checkStack(MeteorClient.mc.player.getMainHandItem())) {
+                            this.bephax$claimHand(InteractionHand.MAIN_HAND);
+                        } else if (this.bephax$checkStack(MeteorClient.mc.player.getOffhandItem())) {
+                            this.bephax$claimHand(InteractionHand.OFF_HAND);
                         }
                     }
 
                     if (mode == NoSlowConfigHolder.Mode.V3
                         && MeteorClient.mc.player.isUsingItem()
-                        && !MeteorClient.mc.player.isSneaking()
-                        && MeteorClient.mc.player.getActiveHand() == Hand.OFF_HAND) {
-                        this.bephax$claimHand(Hand.MAIN_HAND);
+                        && !MeteorClient.mc.player.isShiftKeyDown()
+                        && MeteorClient.mc.player.getUsedItemHand() == InteractionHand.OFF_HAND) {
+                        this.bephax$claimHand(InteractionHand.MAIN_HAND);
                     }
 
                     if (mode != NoSlowConfigHolder.Mode.None
                         && (Boolean)this.bephax$grimWebBypass.get()
                         && MeteorClient.mc.player.isAlive()
                         && !MeteorClient.mc.player.isUsingItem()
-                        && MeteorClient.mc.currentScreen == null
-                        && !MeteorClient.mc.options.useKey.isPressed()
-                        && !MeteorClient.mc.options.attackKey.isPressed()
+                        && MeteorClient.mc.screen == null
+                        && !MeteorClient.mc.options.keyUse.isDown()
+                        && !MeteorClient.mc.options.keyAttack.isDown()
                         && MeteorClient.mc.getCameraEntity() == MeteorClient.mc.player) {
-                        if (MeteorClient.mc.player.getCrosshairTarget(1.0F, MeteorClient.mc.player) instanceof BlockHitResult hit
+                        if (MeteorClient.mc.player.raycastHitResult(1.0F, MeteorClient.mc.player) instanceof BlockHitResult hit
                             && hit.getType() == Type.BLOCK) {
-                            if (MeteorClient.mc.world.getBlockState(hit.getBlockPos()).getBlock() instanceof CobwebBlock) {
-                                if (MeteorClient.mc.player.getBoundingBox().intersects(new Box(hit.getBlockPos()))) {
-                                    this.bephax$webAttackKey = MeteorClient.mc.options.attackKey;
-                                    this.bephax$webAttackKey.setPressed(true);
+                            if (MeteorClient.mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof WebBlock) {
+                                if (MeteorClient.mc.player.getBoundingBox().intersects(new AABB(hit.getBlockPos()))) {
+                                    this.bephax$webAttackKey = MeteorClient.mc.options.keyAttack;
+                                    this.bephax$webAttackKey.setDown(true);
                                 }
                             }
                         }
@@ -286,13 +286,13 @@ public abstract class NoSlowMixin {
     }
 
     @Unique
-    private void bephax$claimHand(Hand hand) {
+    private void bephax$claimHand(InteractionHand hand) {
         float sentYaw = RotationUtils.getInstance().getSentYaw();
         float sentPitch = RotationUtils.getInstance().getSentPitch();
-        PendingUpdateManager prediction = MeteorClient.mc.world.getPendingUpdateManager().incrementSequence();
+        BlockStatePredictionHandler prediction = MeteorClient.mc.level.getBlockStatePredictionHandler().startPredicting();
 
         try {
-            MeteorClient.mc.getNetworkHandler().sendPacket(new PlayerInteractItemC2SPacket(hand, prediction.getSequence(), sentYaw, sentPitch));
+            MeteorClient.mc.getConnection().send(new ServerboundUseItemPacket(hand, prediction.currentSequence(), sentYaw, sentPitch));
         } catch (Throwable var8) {
             if (prediction != null) {
                 try {
@@ -312,7 +312,7 @@ public abstract class NoSlowMixin {
 
     @Unique
     private boolean bephax$checkStack(ItemStack stack) {
-        return !stack.getComponents().contains(DataComponentTypes.FOOD)
+        return !stack.getComponents().has(DataComponents.FOOD)
             && stack.getItem() != Items.BOW
             && stack.getItem() != Items.CROSSBOW
             && stack.getItem() != Items.SHIELD;
@@ -321,7 +321,7 @@ public abstract class NoSlowMixin {
     @Unique
     private void bephax$releaseWebAttack() {
         if (this.bephax$webAttackKey != null) {
-            this.bephax$webAttackKey.setPressed(Input.isPressed(this.bephax$webAttackKey));
+            this.bephax$webAttackKey.setDown(Input.isPressed(this.bephax$webAttackKey));
             this.bephax$webAttackKey = null;
         }
     }
@@ -334,8 +334,8 @@ public abstract class NoSlowMixin {
             NoSlowConfigHolder.Mode mode = (NoSlowConfigHolder.Mode)this.bephax$grimMode.get();
             return mode == NoSlowConfigHolder.Mode.V3 && !this.bephax$checkGrimNew()
                 ? false
-                : !MeteorClient.mc.player.isRiding()
-                    && !MeteorClient.mc.player.isSneaking()
+                : !MeteorClient.mc.player.isHandsBusy()
+                    && !MeteorClient.mc.player.isShiftKeyDown()
                     && (
                         MeteorClient.mc.player.isUsingItem()
                             || MeteorClient.mc.player.isBlocking() && mode != NoSlowConfigHolder.Mode.V3 && mode != NoSlowConfigHolder.Mode.HandSwap
@@ -347,24 +347,24 @@ public abstract class NoSlowMixin {
     private boolean bephax$checkGrimNew() {
         return MeteorClient.mc.player == null
             ? true
-            : !MeteorClient.mc.player.isSneaking()
-                && !MeteorClient.mc.player.isCrawling()
-                && !MeteorClient.mc.player.isRiding()
+            : !MeteorClient.mc.player.isShiftKeyDown()
+                && !MeteorClient.mc.player.isVisuallyCrawling()
+                && !MeteorClient.mc.player.isHandsBusy()
                 && (
-                    MeteorClient.mc.player.getItemUseTimeLeft() < 5
-                        || MeteorClient.mc.player.getItemUseTime() > 1 && MeteorClient.mc.player.getItemUseTime() % 2 != 0
+                    MeteorClient.mc.player.getUseItemRemainingTicks() < 5
+                        || MeteorClient.mc.player.getTicksUsingItem() > 1 && MeteorClient.mc.player.getTicksUsingItem() % 2 != 0
                 );
     }
 
     @Unique
     @EventHandler
     private void onPacketSend(Send event) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             NoSlow noSlow = (NoSlow)(Object)this;
             if (noSlow.isActive()) {
-                if (!(Boolean)this.bephax$disableOnElytra.get() || !MeteorClient.mc.player.isGliding()) {
-                    if ((Boolean)this.bephax$strictMode.get() && event.packet instanceof PlayerMoveC2SPacket packet) {
-                        if (!packet.changesPosition()) {
+                if (!(Boolean)this.bephax$disableOnElytra.get() || !MeteorClient.mc.player.isFallFlying()) {
+                    if ((Boolean)this.bephax$strictMode.get() && event.packet instanceof ServerboundMovePlayerPacket packet) {
+                        if (!packet.hasPosition()) {
                             return;
                         }
 

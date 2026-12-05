@@ -10,10 +10,10 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.EnumSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.text.Text;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.toast.SystemToast;
-import net.minecraft.client.toast.SystemToast.Type;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.toasts.SystemToast;
+import net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId;
+import net.minecraft.network.chat.Component;
 
 public class Api2b2t extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -113,9 +113,9 @@ public class Api2b2t extends Module {
                 String line = lines[i].trim();
                 if (!line.isEmpty()) {
                     if (i == 0) {
-                        this.mc.player.sendMessage(Text.literal(prefix + line), false);
+                        this.mc.player.displayClientMessage(Component.literal(prefix + line), false);
                     } else {
-                        this.mc.player.sendMessage(Text.literal(line), false);
+                        this.mc.player.displayClientMessage(Component.literal(line), false);
                     }
                 }
             }
@@ -132,7 +132,7 @@ public class Api2b2t extends Module {
 
             final String finalMessage = prefix + condensed;
             final int durationSeconds = (Integer)this.actionBarDuration.get();
-            this.mc.player.sendMessage(Text.literal(finalMessage), true);
+            this.mc.player.displayClientMessage(Component.literal(finalMessage), true);
             final Timer timer = new Timer();
             timer.schedule(new TimerTask() {
                 int elapsed = 0;
@@ -145,7 +145,7 @@ public class Api2b2t extends Module {
                     } else {
                         Api2b2t.this.mc.execute(() -> {
                             if (Api2b2t.this.mc.player != null) {
-                                Api2b2t.this.mc.player.sendMessage(Text.literal(finalMessage), true);
+                                Api2b2t.this.mc.player.displayClientMessage(Component.literal(finalMessage), true);
                             }
                         });
                     }
@@ -188,7 +188,7 @@ public class Api2b2t extends Module {
             }
 
             long duration = ((Integer)this.toastDuration.get()).intValue() * 1000L;
-            this.mc.getToastManager().add(PlayerToast.create(title, body, playerName, duration));
+            this.mc.getToastManager().addToast(PlayerToast.create(title, body, playerName, duration));
         }
     }
 
@@ -196,8 +196,8 @@ public class Api2b2t extends Module {
         if (this.mc.getToastManager() != null) {
             this.mc
                 .getToastManager()
-                .add(
-                    new SystemToast(Type.PERIODIC_NOTIFICATION, Text.literal(Lang.tr("2b2t Error")), Text.literal(this.stripColors(message)))
+                .addToast(
+                    new SystemToast(SystemToastId.PERIODIC_NOTIFICATION, Component.literal(Lang.tr("2b2t Error")), Component.literal(this.stripColors(message)))
                 );
         }
     }
@@ -223,7 +223,7 @@ public class Api2b2t extends Module {
         if (module != null && module.isActive()) {
             module.sendApiMessage(message, playerName);
         } else {
-            MinecraftClient client = MinecraftClient.getInstance();
+            Minecraft client = Minecraft.getInstance();
             if (client.player != null) {
                 client.execute(() -> {
                     if (client.player != null) {
@@ -233,9 +233,9 @@ public class Api2b2t extends Module {
                             String line = lines[i].trim();
                             if (!line.isEmpty()) {
                                 if (i == 0) {
-                                    client.player.sendMessage(Text.literal("\u00a78[\u00a7a2b2t\u00a78] " + line), false);
+                                    client.player.displayClientMessage(Component.literal("\u00a78[\u00a7a2b2t\u00a78] " + line), false);
                                 } else {
-                                    client.player.sendMessage(Text.literal(line), false);
+                                    client.player.displayClientMessage(Component.literal(line), false);
                                 }
                             }
                         }
@@ -250,11 +250,11 @@ public class Api2b2t extends Module {
         if (module != null && module.isActive()) {
             module.sendApiError(message);
         } else {
-            MinecraftClient client = MinecraftClient.getInstance();
+            Minecraft client = Minecraft.getInstance();
             if (client.player != null) {
                 client.execute(() -> {
                     if (client.player != null) {
-                        client.player.sendMessage(Text.literal("\u00a78[\u00a7c2b2t\u00a78] \u00a7c" + message), false);
+                        client.player.displayClientMessage(Component.literal("\u00a78[\u00a7c2b2t\u00a78] \u00a7c" + message), false);
                     }
                 });
             }

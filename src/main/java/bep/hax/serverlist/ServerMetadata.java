@@ -2,7 +2,7 @@ package bep.hax.serverlist;
 
 import java.util.Objects;
 import meteordevelopment.meteorclient.utils.misc.ISerializable;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 import org.jetbrains.annotations.Nullable;
 
 public class ServerMetadata implements ISerializable<ServerMetadata> {
@@ -18,11 +18,11 @@ public class ServerMetadata implements ISerializable<ServerMetadata> {
         this.sortOrder = 0;
     }
 
-    public ServerMetadata(NbtCompound tag) {
-        this.serverAddress = tag.getString("serverAddress", "").toLowerCase();
-        this.displayName = tag.contains("displayName") ? tag.getString("displayName", null) : null;
-        this.folderId = tag.contains("folderId") ? tag.getString("folderId", null) : null;
-        this.sortOrder = tag.getInt("sortOrder", 0);
+    public ServerMetadata(CompoundTag tag) {
+        this.serverAddress = tag.getStringOr("serverAddress", "").toLowerCase();
+        this.displayName = tag.contains("displayName") ? tag.getStringOr("displayName", null) : null;
+        this.folderId = tag.contains("folderId") ? tag.getStringOr("folderId", null) : null;
+        this.sortOrder = tag.getIntOr("sortOrder", 0);
     }
 
     public String getServerAddress() {
@@ -59,8 +59,8 @@ public class ServerMetadata implements ISerializable<ServerMetadata> {
         this.sortOrder = sortOrder;
     }
 
-    public NbtCompound toTag() {
-        NbtCompound tag = new NbtCompound();
+    public CompoundTag toTag() {
+        CompoundTag tag = new CompoundTag();
         tag.putString("serverAddress", this.serverAddress);
         if (this.displayName != null) {
             tag.putString("displayName", this.displayName);
@@ -74,7 +74,7 @@ public class ServerMetadata implements ISerializable<ServerMetadata> {
         return tag;
     }
 
-    public ServerMetadata fromTag(NbtCompound tag) {
+    public ServerMetadata fromTag(CompoundTag tag) {
         return this;
     }
 

@@ -6,12 +6,12 @@ import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ReferenceSet;
 import java.lang.reflect.Method;
 import java.time.Duration;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.World;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.Block;
-import net.minecraft.world.chunk.WorldChunk;
-import net.minecraft.registry.RegistryKey;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.LevelChunk;
 import xaeroplus.module.ModuleManager;
 import xaeroplus.module.impl.PaletteNewChunks;
 import xaeroplus.util.ChunkScanner;
@@ -50,21 +50,21 @@ public final class NewChunkUtils {
             Blocks.IRON_CHAIN
         }
     );
-    private static final Method BIOME_SCAN = resolveScan("scanNewChunkBiomePalette", "checkNewChunkBiomePalette", WorldChunk.class, boolean.class);
-    private static final Method BLOCKSTATE_SCAN = resolveScan("scanNewChunkBlockStatePalette", "checkNewChunkBlockStatePalette", WorldChunk.class);
+    private static final Method BIOME_SCAN = resolveScan("scanNewChunkBiomePalette", "checkNewChunkBiomePalette", LevelChunk.class, boolean.class);
+    private static final Method BLOCKSTATE_SCAN = resolveScan("scanNewChunkBlockStatePalette", "checkNewChunkBlockStatePalette", LevelChunk.class);
     private static final Cache<Long, Boolean> VERDICTS = Caffeine.newBuilder().maximumSize(20000L).expireAfterAccess(Duration.ofMinutes(10L)).build();
-    private static RegistryKey<World> cachedDimension;
+    private static ResourceKey<Level> cachedDimension;
 
     private NewChunkUtils() {
     }
 
-    public static boolean isFreshlyGenerated(WorldChunk chunk) {
-        RegistryKey<World> dimension = chunk.getWorld().getRegistryKey();
+    public static boolean isFreshlyGenerated(LevelChunk chunk) {
+        ResourceKey<Level> dimension = chunk.getLevel().dimension();
         dropStaleVerdicts(dimension);
         return (Boolean)VERDICTS.get(ChunkUtils.chunkPosToLong(chunk.getPos()), key -> scan(dimension, chunk));
     }
 
-    public static boolean isKnownFreshlyGenerated(ChunkPos pos, RegistryKey<World> dimension) {
+    public static boolean isKnownFreshlyGenerated(ChunkPos pos, ResourceKey<Level> dimension) {
         dropStaleVerdicts(dimension);
         return Boolean.TRUE.equals(VERDICTS.getIfPresent(ChunkUtils.chunkPosToLong(pos)));
     }
@@ -74,14 +74,14 @@ public final class NewChunkUtils {
         cachedDimension = null;
     }
 
-    private static void dropStaleVerdicts(RegistryKey<World> dimension) {
+    private static void dropStaleVerdicts(ResourceKey<Level> dimension) {
         if (!dimension.equals(cachedDimension)) {
             cachedDimension = dimension;
             VERDICTS.invalidateAll();
         }
     }
 
-    private static boolean scan(RegistryKey<World> dimension, WorldChunk chunk) {
+    private static boolean scan(ResourceKey<Level> dimension, LevelChunk chunk) {
         PaletteNewChunks paletteNewChunks = (PaletteNewChunks)ModuleManager.getModule(PaletteNewChunks.class);
         if (paletteNewChunks == null) {
             return false;
@@ -91,7 +91,7 @@ public final class NewChunkUtils {
                     && paletteNewChunks.isNewChunk(chunk.getPos().x, chunk.getPos().z, dimension)
                     && hasModernTerrain(chunk, dimension)) {
                     return true;
-                } else if (dimension != World.OVERWORLD) {
+                } else if (dimension != Level.OVERWORLD) {
                     return "PLAINS_IN_PALETTE".equals(biomePalette(paletteNewChunks, chunk, false));
                 } else {
                     String e = biomePalette(paletteNewChunks, chunk, true);
@@ -111,7 +111,7 @@ public final class NewChunkUtils {
         }
     }
 
-    private static String biomePalette(PaletteNewChunks module, WorldChunk chunk, boolean checkData) throws Throwable {
+    private static String biomePalette(PaletteNewChunks module, LevelChunk chunk, boolean checkData) throws Throwable {
         Object result;
         synchronized (module) {
             result = BIOME_SCAN.invoke(module, chunk, checkData);
@@ -120,7 +120,7 @@ public final class NewChunkUtils {
         return result instanceof Enum<?> value ? value.name() : "";
     }
 
-    private static boolean blockStatePalette(PaletteNewChunks module, WorldChunk chunk) throws Throwable {
+    private static boolean blockStatePalette(PaletteNewChunks module, LevelChunk chunk) throws Throwable {
         Object result;
         synchronized (module) {
             result = BLOCKSTATE_SCAN.invoke(module, chunk);
@@ -142,9 +142,9 @@ public final class NewChunkUtils {
         return null;
     }
 
-    private static boolean hasModernTerrain(WorldChunk chunk, RegistryKey<World> dimension) {
-        return dimension != World.OVERWORLD && dimension != World.NETHER
+    private static boolean hasModernTerrain(LevelChunk chunk, ResourceKey<Level> dimension) {
+        return dimension != Level.OVERWORLD && dimension != Level.NETHER
             ? true
-            : ChunkScanner.chunkContainsBlocks(chunk, dimension == World.OVERWORLD ? MODERN_OVERWORLD_BLOCKS : MODERN_NETHER_BLOCKS, 5);
+            : ChunkScanner.chunkContainsBlocks(chunk, dimension == Level.OVERWORLD ? MODERN_OVERWORLD_BLOCKS : MODERN_NETHER_BLOCKS, 5);
     }
 }

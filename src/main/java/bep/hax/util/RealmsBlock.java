@@ -1,9 +1,9 @@
 package bep.hax.util;
 
 import bep.hax.config.BepSettings;
-import net.minecraft.text.Text;
-import net.minecraft.client.realms.exception.RealmsServiceException;
-import net.minecraft.client.realms.RealmsError.SimpleHttpError;
+import com.mojang.realmsclient.client.RealmsError.CustomError;
+import com.mojang.realmsclient.exception.RealmsServiceException;
+import net.minecraft.network.chat.Component;
 
 public final class RealmsBlock {
     private RealmsBlock() {
@@ -14,7 +14,7 @@ public final class RealmsBlock {
     }
 
     public static RealmsServiceException refusal() {
-        return new RealmsServiceException(new SimpleHttpError(403, Text.translatable("mco.errorMessage.realmsService.connectivity", new Object[]{"BepHax block-realms"})));
+        return new RealmsServiceException(new CustomError(403, Component.translatable("mco.errorMessage.realmsService.connectivity", new Object[]{"BepHax block-realms"})));
     }
 
     public static void report(String request) {

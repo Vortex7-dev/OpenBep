@@ -17,12 +17,12 @@ import meteordevelopment.meteorclient.systems.modules.player.AutoEat;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.item.ItemStack;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.util.hit.HitResult.Type;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -70,15 +70,15 @@ public abstract class AutoEatMixin {
     )
     private void onEat(CallbackInfo ci) {
         ci.cancel();
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             if (bephax$isFacingContainer()) {
                 if (this.eating) {
                     this.stopEating();
                 }
             } else {
                 if (this.slot >= 9 && this.slot < 36) {
-                    if (MeteorClient.mc.player.currentScreenHandler != MeteorClient.mc.player.playerScreenHandler
-                        || !MeteorClient.mc.player.currentScreenHandler.getCursorStack().isEmpty()
+                    if (MeteorClient.mc.player.containerMenu != MeteorClient.mc.player.inventoryMenu
+                        || !MeteorClient.mc.player.containerMenu.getCarried().isEmpty()
                         || MeteorClient.mc.player.isUsingItem()
                         || InventoryAutomation.get().owned()) {
                         return;
@@ -94,7 +94,7 @@ public abstract class AutoEatMixin {
 
                     while (true) {
                         if (i < 9) {
-                            if (!MeteorClient.mc.player.getInventory().getStack(i).isEmpty()
+                            if (!MeteorClient.mc.player.getInventory().getItem(i).isEmpty()
                                 || i == ChestSwapGlide.reservedPairSlot()
                                 || deep.heldByOther(this, i)
                                 || deep.isReservedByOther(this, i)) {
@@ -109,9 +109,9 @@ public abstract class AutoEatMixin {
                             return;
                         }
 
-                        ItemStack food = MeteorClient.mc.player.getInventory().getStack(this.slot).copy();
-                        if (!InventoryManager.getInstance().click(MeteorClient.mc.player.playerScreenHandler, this.slot, emptySlot, SlotActionType.SWAP)
-                            || !ItemStack.areEqual(MeteorClient.mc.player.getInventory().getStack(emptySlot), food)) {
+                        ItemStack food = MeteorClient.mc.player.getInventory().getItem(this.slot).copy();
+                        if (!InventoryManager.getInstance().click(MeteorClient.mc.player.inventoryMenu, this.slot, emptySlot, ClickType.SWAP)
+                            || !ItemStack.matches(MeteorClient.mc.player.getInventory().getItem(emptySlot), food)) {
                             return;
                         }
 
@@ -144,9 +144,9 @@ public abstract class AutoEatMixin {
                     }
 
                     invManager.setEating(true);
-                    boolean shouldPressKey = MeteorClient.mc.currentScreen == null;
+                    boolean shouldPressKey = MeteorClient.mc.screen == null;
                     if (shouldPressKey) {
-                        MeteorClient.mc.options.useKey.setPressed(true);
+                        MeteorClient.mc.options.keyUse.setDown(true);
                     }
 
                     if (!MeteorClient.mc.player.isUsingItem()) {
@@ -165,7 +165,7 @@ public abstract class AutoEatMixin {
         cancellable = true
     )
     private void onTickValidate(CallbackInfo ci) {
-        if (MeteorClient.mc.player == null || MeteorClient.mc.world == null || !((Module)(Object)this).isActive()) {
+        if (MeteorClient.mc.player == null || MeteorClient.mc.level == null || !((Module)(Object)this).isActive()) {
             ci.cancel();
         } else if (ChestSwapGlide.ownsSwapPair()) {
             if (this.eating) {
@@ -183,12 +183,12 @@ public abstract class AutoEatMixin {
             this.stopEating();
         } else {
             if (this.eating) {
-                boolean shouldPressKey = MeteorClient.mc.currentScreen == null;
+                boolean shouldPressKey = MeteorClient.mc.screen == null;
                 if (MeteorClient.mc.options != null) {
-                    if (shouldPressKey && !MeteorClient.mc.options.useKey.isPressed()) {
-                        MeteorClient.mc.options.useKey.setPressed(true);
-                    } else if (!shouldPressKey && MeteorClient.mc.options.useKey.isPressed()) {
-                        MeteorClient.mc.options.useKey.setPressed(false);
+                    if (shouldPressKey && !MeteorClient.mc.options.keyUse.isDown()) {
+                        MeteorClient.mc.options.keyUse.setDown(true);
+                    } else if (!shouldPressKey && MeteorClient.mc.options.keyUse.isDown()) {
+                        MeteorClient.mc.options.keyUse.setDown(false);
                     }
                 }
             }
@@ -203,7 +203,7 @@ public abstract class AutoEatMixin {
         InventoryManager.getInstance().setEating(false);
         this.bephax$changeSlot(this.prevSlot);
         if (MeteorClient.mc.options != null) {
-            MeteorClient.mc.options.useKey.setPressed(false);
+            MeteorClient.mc.options.keyUse.setDown(false);
         }
 
         if ((Boolean)this.pauseBaritone.get() && this.bephax$wasBaritone) {
@@ -220,7 +220,7 @@ public abstract class AutoEatMixin {
         if (this.eating && this.bephax$stopIn <= 0) {
             InventoryManager.getInstance().setEating(false);
             if (MeteorClient.mc.options != null) {
-                MeteorClient.mc.options.useKey.setPressed(false);
+                MeteorClient.mc.options.keyUse.setDown(false);
             }
 
             this.eating = false;
@@ -241,7 +241,7 @@ public abstract class AutoEatMixin {
             this.bephax$stopTick = TickPacer.clientTick();
         }
 
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             if (this.bephax$stopIn != 0 && --this.bephax$stopIn <= 0) {
                 MeteorClient.EVENT_BUS.unsubscribe(this);
                 if (!this.eating) {
@@ -277,13 +277,13 @@ public abstract class AutoEatMixin {
 
     @Unique
     private static boolean bephax$isFacingContainer() {
-        if (MeteorClient.mc.world != null && MeteorClient.mc.crosshairTarget != null) {
-            if (MeteorClient.mc.crosshairTarget.getType() != Type.BLOCK) {
+        if (MeteorClient.mc.level != null && MeteorClient.mc.hitResult != null) {
+            if (MeteorClient.mc.hitResult.getType() != Type.BLOCK) {
                 return false;
             } else {
-                BlockHitResult blockHit = (BlockHitResult)MeteorClient.mc.crosshairTarget;
-                BlockState state = MeteorClient.mc.world.getBlockState(blockHit.getBlockPos());
-                return state.createScreenHandlerFactory(MeteorClient.mc.world, blockHit.getBlockPos()) != null;
+                BlockHitResult blockHit = (BlockHitResult)MeteorClient.mc.hitResult;
+                BlockState state = MeteorClient.mc.level.getBlockState(blockHit.getBlockPos());
+                return state.getMenuProvider(MeteorClient.mc.level, blockHit.getBlockPos()) != null;
             }
         } else {
             return false;
@@ -297,16 +297,16 @@ public abstract class AutoEatMixin {
         } else {
             ItemStack stack;
             if (this.slot == 40) {
-                stack = MeteorClient.mc.player.getOffHandStack();
+                stack = MeteorClient.mc.player.getOffhandItem();
             } else {
                 if (this.slot < 0 || this.slot >= 9) {
                     return false;
                 }
 
-                stack = MeteorClient.mc.player.getInventory().getStack(this.slot);
+                stack = MeteorClient.mc.player.getInventory().getItem(this.slot);
             }
 
-            return !stack.isEmpty() && stack.get(DataComponentTypes.FOOD) != null;
+            return !stack.isEmpty() && stack.get(DataComponents.FOOD) != null;
         }
     }
 }

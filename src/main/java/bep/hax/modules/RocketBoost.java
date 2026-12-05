@@ -24,25 +24,25 @@ import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.ActionResult;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.projectile.FireworkRocketEntity;
-import net.minecraft.item.Items;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.BlockState;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.util.math.ChunkSectionPos;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.component.type.FireworksComponent;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.Fireworks;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 
 public class RocketBoost extends Module {
     private static final boolean BARITONE = baritonePresent();
@@ -173,8 +173,8 @@ public class RocketBoost extends Module {
     private int rocketWantedTicks = 0;
     private static final int ROCKET_WANTED_TICKS = 60;
     private boolean lighting = false;
-    private Vec3d prevPos = null;
-    private Vec3d lastGlidePos = null;
+    private Vec3 prevPos = null;
+    private Vec3 lastGlidePos = null;
     private Object trackedPlayer;
     private Object trackedWorld;
     private volatile boolean repositioned = false;
@@ -216,11 +216,11 @@ public class RocketBoost extends Module {
         this.glideSwap.reset();
         this.rocketWantedTicks = 0;
         this.trackedPlayer = this.mc.player;
-        this.trackedWorld = this.mc.world;
-        this.prevPos = this.mc.player == null ? null : this.mc.player.getEntityPos();
+        this.trackedWorld = this.mc.level;
+        this.prevPos = this.mc.player == null ? null : this.mc.player.position();
         this.lastGlidePos = null;
         this.repositioned = false;
-        this.motionSample = this.mc.player == null ? null : new RocketBoost.MotionSample(this.mc.player, this.mc.player.getVelocity());
+        this.motionSample = this.mc.player == null ? null : new RocketBoost.MotionSample(this.mc.player, this.mc.player.getDeltaMovement());
         this.externalVelocity = false;
         this.windowOpen = false;
         this.latchedRocketId = -1;
@@ -256,7 +256,7 @@ public class RocketBoost extends Module {
         priority = -200
     )
     private void onPacketReceive(Receive event) {
-        if (!event.isCancelled() && event.packet instanceof PlayerPositionLookS2CPacket) {
+        if (!event.isCancelled() && event.packet instanceof ClientboundPlayerPositionPacket) {
             this.repositioned = true;
         }
     }
@@ -278,9 +278,9 @@ public class RocketBoost extends Module {
     @EventHandler
     private void onInteractItem(InteractItemEvent event) {
         if (!this.lighting && this.glideSwap.isEngaged() && this.mc.player != null) {
-            if (this.mc.player.getStackInHand(event.hand).isOf(Items.FIREWORK_ROCKET)) {
+            if (this.mc.player.getItemInHand(event.hand).is(Items.FIREWORK_ROCKET)) {
                 this.rocketWantedTicks = 60;
-                event.toReturn = ActionResult.CONSUME;
+                event.toReturn = InteractionResult.CONSUME;
             }
         }
     }
@@ -291,7 +291,7 @@ public class RocketBoost extends Module {
     private void onMotionTickPre(Pre event) {
         this.externalVelocity = this.mc.player != null
             && this.motionSample != null
-            && this.motionSample.changed(this.mc.player, this.mc.player.getVelocity());
+            && this.motionSample.changed(this.mc.player, this.mc.player.getDeltaMovement());
         if (this.externalVelocity) {
             this.lastGlidePos = null;
         }
@@ -299,12 +299,12 @@ public class RocketBoost extends Module {
 
     @EventHandler
     private void onTickPre(Pre event) {
-        if (this.mc.player != this.trackedPlayer || this.mc.world != this.trackedWorld) {
+        if (this.mc.player != this.trackedPlayer || this.mc.level != this.trackedWorld) {
             this.onActivate();
         }
 
-        if (this.mc.player != null && this.mc.world != null && this.mc.player.isAlive()) {
-            if (!this.mc.player.isGliding()) {
+        if (this.mc.player != null && this.mc.level != null && this.mc.player.isAlive()) {
+            if (!this.mc.player.isFallFlying()) {
                 this.lastGlidePos = null;
             }
 
@@ -338,10 +338,10 @@ public class RocketBoost extends Module {
     }
 
     private void driveChestSwap() {
-        boolean gliding = this.mc.player.isGliding()
-            && !this.mc.player.isOnGround()
-            && !this.mc.player.hasVehicle()
-            && !this.mc.player.isTouchingWater()
+        boolean gliding = this.mc.player.isFallFlying()
+            && !this.mc.player.onGround()
+            && !this.mc.player.isPassenger()
+            && !this.mc.player.isInWater()
             && !this.mc.player.isInLava();
         boolean armed = (Boolean)this.chestSwap.get() && gliding && !this.flownByModule();
         if (armed) {
@@ -357,7 +357,7 @@ public class RocketBoost extends Module {
             this.warning("Chest swap: the rocket was not lit - no swap could go out for %d ticks. Light it again.", new Object[]{60});
         }
 
-        boolean impulse = this.motionSample != null && this.motionSample.changed(this.mc.player, this.mc.player.getVelocity());
+        boolean impulse = this.motionSample != null && this.motionSample.changed(this.mc.player, this.mc.player.getDeltaMovement());
         boolean flush = impulse && this.glideSwap.isEngaged() && ChestSwapGlide.holdsGlideClear();
         this.glideSwap.tick(armed, flush || wanted && Utils.fireworkAtHand(this.mc));
         if (wanted && this.glideSwap.isServerGliding()) {
@@ -412,13 +412,13 @@ public class RocketBoost extends Module {
     }
 
     private String flightContext() {
-        if (this.mc.player != null && this.mc.player.isGliding() && !this.flownByModule()) {
-            Vec3d velocity = this.mc.player.getVelocity();
+        if (this.mc.player != null && this.mc.player.isFallFlying() && !this.flownByModule()) {
+            Vec3 velocity = this.mc.player.getDeltaMovement();
             return String.format(
                 "hand flight at %.0f b/s (%.1f vertical), pitch %.0f, Y %.0f, %s, boost: %s",
-                velocity.horizontalLength() * 20.0,
+                velocity.horizontalDistance() * 20.0,
                 velocity.y * 20.0,
-                this.mc.player.getPitch(),
+                this.mc.player.getXRot(),
                 this.mc.player.getY(),
                 this.windowOpen ? "a rocket attached" : "no rocket",
                 this.state
@@ -433,13 +433,13 @@ public class RocketBoost extends Module {
     }
 
     private void keepAimFresh() {
-        if (this.mc.player.isGliding() && this.windowOpen && this.allowed()) {
+        if (this.mc.player.isFallFlying() && this.windowOpen && this.allowed()) {
             RotationUtils.getInstance().keepWireFresh();
         }
     }
 
     private void trackWindow() {
-        if (!this.mc.player.isGliding()) {
+        if (!this.mc.player.isFallFlying()) {
             this.windowOpen = false;
             this.latchedRocketId = -1;
             this.latchGraceTicks = 0;
@@ -450,7 +450,7 @@ public class RocketBoost extends Module {
                 this.latchGraceTicks = 1;
                 this.windowOpen = true;
             } else {
-                if ((this.latchedRocketId == -1 ? null : this.mc.world.getEntityById(this.latchedRocketId)) instanceof FireworkRocketEntity firework
+                if ((this.latchedRocketId == -1 ? null : this.mc.level.getEntity(this.latchedRocketId)) instanceof FireworkRocketEntity firework
                     && firework.isAlive()) {
                     this.windowOpen = true;
                 } else if (this.latchGraceTicks > 0) {
@@ -471,22 +471,22 @@ public class RocketBoost extends Module {
         priority = -200
     )
     private void onTickPost(Post event) {
-        if (this.mc.player != null && this.mc.world != null) {
-            this.motionSample = new RocketBoost.MotionSample(this.mc.player, this.mc.player.getVelocity());
-            Vec3d pos = this.mc.player.getEntityPos();
+        if (this.mc.player != null && this.mc.level != null) {
+            this.motionSample = new RocketBoost.MotionSample(this.mc.player, this.mc.player.getDeltaMovement());
+            Vec3 pos = this.mc.player.position();
             if (this.lastGlidePos != null
                 && (
                     this.repositioned
                         || !this.mc.player.isAlive()
-                        || pos.squaredDistanceTo(this.lastGlidePos) > 1600.0
+                        || pos.distanceToSqr(this.lastGlidePos) > 1600.0
                         || !canUseDisplacement(this.mc.player.horizontalCollision, this.mc.player.verticalCollision, this.hasBlockEffects(this.lastGlidePos, pos))
                 )) {
                 this.lastGlidePos = null;
             }
 
-            Vec3d travelled = this.prevPos == null ? Vec3d.ZERO : pos.subtract(this.prevPos);
+            Vec3 travelled = this.prevPos == null ? Vec3.ZERO : pos.subtract(this.prevPos);
             if (travelled.length() > 40.0) {
-                travelled = Vec3d.ZERO;
+                travelled = Vec3.ZERO;
             }
 
             this.prevPos = pos;
@@ -527,12 +527,12 @@ public class RocketBoost extends Module {
         }
     }
 
-    public Vec3d glideVelocity(Vec3d oldVelocity, Vec3d vanilla) {
-        if (this.mc.player != null && this.mc.world != null) {
-            Vec3d pos = this.mc.player.getEntityPos();
-            Vec3d previous = this.lastGlidePos;
+    public Vec3 glideVelocity(Vec3 oldVelocity, Vec3 vanilla) {
+        if (this.mc.player != null && this.mc.level != null) {
+            Vec3 pos = this.mc.player.position();
+            Vec3 previous = this.lastGlidePos;
             boolean calibrating = this.lastGlidePos == null;
-            Vec3d start = calibrating ? oldVelocity : pos.subtract(this.lastGlidePos);
+            Vec3 start = calibrating ? oldVelocity : pos.subtract(this.lastGlidePos);
             boolean desynced = this.lastGlidePos != null && (this.repositioned || start.length() > 40.0);
             this.repositioned = false;
             this.lastGlidePos = pos;
@@ -545,7 +545,7 @@ public class RocketBoost extends Module {
             } else if (!canUseDisplacement(this.mc.player.horizontalCollision, this.mc.player.verticalCollision, this.hasBlockEffects(previous, pos))) {
                 this.lastGlidePos = null;
                 return this.note("resampling after collision or block effects");
-            } else if (!this.mc.player.isGliding()) {
+            } else if (!this.mc.player.isFallFlying()) {
                 return this.note("not gliding");
             } else if (!this.allowed()) {
                 return this.note("holding still - press a movement key");
@@ -553,23 +553,23 @@ public class RocketBoost extends Module {
                 return this.note("no live rocket");
             } else if ((Boolean)this.guardedFlight.get() && !this.observedWindow()) {
                 return this.note("waiting for observed rocket");
-            } else if (!(Boolean)this.pauseInFluid.get() || !this.mc.player.isTouchingWater() && !this.mc.player.isInLava()) {
+            } else if (!(Boolean)this.pauseInFluid.get() || !this.mc.player.isInWater() && !this.mc.player.isInLava()) {
                 if (this.windowThreshold() <= 0.0) {
                     return this.note("invalid firework allowance");
                 } else {
                     RotationUtils rotations = RotationUtils.getInstance();
                     float pitch = rotations.getSentPitch();
-                    Vec3d look = Vec3d.fromPolar(pitch, rotations.getSentYaw());
-                    if (look.lengthSquared() < 1.0E-9) {
+                    Vec3 look = Vec3.directionFromRotation(pitch, rotations.getSentYaw());
+                    if (look.lengthSqr() < 1.0E-9) {
                         return this.note("no look direction");
                     } else {
-                        Vec3d velocity = this.rideBox(start, look, pitch, (Double)this.speed.get());
+                        Vec3 velocity = this.rideBox(start, look, pitch, (Double)this.speed.get());
                         if (velocity == null) {
                             return this.note("no room in the window");
                         } else {
                             double flown = velocity.length();
                             if (flown > 1.0E-9) {
-                                double cap = this.throttledSpeed(velocity.multiply(1.0 / flown));
+                                double cap = this.throttledSpeed(velocity.scale(1.0 / flown));
                                 if (cap < flown) {
                                     velocity = this.rideBox(start, look, pitch, cap);
                                 }
@@ -577,14 +577,14 @@ public class RocketBoost extends Module {
 
                             if (velocity == null) {
                                 return this.note("no modeled velocity within the terrain cap");
-                            } else if (velocity.dotProduct(look) <= vanilla.dotProduct(look)) {
+                            } else if (velocity.dot(look) <= vanilla.dot(look)) {
                                 return this.note("vanilla is faster on this heading");
                             } else {
                                 this.state = "boosting";
                                 this.syncedToBaritone = (Boolean)this.baritoneSync.get() && this.baritoneFlying();
                                 this.appliedSpeed = velocity.length();
                                 this.appliedOffAim = Math.toDegrees(
-                                    Math.acos(MathHelper.clamp(velocity.dotProduct(look) / Math.max(this.appliedSpeed, 1.0E-9), -1.0, 1.0))
+                                    Math.acos(Mth.clamp(velocity.dot(look) / Math.max(this.appliedSpeed, 1.0E-9), -1.0, 1.0))
                                 );
                                 this.appliedInWindow++;
                                 return velocity;
@@ -600,7 +600,7 @@ public class RocketBoost extends Module {
         }
     }
 
-    private Vec3d note(String why) {
+    private Vec3 note(String why) {
         this.state = why;
         return null;
     }
@@ -609,26 +609,26 @@ public class RocketBoost extends Module {
         return !horizontalCollision && !verticalCollision && !blockEffects;
     }
 
-    private boolean hasBlockEffects(Vec3d previous, Vec3d current) {
+    private boolean hasBlockEffects(Vec3 previous, Vec3 current) {
         return this.mc
-            .world
-            .getStatesInBox(this.mc.player.getBoundingBox().stretch(previous.subtract(current)).stretch(0.0, -0.500001, 0.0).expand(1.0E-7))
+            .level
+            .getBlockStates(this.mc.player.getBoundingBox().expandTowards(previous.subtract(current)).expandTowards(0.0, -0.500001, 0.0).inflate(1.0E-7))
             .anyMatch(RocketBoost::changesCarry);
     }
 
     static boolean changesCarry(BlockState state) {
-        return state.getBlock().getVelocityMultiplier() != 1.0F
+        return state.getBlock().getSpeedFactor() != 1.0F
             || !state.getFluidState().isEmpty()
-            || state.isOf(Blocks.COBWEB)
-            || state.isOf(Blocks.SWEET_BERRY_BUSH)
-            || state.isOf(Blocks.POWDER_SNOW)
-            || state.isOf(Blocks.HONEY_BLOCK)
-            || state.isOf(Blocks.BUBBLE_COLUMN);
+            || state.is(Blocks.COBWEB)
+            || state.is(Blocks.SWEET_BERRY_BUSH)
+            || state.is(Blocks.POWDER_SNOW)
+            || state.is(Blocks.HONEY_BLOCK)
+            || state.is(Blocks.BUBBLE_COLUMN);
     }
 
-    private Vec3d rideBox(Vec3d start, Vec3d look, float pitch, double cap) {
+    private Vec3 rideBox(Vec3 start, Vec3 look, float pitch, double cap) {
         RotationUtils rotations = RotationUtils.getInstance();
-        Vec3d lastLook = Vec3d.fromPolar(rotations.getServerPitch(), rotations.getServerYaw());
+        Vec3 lastLook = Vec3.directionFromRotation(rotations.getServerPitch(), rotations.getServerYaw());
         return this.guardedFlight.get()
             ? RideWindow.rideAligned(
                 start,
@@ -661,21 +661,21 @@ public class RocketBoost extends Module {
     }
 
     private double effectiveGravity(double velocityY) {
-        double gravity = this.mc.player.getAttributeValue(EntityAttributes.GRAVITY);
-        return velocityY <= 0.0 && this.mc.player.hasStatusEffect(StatusEffects.SLOW_FALLING) ? Math.min(gravity, 0.01) : gravity;
+        double gravity = this.mc.player.getAttributeValue(Attributes.GRAVITY);
+        return velocityY <= 0.0 && this.mc.player.hasEffect(MobEffects.SLOW_FALLING) ? Math.min(gravity, 0.01) : gravity;
     }
 
-    private double throttledSpeed(Vec3d dir) {
+    private double throttledSpeed(Vec3 dir) {
         double capped = (Double)this.speed.get();
         int ticks = (Integer)this.lookahead.get();
         double reach = Math.max(4.0, capped * ticks);
-        Vec3d eye = this.mc.player.getEyePos();
+        Vec3 eye = this.mc.player.getEyePosition();
         this.limiter = "speed";
         if ((Boolean)this.wallCheck.get()) {
-            Vec3d end = eye.add(dir.multiply(reach));
-            HitResult hit = this.mc.world.raycast(new RaycastContext(eye, end, ShapeType.COLLIDER, FluidHandling.NONE, this.mc.player));
+            Vec3 end = eye.add(dir.scale(reach));
+            HitResult hit = this.mc.level.clip(new ClipContext(eye, end, Block.COLLIDER, Fluid.NONE, this.mc.player));
             if (hit.getType() != Type.MISS) {
-                double limit = hit.getPos().distanceTo(eye) / ticks;
+                double limit = hit.getLocation().distanceTo(eye) / ticks;
                 if (limit < capped) {
                     capped = limit;
                     this.limiter = "wall ahead";
@@ -685,8 +685,8 @@ public class RocketBoost extends Module {
 
         if ((Boolean)this.chunkCheck.get()) {
             for (double d = 16.0; d <= reach; d += 16.0) {
-                Vec3d at = eye.add(dir.multiply(d));
-                if (!this.mc.world.getChunkManager().isChunkLoaded(ChunkSectionPos.getSectionCoord(at.x), ChunkSectionPos.getSectionCoord(at.z))) {
+                Vec3 at = eye.add(dir.scale(d));
+                if (!this.mc.level.getChunkSource().hasChunk(SectionPos.posToSectionCoord(at.x), SectionPos.posToSectionCoord(at.z))) {
                     if (d / ticks < capped) {
                         capped = d / ticks;
                         this.limiter = "unloaded chunks";
@@ -709,12 +709,12 @@ public class RocketBoost extends Module {
         } else {
             return this.baritoneSync.get() && this.baritoneFlying()
                 ? true
-                : this.mc.options.forwardKey.isPressed()
-                    || this.mc.options.backKey.isPressed()
-                    || this.mc.options.leftKey.isPressed()
-                    || this.mc.options.rightKey.isPressed()
-                    || this.mc.options.jumpKey.isPressed()
-                    || this.mc.options.sneakKey.isPressed();
+                : this.mc.options.keyUp.isDown()
+                    || this.mc.options.keyDown.isDown()
+                    || this.mc.options.keyLeft.isDown()
+                    || this.mc.options.keyRight.isDown()
+                    || this.mc.options.keyJump.isDown()
+                    || this.mc.options.keyShift.isDown();
         }
     }
 
@@ -796,9 +796,9 @@ public class RocketBoost extends Module {
 
     public boolean observedWindow() {
         return this.hasWindow()
-            && this.mc.world != null
+            && this.mc.level != null
             && this.latchedRocketId != -1
-            && this.mc.world.getEntityById(this.latchedRocketId) instanceof FireworkRocketEntity rocket
+            && this.mc.level.getEntity(this.latchedRocketId) instanceof FireworkRocketEntity rocket
             && rocket.isAlive();
     }
 
@@ -806,7 +806,7 @@ public class RocketBoost extends Module {
         FireworkRocketEntity best = null;
         int bestRemaining = Integer.MIN_VALUE;
 
-        for (Entity entity : this.mc.world.getEntities()) {
+        for (Entity entity : this.mc.level.entitiesForRendering()) {
             if (entity instanceof FireworkRocketEntity firework
                 && firework.isAlive()
                 && ((FireworkRocketEntityAccessor)firework).getAttachedToEntity() == this.mc.player) {
@@ -822,17 +822,17 @@ public class RocketBoost extends Module {
     }
 
     public static int earliestDeath(FireworkRocketEntity firework) {
-        FireworksComponent fireworks = (FireworksComponent)firework.getStack().get(DataComponentTypes.FIREWORKS);
+        Fireworks fireworks = (Fireworks)firework.getItem().get(DataComponents.FIREWORKS);
         return earliestDeath(fireworks, ((FireworkRocketEntityAccessor)firework).getLife());
     }
 
-    static int earliestDeath(FireworksComponent fireworks, int life) {
+    static int earliestDeath(Fireworks fireworks, int life) {
         int duration = fireworks != null ? fireworks.flightDuration() : 0;
         return 10 * (1 + duration) + 1 - life;
     }
 
-    record MotionSample(Object player, Vec3d velocity) {
-        boolean changed(Object player, Vec3d velocity) {
+    record MotionSample(Object player, Vec3 velocity) {
+        boolean changed(Object player, Vec3 velocity) {
             return this.player != player || this.velocity != velocity;
         }
     }

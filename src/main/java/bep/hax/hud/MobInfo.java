@@ -19,10 +19,10 @@ import meteordevelopment.meteorclient.systems.hud.HudElementInfo;
 import meteordevelopment.meteorclient.systems.hud.HudRenderer;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.world.World;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 
 public class MobInfo extends HudElement {
     public static final HudElementInfo<MobInfo> INFO = new HudElementInfo(Bep.HUD_GROUP, "MobInfo", "Track mob spawns and density.", MobInfo::new);
@@ -299,7 +299,7 @@ public class MobInfo extends HudElement {
     private int ticks = 0;
     private int lastTotal = 0;
     private String lastDim = "";
-    private WeakReference<World> lastWorld = new WeakReference<>(null);
+    private WeakReference<Level> lastWorld = new WeakReference<>(null);
     private WeakReference<Object> lastConnection = new WeakReference<>(null);
     private int graphTicks = 0;
     private int peakCount = 0;
@@ -320,7 +320,7 @@ public class MobInfo extends HudElement {
     }
 
     public void render(HudRenderer renderer) {
-        if (MeteorClient.mc.world != null && MeteorClient.mc.player != null) {
+        if (MeteorClient.mc.level != null && MeteorClient.mc.player != null) {
             double posY = this.y;
             double width = 0.0;
             double h = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
@@ -628,10 +628,10 @@ public class MobInfo extends HudElement {
 
     public void tick(HudRenderer renderer) {
         if (this.isActive()) {
-            if (MeteorClient.mc.world != null && MeteorClient.mc.player != null) {
-                World world = MeteorClient.mc.world;
-                String dim = world.getRegistryKey().getValue().toString();
-                Object connection = MeteorClient.mc.getNetworkHandler();
+            if (MeteorClient.mc.level != null && MeteorClient.mc.player != null) {
+                Level world = MeteorClient.mc.level;
+                String dim = world.dimension().identifier().toString();
+                Object connection = MeteorClient.mc.getConnection();
                 boolean newConnection = this.lastConnection.get() != connection;
                 boolean newWorld = this.lastWorld.get() != world;
                 boolean dimChanged = !dim.equals(this.lastDim);
@@ -648,11 +648,11 @@ public class MobInfo extends HudElement {
 
                 this.nearby.clear();
 
-                for (Entity e : MeteorClient.mc.world.getEntities()) {
+                for (Entity e : MeteorClient.mc.level.entitiesForRendering()) {
                     if (e instanceof LivingEntity
                         && ((Set)this.entities.get()).contains(e.getType())
                         && (!(Boolean)this.excludePlayer.get() || e != MeteorClient.mc.player)) {
-                        UUID id = e.getUuid();
+                        UUID id = e.getUUID();
                         if ((Boolean)this.trackSpawnRate.get() && !this.tracked.contains(id)) {
                             this.tracked.add(id);
                             this.totalSpawned++;
@@ -712,8 +712,8 @@ public class MobInfo extends HudElement {
                 if (this.tracked.size() > 10000) {
                     Set<UUID> loaded = new HashSet<>();
 
-                    for (Entity ex : MeteorClient.mc.world.getEntities()) {
-                        loaded.add(ex.getUuid());
+                    for (Entity ex : MeteorClient.mc.level.entitiesForRendering()) {
+                        loaded.add(ex.getUUID());
                     }
 
                     synchronized (this.tracked) {

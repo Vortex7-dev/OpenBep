@@ -20,10 +20,10 @@ import meteordevelopment.meteorclient.systems.config.Config;
 import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.meteorclient.systems.modules.misc.BetterChat;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
-import net.minecraft.text.Text;
-import net.minecraft.text.Style;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.TextColor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -139,7 +139,7 @@ public class BetterChatMixin {
     private void colorPlayerNames(ReceiveMessageEvent event, CallbackInfo ci) {
         if (!event.isCancelled()) {
             if ((Boolean)this.bephax$colorFriendNames.get() || (Boolean)this.bephax$colorEnemyNames.get()) {
-                Text message = event.getMessage();
+                Component message = event.getMessage();
                 String fullText = message.getString();
                 Matcher matcher = bephax$PLAYER_NAME_PATTERN.matcher(fullText);
                 if (matcher.find()) {
@@ -153,7 +153,7 @@ public class BetterChatMixin {
                         int color = isFriend
                             ? ((SettingColor)Config.get().friendColor.get()).getPacked()
                             : ((SettingColor)EnemyColorManager.getEnemyColorSetting().get()).getPacked();
-                        MutableText newMessage = Text.empty();
+                        MutableComponent newMessage = Component.empty();
                         message.visit(
                             (style, text) -> {
                                 int emitted = 0;
@@ -165,11 +165,11 @@ public class BetterChatMixin {
                                     if ((idx <= 0 || !bephax$isNameChar(text.charAt(idx - 1)))
                                         && (after >= text.length() || !bephax$isNameChar(text.charAt(after)))) {
                                         if (idx > emitted) {
-                                            newMessage.append(Text.literal(text.substring(emitted, idx)).setStyle(style));
+                                            newMessage.append(Component.literal(text.substring(emitted, idx)).setStyle(style));
                                         }
 
                                         newMessage.append(
-                                            Text.literal(playerName).setStyle(style.withColor(TextColor.fromRgb(color)))
+                                            Component.literal(playerName).setStyle(style.withColor(TextColor.fromRgb(color)))
                                         );
                                         emitted = after;
                                         search = after;
@@ -179,7 +179,7 @@ public class BetterChatMixin {
                                 }
 
                                 if (emitted < text.length()) {
-                                    newMessage.append(Text.literal(text.substring(emitted)).setStyle(style));
+                                    newMessage.append(Component.literal(text.substring(emitted)).setStyle(style));
                                 }
 
                                 return Optional.empty();

@@ -1,6 +1,6 @@
 package bep.hax.modules.stashsorter.data;
 
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
 
 public class ChestPin {
     public int x;

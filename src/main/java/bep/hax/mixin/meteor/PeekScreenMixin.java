@@ -6,18 +6,18 @@ import bep.hax.util.PeekNavigationConfig;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.render.PeekScreen;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.client.gui.Click;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.screen.ShulkerBoxScreenHandler;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.ShulkerBoxScreen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ShulkerBoxMenu;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,11 +31,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 )
 public abstract class PeekScreenMixin extends ShulkerBoxScreen {
     @Unique
-    private TextFieldWidget bephax$searchField;
+    private EditBox bephax$searchField;
     @Unique
     private ItemSearchBar bephax$searchModule;
 
-    public PeekScreenMixin(ShulkerBoxScreenHandler handler, PlayerInventory inventory, Text title) {
+    public PeekScreenMixin(ShulkerBoxMenu handler, Inventory inventory, Component title) {
         super(handler, inventory, title);
     }
 
@@ -50,22 +50,22 @@ public abstract class PeekScreenMixin extends ShulkerBoxScreen {
     protected void init() {
         super.init();
         if (this.bephax$searchModule != null && this.bephax$searchModule.isActive() && this.bephax$searchModule.shouldShowSearchField()) {
-            this.bephax$searchField = new TextFieldWidget(
-                MinecraftClient.getInstance().textRenderer,
-                this.x + this.bephax$searchModule.getOffsetX(),
-                this.y + this.bephax$searchModule.getOffsetY(),
+            this.bephax$searchField = new EditBox(
+                Minecraft.getInstance().font,
+                this.leftPos + this.bephax$searchModule.getOffsetX(),
+                this.topPos + this.bephax$searchModule.getOffsetY(),
                 this.bephax$searchModule.getFieldWidth(),
                 this.bephax$searchModule.getFieldHeight(),
-                Text.of(Lang.tr("Search items..."))
+                Component.nullToEmpty(Lang.tr("Search items..."))
             );
-            this.bephax$searchField.setPlaceholder(Text.of(Lang.tr("Search items...")));
+            this.bephax$searchField.setHint(Component.nullToEmpty(Lang.tr("Search items...")));
             this.bephax$searchField.setMaxLength(100);
             String currentQuery = (String)this.bephax$searchModule.searchQuery.get();
             if (currentQuery != null && !currentQuery.isEmpty()) {
-                this.bephax$searchField.setText(currentQuery);
+                this.bephax$searchField.setValue(currentQuery);
             }
 
-            this.bephax$searchField.setChangedListener(text -> {
+            this.bephax$searchField.setResponder(text -> {
                 if (this.bephax$searchModule != null) {
                     this.bephax$searchModule.updateSearchQuery(text);
                 }
@@ -73,7 +73,7 @@ public abstract class PeekScreenMixin extends ShulkerBoxScreen {
             this.bephax$searchField.setFocused(false);
             this.bephax$searchField.setEditable(true);
             this.bephax$searchField.setVisible(true);
-            this.addDrawableChild(this.bephax$searchField);
+            this.addRenderableWidget(this.bephax$searchField);
         }
     }
 
@@ -83,7 +83,7 @@ public abstract class PeekScreenMixin extends ShulkerBoxScreen {
         cancellable = true,
         remap = true
     )
-    private void onMouseClicked(Click click, boolean doubled, CallbackInfoReturnable<Boolean> cir) {
+    private void onMouseClicked(MouseButtonEvent click, boolean doubled, CallbackInfoReturnable<Boolean> cir) {
         if (this.bephax$searchModule != null && this.bephax$searchModule.isActive() && this.bephax$searchModule.shouldShowSearchField()) {
             if (this.bephax$searchField != null) {
                 double mouseX = click.x();
@@ -111,7 +111,7 @@ public abstract class PeekScreenMixin extends ShulkerBoxScreen {
         cancellable = true,
         remap = true
     )
-    private void onKeyPressed(KeyInput input, CallbackInfoReturnable<Boolean> cir) {
+    private void onKeyPressed(KeyEvent input, CallbackInfoReturnable<Boolean> cir) {
         int keyCode = input.key();
         if (this.bephax$searchModule != null
             && this.bephax$searchModule.isActive()
@@ -140,7 +140,7 @@ public abstract class PeekScreenMixin extends ShulkerBoxScreen {
         }
     }
 
-    public void close() {
+    public void onClose() {
         if (PeekNavigationConfig.isEnabled()) {
             Screen parent = PeekNavigationConfig.popScreen();
             if (parent != null) {
@@ -152,10 +152,10 @@ public abstract class PeekScreenMixin extends ShulkerBoxScreen {
         }
 
         PeekNavigationConfig.clearStack();
-        super.close();
+        super.onClose();
     }
 
-    public boolean charTyped(CharInput input) {
+    public boolean charTyped(CharacterEvent input) {
         return this.bephax$searchModule != null
                 && this.bephax$searchModule.isActive()
                 && this.bephax$searchModule.shouldShowSearchField()
@@ -167,15 +167,15 @@ public abstract class PeekScreenMixin extends ShulkerBoxScreen {
     }
 
     @Inject(
-        method = {"drawBackground"},
+        method = {"renderBg"},
         at = {@At("TAIL")},
         remap = true
     )
-    private void onDrawBackground(DrawContext context, float delta, int mouseX, int mouseY, CallbackInfo ci) {
+    private void onDrawBackground(GuiGraphics context, float delta, int mouseX, int mouseY, CallbackInfo ci) {
         if (this.bephax$searchModule != null && this.bephax$searchModule.isActive() && this.bephax$searchModule.shouldShowSearchField()) {
             if (this.bephax$searchField != null) {
-                this.bephax$searchField.setX(this.x + this.bephax$searchModule.getOffsetX());
-                this.bephax$searchField.setY(this.y + this.bephax$searchModule.getOffsetY());
+                this.bephax$searchField.setX(this.leftPos + this.bephax$searchModule.getOffsetX());
+                this.bephax$searchField.setY(this.topPos + this.bephax$searchModule.getOffsetY());
             }
         }
     }

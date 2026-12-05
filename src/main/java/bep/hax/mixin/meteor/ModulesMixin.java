@@ -14,7 +14,7 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.misc.Keybind;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -65,11 +65,11 @@ public class ModulesMixin {
     }
 
     @Inject(
-        method = {"fromTag(Lnet/minecraft/nbt/NbtCompound;)Lmeteordevelopment/meteorclient/systems/modules/Modules;"},
+        method = {"fromTag(Lnet/minecraft/nbt/CompoundTag;)Lmeteordevelopment/meteorclient/systems/modules/Modules;"},
         at = {@At("RETURN")},
         require = 1
     )
-    private void bephax$dropMouseBinds(NbtCompound tag, CallbackInfoReturnable<Modules> cir) {
+    private void bephax$dropMouseBinds(CompoundTag tag, CallbackInfoReturnable<Modules> cir) {
         int cleared = 0;
 
         for (Module module : ((Modules)(Object)this).getAll()) {

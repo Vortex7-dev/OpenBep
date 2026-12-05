@@ -9,13 +9,13 @@ import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.misc.Notifier;
-import net.minecraft.text.Text;
-import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.network.packet.s2c.play.PlayerRemoveS2CPacket;
-import net.minecraft.util.collection.ArrayListDeque;
-import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket.Entry;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry;
+import net.minecraft.util.ArrayListDeque;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,7 +36,7 @@ public abstract class NotifierMixin extends Module {
     private SettingGroup sgJoinsLeaves;
     @Shadow
     @Final
-    private ArrayListDeque<Text> messageQueue;
+    private ArrayListDeque<Component> messageQueue;
     @Shadow
     @Final
     private Setting<Boolean> simpleNotifications;
@@ -141,11 +141,11 @@ public abstract class NotifierMixin extends Module {
     }
 
     @Unique
-    private void bephax$enqueue(Text c) {
-        ClientPlayNetworkHandler connection = this.mc.getNetworkHandler();
+    private void bephax$enqueue(Component c) {
+        ClientPacketListener connection = this.mc.getConnection();
         int generation = this.bephax$generation;
         this.mc.execute(() -> {
-            if (this.isActive() && this.mc.getNetworkHandler() == connection && generation == this.bephax$generation) {
+            if (this.isActive() && this.mc.getConnection() == connection && generation == this.bephax$generation) {
                 this.messageQueue.addLast(c);
             }
         });
@@ -156,10 +156,10 @@ public abstract class NotifierMixin extends Module {
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void greetPlayers(PlayerListS2CPacket packet, CallbackInfo ci) {
+    private void greetPlayers(ClientboundPlayerInfoUpdatePacket packet, CallbackInfo ci) {
         ci.cancel();
 
-        for (Entry entry : packet.getPlayerAdditionEntries()) {
+        for (Entry entry : packet.newEntries()) {
             if (entry.profile() != null) {
                 String name = entry.profile().name();
                 if (this.greeterNotifications != null && (Boolean)this.greeterNotifications.get()) {
@@ -168,7 +168,7 @@ public abstract class NotifierMixin extends Module {
                     if (luckyInt == 0) {
                         String greeting = this.suffixGreetings[ThreadLocalRandom.current().nextInt(this.suffixGreetings.length)];
                         this.bephax$enqueue(
-                            Text.of(
+                            Component.nullToEmpty(
                                 "\u00a78<"
                                     + Utils.rCC()
                                     + "\u00a7o\u2728\u00a7r\u00a78> \u00a7a"
@@ -185,7 +185,7 @@ public abstract class NotifierMixin extends Module {
                     } else {
                         String greeting = this.prefixGreetings[ThreadLocalRandom.current().nextInt(this.prefixGreetings.length)];
                         this.bephax$enqueue(
-                            Text.of(
+                            Component.nullToEmpty(
                                 "\u00a78<"
                                     + Utils.rCC()
                                     + "\u00a7o\u2728\u00a7r\u00a78> \u00a77"
@@ -202,7 +202,7 @@ public abstract class NotifierMixin extends Module {
                     }
                 } else {
                     this.bephax$enqueue(
-                        Text.of(this.simpleNotifications.get() ? "\u00a77[\u00a7a+\u00a77] " + name : "\u00a7f" + name + "\u00a77 joined.")
+                        Component.nullToEmpty(this.simpleNotifications.get() ? "\u00a77[\u00a7a+\u00a77] " + name : "\u00a7f" + name + "\u00a77 joined.")
                     );
                 }
             }
@@ -214,11 +214,11 @@ public abstract class NotifierMixin extends Module {
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void bidFarewell(PlayerRemoveS2CPacket packet, CallbackInfo ci) {
+    private void bidFarewell(ClientboundPlayerInfoRemovePacket packet, CallbackInfo ci) {
         ci.cancel();
-        if (this.mc.getNetworkHandler() != null) {
+        if (this.mc.getConnection() != null) {
             for (UUID id : packet.profileIds()) {
-                PlayerListEntry player = this.mc.getNetworkHandler().getPlayerListEntry(id);
+                PlayerInfo player = this.mc.getConnection().getPlayerInfo(id);
                 if (player != null) {
                     String name = player.getProfile().name();
                     if (this.greeterNotifications != null && (Boolean)this.greeterNotifications.get()) {
@@ -227,7 +227,7 @@ public abstract class NotifierMixin extends Module {
                         if (luckyInt == 0) {
                             String farewell = this.suffixFarewells[ThreadLocalRandom.current().nextInt(this.suffixFarewells.length)];
                             this.bephax$enqueue(
-                                Text.of(
+                                Component.nullToEmpty(
                                     "\u00a78<"
                                         + Utils.rCC()
                                         + "\u00a7o\u2728\u00a7r\u00a78> \u00a7c"
@@ -244,7 +244,7 @@ public abstract class NotifierMixin extends Module {
                         } else {
                             String farewell = this.prefixFarewells[ThreadLocalRandom.current().nextInt(this.prefixFarewells.length)];
                             this.bephax$enqueue(
-                                Text.of(
+                                Component.nullToEmpty(
                                     "\u00a78<"
                                         + Utils.rCC()
                                         + "\u00a7o\u2728\u00a7r\u00a78> \u00a77"
@@ -261,7 +261,7 @@ public abstract class NotifierMixin extends Module {
                         }
                     } else {
                         this.bephax$enqueue(
-                            Text.of(this.simpleNotifications.get() ? "\u00a77[\u00a7c-\u00a77] " + name : "\u00a7f" + name + "\u00a77 left.")
+                            Component.nullToEmpty(this.simpleNotifications.get() ? "\u00a77[\u00a7c-\u00a77] " + name : "\u00a7f" + name + "\u00a77 left.")
                         );
                     }
                 }

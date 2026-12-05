@@ -9,11 +9,11 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.world.Timer;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.chunk.ChunkStatus;
-import net.minecraft.client.world.ClientChunkManager;
+import net.minecraft.client.multiplayer.ClientChunkCache;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -63,7 +63,7 @@ public abstract class TimerMixin extends Module {
     @Unique
     private int tickCounter = 0;
     @Unique
-    private Vec3d lastPlayerPos = null;
+    private Vec3 lastPlayerPos = null;
     @Unique
     private double currentSpeed = 0.0;
 
@@ -195,13 +195,13 @@ public abstract class TimerMixin extends Module {
     private void onTick(Pre event) {
         if (Utils.canUpdate() && (Boolean)this.autoAdjust.get() && this.mc.player != null) {
             if (this.lastPlayerPos != null) {
-                Vec3d currentPos = this.mc.player.getEntityPos();
+                Vec3 currentPos = this.mc.player.position();
                 double distanceTraveled = currentPos.subtract(this.lastPlayerPos).multiply(1.0, 0.0, 1.0).length();
                 double speedBPS = distanceTraveled * 20.0;
                 this.currentSpeed = speedBPS * 3.6;
             }
 
-            this.lastPlayerPos = this.mc.player.getEntityPos();
+            this.lastPlayerPos = this.mc.player.position();
             this.tickCounter++;
             if (this.tickCounter >= (Integer)this.checkInterval.get()) {
                 this.tickCounter = 0;
@@ -230,9 +230,9 @@ public abstract class TimerMixin extends Module {
 
     @Unique
     private int countUnloadedChunks() {
-        if (this.mc.player != null && this.mc.world != null) {
-            ClientChunkManager chunkManager = this.mc.world.getChunkManager();
-            ChunkPos playerChunkPos = this.mc.player.getChunkPos();
+        if (this.mc.player != null && this.mc.level != null) {
+            ClientChunkCache chunkManager = this.mc.level.getChunkSource();
+            ChunkPos playerChunkPos = this.mc.player.chunkPosition();
             int radius = (Integer)this.checkRadius.get();
             int unloadedCount = 0;
 
@@ -240,7 +240,7 @@ public abstract class TimerMixin extends Module {
                 for (int z = -radius; z <= radius; z++) {
                     int chunkX = playerChunkPos.x + x;
                     int chunkZ = playerChunkPos.z + z;
-                    Chunk chunk = chunkManager.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
+                    ChunkAccess chunk = chunkManager.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
                     if (chunk == null) {
                         unloadedCount++;
                     }

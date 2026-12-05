@@ -35,15 +35,15 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.World;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.BlockState;
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.util.math.BlockPos.Mutable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.BlockPos.MutableBlockPos;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.Vec3;
 
 public class FlowESP extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -553,10 +553,10 @@ public class FlowESP extends Module {
 
     @EventHandler
     private void onChunkData(ChunkDataEvent event) {
-        if (this.mc.world != null && this.mc.world.getRegistryKey() != World.END) {
-            Chunk chunk = event.chunk();
+        if (this.mc.level != null && this.mc.level.dimension() != Level.END) {
+            ChunkAccess chunk = event.chunk();
             long key = chunk.getPos().toLong();
-            boolean nether = this.mc.world.getRegistryKey() == World.NETHER;
+            boolean nether = this.mc.level.dimension() == Level.NETHER;
             FlowESP.LRUCache<Long, FlowESP.ChunkData> cache = this.getCache();
             Set<Long> scannedSet = nether ? this.scannedNetherChunks : this.scannedOverworldChunks;
             if (!scannedSet.contains(key) && this.processing.add(key)) {
@@ -576,16 +576,16 @@ public class FlowESP extends Module {
     }
 
     private FlowESP.LRUCache<Long, FlowESP.ChunkData> getCache() {
-        return this.mc.world != null && this.mc.world.getRegistryKey() == World.NETHER ? this.netherCache : this.overworldCache;
+        return this.mc.level != null && this.mc.level.dimension() == Level.NETHER ? this.netherCache : this.overworldCache;
     }
 
     private Set<Long> getScannedSet() {
-        return this.mc.world != null && this.mc.world.getRegistryKey() == World.NETHER
+        return this.mc.level != null && this.mc.level.dimension() == Level.NETHER
             ? this.scannedNetherChunks
             : this.scannedOverworldChunks;
     }
 
-    private FlowESP.ChunkData scan(Chunk chunk, boolean nether) {
+    private FlowESP.ChunkData scan(ChunkAccess chunk, boolean nether) {
         int minY;
         int maxY;
         if (nether) {
@@ -608,12 +608,12 @@ public class FlowESP extends Module {
         List<FlowESP.FlowColumn> columns = new ArrayList<>();
         int srcTotal = 0;
         int flowTotal = 0;
-        Mutable pos = new Mutable();
+        MutableBlockPos pos = new MutableBlockPos();
 
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
-                int wx = chunk.getPos().getStartX() + lx;
-                int wz = chunk.getPos().getStartZ() + lz;
+                int wx = chunk.getPos().getMinBlockX() + lx;
+                int wz = chunk.getPos().getMinBlockZ() + lz;
                 int colBottom = -1;
                 int colTop = -1;
                 boolean colLava = false;
@@ -643,13 +643,13 @@ public class FlowESP extends Module {
                     } else if ((!nether || !isWater) && (nether || !isLava || (Boolean)this.detectLavaOverworld.get())) {
                         if (isWater) {
                             FluidState fs = state.getFluidState();
-                            if (fs.isStill() && this.countAdjSources(chunk, pos) >= 3) {
+                            if (fs.isSource() && this.countAdjSources(chunk, pos) >= 3) {
                                 continue;
                             }
                         }
 
                         FluidState fs = state.getFluidState();
-                        boolean isSrc = fs.isStill();
+                        boolean isSrc = fs.isSource();
                         boolean isRoofLevel = nether && isLava && y >= roofLevel;
                         if (colBottom == -1) {
                             colBottom = y;
@@ -681,16 +681,16 @@ public class FlowESP extends Module {
         return columns.isEmpty() ? null : new FlowESP.ChunkData(chunk.getPos().x, chunk.getPos().z, srcTotal, flowTotal, columns);
     }
 
-    private int countAdjSources(Chunk chunk, BlockPos pos) {
+    private int countAdjSources(ChunkAccess chunk, BlockPos pos) {
         int count = 0;
 
         for (int[] o : ADJ_OFFSETS) {
-            BlockPos n = pos.add(o[0], 0, o[1]);
-            int lx = n.getX() - chunk.getPos().getStartX();
-            int lz = n.getZ() - chunk.getPos().getStartZ();
+            BlockPos n = pos.offset(o[0], 0, o[1]);
+            int lx = n.getX() - chunk.getPos().getMinBlockX();
+            int lz = n.getZ() - chunk.getPos().getMinBlockZ();
             if (lx >= 0 && lx <= 15 && lz >= 0 && lz <= 15) {
                 BlockState s = chunk.getBlockState(n);
-                if (s.getBlock() == Blocks.WATER && s.getFluidState().isStill()) {
+                if (s.getBlock() == Blocks.WATER && s.getFluidState().isSource()) {
                     count++;
                 }
             }
@@ -717,7 +717,7 @@ public class FlowESP extends Module {
 
     @EventHandler
     private void onTick(Post event) {
-        if (this.mc.world != null && this.mc.player != null) {
+        if (this.mc.level != null && this.mc.player != null) {
             if (((SettingColor)this.lavaColor.get()).rainbow || ((SettingColor)this.waterColor.get()).rainbow) {
                 this.computeColors();
             }
@@ -732,8 +732,8 @@ public class FlowESP extends Module {
 
     private void evictDistant() {
         if (this.mc.player != null) {
-            int px = this.mc.player.getChunkPos().x;
-            int pz = this.mc.player.getChunkPos().z;
+            int px = this.mc.player.chunkPosition().x;
+            int pz = this.mc.player.chunkPosition().z;
             int dist = (Integer)this.evictDistance.get();
             int distSq = dist * dist;
             FlowESP.LRUCache<Long, FlowESP.ChunkData> cache = this.getCache();
@@ -763,8 +763,8 @@ public class FlowESP extends Module {
 
     @EventHandler
     private void onRender(Render3DEvent event) {
-        if (this.mc.world != null && this.mc.player != null && this.mc.world.getRegistryKey() != World.END) {
-            Object dim = this.mc.world.getRegistryKey();
+        if (this.mc.level != null && this.mc.player != null && this.mc.level.dimension() != Level.END) {
+            Object dim = this.mc.level.dimension();
             if (!dim.equals(this.lastRenderDim)) {
                 this.renderStates.clear();
                 this.lastRenderNanos = 0L;
@@ -772,7 +772,7 @@ public class FlowESP extends Module {
             }
 
             FlowESP.LRUCache<Long, FlowESP.ChunkData> cache = this.getCache();
-            Vec3d pp = this.mc.player.getEntityPos();
+            Vec3 pp = this.mc.player.position();
             int rdist = (Integer)this.renderDistance.get();
             int rdistSq = rdist * rdist;
             this.frameGradient = (Boolean)this.gradientMode.get();
@@ -844,7 +844,7 @@ public class FlowESP extends Module {
         }
     }
 
-    private void renderChunk(Render3DEvent event, FlowESP.ChunkData data, Vec3d pp, int rdistSq, float animAlpha, long nowMs) {
+    private void renderChunk(Render3DEvent event, FlowESP.ChunkData data, Vec3 pp, int rdistSq, float animAlpha, long nowMs) {
         int baseX = data.chunkX * 16;
         int baseZ = data.chunkZ * 16;
         long age = data.firstSeen > 0L ? Math.max(0L, nowMs - data.firstSeen) : 0L;
@@ -853,7 +853,7 @@ public class FlowESP extends Module {
         for (FlowESP.FlowColumn col : data.columns) {
             int wx = baseX + col.x;
             int wz = baseZ + col.z;
-            double bDistSq = pp.squaredDistanceTo(wx + 0.5, col.bottomY, wz + 0.5);
+            double bDistSq = pp.distanceToSqr(wx + 0.5, col.bottomY, wz + 0.5);
             if (!(bDistSq > rdistSq)) {
                 float distRatio = (float)(bDistSq / rdistSq);
                 if (this.frameGradient) {
@@ -963,7 +963,7 @@ public class FlowESP extends Module {
         }
 
         long key() {
-            return ChunkPos.toLong(this.chunkX, this.chunkZ);
+            return ChunkPos.asLong(this.chunkX, this.chunkZ);
         }
     }
 

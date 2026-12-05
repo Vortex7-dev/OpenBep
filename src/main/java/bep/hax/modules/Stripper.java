@@ -16,15 +16,15 @@ import meteordevelopment.meteorclient.settings.IntSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.item.AxeItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.Block;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class Stripper extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -147,10 +147,10 @@ public class Stripper extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null && this.mc.interactionManager != null) {
+        if (this.mc.player != null && this.mc.level != null && this.mc.gameMode != null) {
             Miner miner = (Miner)Modules.get().get(Miner.class);
             if (this.mc.player.isAlive()
-                && this.mc.currentScreen == null
+                && this.mc.screen == null
                 && !this.mc.player.isUsingItem()
                 && !MiningInput.baritoneActive()
                 && (miner == null || !miner.isActive())) {
@@ -158,7 +158,7 @@ public class Stripper extends Module {
                     this.tickTimer--;
                 } else if (this.state == Stripper.State.WAITING_FOR_FIRST_LOG || this.targetPos != null && this.workingPos != null) {
                     if (this.targetPos != null) {
-                        Stripper.State recovered = recoverTargetState(this.state, this.mc.world.getBlockState(this.targetPos));
+                        Stripper.State recovered = recoverTargetState(this.state, this.mc.level.getBlockState(this.targetPos));
                         if (recovered != this.state) {
                             this.cancelMining();
                             this.state = recovered;
@@ -176,13 +176,13 @@ public class Stripper extends Module {
 
                     switch (this.state) {
                         case WAITING_FOR_FIRST_LOG:
-                            BlockPos playerPos = this.mc.player.getBlockPos();
+                            BlockPos playerPos = this.mc.player.blockPosition();
 
                             for (int x = -3; x <= 3; x++) {
                                 for (int y = -1; y <= 2; y++) {
                                     for (int z = -3; z <= 3; z++) {
-                                        BlockPos checkPos = playerPos.add(x, y, z);
-                                        Block block = this.mc.world.getBlockState(checkPos).getBlock();
+                                        BlockPos checkPos = playerPos.offset(x, y, z);
+                                        Block block = this.mc.level.getBlockState(checkPos).getBlock();
                                         if (LOGS.contains(block) && !this.firstLogDetected) {
                                             this.workingPos = checkPos;
                                             this.targetPos = checkPos;
@@ -202,12 +202,12 @@ public class Stripper extends Module {
                                 return;
                             }
 
-                            BlockHitResult hit = PlacementUtils.getSupportHit(this.workingPos, this.mc.player.getBlockInteractionRange());
+                            BlockHitResult hit = PlacementUtils.getSupportHit(this.workingPos, this.mc.player.blockInteractionRange());
                             if (hit == null) {
                                 return;
                             }
 
-                            Vec3d target = hit.getPos();
+                            Vec3 target = hit.getLocation();
                             if (!this.aimedAt(target, hit.getBlockPos())) {
                                 return;
                             }
@@ -230,8 +230,8 @@ public class Stripper extends Module {
                                 return;
                             }
 
-                            BlockHitResult hitResult = PlacementUtils.getSupportHit(this.workingPos, this.mc.player.getBlockInteractionRange());
-                            if (hitResult == null || !this.mc.world.getBlockState(this.workingPos).isReplaceable()) {
+                            BlockHitResult hitResult = PlacementUtils.getSupportHit(this.workingPos, this.mc.player.blockInteractionRange());
+                            if (hitResult == null || !this.mc.level.getBlockState(this.workingPos).canBeReplaced()) {
                                 return;
                             }
 
@@ -240,19 +240,19 @@ public class Stripper extends Module {
                             }
 
                             ((PlayerInventoryAccessor)this.mc.player.getInventory()).setSelectedSlot(logSlot);
-                            Vec3d targetx = hitResult.getPos();
+                            Vec3 targetx = hitResult.getLocation();
                             if (!this.aimedAt(targetx, hitResult.getBlockPos())) {
                                 return;
                             }
 
-                            this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, hitResult);
-                            this.mc.player.swingHand(Hand.MAIN_HAND);
+                            this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hitResult);
+                            this.mc.player.swing(InteractionHand.MAIN_HAND);
                             this.state = Stripper.State.WAIT_AFTER_PLACE;
                             this.tickTimer = BepSettings.placeDelay();
                             this.targetPos = this.workingPos;
                             break;
                         case WAIT_AFTER_PLACE:
-                            if (this.workingPos != null && LOGS.contains(this.mc.world.getBlockState(this.workingPos).getBlock())) {
+                            if (this.workingPos != null && LOGS.contains(this.mc.level.getBlockState(this.workingPos).getBlock())) {
                                 this.state = Stripper.State.ROTATING_TO_STRIP;
                                 this.rotationTimer = (Integer)this.rotationTime.get();
                             } else {
@@ -266,12 +266,12 @@ public class Stripper extends Module {
                                 return;
                             }
 
-                            BlockHitResult hitx = PlacementUtils.getBlockHit(this.targetPos, this.mc.player.getBlockInteractionRange());
+                            BlockHitResult hitx = PlacementUtils.getBlockHit(this.targetPos, this.mc.player.blockInteractionRange());
                             if (hitx == null) {
                                 return;
                             }
 
-                            Vec3d targetx2 = hitx.getPos();
+                            Vec3 targetx2 = hitx.getLocation();
                             if (!this.aimedAt(targetx2, hitx.getBlockPos())) {
                                 return;
                             }
@@ -288,14 +288,14 @@ public class Stripper extends Module {
                             }
 
                             int slot = (Integer)this.axeSlot.get() - 1;
-                            ItemStack stack = this.mc.player.getInventory().getStack(slot);
+                            ItemStack stack = this.mc.player.getInventory().getItem(slot);
                             if (stack.isEmpty() || !(stack.getItem() instanceof AxeItem)) {
                                 this.error("No axe in slot %s", new Object[]{this.axeSlot.get()});
                                 this.toggle();
                                 return;
                             }
 
-                            BlockHitResult hitResultx = PlacementUtils.getBlockHit(this.targetPos, this.mc.player.getBlockInteractionRange());
+                            BlockHitResult hitResultx = PlacementUtils.getBlockHit(this.targetPos, this.mc.player.blockInteractionRange());
                             if (hitResultx == null) {
                                 return;
                             }
@@ -305,18 +305,18 @@ public class Stripper extends Module {
                             }
 
                             ((PlayerInventoryAccessor)this.mc.player.getInventory()).setSelectedSlot(slot);
-                            Vec3d targetxx = hitResultx.getPos();
+                            Vec3 targetxx = hitResultx.getLocation();
                             if (!this.aimedAt(targetxx, hitResultx.getBlockPos())) {
                                 return;
                             }
 
-                            this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, hitResultx);
-                            this.mc.player.swingHand(Hand.MAIN_HAND);
+                            this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hitResultx);
+                            this.mc.player.swing(InteractionHand.MAIN_HAND);
                             this.state = Stripper.State.WAIT_AFTER_STRIP;
                             this.tickTimer = (Integer)this.stripDelay.get();
                             break;
                         case WAIT_AFTER_STRIP:
-                            if (this.targetPos != null && STRIPPED_LOGS.contains(this.mc.world.getBlockState(this.targetPos).getBlock())) {
+                            if (this.targetPos != null && STRIPPED_LOGS.contains(this.mc.level.getBlockState(this.targetPos).getBlock())) {
                                 if ((Boolean)this.autoMine.get()) {
                                     this.state = Stripper.State.ROTATING_TO_BREAK;
                                     this.rotationTimer = (Integer)this.rotationTime.get();
@@ -324,7 +324,7 @@ public class Stripper extends Module {
                                     this.state = Stripper.State.WAIT_BEFORE_NEXT;
                                     this.tickTimer = (Integer)this.breakDelay.get();
                                 }
-                            } else if (this.targetPos != null && LOGS.contains(this.mc.world.getBlockState(this.targetPos).getBlock())) {
+                            } else if (this.targetPos != null && LOGS.contains(this.mc.level.getBlockState(this.targetPos).getBlock())) {
                                 this.state = Stripper.State.ROTATING_TO_STRIP;
                                 this.rotationTimer = (Integer)this.rotationTime.get();
                             } else {
@@ -338,12 +338,12 @@ public class Stripper extends Module {
                                 return;
                             }
 
-                            BlockHitResult hitxx = PlacementUtils.getBlockHit(this.targetPos, this.mc.player.getBlockInteractionRange());
+                            BlockHitResult hitxx = PlacementUtils.getBlockHit(this.targetPos, this.mc.player.blockInteractionRange());
                             if (hitxx == null) {
                                 return;
                             }
 
-                            Vec3d targetxx2 = hitxx.getPos();
+                            Vec3 targetxx2 = hitxx.getLocation();
                             if (!this.aimedAt(targetxx2, hitxx.getBlockPos())) {
                                 return;
                             }
@@ -359,28 +359,28 @@ public class Stripper extends Module {
                                 return;
                             }
 
-                            if (this.mc.world.getBlockState(this.targetPos).isReplaceable()) {
+                            if (this.mc.level.getBlockState(this.targetPos).canBeReplaced()) {
                                 this.finishBreak();
                                 return;
                             }
 
-                            if (!STRIPPED_LOGS.contains(this.mc.world.getBlockState(this.targetPos).getBlock()) || this.mc.player.isUsingItem()) {
+                            if (!STRIPPED_LOGS.contains(this.mc.level.getBlockState(this.targetPos).getBlock()) || this.mc.player.isUsingItem()) {
                                 return;
                             }
 
-                            BlockHitResult hitxxx = PlacementUtils.getBlockHit(this.targetPos, this.mc.player.getBlockInteractionRange());
+                            BlockHitResult hitxxx = PlacementUtils.getBlockHit(this.targetPos, this.mc.player.blockInteractionRange());
                             if (hitxxx == null) {
                                 return;
                             }
 
                             MiningInput.getInstance().mine(this, this.targetPos, (Integer)this.axeSlot.get() - 1);
-                            if (this.mc.world.getBlockState(this.targetPos).isReplaceable()) {
+                            if (this.mc.level.getBlockState(this.targetPos).canBeReplaced()) {
                                 this.state = Stripper.State.WAIT_AFTER_BREAK;
                                 this.tickTimer = 2;
                             }
                             break;
                         case WAIT_AFTER_BREAK:
-                            if (this.targetPos != null && !this.mc.world.getBlockState(this.targetPos).isReplaceable()) {
+                            if (this.targetPos != null && !this.mc.level.getBlockState(this.targetPos).canBeReplaced()) {
                                 this.state = Stripper.State.BREAKING;
                                 this.tickTimer = 1;
                             } else {
@@ -418,18 +418,18 @@ public class Stripper extends Module {
         return switch (phase) {
             case ROTATING_TO_PLACE, PLACING_LOG -> log
                 ? Stripper.State.ROTATING_TO_STRIP
-                : (stripped ? Stripper.State.WAIT_AFTER_STRIP : (target.isReplaceable() ? phase : Stripper.State.WAITING_FOR_FIRST_LOG));
+                : (stripped ? Stripper.State.WAIT_AFTER_STRIP : (target.canBeReplaced() ? phase : Stripper.State.WAITING_FOR_FIRST_LOG));
             default -> phase;
             case ROTATING_TO_STRIP, STRIPPING -> log
                 ? phase
                 : (
                     stripped
                         ? Stripper.State.WAIT_AFTER_STRIP
-                        : (target.isReplaceable() ? Stripper.State.WAIT_BEFORE_NEXT : Stripper.State.WAITING_FOR_FIRST_LOG)
+                        : (target.canBeReplaced() ? Stripper.State.WAIT_BEFORE_NEXT : Stripper.State.WAITING_FOR_FIRST_LOG)
                 );
             case ROTATING_TO_BREAK, BREAKING, WAIT_AFTER_BREAK -> stripped
                 ? phase
-                : (log ? Stripper.State.ROTATING_TO_STRIP : (target.isReplaceable() ? Stripper.State.WAIT_BEFORE_NEXT : Stripper.State.WAITING_FOR_FIRST_LOG));
+                : (log ? Stripper.State.ROTATING_TO_STRIP : (target.canBeReplaced() ? Stripper.State.WAIT_BEFORE_NEXT : Stripper.State.WAITING_FOR_FIRST_LOG));
         };
     }
 
@@ -444,9 +444,9 @@ public class Stripper extends Module {
         this.tickTimer = (Integer)this.breakDelay.get();
     }
 
-    private boolean aimedAt(Vec3d point, BlockPos pos) {
+    private boolean aimedAt(Vec3 point, BlockPos pos) {
         RotationUtils rotation = RotationUtils.getInstance();
-        float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), point);
+        float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), point);
         return rotation.setRotationSilent(this, 35, aim[0], aim[1], BepSettings.aimTurnSpeed())
             && rotation.isAlignedFor(this)
             && GrimUtils.sentAimHitsBlock(pos);
@@ -454,9 +454,9 @@ public class Stripper extends Module {
 
     private int findLogInInventory() {
         for (int i = 0; i < 9; i++) {
-            ItemStack stack = this.mc.player.getInventory().getStack(i);
+            ItemStack stack = this.mc.player.getInventory().getItem(i);
             if (!stack.isEmpty()) {
-                Block block = Block.getBlockFromItem(stack.getItem());
+                Block block = Block.byItem(stack.getItem());
                 if (LOGS.contains(block)) {
                     return i;
                 }

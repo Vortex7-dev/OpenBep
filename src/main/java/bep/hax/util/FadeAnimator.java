@@ -1,6 +1,6 @@
 package bep.hax.util;
 
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
 
 public class FadeAnimator {
     private float alpha;
@@ -13,7 +13,7 @@ public class FadeAnimator {
         long now = System.nanoTime();
         float dt = this.lastNanos == 0L ? 0.0F : (float)(now - this.lastNanos) / 1.0E9F;
         this.lastNanos = now;
-        dt = MathHelper.clamp(dt, 0.0F, 0.1F);
+        dt = Mth.clamp(dt, 0.0F, 0.1F);
         if (!enabled) {
             this.alpha = targetVisible ? 1.0F : 0.0F;
         } else {
@@ -37,7 +37,7 @@ public class FadeAnimator {
 
     public int apply(int argb) {
         int a = argb >>> 24 & 0xFF;
-        a = MathHelper.clamp(Math.round(a * this.alpha), 0, 255);
+        a = Mth.clamp(Math.round(a * this.alpha), 0, 255);
         return a << 24 | argb & 16777215;
     }
 }

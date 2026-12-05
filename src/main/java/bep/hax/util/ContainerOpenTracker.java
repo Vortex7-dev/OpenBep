@@ -7,29 +7,29 @@ import meteordevelopment.meteorclient.events.game.OpenScreenEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.mob.ShulkerEntity;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.block.entity.ShulkerBoxBlockEntity;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.enums.ChestType;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.screen.ScreenHandlerType;
-import net.minecraft.network.packet.s2c.play.OpenScreenS2CPacket;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.block.entity.ShulkerBoxBlockEntity.AnimationStage;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.monster.Shulker;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity.AnimationStatus;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.phys.Vec3;
 
 public final class ContainerOpenTracker {
     private static final ContainerOpenTracker INSTANCE = new ContainerOpenTracker();
-    private final ContainerOpenTracker.State<BlockPos, ScreenHandlerType<?>, ScreenHandler> state = new ContainerOpenTracker.State<>();
+    private final ContainerOpenTracker.State<BlockPos, MenuType<?>, AbstractContainerMenu> state = new ContainerOpenTracker.State<>();
     private Object player;
     private Object level;
     private Object connection;
@@ -43,25 +43,25 @@ public final class ContainerOpenTracker {
         return INSTANCE;
     }
 
-    public synchronized BlockPos position(ScreenHandler menu) {
-        return this.context() && menu == MeteorClient.mc.player.currentScreenHandler && this.screen == MeteorClient.mc.currentScreen ? this.state.position(menu) : null;
+    public synchronized BlockPos position(AbstractContainerMenu menu) {
+        return this.context() && menu == MeteorClient.mc.player.containerMenu && this.screen == MeteorClient.mc.screen ? this.state.position(menu) : null;
     }
 
-    public synchronized BlockPos closedPosition(ScreenHandler menu) {
+    public synchronized BlockPos closedPosition(AbstractContainerMenu menu) {
         return this.context() ? this.state.position(menu) : null;
     }
 
     private boolean context() {
         if (this.player != MeteorClient.mc.player
-            || this.level != MeteorClient.mc.world
-            || this.connection != MeteorClient.mc.getNetworkHandler()
+            || this.level != MeteorClient.mc.level
+            || this.connection != MeteorClient.mc.getConnection()
             || MeteorClient.mc.player == null
             || !MeteorClient.mc.player.isAlive()) {
             this.state.reset();
             this.screen = null;
             this.player = MeteorClient.mc.player;
-            this.level = MeteorClient.mc.world;
-            this.connection = MeteorClient.mc.getNetworkHandler();
+            this.level = MeteorClient.mc.level;
+            this.connection = MeteorClient.mc.getConnection();
         }
 
         return this.player != null && this.level != null && this.connection != null && MeteorClient.mc.player.isAlive();
@@ -69,18 +69,18 @@ public final class ContainerOpenTracker {
 
     @EventHandler
     private synchronized void onSent(Sent event) {
-        if (this.context() && event.connection == MeteorClient.mc.getNetworkHandler().getConnection()) {
-            if (event.packet instanceof PlayerInteractBlockC2SPacket packet) {
-                BlockPos pos = packet.getBlockHitResult().getBlockPos().toImmutable();
+        if (this.context() && event.connection == MeteorClient.mc.getConnection().getConnection()) {
+            if (event.packet instanceof ServerboundUseItemOnPacket packet) {
+                BlockPos pos = packet.getHitResult().getBlockPos().immutable();
                 boolean opens = ContainerOpenTracker.State.mayOpen(
-                    packet.getHand() == Hand.MAIN_HAND,
-                    InventoryManager.getInstance().getServerInput().sneak(),
-                    !MeteorClient.mc.player.getMainHandStack().isEmpty() || !MeteorClient.mc.player.getOffHandStack().isEmpty(),
+                    packet.getHand() == InteractionHand.MAIN_HAND,
+                    InventoryManager.getInstance().getServerInput().shift(),
+                    !MeteorClient.mc.player.getMainHandItem().isEmpty() || !MeteorClient.mc.player.getOffhandItem().isEmpty(),
                     blocked(pos)
                 );
                 this.state.begin(pos, opens ? ContainerSession.typeAt(pos) : null, System.nanoTime());
                 this.screen = null;
-            } else if (event.packet instanceof PlayerInteractEntityC2SPacket || event.packet instanceof PlayerInteractItemC2SPacket) {
+            } else if (event.packet instanceof ServerboundInteractPacket || event.packet instanceof ServerboundUseItemPacket) {
                 this.state.interrupt();
                 this.screen = null;
             }
@@ -88,35 +88,35 @@ public final class ContainerOpenTracker {
     }
 
     public static boolean blocked(BlockPos pos) {
-        BlockState block = MeteorClient.mc.world.getBlockState(pos);
+        BlockState block = MeteorClient.mc.level.getBlockState(pos);
         if (!(block.getBlock() instanceof ChestBlock)) {
-            if (block.isOf(Blocks.ENDER_CHEST)) {
-                BlockPos above = pos.up();
-                return MeteorClient.mc.world.getBlockState(above).isSolidBlock(MeteorClient.mc.world, above);
+            if (block.is(Blocks.ENDER_CHEST)) {
+                BlockPos above = pos.above();
+                return MeteorClient.mc.level.getBlockState(above).isRedstoneConductor(MeteorClient.mc.level, above);
             } else {
                 return block.getBlock() instanceof ShulkerBoxBlock
-                        && MeteorClient.mc.world.getBlockEntity(pos) instanceof ShulkerBoxBlockEntity box
-                        && box.getAnimationStage() == AnimationStage.CLOSED
+                        && MeteorClient.mc.level.getBlockEntity(pos) instanceof ShulkerBoxBlockEntity box
+                        && box.getAnimationStatus() == AnimationStatus.CLOSED
                     ? !MeteorClient.mc
-                        .world
-                        .isSpaceEmpty(
-                            ShulkerEntity.calculateBoundingBox(1.0F, (Direction)block.get(ShulkerBoxBlock.FACING), 0.0F, 0.5F, Vec3d.ofBottomCenter(pos))
-                                .contract(1.0E-6)
+                        .level
+                        .noCollision(
+                            Shulker.getProgressDeltaAabb(1.0F, (Direction)block.getValue(ShulkerBoxBlock.FACING), 0.0F, 0.5F, Vec3.atBottomCenterOf(pos))
+                                .deflate(1.0E-6)
                         )
                     : false;
             }
         } else {
-            return ChestBlock.isChestBlocked(MeteorClient.mc.world, pos)
-                || block.get(ChestBlock.CHEST_TYPE) != ChestType.SINGLE
-                    && ChestBlock.isChestBlocked(MeteorClient.mc.world, pos.offset(ChestBlock.getFacing(block)));
+            return ChestBlock.isChestBlockedAt(MeteorClient.mc.level, pos)
+                || block.getValue(ChestBlock.TYPE) != ChestType.SINGLE
+                    && ChestBlock.isChestBlockedAt(MeteorClient.mc.level, pos.relative(ChestBlock.getConnectedDirection(block)));
         }
     }
 
     @EventHandler
     private synchronized void onReceive(Receive event) {
-        if (!event.isCancelled() && this.context() && event.connection == MeteorClient.mc.getNetworkHandler().getConnection()) {
-            if (event.packet instanceof OpenScreenS2CPacket packet) {
-                this.state.acknowledge(packet.getScreenHandlerType(), packet.getSyncId(), System.nanoTime());
+        if (!event.isCancelled() && this.context() && event.connection == MeteorClient.mc.getConnection().getConnection()) {
+            if (event.packet instanceof ClientboundOpenScreenPacket packet) {
+                this.state.acknowledge(packet.getType(), packet.getContainerId(), System.nanoTime());
             }
         }
     }
@@ -124,16 +124,16 @@ public final class ContainerOpenTracker {
     @EventHandler
     private synchronized void onScreen(OpenScreenEvent event) {
         if (!event.isCancelled() && this.context()) {
-            if (event.screen instanceof HandledScreen<?> container) {
-                ScreenHandler menu = container.getScreenHandler();
-                ScreenHandlerType<?> type = menu == MeteorClient.mc.player.playerScreenHandler ? null : typeOf(menu);
+            if (event.screen instanceof AbstractContainerScreen<?> container) {
+                AbstractContainerMenu menu = container.getMenu();
+                MenuType<?> type = menu == MeteorClient.mc.player.inventoryMenu ? null : typeOf(menu);
                 if (type == null) {
                     this.state.interrupt();
                     this.screen = null;
                     return;
                 }
 
-                if (this.state.accept(menu, type, menu.syncId)) {
+                if (this.state.accept(menu, type, menu.containerId)) {
                     this.screen = event.screen;
                 }
             } else if (event.screen != null) {
@@ -143,7 +143,7 @@ public final class ContainerOpenTracker {
         }
     }
 
-    private static ScreenHandlerType<?> typeOf(ScreenHandler menu) {
+    private static MenuType<?> typeOf(AbstractContainerMenu menu) {
         try {
             return menu.getType();
         } catch (UnsupportedOperationException var2) {

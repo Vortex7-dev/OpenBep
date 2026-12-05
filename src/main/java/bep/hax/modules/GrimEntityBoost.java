@@ -18,18 +18,18 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.EnumSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.vehicle.AbstractBoatEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.MovementType;
-import net.minecraft.entity.passive.BatEntity;
-import net.minecraft.entity.passive.ParrotEntity;
-import net.minecraft.entity.decoration.ArmorStandEntity;
-import net.minecraft.entity.vehicle.AbstractMinecartEntity;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ambient.Bat;
+import net.minecraft.world.entity.animal.parrot.Parrot;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class GrimEntityBoost extends Module {
     private static final double PER_ENTITY = 0.08;
@@ -99,7 +99,7 @@ public class GrimEntityBoost extends Module {
     private int debugTicks;
     private int appliedTicks;
     private boolean boostPending;
-    private Vec3d lastPos;
+    private Vec3 lastPos;
     private Object trackedPlayer;
     private Object trackedWorld;
     private final AtomicBoolean correctionReceived = new AtomicBoolean();
@@ -114,7 +114,7 @@ public class GrimEntityBoost extends Module {
         this.debugTicks = 0;
         this.appliedTicks = 0;
         this.trackedPlayer = this.mc.player;
-        this.trackedWorld = this.mc.world;
+        this.trackedWorld = this.mc.level;
     }
 
     public void onDeactivate() {
@@ -138,7 +138,7 @@ public class GrimEntityBoost extends Module {
 
     @EventHandler
     private void onPacketReceive(Receive event) {
-        if (event.packet instanceof PlayerPositionLookS2CPacket) {
+        if (event.packet instanceof ClientboundPlayerPositionPacket) {
             this.correctionReceived.set(true);
         }
     }
@@ -150,24 +150,24 @@ public class GrimEntityBoost extends Module {
             this.lastPos = null;
         }
 
-        if (this.mc.player != this.trackedPlayer || this.mc.world != this.trackedWorld) {
+        if (this.mc.player != this.trackedPlayer || this.mc.level != this.trackedWorld) {
             this.resetContact();
             this.trackedPlayer = this.mc.player;
-            this.trackedWorld = this.mc.world;
+            this.trackedWorld = this.mc.level;
         }
 
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             int protocol = ViaProtocolUtil.targetProtocol();
             if (this.mc.player.isAlive()
-                && !this.mc.player.hasVehicle()
+                && !this.mc.player.isPassenger()
                 && !this.mc.player.isSpectator()
                 && !this.mc.player.getAbilities().flying
                 && (protocol < 0 || protocol >= 107)) {
                 this.live = this.countPushable();
                 this.count = record(this.recentCounts, this.live);
                 this.spent = 0.0;
-                this.boostPending = this.count > 0 && (!(Boolean)this.airborneOnly.get() || !this.mc.player.isOnGround());
-                this.lastPos = this.mc.player.getEntityPos();
+                this.boostPending = this.count > 0 && (!(Boolean)this.airborneOnly.get() || !this.mc.player.onGround());
+                this.lastPos = this.mc.player.position();
             } else {
                 this.resetContact();
             }
@@ -176,9 +176,9 @@ public class GrimEntityBoost extends Module {
 
     @EventHandler
     private void onTickPost(Post event) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             if (BepSettings.debug() && ++this.debugTicks >= 20) {
-                double bpt = this.mc.player.getVelocity().horizontalLength();
+                double bpt = this.mc.player.getDeltaMovement().horizontalDistance();
                 this.info(
                     "(highlight)%d(default) entities | %+.3f/axis on %d/%d ticks | %.2f b/t / %.0f m/s",
                     new Object[]{this.count, this.spent, this.appliedTicks, this.debugTicks, bpt, bpt * 20.0}
@@ -193,17 +193,17 @@ public class GrimEntityBoost extends Module {
         priority = -200
     )
     private void onMove(PlayerMoveEvent event) {
-        if (this.boostPending && event.type == MovementType.SELF) {
+        if (this.boostPending && event.type == MoverType.SELF) {
             this.boostPending = false;
             if (this.mc.player != null
-                && this.mc.world != null
+                && this.mc.level != null
                 && this.mc.player == this.trackedPlayer
-                && this.mc.world == this.trackedWorld
+                && this.mc.level == this.trackedWorld
                 && this.mc.player.isAlive()
-                && !this.mc.player.hasVehicle()
+                && !this.mc.player.isPassenger()
                 && !this.correctionReceived.get()) {
-                if (event.movement != Vec3d.ZERO) {
-                    Vec3d velocity = event.movement;
+                if (event.movement != Vec3.ZERO) {
+                    Vec3 velocity = event.movement;
                     double budget = this.mode.get() == GrimEntityBoost.Mode.Issue ? 0.06 : 0.08 * this.count * (Double)this.safety.get();
                     if (!(budget <= 0.0)) {
                         double dx;
@@ -212,27 +212,27 @@ public class GrimEntityBoost extends Module {
                             dx = velocity.x <= 0.0 ? -budget : budget;
                             dz = velocity.z <= 0.0 ? -budget : budget;
                         } else {
-                            Vec3d heading = this.heading(velocity);
+                            Vec3 heading = this.heading(velocity);
                             double scale = budget / Math.max(Math.abs(heading.x), Math.abs(heading.z));
                             dx = heading.x * scale;
                             dz = heading.z * scale;
                         }
 
-                        Vec3d push = cappedPush(
+                        Vec3 push = cappedPush(
                             velocity,
                             dx,
                             dz,
                             (Double)this.maxSpeed.get(),
                             verticalAllowance(
                                 this.mode.get() == GrimEntityBoost.Mode.Ride && (Boolean)this.vertical.get(),
-                                this.mc.player.isGliding(),
+                                this.mc.player.isFallFlying(),
                                 this.countPushable(true),
                                 (Double)this.safety.get()
                             )
                         );
-                        if (push.lengthSquared() != 0.0) {
-                            Vec3d boosted = velocity.add(push);
-                            this.mc.player.setVelocity(boosted);
+                        if (push.lengthSqr() != 0.0) {
+                            Vec3 boosted = velocity.add(push);
+                            this.mc.player.setDeltaMovement(boosted);
                             ((IVec3d)event.movement).meteor$set(boosted);
                             this.spent = Math.max(Math.abs(push.x), Math.abs(push.z));
                             this.appliedTicks++;
@@ -249,12 +249,12 @@ public class GrimEntityBoost extends Module {
         return Arrays.stream(recent).max().orElse(0);
     }
 
-    static Vec3d cappedPush(Vec3d velocity, double dx, double dz, double cap, double dy) {
+    static Vec3 cappedPush(Vec3 velocity, double dx, double dz, double cap, double dy) {
         double speed = Math.sqrt((velocity.x + dx) * (velocity.x + dx) + (velocity.z + dz) * (velocity.z + dz));
         if (speed > cap) {
-            double current = velocity.horizontalLength();
+            double current = velocity.horizontalDistance();
             if (current >= cap) {
-                return Vec3d.ZERO;
+                return Vec3.ZERO;
             }
 
             double room = (cap - current) / (speed - current);
@@ -262,36 +262,36 @@ public class GrimEntityBoost extends Module {
             dz *= room;
         }
 
-        return new Vec3d(dx, dy, dz);
+        return new Vec3(dx, dy, dz);
     }
 
     static double verticalAllowance(boolean enabled, boolean gliding, int currentContacts, double safety) {
         return enabled && gliding && currentContacts > 0 ? 0.05 * safety : 0.0;
     }
 
-    private Vec3d heading(Vec3d velocity) {
-        if (this.direction.get() == GrimEntityBoost.Direction.Motion && velocity.horizontalLength() > 1.0E-4) {
-            return new Vec3d(velocity.x, 0.0, velocity.z).normalize();
+    private Vec3 heading(Vec3 velocity) {
+        if (this.direction.get() == GrimEntityBoost.Direction.Motion && velocity.horizontalDistance() > 1.0E-4) {
+            return new Vec3(velocity.x, 0.0, velocity.z).normalize();
         } else {
-            double yaw = Math.toRadians(this.mc.player.getYaw());
-            return new Vec3d(-Math.sin(yaw), 0.0, Math.cos(yaw));
+            double yaw = Math.toRadians(this.mc.player.getYRot());
+            return new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
         }
     }
 
     private int countPushable() {
-        return this.countPushable(this.mc.player.isGliding());
+        return this.countPushable(this.mc.player.isFallFlying());
     }
 
     private int countPushable(boolean currentOnly) {
-        if (!this.mc.player.hasVehicle() && !this.mc.player.isSpectator()) {
-            Box box = this.contactBox(currentOnly);
+        if (!this.mc.player.isPassenger() && !this.mc.player.isSpectator()) {
+            AABB box = this.contactBox(currentOnly);
             int found = 0;
 
-            for (Entity entity : this.mc.world.getEntities()) {
+            for (Entity entity : this.mc.level.entitiesForRendering()) {
                 if (entity != this.mc.player
                     && !entity.isSpectator()
                     && this.isPushable(entity)
-                    && GrimContactGeometry.canPush(entity.getScoreboardTeam(), this.mc.player.getScoreboardTeam())
+                    && GrimContactGeometry.canPush(entity.getTeam(), this.mc.player.getTeam())
                     && GrimContactGeometry.touches(box, entity.getBoundingBox())) {
                     found++;
                 }
@@ -304,15 +304,15 @@ public class GrimEntityBoost extends Module {
     }
 
     private boolean isPushable(Entity entity) {
-        return !(entity instanceof ArmorStandEntity) && !(entity instanceof BatEntity) && !(entity instanceof ParrotEntity)
-            ? entity instanceof LivingEntity || entity instanceof AbstractBoatEntity || entity instanceof AbstractMinecartEntity
+        return !(entity instanceof ArmorStand) && !(entity instanceof Bat) && !(entity instanceof Parrot)
+            ? entity instanceof LivingEntity || entity instanceof AbstractBoat || entity instanceof AbstractMinecart
             : false;
     }
 
-    private Box contactBox(boolean currentOnly) {
-        Vec3d pos = this.mc.player.getEntityPos();
-        Vec3d previous = !currentOnly && this.lastPos != null ? this.lastPos : pos;
-        return GrimContactGeometry.entityContact(previous, pos, (float)this.mc.player.getAttributeValue(EntityAttributes.SCALE), this.movementThreshold());
+    private AABB contactBox(boolean currentOnly) {
+        Vec3 pos = this.mc.player.position();
+        Vec3 previous = !currentOnly && this.lastPos != null ? this.lastPos : pos;
+        return GrimContactGeometry.entityContact(previous, pos, (float)this.mc.player.getAttributeValue(Attributes.SCALE), this.movementThreshold());
     }
 
     private double movementThreshold() {

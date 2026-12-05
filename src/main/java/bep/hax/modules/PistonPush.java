@@ -38,35 +38,35 @@ import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.BlockEventS2CPacket;
-import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.ChunkDeltaUpdateS2CPacket;
-import net.minecraft.block.PistonBlock;
-import net.minecraft.block.BlockState;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundBlockEventPacket;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 public class PistonPush extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -194,17 +194,17 @@ public class PistonPush extends Module {
                 .defaultValue(new SettingColor(70, 230, 190, 180))
                 .build()
         );
-    private static final Predicate<ItemStack> PISTONS = s -> s.isOf(Items.PISTON) || s.isOf(Items.STICKY_PISTON);
-    private static final Predicate<ItemStack> REDSTONE = s -> s.isOf(Items.REDSTONE_BLOCK);
+    private static final Predicate<ItemStack> PISTONS = s -> s.is(Items.PISTON) || s.is(Items.STICKY_PISTON);
+    private static final Predicate<ItemStack> REDSTONE = s -> s.is(Items.REDSTONE_BLOCK);
     private static final long QUARANTINE_MS = 3000L;
     private final Map<BlockPos, Integer> failedPositions = new HashMap<>();
     private final Map<UUID, Integer> pushedTargets = new HashMap<>();
     private final Map<BlockPos, PistonPush.Prediction> unconfirmed = new HashMap<>();
-    private net.minecraft.client.world.ClientWorld context;
-    private PlayerEntity target;
+    private net.minecraft.client.multiplayer.ClientLevel context;
+    private Player target;
     private PistonPushPlanner.Plan plan;
     private PistonPushSequence sequence;
-    private Vec3d start;
+    private Vec3 start;
     private int tick;
     private int lastPlaceTick = -100;
     private String status = "Searching";
@@ -214,11 +214,11 @@ public class PistonPush extends Module {
     }
 
     public void onActivate() {
-        if (this.context != this.mc.world) {
+        if (this.context != this.mc.level) {
             this.unconfirmed.clear();
         }
 
-        this.context = this.mc.world;
+        this.context = this.mc.level;
         this.failedPositions.clear();
         this.pushedTargets.clear();
         this.tick = 0;
@@ -243,9 +243,9 @@ public class PistonPush extends Module {
     )
     private void onTick(Pre event) {
         this.tick++;
-        if (this.mc.player == null || this.mc.world == null || this.mc.interactionManager == null || !this.mc.player.isAlive()) {
+        if (this.mc.player == null || this.mc.level == null || this.mc.gameMode == null || !this.mc.player.isAlive()) {
             this.clearPlan();
-        } else if (this.context != this.mc.world) {
+        } else if (this.context != this.mc.level) {
             this.onActivate();
         } else {
             this.failedPositions.values().removeIf(until -> until <= this.tick);
@@ -253,12 +253,12 @@ public class PistonPush extends Module {
             long now = System.currentTimeMillis();
             this.unconfirmed
                 .entrySet()
-                .removeIf(e -> !this.mc.world.getBlockState(e.getKey()).equals(e.getValue().state()) || now - e.getValue().at() > 3000L);
+                .removeIf(e -> !this.mc.level.getBlockState(e.getKey()).equals(e.getValue().state()) || now - e.getValue().at() > 3000L);
             if (this.mc.player.isSpectator()
                 || this.mc.getCameraEntity() != this.mc.player
-                || this.mc.currentScreen != null
+                || this.mc.screen != null
                 || this.mc.player.isUsingItem()
-                || this.mc.player.currentScreenHandler != this.mc.player.playerScreenHandler) {
+                || this.mc.player.containerMenu != this.mc.player.inventoryMenu) {
                 this.releaseControls();
                 this.status = "Paused";
             } else if (this.sequence != null || this.acquirePlan()) {
@@ -272,7 +272,7 @@ public class PistonPush extends Module {
                                 this.info("Pushed %s.", new Object[]{this.target.getName().getString()});
                             }
 
-                            this.pushedTargets.put(this.target.getUuid(), this.tick + (Integer)this.targetCooldown.get());
+                            this.pushedTargets.put(this.target.getUUID(), this.tick + (Integer)this.targetCooldown.get());
                             this.clearPlan();
                             this.status = "Pushed";
                             if ((Boolean)this.autoDisable.get()) {
@@ -330,7 +330,7 @@ public class PistonPush extends Module {
                         this.status = powering ? "Need redstone blocks" : "Need pistons";
                         return false;
                     } else {
-                        ItemStack stack = item.isOffhand() ? this.mc.player.getOffHandStack() : this.mc.player.getInventory().getStack(item.slot());
+                        ItemStack stack = item.isOffhand() ? this.mc.player.getOffhandItem() : this.mc.player.getInventory().getItem(item.slot());
                         Direction facing = powering ? null : this.plan.direction();
                         PistonPush.Placement placement = this.solve(pos, facing, stack, this.plan.power());
                         if (placement == null) {
@@ -341,7 +341,7 @@ public class PistonPush extends Module {
                                 this.aim(new float[]{placement.yaw(), placement.pitch()});
                             }
 
-                            Hand hand = item.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND;
+                            InteractionHand hand = item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
                             BlockHitResult hit = this.confirmedHit(placement, pos, facing, stack, hand);
                             if (hit == null) {
                                 return false;
@@ -358,7 +358,7 @@ public class PistonPush extends Module {
                                     this.sequence.sent(this.tick);
                                     this.lastPlaceTick = this.tick;
                                     if (this.sequence.stage() == PistonPushSequence.Stage.AwaitPush) {
-                                        this.start = this.target.getEntityPos();
+                                        this.start = this.target.position();
                                         this.plan = this.plan.from(this.target.getBoundingBox());
                                     }
 
@@ -382,34 +382,34 @@ public class PistonPush extends Module {
             List<Entity> candidates = new ArrayList<>();
             TargetUtils.getList(
                 candidates,
-                e -> e instanceof PlayerEntity p
+                e -> e instanceof Player p
                     && this.validTarget(p)
-                    && !this.pushedTargets.containsKey(p.getUuid())
+                    && !this.pushedTargets.containsKey(p.getUUID())
                     && (!(Boolean)this.onlyPhased.get() || this.phased(p)),
                 (SortPriority)this.priority.get(),
                 12
             );
             if ((Boolean)this.preferPhased.get()) {
-                candidates.sort(Comparator.comparing(e -> !this.phased((PlayerEntity)e)));
+                candidates.sort(Comparator.comparing(e -> !this.phased((Player)e)));
             }
 
             Map<PistonPush.CostKey, Double> costs = new HashMap<>();
 
             for (Entity entity : candidates) {
-                PlayerEntity player = (PlayerEntity)entity;
+                Player player = (Player)entity;
                 PistonPushPlanner.Plan candidate = PistonPushPlanner.find(new PistonPush.ClientWorld(player, pistons, redstone, costs), player.getBoundingBox());
                 if (candidate != null) {
                     this.target = player;
                     this.plan = candidate;
-                    this.start = player.getEntityPos();
-                    boolean placed = PistonPushSequence.matchesPiston(this.mc.world.getBlockState(this.plan.piston()), this.plan.direction());
+                    this.start = player.position();
+                    boolean placed = PistonPushSequence.matchesPiston(this.mc.level.getBlockState(this.plan.piston()), this.plan.direction());
                     this.sequence = new PistonPushSequence(this.plan.piston(), this.plan.power(), this.plan.direction(), placed, this.tick);
                     if (BepSettings.debug()) {
                         this.info(
                             "Pushing %s %s from %s%s.",
                             new Object[]{
                                 player.getName().getString(),
-                                this.plan.direction().getId(),
+                                this.plan.direction().getName(),
                                 this.plan.piston().toShortString(),
                                 this.plan.power() == null ? ", already powered" : ""
                             }
@@ -425,33 +425,33 @@ public class PistonPush extends Module {
         }
     }
 
-    private boolean validTarget(PlayerEntity player) {
+    private boolean validTarget(Player player) {
         return player != null
             && player != this.mc.player
             && !player.isRemoved()
             && player.isAlive()
-            && !player.isDead()
+            && !player.isDeadOrDying()
             && !player.isSpectator()
-            && !player.getAbilities().creativeMode
-            && !player.hasVehicle()
-            && this.mc.player.squaredDistanceTo(player) <= this.targetReach(player) * this.targetReach(player)
+            && !player.getAbilities().instabuild
+            && !player.isPassenger()
+            && this.mc.player.distanceToSqr(player) <= this.targetReach(player) * this.targetReach(player)
             && Friends.get().shouldAttack(player)
             && (!(Boolean)this.enemiesOnly.get() || EnemyManager.get().isEnemy(player));
     }
 
-    private double targetReach(PlayerEntity player) {
+    private double targetReach(Player player) {
         return (Double)this.targetRange.get()
             + (player == this.target && this.sequence != null && this.sequence.stage() == PistonPushSequence.Stage.AwaitPush ? 1.1 : 0.0);
     }
 
-    private boolean phased(PlayerEntity player) {
-        return !this.mc.world.isBlockSpaceEmpty(player, player.getBoundingBox().contract(1.0E-4));
+    private boolean phased(Player player) {
+        return !this.mc.level.noBlockCollision(player, player.getBoundingBox().deflate(1.0E-4));
     }
 
     private boolean targetExited() {
         double required = Math.max(0.005, this.plan.distance() - Math.min(0.12, this.plan.distance() * 0.25));
-        return PistonPushPlanner.progress(this.start, this.target.getEntityPos(), this.plan.direction()) >= required
-            && this.target.getBoundingBox().intersects(this.plan.destination().expand(0.15))
+        return PistonPushPlanner.progress(this.start, this.target.position(), this.plan.direction()) >= required
+            && this.target.getBoundingBox().intersects(this.plan.destination().inflate(0.15))
             && !this.phased(this.target);
     }
 
@@ -482,25 +482,25 @@ public class PistonPush extends Module {
     }
 
     private int timeout() {
-        PlayerListEntry info = this.mc.getNetworkHandler() == null ? null : this.mc.getNetworkHandler().getPlayerListEntry(this.mc.player.getUuid());
+        PlayerInfo info = this.mc.getConnection() == null ? null : this.mc.getConnection().getPlayerInfo(this.mc.player.getUUID());
         return Math.max((Integer)this.pushTimeout.get(), info == null ? 0 : (int)Math.ceil(info.getLatency() / 50.0) + 8);
     }
 
     private double reach() {
-        return ScaffoldPlacementRules.reach((Double)this.placeRange.get(), this.mc.player.getBlockInteractionRange());
+        return ScaffoldPlacementRules.reach((Double)this.placeRange.get(), this.mc.player.blockInteractionRange());
     }
 
     private void aim(float[] look) {
-        if (!this.mc.player.isGliding()
+        if (!this.mc.player.isFallFlying()
             && !this.mc.player.isSwimming()
-            && !this.mc.player.hasVehicle()
-            && !this.mc.player.isUsingRiptide()
-            && (!this.mc.player.isSprinting() || !this.mc.player.isOnGround() || !this.mc.options.jumpKey.isPressed())) {
+            && !this.mc.player.isPassenger()
+            && !this.mc.player.isAutoSpinAttack()
+            && (!this.mc.player.isSprinting() || !this.mc.player.onGround() || !this.mc.options.keyJump.isDown())) {
             RotationUtils rot = RotationUtils.getInstance();
             double cap = BepSettings.aimTurnSpeed();
             if (!BepSettings.snapPlaceAim()) {
                 rot.setRotationSilent(this, 35, look[0], look[1], cap);
-            } else if (Math.abs(MathHelper.wrapDegrees(look[0] - rot.getServerYaw())) <= cap && Math.abs(look[1] - rot.getServerPitch()) <= cap) {
+            } else if (Math.abs(Mth.wrapDegrees(look[0] - rot.getServerYaw())) <= cap && Math.abs(look[1] - rot.getServerPitch()) <= cap) {
                 rot.setRotationSilentInstant(this, 35, look[0], look[1]);
             } else {
                 rot.setRotationSilentDirect(this, 35, look[0], look[1], cap);
@@ -509,7 +509,7 @@ public class PistonPush extends Module {
     }
 
     private float[] pistonLook(Direction facing, BlockHitResult hit) {
-        float[] at = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), hit.getPos());
+        float[] at = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), hit.getLocation());
         return PistonPushPlanner.facingLook(facing, at[0], at[1]);
     }
 
@@ -517,9 +517,9 @@ public class PistonPush extends Module {
         double reach = this.reach();
         BlockHitResult hit = PlacementUtils.getAirPlaceHit(pos, reach + 1.0);
         return hit != null
-                && !(GrimUtils.closestEyeDistanceSqTo(this.mc.player, new Box(pos)) > reach * reach)
-                && this.mc.player.canInteractWithBlockAt(pos, 1.0)
-            ? new BlockHitResult(hit.getPos(), hit.getSide(), hit.getBlockPos(), false)
+                && !(GrimUtils.closestEyeDistanceSqTo(this.mc.player, new AABB(pos)) > reach * reach)
+                && this.mc.player.isWithinBlockInteractionRange(pos, 1.0)
+            ? new BlockHitResult(hit.getLocation(), hit.getDirection(), hit.getBlockPos(), false)
             : null;
     }
 
@@ -535,7 +535,7 @@ public class PistonPush extends Module {
             DeepSwapManager deep = DeepSwapManager.getInstance();
             if (!item.found() || !item.isOffhand() && deep.stagedSlot(this) == item.slot()) {
                 int slot = deep.reach(this, predicate, 35, 20, true);
-                return slot < 0 ? item : new FindItemResult(slot, this.mc.player.getInventory().getStack(slot).getCount());
+                return slot < 0 ? item : new FindItemResult(slot, this.mc.player.getInventory().getItem(slot).getCount());
             } else {
                 return item;
             }
@@ -554,8 +554,8 @@ public class PistonPush extends Module {
     }
 
     private BlockState desired(ItemStack stack, Direction facing) {
-        BlockState state = ((BlockItem)stack.getItem()).getBlock().getDefaultState();
-        return facing == null ? state : (BlockState)state.with(PistonBlock.FACING, facing);
+        BlockState state = ((BlockItem)stack.getItem()).getBlock().defaultBlockState();
+        return facing == null ? state : (BlockState)state.setValue(PistonBaseBlock.FACING, facing);
     }
 
     private PistonPush.Placement solve(BlockPos pos, Direction facing, ItemStack stack, BlockPos placedFirst) {
@@ -569,7 +569,7 @@ public class PistonPush extends Module {
             } else if (facing == null) {
                 return new PistonPush.Placement(air, 0.0F, 0.0F, false, null);
             } else {
-                Vec3d eye = this.mc.player.getEyePos();
+                Vec3 eye = this.mc.player.getEyePosition();
                 PistonPushPlanner.Aim aim = placedFirst == null ? null : PistonPushPlanner.aimedClick(eye, pos, facing, this.reach(), placedFirst);
                 if (aim == null) {
                     aim = PistonPushPlanner.aimedClick(eye, pos, facing, this.reach(), null);
@@ -585,7 +585,7 @@ public class PistonPush extends Module {
         }
     }
 
-    private BlockHitResult confirmedHit(PistonPush.Placement placement, BlockPos pos, Direction facing, ItemStack stack, Hand hand) {
+    private BlockHitResult confirmedHit(PistonPush.Placement placement, BlockPos pos, Direction facing, ItemStack stack, InteractionHand hand) {
         RotationUtils rot = RotationUtils.getInstance();
         if (facing != null && !PistonPushPlanner.rotationsFace(facing, rot.getServerYaw(), rot.getServerPitch(), rot.getSentYaw(), rot.getSentPitch())) {
             return null;
@@ -602,8 +602,8 @@ public class PistonPush extends Module {
                 while (var10 < var9) {
                     float[] look = prepared[var10];
                     PlacementContextSim ctx = new PlacementContextSim(this.mc.player, hand, stack, placement.hit(), look[0], look[1]);
-                    if (ctx.canPlace() && ctx.getBlockPos().equals(pos)) {
-                        BlockState result = ((BlockItem)stack.getItem()).getBlock().getPlacementState(ctx);
+                    if (ctx.canPlace() && ctx.getClickedPos().equals(pos)) {
+                        BlockState result = ((BlockItem)stack.getItem()).getBlock().getStateForPlacement(ctx);
                         if (result != null && result.equals(desired)) {
                             var10++;
                             continue;
@@ -626,32 +626,32 @@ public class PistonPush extends Module {
     private void onPacket(Receive event) {
         if (!event.isCancelled()) {
             Packet<?> packet = event.packet;
-            if (packet instanceof BlockUpdateS2CPacket || packet instanceof ChunkDeltaUpdateS2CPacket || packet instanceof BlockEventS2CPacket || packet instanceof PlayerPositionLookS2CPacket) {
-                net.minecraft.client.world.ClientWorld level = this.context;
+            if (packet instanceof ClientboundBlockUpdatePacket || packet instanceof ClientboundSectionBlocksUpdatePacket || packet instanceof ClientboundBlockEventPacket || packet instanceof ClientboundPlayerPositionPacket) {
+                net.minecraft.client.multiplayer.ClientLevel level = this.context;
                 PistonPushSequence attempt = this.sequence;
                 this.mc
                     .execute(
                         () -> {
                             if (this.isActive()
                                 && this.context == level
-                                && this.mc.world == level
-                                && this.mc.getNetworkHandler() != null
-                                && event.connection == this.mc.getNetworkHandler().getConnection()) {
-                                if (packet instanceof PlayerPositionLookS2CPacket) {
+                                && this.mc.level == level
+                                && this.mc.getConnection() != null
+                                && event.connection == this.mc.getConnection().getConnection()) {
+                                if (packet instanceof ClientboundPlayerPositionPacket) {
                                     if (this.sequence != null) {
                                         this.abandon("Position corrected");
                                     }
-                                } else if (packet instanceof BlockUpdateS2CPacket update) {
-                                    this.observe(attempt, update.getPos(), update.getState());
-                                } else if (packet instanceof ChunkDeltaUpdateS2CPacket update) {
-                                    update.visitUpdates((pos, state) -> this.observe(attempt, pos, state));
-                                } else if (packet instanceof BlockEventS2CPacket blockEvent
-                                    && blockEvent.getType() == 0
+                                } else if (packet instanceof ClientboundBlockUpdatePacket update) {
+                                    this.observe(attempt, update.getPos(), update.getBlockState());
+                                } else if (packet instanceof ClientboundSectionBlocksUpdatePacket update) {
+                                    update.runUpdates((pos, state) -> this.observe(attempt, pos, state));
+                                } else if (packet instanceof ClientboundBlockEventPacket blockEvent
+                                    && blockEvent.getB0() == 0
                                     && (blockEvent.getBlock() == Blocks.PISTON || blockEvent.getBlock() == Blocks.STICKY_PISTON)) {
                                     this.unconfirmed.remove(blockEvent.getPos());
                                     if (this.sequence != null && this.sequence == attempt) {
                                         this.sequence
-                                            .observeExtension(blockEvent.getPos(), Direction.byIndex(blockEvent.getData() & 7), this.tick);
+                                            .observeExtension(blockEvent.getPos(), Direction.from3DDataValue(blockEvent.getB1() & 7), this.tick);
                                     }
                                 }
                             }
@@ -671,16 +671,16 @@ public class PistonPush extends Module {
     @EventHandler
     private void onRender(Render3DEvent event) {
         if ((Boolean)this.render.get() && this.plan != null) {
-            this.renderBox(event, new Box(this.plan.piston()), (SettingColor)this.pistonColor.get());
+            this.renderBox(event, new AABB(this.plan.piston()), (SettingColor)this.pistonColor.get());
             if (this.plan.power() != null) {
-                this.renderBox(event, new Box(this.plan.power()), (SettingColor)this.powerColor.get());
+                this.renderBox(event, new AABB(this.plan.power()), (SettingColor)this.powerColor.get());
             }
 
             this.renderBox(event, this.plan.destination(), (SettingColor)this.exitColor.get());
         }
     }
 
-    private void renderBox(Render3DEvent event, Box box, SettingColor color) {
+    private void renderBox(Render3DEvent event, AABB box, SettingColor color) {
         event.renderer.box(box, new SettingColor(color.r, color.g, color.b, Math.min(35, color.a)), color, (ShapeMode)this.shapeMode.get(), 0);
     }
 
@@ -689,12 +689,12 @@ public class PistonPush extends Module {
     }
 
     private final class ClientWorld implements PistonPushPlanner.World {
-        private final PlayerEntity victim;
+        private final Player victim;
         private final boolean havePistons;
         private final boolean haveRedstone;
         private final Map<PistonPush.CostKey, Double> costs;
 
-        private ClientWorld(PlayerEntity victim, boolean havePistons, boolean haveRedstone, Map<PistonPush.CostKey, Double> costs) {
+        private ClientWorld(Player victim, boolean havePistons, boolean haveRedstone, Map<PistonPush.CostKey, Double> costs) {
             this.victim = victim;
             this.havePistons = havePistons;
             this.haveRedstone = haveRedstone;
@@ -702,27 +702,27 @@ public class PistonPush extends Module {
         }
 
         private boolean loaded(BlockPos pos) {
-            return PistonPush.this.mc.world.isPosLoaded(pos) && PistonPush.this.mc.world.getWorldBorder().contains(pos);
+            return PistonPush.this.mc.level.isLoaded(pos) && PistonPush.this.mc.level.getWorldBorder().isWithinBounds(pos);
         }
 
         private boolean canPlace(BlockPos pos) {
             return this.loaded(pos)
                 && !PistonPush.this.unconfirmed.containsKey(pos)
-                && PistonPush.this.mc.world.getBlockState(pos).isReplaceable()
-                && PistonPush.this.mc.world.canPlace(Blocks.REDSTONE_BLOCK.getDefaultState(), pos, ShapeContext.absent());
+                && PistonPush.this.mc.level.getBlockState(pos).canBeReplaced()
+                && PistonPush.this.mc.level.isUnobstructed(Blocks.REDSTONE_BLOCK.defaultBlockState(), pos, CollisionContext.empty());
         }
 
         @Override
         public boolean headClear(BlockPos pos) {
-            return this.loaded(pos) && PistonPush.this.mc.world.getBlockState(pos).isAir();
+            return this.loaded(pos) && PistonPush.this.mc.level.getBlockState(pos).isAir();
         }
 
         @Override
         public boolean pistonAvailable(BlockPos pos, Direction facing) {
             if (this.loaded(pos) && !PistonPush.this.failedPositions.containsKey(pos) && !PistonPush.this.unconfirmed.containsKey(pos)) {
-                BlockState state = PistonPush.this.mc.world.getBlockState(pos);
+                BlockState state = PistonPush.this.mc.level.getBlockState(pos);
                 return PistonPushSequence.matchesPiston(state, facing)
-                    ? !(Boolean)state.get(PistonBlock.EXTENDED) && !this.powered(pos, facing)
+                    ? !(Boolean)state.getValue(PistonBaseBlock.EXTENDED) && !this.powered(pos, facing)
                     : this.havePistons && this.canPlace(pos);
             } else {
                 return false;
@@ -735,13 +735,13 @@ public class PistonPush extends Module {
         }
 
         @Override
-        public boolean clearOfOtherEntities(Box box) {
-            if (!PistonPush.this.mc.world.getWorldBorder().contains(box)) {
+        public boolean clearOfOtherEntities(AABB box) {
+            if (!PistonPush.this.mc.level.getWorldBorder().isWithinBounds(box)) {
                 return false;
             } else {
-                for (BlockPos pos : BlockPos.iterate(
-                    BlockPos.ofFloored(box.minX, box.minY, box.minZ),
-                    BlockPos.ofFloored(box.maxX, box.maxY, box.maxZ)
+                for (BlockPos pos : BlockPos.betweenClosed(
+                    BlockPos.containing(box.minX, box.minY, box.minZ),
+                    BlockPos.containing(box.maxX, box.maxY, box.maxZ)
                 )) {
                     if (!this.loaded(pos)) {
                         return false;
@@ -749,16 +749,16 @@ public class PistonPush extends Module {
                 }
 
                 return PistonPush.this.mc
-                    .world
-                    .getOtherEntities(this.victim, box, e -> !e.isSpectator() && e.isAlive() && (e instanceof LivingEntity || e instanceof EndCrystalEntity))
+                    .level
+                    .getEntities(this.victim, box, e -> !e.isSpectator() && e.isAlive() && (e instanceof LivingEntity || e instanceof EndCrystal))
                     .isEmpty();
             }
         }
 
         @Override
-        public List<Box> collisions(Box box) {
-            List<Box> obstacles = new ArrayList<>();
-            PistonPush.this.mc.world.getBlockCollisions(this.victim, box).forEach(shape -> obstacles.addAll(shape.getBoundingBoxes()));
+        public List<AABB> collisions(AABB box) {
+            List<AABB> obstacles = new ArrayList<>();
+            PistonPush.this.mc.level.getBlockCollisions(this.victim, box).forEach(shape -> obstacles.addAll(shape.toAabbs()));
             return obstacles;
         }
 
@@ -775,11 +775,11 @@ public class PistonPush extends Module {
         }
 
         private double cost(BlockPos pos, Direction facing, BlockPos placedFirst) {
-            if (facing != null && PistonPushSequence.matchesPiston(PistonPush.this.mc.world.getBlockState(pos), facing)) {
+            if (facing != null && PistonPushSequence.matchesPiston(PistonPush.this.mc.level.getBlockState(pos), facing)) {
                 return 0.0;
             } else {
-                Vec3d eye = PistonPush.this.mc.player.getEyePos();
-                double distance = eye.distanceTo(Vec3d.ofCenter(pos)) * 0.1;
+                Vec3 eye = PistonPush.this.mc.player.getEyePosition();
+                double distance = eye.distanceTo(Vec3.atCenterOf(pos)) * 0.1;
                 if (BepSettings.allowAirPlace()) {
                     if (PistonPush.this.airHit(pos) == null) {
                         return Double.POSITIVE_INFINITY;
@@ -796,15 +796,15 @@ public class PistonPush extends Module {
                     ItemStack probe = new ItemStack(facing == null ? Items.REDSTONE_BLOCK : Items.PISTON);
                     return PistonPush.this.solve(pos, facing, probe, null) != null ? 1.0 + distance : Double.POSITIVE_INFINITY;
                 } else {
-                    Direction side = Direction.getFacing(Vec3d.ofCenter(pos).subtract(Vec3d.ofCenter(placedFirst)));
-                    Vec3d hit = Vec3d.ofCenter(placedFirst).add(Vec3d.of(side.getVector()).multiply(0.5));
+                    Direction side = Direction.getApproximateNearest(Vec3.atCenterOf(pos).subtract(Vec3.atCenterOf(placedFirst)));
+                    Vec3 hit = Vec3.atCenterOf(placedFirst).add(Vec3.atLowerCornerOf(side.getUnitVec3i()).scale(0.5));
                     float[] look = RotationUtils.getRotationsTo(eye, hit);
-                    if (!(eye.squaredDistanceTo(hit) > PistonPush.this.reach() * PistonPush.this.reach())
+                    if (!(eye.distanceToSqr(hit) > PistonPush.this.reach() * PistonPush.this.reach())
                         && PlacementSolver.faceVisible(eye, hit, side)
                         && PistonPushPlanner.rotationsFace(facing, look[0], look[1], look[0], look[1])) {
                         HitResult traced = PistonPush.this.mc
-                            .world
-                            .raycast(new RaycastContext(eye, hit, ShapeType.OUTLINE, FluidHandling.NONE, PistonPush.this.mc.player));
+                            .level
+                            .clip(new ClipContext(eye, hit, Block.OUTLINE, Fluid.NONE, PistonPush.this.mc.player));
                         return traced.getType() == Type.MISS ? 2.0 + distance : Double.POSITIVE_INFINITY;
                     } else {
                         return Double.POSITIVE_INFINITY;
@@ -814,32 +814,32 @@ public class PistonPush extends Module {
         }
 
         @Override
-        public double exposure(Box destination, BlockPos piston, BlockPos head, BlockPos power) {
-            BlockPos feet = BlockPos.ofFloored(destination.getCenter().x, destination.minY, destination.getCenter().z);
+        public double exposure(AABB destination, BlockPos piston, BlockPos head, BlockPos power) {
+            BlockPos feet = BlockPos.containing(destination.getCenter().x, destination.minY, destination.getCenter().z);
             List<BlockPos> built = power == null ? List.of(piston, head) : List.of(piston, head, power);
             double score = 0.0;
 
-            for (Direction direction : Direction.Type.HORIZONTAL) {
-                BlockPos lane = feet.offset(direction);
-                if (this.loaded(lane) && !built.contains(lane) && PistonPush.this.mc.world.getBlockState(lane).isAir()) {
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos lane = feet.relative(direction);
+                if (this.loaded(lane) && !built.contains(lane) && PistonPush.this.mc.level.getBlockState(lane).isAir()) {
                     score += 0.5;
-                    BlockState base = PistonPush.this.mc.world.getBlockState(lane.down());
-                    if ((base.isOf(Blocks.OBSIDIAN) || base.isOf(Blocks.BEDROCK))
-                        && PistonPush.this.mc.world.getBlockState(lane.up()).isAir()
-                        && !built.contains(lane.up())
-                        && !new Box(lane).intersects(destination)) {
+                    BlockState base = PistonPush.this.mc.level.getBlockState(lane.below());
+                    if ((base.is(Blocks.OBSIDIAN) || base.is(Blocks.BEDROCK))
+                        && PistonPush.this.mc.level.getBlockState(lane.above()).isAir()
+                        && !built.contains(lane.above())
+                        && !new AABB(lane).intersects(destination)) {
                         score += 3.0;
                     }
                 }
             }
 
-            return score - PistonPush.this.mc.player.getEntityPos().distanceTo(destination.getCenter()) * 0.15;
+            return score - PistonPush.this.mc.player.position().distanceTo(destination.getCenter()) * 0.15;
         }
 
         @Override
         public boolean powered(BlockPos pos, Direction facing) {
             for (Direction side : Direction.values()) {
-                if (side != facing && this.signal(pos.offset(side), side)) {
+                if (side != facing && this.signal(pos.relative(side), side)) {
                     return true;
                 }
             }
@@ -848,7 +848,7 @@ public class PistonPush extends Module {
                 return true;
             } else {
                 for (Direction sidex : Direction.values()) {
-                    if (sidex != Direction.DOWN && this.signal(pos.up().offset(sidex), sidex)) {
+                    if (sidex != Direction.DOWN && this.signal(pos.above().relative(sidex), sidex)) {
                         return true;
                     }
                 }
@@ -858,7 +858,7 @@ public class PistonPush extends Module {
         }
 
         private boolean signal(BlockPos source, Direction side) {
-            return !PistonPush.this.unconfirmed.containsKey(source) && PistonPush.this.mc.world.isEmittingRedstonePower(source, side);
+            return !PistonPush.this.unconfirmed.containsKey(source) && PistonPush.this.mc.level.hasSignal(source, side);
         }
     }
 

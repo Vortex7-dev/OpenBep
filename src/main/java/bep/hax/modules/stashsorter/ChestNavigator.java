@@ -14,19 +14,19 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import meteordevelopment.meteorclient.MeteorClient;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.block.BlockState;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public final class ChestNavigator {
@@ -65,7 +65,7 @@ public final class ChestNavigator {
     }
 
     public ChestNavigator.Status travelTo(BlockPos canonical) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null && canonical != null) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null && canonical != null) {
             if (!canonical.equals(this.target)) {
                 this.stop();
                 this.target = canonical;
@@ -98,7 +98,7 @@ public final class ChestNavigator {
                         }
 
                         if (idle) {
-                            BlockPos feet = MeteorClient.mc.player.getBlockPos();
+                            BlockPos feet = MeteorClient.mc.player.blockPosition();
                             if (this.issuedPrecise && this.issued.isInGoal(feet.getX(), feet.getY(), feet.getZ())) {
                                 this.failure = "reached it but there's no clear click from the only spots near it";
                                 return ChestNavigator.Status.UNREACHABLE;
@@ -122,7 +122,7 @@ public final class ChestNavigator {
                         b.getCustomGoalProcess().setGoalAndPath(goal);
                     }
 
-                    double dist = MeteorClient.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(canonical));
+                    double dist = MeteorClient.mc.player.position().distanceTo(Vec3.atCenterOf(canonical));
                     if (dist < this.bestDist - 0.5) {
                         this.bestDist = dist;
                         this.stallTicks = 0;
@@ -156,8 +156,8 @@ public final class ChestNavigator {
 
     @Nullable
     public BlockHitResult openHit(BlockPos canonical) {
-        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null && canonical != null) {
-            Vec3d eye = MeteorClient.mc.player.getEyePos();
+        if (MeteorClient.mc.player != null && MeteorClient.mc.level != null && canonical != null) {
+            Vec3 eye = MeteorClient.mc.player.getEyePosition();
             BlockHitResult best = null;
             double bestD = Double.MAX_VALUE;
 
@@ -237,9 +237,9 @@ public final class ChestNavigator {
             for (int dy = -3; dy <= 3; dy++) {
                 for (int dx = -4; dx <= 4; dx++) {
                     for (int dz = -4; dz <= 4; dz++) {
-                        BlockPos p = half.add(dx, dy, dz);
+                        BlockPos p = half.offset(dx, dy, dz);
                         if (seen.add(p) && standable(p) && inReach(eyeAt(p), halves)) {
-                            candidates.add(p.toImmutable());
+                            candidates.add(p.immutable());
                         }
                     }
                 }
@@ -249,8 +249,8 @@ public final class ChestNavigator {
         if (candidates.isEmpty()) {
             return List.of();
         } else {
-            Vec3d me = MeteorClient.mc.player.getEntityPos();
-            candidates.sort(Comparator.comparingDouble(px -> me.squaredDistanceTo(Vec3d.ofCenter(px))));
+            Vec3 me = MeteorClient.mc.player.position();
+            candidates.sort(Comparator.comparingDouble(px -> me.distanceToSqr(Vec3.atCenterOf(px))));
             List<BlockPos> visible = new ArrayList<>();
             int traced = 0;
 
@@ -260,7 +260,7 @@ public final class ChestNavigator {
                 }
 
                 traced++;
-                Vec3d eye = eyeAt(p);
+                Vec3 eye = eyeAt(p);
 
                 for (BlockPos half : halves) {
                     if (cubeDistance(eye, half) <= 3.8 && trace(eye, half) != null) {
@@ -279,15 +279,15 @@ public final class ChestNavigator {
     }
 
     private static List<BlockPos> halves(BlockPos canonical) {
-        BlockPos other = ContainerGeometry.otherHalf(MeteorClient.mc.world, canonical);
+        BlockPos other = ContainerGeometry.otherHalf(MeteorClient.mc.level, canonical);
         return other == null ? List.of(canonical) : List.of(canonical, other);
     }
 
-    private static Vec3d eyeAt(BlockPos feet) {
-        return new Vec3d(feet.getX() + 0.5, feet.getY() + 1.62, feet.getZ() + 0.5);
+    private static Vec3 eyeAt(BlockPos feet) {
+        return new Vec3(feet.getX() + 0.5, feet.getY() + 1.62, feet.getZ() + 0.5);
     }
 
-    private static boolean inReach(Vec3d eye, List<BlockPos> halves) {
+    private static boolean inReach(Vec3 eye, List<BlockPos> halves) {
         for (BlockPos half : halves) {
             if (cubeDistance(eye, half) <= 3.8) {
                 return true;
@@ -297,7 +297,7 @@ public final class ChestNavigator {
         return false;
     }
 
-    private static double cubeDistance(Vec3d eye, BlockPos pos) {
+    private static double cubeDistance(Vec3 eye, BlockPos pos) {
         double dx = Math.max(Math.max(pos.getX() - eye.x, 0.0), eye.x - (pos.getX() + 1));
         double dy = Math.max(Math.max(pos.getY() - eye.y, 0.0), eye.y - (pos.getY() + 1));
         double dz = Math.max(Math.max(pos.getZ() - eye.z, 0.0), eye.z - (pos.getZ() + 1));
@@ -305,62 +305,62 @@ public final class ChestNavigator {
     }
 
     @Nullable
-    private static BlockHitResult trace(Vec3d eye, BlockPos pos) {
-        VoxelShape shape = MeteorClient.mc.world.getBlockState(pos).getOutlineShape(MeteorClient.mc.world, pos);
-        Box box = shape.isEmpty() ? new Box(pos) : shape.getBoundingBox().offset(pos.getX(), pos.getY(), pos.getZ());
-        Vec3d aim = new Vec3d(
+    private static BlockHitResult trace(Vec3 eye, BlockPos pos) {
+        VoxelShape shape = MeteorClient.mc.level.getBlockState(pos).getShape(MeteorClient.mc.level, pos);
+        AABB box = shape.isEmpty() ? new AABB(pos) : shape.bounds().move(pos.getX(), pos.getY(), pos.getZ());
+        Vec3 aim = new Vec3(
             clamp(eye.x, box.minX, box.maxX),
             clamp(eye.y, box.minY, box.maxY),
             clamp(eye.z, box.minZ, box.maxZ)
         );
-        Vec3d dir = aim.subtract(eye);
+        Vec3 dir = aim.subtract(eye);
         double len = dir.length();
         if (len < 1.0E-4) {
             return null;
         } else {
-            Vec3d end = aim.add(dir.multiply(0.1 / len));
+            Vec3 end = aim.add(dir.scale(0.1 / len));
             BlockHitResult hit = MeteorClient.mc
-                .world
-                .raycast(new RaycastContext(eye, end, ShapeType.OUTLINE, FluidHandling.NONE, MeteorClient.mc.player));
+                .level
+                .clip(new ClipContext(eye, end, Block.OUTLINE, Fluid.NONE, MeteorClient.mc.player));
             return hit.getType() == Type.BLOCK && hit.getBlockPos().equals(pos) ? hit : null;
         }
     }
 
     private static boolean standable(BlockPos pos) {
-        if (!MeteorClient.mc.world.isPosLoaded(pos)) {
+        if (!MeteorClient.mc.level.isLoaded(pos)) {
             return false;
         } else {
-            BlockPos above = pos.up();
-            BlockPos below = pos.down();
-            BlockState feet = MeteorClient.mc.world.getBlockState(pos);
-            BlockState head = MeteorClient.mc.world.getBlockState(above);
-            BlockState floor = MeteorClient.mc.world.getBlockState(below);
-            if (!feet.getCollisionShape(MeteorClient.mc.world, pos).isEmpty()) {
+            BlockPos above = pos.above();
+            BlockPos below = pos.below();
+            BlockState feet = MeteorClient.mc.level.getBlockState(pos);
+            BlockState head = MeteorClient.mc.level.getBlockState(above);
+            BlockState floor = MeteorClient.mc.level.getBlockState(below);
+            if (!feet.getCollisionShape(MeteorClient.mc.level, pos).isEmpty()) {
                 return false;
-            } else if (!head.getCollisionShape(MeteorClient.mc.world, above).isEmpty()) {
+            } else if (!head.getCollisionShape(MeteorClient.mc.level, above).isEmpty()) {
                 return false;
             } else {
-                return floor.getCollisionShape(MeteorClient.mc.world, below).isEmpty() ? false : !hazard(feet) && !hazard(head) && !hazard(floor);
+                return floor.getCollisionShape(MeteorClient.mc.level, below).isEmpty() ? false : !hazard(feet) && !hazard(head) && !hazard(floor);
             }
         }
     }
 
     private static boolean hazard(BlockState state) {
-        return state.getFluidState().isIn(FluidTags.LAVA)
-            || state.isIn(BlockTags.FIRE)
-            || state.isOf(Blocks.MAGMA_BLOCK)
-            || state.isOf(Blocks.CACTUS)
-            || state.isOf(Blocks.POWDER_SNOW)
-            || state.isOf(Blocks.SWEET_BERRY_BUSH)
-            || state.isOf(Blocks.WITHER_ROSE);
+        return state.getFluidState().is(FluidTags.LAVA)
+            || state.is(BlockTags.FIRE)
+            || state.is(Blocks.MAGMA_BLOCK)
+            || state.is(Blocks.CACTUS)
+            || state.is(Blocks.POWDER_SNOW)
+            || state.is(Blocks.SWEET_BERRY_BUSH)
+            || state.is(Blocks.WITHER_ROSE);
     }
 
     private static boolean regionLoaded(BlockPos pos) {
-        return MeteorClient.mc.world.isPosLoaded(pos)
-            && MeteorClient.mc.world.isPosLoaded(pos.add(4, 0, 4))
-            && MeteorClient.mc.world.isPosLoaded(pos.add(4, 0, -4))
-            && MeteorClient.mc.world.isPosLoaded(pos.add(-4, 0, 4))
-            && MeteorClient.mc.world.isPosLoaded(pos.add(-4, 0, -4));
+        return MeteorClient.mc.level.isLoaded(pos)
+            && MeteorClient.mc.level.isLoaded(pos.offset(4, 0, 4))
+            && MeteorClient.mc.level.isLoaded(pos.offset(4, 0, -4))
+            && MeteorClient.mc.level.isLoaded(pos.offset(-4, 0, 4))
+            && MeteorClient.mc.level.isLoaded(pos.offset(-4, 0, -4));
     }
 
     private static double clamp(double v, double min, double max) {

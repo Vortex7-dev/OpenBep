@@ -13,7 +13,7 @@ import meteordevelopment.meteorclient.systems.modules.render.Tracers;
 import meteordevelopment.meteorclient.utils.entity.Target;
 import meteordevelopment.meteorclient.utils.render.RenderUtils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -116,7 +116,7 @@ public class TracersMixin {
         } else {
             double scale = TracerRenderer.guiScale();
             double width = (Double)this.bephax$thickness.get() * scale;
-            Vec3d center = RenderUtils.center;
+            Vec3 center = RenderUtils.center;
             if (center != null && x1 == center.x && y1 == center.y && z1 == center.z) {
                 this.bephax$endY = y2;
                 this.bephax$skipStem = !this.bephax$shouldDraw(x2, y2, z2);
@@ -137,7 +137,7 @@ public class TracersMixin {
             return false;
         } else {
             double min = (Double)this.bephax$minDistance.get();
-            return min <= 0.0 ? true : MeteorClient.mc.gameRenderer.getCamera().getCameraPos().squaredDistanceTo(x, y, z) >= min * min;
+            return min <= 0.0 ? true : MeteorClient.mc.gameRenderer.getMainCamera().position().distanceToSqr(x, y, z) >= min * min;
         }
     }
 

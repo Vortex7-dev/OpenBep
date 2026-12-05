@@ -10,9 +10,9 @@ import java.io.FileReader;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.misc.AutoReconnect;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.text.Text;
-import net.minecraft.network.packet.s2c.common.DisconnectS2CPacket;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
 
 public class Rectangle extends AreaLoaderMode {
     private Rectangle.PathingDataRectangle pd;
@@ -96,16 +96,16 @@ public class Rectangle extends AreaLoaderMode {
     }
 
     private Rectangle.PathingDataRectangle freshState() {
-        BlockPos playerPos = this.mc.player.getBlockPos();
+        BlockPos playerPos = this.mc.player.blockPosition();
         BlockPos startPos = (BlockPos)this.searchArea.startPos.get();
         BlockPos targetPos = (BlockPos)this.searchArea.targetPos.get();
-        if (startPos.equals(BlockPos.ORIGIN)) {
+        if (startPos.equals(BlockPos.ZERO)) {
             startPos = playerPos;
             this.debugInfo("Start position not configured, using player position: " + playerPos.toShortString());
         }
 
-        if (targetPos.equals(BlockPos.ORIGIN)) {
-            targetPos = startPos.add(10000, 0, 10000);
+        if (targetPos.equals(BlockPos.ZERO)) {
+            targetPos = startPos.offset(10000, 0, 10000);
             this.debugInfo("End position not configured, using default offset: " + targetPos.toShortString());
         }
 
@@ -139,8 +139,8 @@ public class Rectangle extends AreaLoaderMode {
     @Override
     protected void onTickOverworld() {
         if (!this.tickOverworldGoToStart()) {
-            Utils.setPressed(this.mc.options.forwardKey, true);
-            this.mc.player.setYaw(this.pd.yawDirection);
+            Utils.setPressed(this.mc.options.keyUp, true);
+            this.mc.player.setYRot(this.pd.yawDirection);
             if (this.pd.mainPath
                 && (
                     this.pd.yawDirection == -90.0F
@@ -169,7 +169,7 @@ public class Rectangle extends AreaLoaderMode {
     @Override
     protected void onTickNether() {
         if (this.searchArea.netherPathMode.get() != AreaLoader.NetherPathMode.BARITONE_ELYTRA) {
-            this.mc.player.setYaw(this.pd.yawDirection);
+            this.mc.player.setYRot(this.pd.yawDirection);
         } else {
             int blockGap = 16 * (Integer)this.searchArea.rowGap.get();
             int reachDist = (Integer)this.searchArea.netherWaypointReachDistance.get();
@@ -253,7 +253,7 @@ public class Rectangle extends AreaLoaderMode {
 
     private void calculateNextWaypoint() {
         int blockGap = 16 * (Integer)this.searchArea.rowGap.get();
-        BlockPos currentRef = this.pd.currPos != null ? this.pd.currPos : this.mc.player.getBlockPos();
+        BlockPos currentRef = this.pd.currPos != null ? this.pd.currPos : this.mc.player.blockPosition();
         int targetX;
         int targetZ;
         if (this.pd.mainPath) {
@@ -284,7 +284,7 @@ public class Rectangle extends AreaLoaderMode {
     }
 
     private void onComplete() {
-        Utils.setPressed(this.mc.options.forwardKey, false);
+        Utils.setPressed(this.mc.options.keyUp, false);
         this.searchArea.toggle();
         if ((Boolean)this.searchArea.disconnectOnCompletion.get()) {
             AutoReconnect autoReconnect = (AutoReconnect)Modules.get().get(AutoReconnect.class);
@@ -292,7 +292,7 @@ public class Rectangle extends AreaLoaderMode {
                 autoReconnect.toggle();
             }
 
-            this.mc.player.networkHandler.onDisconnect(new DisconnectS2CPacket(Text.literal(Lang.tr("[Search Area] Path is complete"))));
+            this.mc.player.connection.handleDisconnect(new ClientboundDisconnectPacket(Component.literal(Lang.tr("[Search Area] Path is complete"))));
         }
     }
 
@@ -300,7 +300,7 @@ public class Rectangle extends AreaLoaderMode {
         if (this.pd == null) {
             return 0.0;
         } else {
-            BlockPos currentPos = this.mc.player.getBlockPos();
+            BlockPos currentPos = this.mc.player.blockPosition();
             if (this.pd.mainPath) {
                 return Math.abs(currentPos.getZ() - this.pd.lastCompleteRowZ);
             } else {

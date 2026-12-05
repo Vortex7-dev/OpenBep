@@ -9,8 +9,8 @@ import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.render.BetterTooltips;
-import net.minecraft.text.Text;
-import net.minecraft.component.DataComponentTypes;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -72,12 +72,12 @@ public class BetterTooltipsMixin extends Module {
         at = {@At("TAIL")}
     )
     private void appendDurabilityTooltip(ItemStackTooltipEvent event, CallbackInfo ci) {
-        if (event.itemStack().isDamageable()) {
+        if (event.itemStack().isDamageableItem()) {
             int maxDamage = event.itemStack().getMaxDamage();
-            int damage = (Integer)event.itemStack().getOrDefault(DataComponentTypes.DAMAGE, event.itemStack().getDamage());
+            int damage = (Integer)event.itemStack().getOrDefault(DataComponents.DAMAGE, event.itemStack().getDamageValue());
             if (this.rawDamageTag != null && (Boolean)this.rawDamageTag.get()) {
                 event.appendEnd(
-                    Text.literal(
+                    Component.literal(
                         Lang.f("\u00a77Damage\u00a73: \u00a7a\u00a7o%s \u00a78[\u00a77Max\u00a73: \u00a7a\u00a7o%s\u00a78]", damage, maxDamage)
                     )
                 );
@@ -86,7 +86,7 @@ public class BetterTooltipsMixin extends Module {
             if (this.trueDurability != null && (Boolean)this.trueDurability.get()) {
                 int durability = maxDamage - damage;
                 event.appendEnd(
-                    Text.literal(
+                    Component.literal(
                         Lang.f("\u00a77Durability\u00a73: \u00a7a\u00a7o%s \u00a78[\u00a77Max\u00a73: \u00a7a\u00a7o%s\u00a78]", durability, maxDamage)
                     )
                 );

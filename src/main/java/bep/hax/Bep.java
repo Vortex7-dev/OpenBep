@@ -131,14 +131,14 @@ import meteordevelopment.meteorclient.systems.hud.Hud;
 import meteordevelopment.meteorclient.systems.hud.HudGroup;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.item.Items;
+import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class Bep extends MeteorAddon {
     public static final Logger LOG = LoggerFactory.getLogger("BepHax");
-    public static final Category CATEGORY = new Category("Bephax", Items.ENCHANTED_GOLDEN_APPLE.getDefaultStack());
-    public static final Category HUNT_CATEGORY = new Category("BepHunt", Items.COMPASS.getDefaultStack());
+    public static final Category CATEGORY = new Category("Bephax", Items.ENCHANTED_GOLDEN_APPLE.getDefaultInstance());
+    public static final Category HUNT_CATEGORY = new Category("BepHunt", Items.COMPASS.getDefaultInstance());
     public static final HudGroup HUD_GROUP = new HudGroup("Bephax");
     private PacketManager packetManager;
 

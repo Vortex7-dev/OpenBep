@@ -9,13 +9,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import meteordevelopment.meteorclient.MeteorClient;
-import net.minecraft.world.World;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.block.BlockState;
-import net.minecraft.state.property.Properties;
-import net.minecraft.world.chunk.WorldChunk;
-import net.minecraft.world.chunk.ChunkSection;
-import net.minecraft.util.math.BlockPos.Mutable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.BlockPos.MutableBlockPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 
 public final class PrinterMaterialCount {
     static final long TICK_BUDGET_NANOS = 1000000L;
@@ -28,7 +28,7 @@ public final class PrinterMaterialCount {
     private boolean outsideHeight;
     private int countedChunks;
     private int pendingChunks;
-    private WeakReference<World> resultWorld = new WeakReference<>(null);
+    private WeakReference<Level> resultWorld = new WeakReference<>(null);
     private boolean passActive;
     private final ArrayDeque<PrinterMaterialCount.Column> pending = new ArrayDeque<>();
     private int passOutside;
@@ -36,7 +36,7 @@ public final class PrinterMaterialCount {
     private final Object2IntOpenHashMap<BlockState> missing = new Object2IntOpenHashMap();
     private int passCounted;
     private int passPending;
-    private WeakReference<World> passWorld = new WeakReference<>(null);
+    private WeakReference<Level> passWorld = new WeakReference<>(null);
     private List<PrinterRegion> lastRegions = List.of();
     private int gapTicks;
     private long lastTickNanos;
@@ -83,7 +83,7 @@ public final class PrinterMaterialCount {
     }
 
     public void tick() {
-        World world = MeteorClient.mc.world;
+        Level world = MeteorClient.mc.level;
         if (world == null) {
             this.reset();
         } else {
@@ -129,19 +129,19 @@ public final class PrinterMaterialCount {
         }
     }
 
-    private void startPass(World world, List<PrinterRegion> regions) {
+    private void startPass(Level world, List<PrinterRegion> regions) {
         this.lastRegions = regions;
         this.placement = !regions.isEmpty();
         this.outsideHeight = false;
         if (!this.placement) {
             this.gapTicks = 20;
         } else {
-            BlockPos at = MeteorClient.mc.player.getBlockPos();
+            BlockPos at = MeteorClient.mc.player.blockPosition();
             int px = at.getX() >> 4;
             int pz = at.getZ() >> 4;
-            int radius = (Integer)MeteorClient.mc.options.getViewDistance().getValue() + 1;
-            List<PrinterMaterialCount.Column> columns = columns(regions, world.getBottomY(), world.getTopYInclusive(), px, pz, radius);
-            int outside = columnsOutside(regions, world.getBottomY(), world.getTopYInclusive(), px, pz, radius);
+            int radius = (Integer)MeteorClient.mc.options.renderDistance().get() + 1;
+            List<PrinterMaterialCount.Column> columns = columns(regions, world.getMinY(), world.getMaxY(), px, pz, radius);
+            int outside = columnsOutside(regions, world.getMinY(), world.getMaxY(), px, pz, radius);
             if (columns.isEmpty() && outside == 0) {
                 this.outsideHeight = true;
                 this.gapTicks = 20;
@@ -159,7 +159,7 @@ public final class PrinterMaterialCount {
         }
     }
 
-    private void finishPass(World world) {
+    private void finishPass(Level world) {
         this.remaining = SchematicAccess.toMaterials(this.total, this.missing);
         List<PrinterMaterial> short_ = new ArrayList<>();
 
@@ -199,9 +199,9 @@ public final class PrinterMaterialCount {
         this.passWorld = new WeakReference<>(null);
     }
 
-    private boolean count(World world, PrinterMaterialCount.Column column, long deadline) {
+    private boolean count(Level world, PrinterMaterialCount.Column column, long deadline) {
         if (column.nextSection == Integer.MIN_VALUE) {
-            column.chunk = world.getChunkManager().getWorldChunk(column.chunkX, column.chunkZ);
+            column.chunk = world.getChunkSource().getChunkNow(column.chunkX, column.chunkZ);
             column.schematic = column.chunk == null ? null : SchematicAccess.getSchematicChunk(column.chunkX, column.chunkZ);
             if (column.chunk == null || column.schematic == null) {
                 this.passPending++;
@@ -221,7 +221,7 @@ public final class PrinterMaterialCount {
             column.lastSection = maxY >> 4;
         }
 
-        Mutable pos = new Mutable();
+        MutableBlockPos pos = new MutableBlockPos();
 
         while (column.nextSection <= column.lastSection) {
             this.countSection(column, column.nextSection++, pos);
@@ -233,12 +233,12 @@ public final class PrinterMaterialCount {
         return true;
     }
 
-    private void countSection(PrinterMaterialCount.Column column, int sectionY, Mutable pos) {
+    private void countSection(PrinterMaterialCount.Column column, int sectionY, MutableBlockPos pos) {
         int y0 = sectionY << 4;
         int y1 = y0 + 15;
-        ChunkSection target = column.schematic.getSection(column.schematic.getSectionIndex(y0));
-        if (!target.isEmpty()) {
-            ChunkSection actual = column.chunk.getSection(column.chunk.getSectionIndex(y0));
+        LevelChunkSection target = column.schematic.getSection(column.schematic.getSectionIndex(y0));
+        if (!target.hasOnlyAir()) {
+            LevelChunkSection actual = column.chunk.getSection(column.chunk.getSectionIndex(y0));
             List<PrinterRegion> pieces = column.pieces;
 
             for (int i = 0; i < pieces.size(); i++) {
@@ -251,7 +251,7 @@ public final class PrinterMaterialCount {
                                 BlockState ts = target.getBlockState(x & 15, y & 15, z & 15);
                                 if (!ts.isAir()) {
                                     pos.set(x, y, z);
-                                    BlockState key = ts.contains(Properties.WATERLOGGED) ? (BlockState)ts.with(Properties.WATERLOGGED, false) : ts;
+                                    BlockState key = ts.hasProperty(BlockStateProperties.WATERLOGGED) ? (BlockState)ts.setValue(BlockStateProperties.WATERLOGGED, false) : ts;
                                     if (this.total.addTo(key, 1) == 0) {
                                         SchematicAccess.getRequiredItem(key, pos);
                                     }
@@ -332,8 +332,8 @@ public final class PrinterMaterialCount {
         final List<PrinterRegion> pieces;
         int nextSection = Integer.MIN_VALUE;
         int lastSection;
-        WorldChunk chunk;
-        WorldChunk schematic;
+        LevelChunk chunk;
+        LevelChunk schematic;
 
         Column(int chunkX, int chunkZ, List<PrinterRegion> pieces) {
             this.chunkX = chunkX;

@@ -16,8 +16,8 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.EnumSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
+import net.minecraft.core.BlockPos;
 import java.util.function.Consumer;
-import net.minecraft.util.math.BlockPos;
 
 public class AreaLoader extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -270,7 +270,7 @@ public class AreaLoader extends Module {
     }
 
     public void onActivate() {
-        this.activationPending = this.mc.player == null || this.mc.player.age == 0;
+        this.activationPending = this.mc.player == null || this.mc.player.tickCount == 0;
         if (!this.activationPending) {
             this.mode().onActivate();
         }
@@ -286,9 +286,9 @@ public class AreaLoader extends Module {
 
     @EventHandler
     private void onTick(Post event) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             if (this.activationPending) {
-                if (this.mc.player.age == 0) {
+                if (this.mc.player.tickCount == 0) {
                     return;
                 }
 
@@ -299,9 +299,9 @@ public class AreaLoader extends Module {
                 }
             }
 
-            if (this.mc.interactionManager != null) {
-                if (!this.mc.interactionManager.getCurrentGameMode().isSurvivalLike()) {
-                    Utils.setPressed(this.mc.options.forwardKey, false);
+            if (this.mc.gameMode != null) {
+                if (!this.mc.gameMode.getPlayerMode().isSurvival()) {
+                    Utils.setPressed(this.mc.options.keyUp, false);
                 } else {
                     this.mode().onTick();
                 }
@@ -330,7 +330,7 @@ public class AreaLoader extends Module {
     }
 
     private void onModeChanged(AreaLoaderModes mode) {
-        boolean wasActive = this.isActive() && !this.activationPending && this.mc.player != null && this.mc.world != null;
+        boolean wasActive = this.isActive() && !this.activationPending && this.mc.player != null && this.mc.level != null;
         if (wasActive && this.currentMode != null) {
             this.currentMode.onDeactivate();
         }

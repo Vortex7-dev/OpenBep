@@ -4,10 +4,10 @@ import bep.hax.emoji.EmojiData;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.time.Duration;
-import net.minecraft.text.Text;
-import net.minecraft.client.gui.hud.ChatHudLine;
-import net.minecraft.text.MutableText;
-import net.minecraft.block.entity.SignText;
+import net.minecraft.client.GuiMessage;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.level.block.entity.SignText;
 
 public final class WordFilterText {
     private static final Cache<SignText, SignText> SIGNS = Caffeine.newBuilder()
@@ -20,14 +20,14 @@ public final class WordFilterText {
     private WordFilterText() {
     }
 
-    public static Text component(WordFilter.Surface surface, Text text) {
+    public static Component component(WordFilter.Surface surface, Component text) {
         if (text != null && WordFilter.active(surface)) {
             String flat = text.getString();
             if (WordFilter.apply(surface, flat) == flat) {
                 return text;
             } else {
                 boolean[] changed = new boolean[]{false};
-                MutableText mapped = EmojiData.mapStrings(text, s -> {
+                MutableComponent mapped = EmojiData.mapStrings(text, s -> {
                     String filtered = WordFilter.apply(surface, s);
                     if (filtered != s) {
                         changed[0] = true;
@@ -35,16 +35,16 @@ public final class WordFilterText {
 
                     return filtered;
                 });
-                return (Text)(changed[0] ? mapped : text);
+                return (Component)(changed[0] ? mapped : text);
             }
         } else {
             return text;
         }
     }
 
-    public static ChatHudLine chat(ChatHudLine message) {
-        Text filtered = component(WordFilter.Surface.CHAT, message.content());
-        return filtered == message.content() ? message : new ChatHudLine(message.creationTick(), filtered, message.signature(), message.indicator());
+    public static GuiMessage chat(GuiMessage message) {
+        Component filtered = component(WordFilter.Surface.CHAT, message.content());
+        return filtered == message.content() ? message : new GuiMessage(message.addedTime(), filtered, message.signature(), message.tag());
     }
 
     public static void reset() {
@@ -66,27 +66,27 @@ public final class WordFilterText {
     }
 
     private static SignText filtered(SignText text) {
-        Text[] messages = lines(text.getMessages(false));
-        Text[] filtered = lines(text.getMessages(true));
+        Component[] messages = lines(text.getMessages(false));
+        Component[] filtered = lines(text.getMessages(true));
         return messages == null && filtered == null
             ? text
             : new SignText(
                 messages != null ? messages : text.getMessages(false),
                 filtered != null ? filtered : text.getMessages(true),
                 text.getColor(),
-                text.isGlowing()
+                text.hasGlowingText()
             );
     }
 
-    private static Text[] lines(Text[] lines) {
-        Text[] out = null;
+    private static Component[] lines(Component[] lines) {
+        Component[] out = null;
 
         for (int i = 0; i < lines.length; i++) {
-            Text line = lines[i];
-            Text mapped = component(WordFilter.Surface.SIGNS, line);
+            Component line = lines[i];
+            Component mapped = component(WordFilter.Surface.SIGNS, line);
             if (mapped != line) {
                 if (out == null) {
-                    out = (Text[])lines.clone();
+                    out = (Component[])lines.clone();
                 }
 
                 out[i] = mapped;

@@ -20,19 +20,19 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.misc.Keybind;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.Items;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.World;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.text.Text;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.gui.Element;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import xaero.common.minimap.waypoints.Waypoint;
 import xaero.hud.minimap.BuiltInHudModules;
 import xaero.hud.minimap.module.MinimapSession;
@@ -54,7 +54,7 @@ public class WaypointFollower extends Module {
     private boolean isPaused = false;
     private int waypointsCompletedThisSession = 0;
     private double totalDistanceTraveled = 0.0;
-    private Vec3d lastPlayerPos = null;
+    private Vec3 lastPlayerPos = null;
     private WaypointFollower.FlightMode activeFlightMode = WaypointFollower.FlightMode.None;
     private RocketFly rocketFly = null;
     private Pitch40 pitch40Util = null;
@@ -145,7 +145,7 @@ public class WaypointFollower extends Module {
                         .description("Clears all follow waypoints (only works when Xaero's world map is open)"))
                     .defaultValue(Keybind.none()))
                 .action(() -> {
-                    if (this.mc.currentScreen != null && this.mc.currentScreen.getClass().getName().equals("xaero.map.gui.GuiMap")) {
+                    if (this.mc.screen != null && this.mc.screen.getClass().getName().equals("xaero.map.gui.GuiMap")) {
                         if (!this.isTextFieldFocusedInXaeroMap()) {
                             this.clearAllFollowWaypoints();
                             this.waypointsToFollow.clear();
@@ -293,17 +293,17 @@ public class WaypointFollower extends Module {
     }
 
     public void onActivate() {
-        if (this.mc.world != null && this.mc.player != null) {
+        if (this.mc.level != null && this.mc.player != null) {
             this.rocketFly = (RocketFly)Modules.get().get(RocketFly.class);
             this.pitch40Util = (Pitch40)Modules.get().get(Pitch40.class);
             this.elytraRecast = (ElytraRecast)Modules.get().get(ElytraRecast.class);
             this.isDeactivating = false;
-            this.isInNether = this.isInNether(this.mc.world);
-            this.isInEnd = this.isInEnd(this.mc.world);
+            this.isInNether = this.isInNether(this.mc.level);
+            this.isInEnd = this.isInEnd(this.mc.level);
             this.isPaused = false;
             this.waypointsCompletedThisSession = 0;
             this.totalDistanceTraveled = 0.0;
-            this.lastPlayerPos = this.mc.player.getEntityPos();
+            this.lastPlayerPos = this.mc.player.position();
             this.waypointsToFollow.clear();
             this.currentWaypointIndex = 0;
             this.startupDelayTicks = 0;
@@ -311,7 +311,7 @@ public class WaypointFollower extends Module {
             this.glidingTicksAfterStartup = 0;
             this.baritoneActivatedAfterStartup = false;
             this.waypointsFullyLoaded = false;
-            this.wasInSurvival = this.mc.interactionManager == null || this.mc.interactionManager.getCurrentGameMode() == GameMode.SURVIVAL;
+            this.wasInSurvival = this.mc.gameMode == null || this.mc.gameMode.getPlayerMode() == GameType.SURVIVAL;
             this.lastDimensionKey = this.getCurrentDimensionKey();
             this.lastWaypointWorldKey = "";
             this.startAsyncWaypointLoad();
@@ -494,28 +494,28 @@ public class WaypointFollower extends Module {
         this.lastKnownWaypointCount = this.getTotalHuntWaypointCount();
     }
 
-    private boolean isInNether(World world) {
+    private boolean isInNether(Level world) {
         try {
-            return world.getRegistryKey() == World.NETHER;
+            return world.dimension() == Level.NETHER;
         } catch (Throwable var3) {
             return false;
         }
     }
 
-    private boolean isInEnd(World world) {
+    private boolean isInEnd(Level world) {
         try {
-            return world.getRegistryKey() == World.END;
+            return world.dimension() == Level.END;
         } catch (Throwable var3) {
             return false;
         }
     }
 
     private String getCurrentDimensionKey() {
-        if (this.mc.world == null) {
+        if (this.mc.level == null) {
             return "unknown";
         } else {
             try {
-                return this.mc.world.getRegistryKey().getValue().toString();
+                return this.mc.level.dimension().identifier().toString();
             } catch (Exception var2) {
                 return "unknown";
             }
@@ -561,9 +561,9 @@ public class WaypointFollower extends Module {
     public int toWaypointWorldCoord(int playerCoord, MinimapWorld waypointWorld) {
         try {
             MinimapSession session = (MinimapSession)BuiltInHudModules.MINIMAP.getCurrentSession();
-            if (session != null && this.mc.world != null && waypointWorld != null) {
+            if (session != null && this.mc.level != null && waypointWorld != null) {
                 double waypointScale = session.getDimensionHelper().getDimCoordinateScale(waypointWorld);
-                double playerScale = this.mc.world.getDimension().coordinateScale();
+                double playerScale = this.mc.level.dimensionType().coordinateScale();
                 return !(waypointScale <= 0.0) && !(playerScale <= 0.0) ? (int)Math.floor(playerCoord * (playerScale / waypointScale)) : playerCoord;
             } else {
                 return playerCoord;
@@ -575,12 +575,12 @@ public class WaypointFollower extends Module {
 
     public static int getWaypointY(MinimapWorld waypointWorld) {
         try {
-            RegistryKey<World> dim = waypointWorld == null ? null : waypointWorld.getDimId();
-            if (dim == World.NETHER) {
+            ResourceKey<Level> dim = waypointWorld == null ? null : waypointWorld.getDimId();
+            if (dim == Level.NETHER) {
                 return 120;
             }
 
-            if (dim == World.END) {
+            if (dim == Level.END) {
                 return 70;
             }
         } catch (Exception var2) {
@@ -592,13 +592,13 @@ public class WaypointFollower extends Module {
     private double getWaypointToPlayerScale() {
         try {
             MinimapSession session = (MinimapSession)BuiltInHudModules.MINIMAP.getCurrentSession();
-            if (session != null && this.mc.world != null) {
+            if (session != null && this.mc.level != null) {
                 MinimapWorld waypointWorld = this.getWaypointWorld();
                 if (waypointWorld == null) {
                     return 1.0;
                 } else {
                     double storedScale = session.getDimensionHelper().getDimCoordinateScale(waypointWorld);
-                    double playerScale = this.mc.world.getDimension().coordinateScale();
+                    double playerScale = this.mc.level.dimensionType().coordinateScale();
                     return !(storedScale <= 0.0) && !(playerScale <= 0.0) ? storedScale / playerScale : 1.0;
                 }
             } else {
@@ -615,7 +615,7 @@ public class WaypointFollower extends Module {
         }
 
         int generation = ++this.waypointLoadGeneration;
-        ClientWorld level = this.mc.world;
+        ClientLevel level = this.mc.level;
         this.waypointLoadThread = new Thread(
             () -> {
                 try {
@@ -660,7 +660,7 @@ public class WaypointFollower extends Module {
                                     if (this.isActive()
                                         && !this.isDeactivating
                                         && this.mc.player != null
-                                        && this.mc.world == level
+                                        && this.mc.level == level
                                         && generation == this.waypointLoadGeneration) {
                                         this.warning("Waypoints may not have loaded - try opening world map manually", new Object[0]);
                                     }
@@ -675,7 +675,7 @@ public class WaypointFollower extends Module {
                                     if (this.isActive()
                                         && !this.isDeactivating
                                         && this.mc.player != null
-                                        && this.mc.world == level
+                                        && this.mc.level == level
                                         && generation == this.waypointLoadGeneration) {
                                         this.error("Waypoint loading error: %s", new Object[]{var9.getMessage()});
                                     }
@@ -699,7 +699,7 @@ public class WaypointFollower extends Module {
         }
     }
 
-    private boolean attemptWaypointLoad(int retries, int generation, ClientWorld level) {
+    private boolean attemptWaypointLoad(int retries, int generation, ClientLevel level) {
         try {
             SupportMods.xaeroMinimap.requestWaypointsRefresh();
             MinimapWorld waypointWorld = this.getWaypointWorld();
@@ -712,7 +712,7 @@ public class WaypointFollower extends Module {
                                 if (this.isActive()
                                     && !this.isDeactivating
                                     && this.mc.player != null
-                                    && this.mc.world == level
+                                    && this.mc.level == level
                                     && generation == this.waypointLoadGeneration) {
                                     if ((Boolean)this.showChatMessages.get()) {
                                         this.error("Waypoint world is null after %s retries", new Object[]{retries});
@@ -735,7 +735,7 @@ public class WaypointFollower extends Module {
                                     if (this.isActive()
                                         && !this.isDeactivating
                                         && this.mc.player != null
-                                        && this.mc.world == level
+                                        && this.mc.level == level
                                         && generation == this.waypointLoadGeneration) {
                                         if ((Boolean)this.showChatMessages.get()) {
                                             this.error("Current waypoint set is null after %s retries", new Object[]{retries});
@@ -777,7 +777,7 @@ public class WaypointFollower extends Module {
                                 if (this.isActive()
                                     && !this.isDeactivating
                                     && this.mc.player != null
-                                    && this.mc.world == level
+                                    && this.mc.level == level
                                     && generation == this.waypointLoadGeneration) {
                                     this.waypointsToFollow.clear();
 
@@ -812,7 +812,7 @@ public class WaypointFollower extends Module {
                             if (this.isActive()
                                 && !this.isDeactivating
                                 && this.mc.player != null
-                                && this.mc.world == level
+                                && this.mc.level == level
                                 && generation == this.waypointLoadGeneration) {
                                 this.error("Failed to load waypoints from Xaero: %s", new Object[]{msg});
                             }
@@ -955,7 +955,7 @@ public class WaypointFollower extends Module {
 
     private BlockPos getClosestWaypoint() {
         if (!this.waypointsToFollow.isEmpty() && this.mc.player != null) {
-            Vec3d playerPos = this.mc.player.getEntityPos();
+            Vec3 playerPos = this.mc.player.position();
             BlockPos closest = null;
             double closestDistance = Double.MAX_VALUE;
 
@@ -997,7 +997,7 @@ public class WaypointFollower extends Module {
                 int currentCount = this.getTotalHuntWaypointCount();
                 if (currentCount != this.lastKnownWaypointCount) {
                     int before = this.waypointsToFollow.size();
-                    if (!this.attemptWaypointLoad(1, this.waypointLoadGeneration, this.mc.world)) {
+                    if (!this.attemptWaypointLoad(1, this.waypointLoadGeneration, this.mc.level)) {
                         return;
                     }
 
@@ -1064,13 +1064,13 @@ public class WaypointFollower extends Module {
         this.activeFlightMode = WaypointFollower.FlightMode.None;
     }
 
-    private void rotateYawTowards(Vec3d targetPos, float rotationSpeedMultiplier) {
+    private void rotateYawTowards(Vec3 targetPos, float rotationSpeedMultiplier) {
         if (this.mc.player != null) {
-            Vec3d playerPos = this.mc.player.getEntityPos();
+            Vec3 playerPos = this.mc.player.position();
             double deltaX = targetPos.x - playerPos.x;
             double deltaZ = targetPos.z - playerPos.z;
             float targetYaw = (float)(Math.atan2(deltaZ, deltaX) * 180.0 / Math.PI) - 90.0F;
-            float currentYaw = this.mc.player.getYaw();
+            float currentYaw = this.mc.player.getYRot();
             float yawDiff = targetYaw - currentYaw;
 
             while (yawDiff > 180.0F) {
@@ -1083,24 +1083,24 @@ public class WaypointFollower extends Module {
 
             if (Math.abs(yawDiff) > (float)((Double)this.yawDeadzone.get()).doubleValue()) {
                 if ((Boolean)this.snapRotation.get()) {
-                    this.mc.player.setYaw(targetYaw);
+                    this.mc.player.setYRot(targetYaw);
                 } else {
-                    this.mc.player.setYaw(currentYaw + yawDiff * rotationSpeedMultiplier);
+                    this.mc.player.setYRot(currentYaw + yawDiff * rotationSpeedMultiplier);
                 }
             }
         }
     }
 
-    private double getHorizontalDistance(Vec3d from, Vec3d to) {
+    private double getHorizontalDistance(Vec3 from, Vec3 to) {
         double deltaX = to.x - from.x;
         double deltaZ = to.z - from.z;
         return Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
     }
 
-    private Vec3d getAdjustedWaypointPos(BlockPos waypoint) {
+    private Vec3 getAdjustedWaypointPos(BlockPos waypoint) {
         int adjustedX = this.toPlayerDimensionCoord(waypoint.getX());
         int adjustedZ = this.toPlayerDimensionCoord(waypoint.getZ());
-        return new Vec3d(adjustedX + 0.5, waypoint.getY() + 0.5, adjustedZ + 0.5);
+        return new Vec3(adjustedX + 0.5, waypoint.getY() + 0.5, adjustedZ + 0.5);
     }
 
     boolean consumeRocketRequest(Pitch40 controller) {
@@ -1114,14 +1114,14 @@ public class WaypointFollower extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             this.rocketRequested = false;
             if (!this.isDeactivating) {
                 String currentDim = this.getCurrentDimensionKey();
                 if (!currentDim.equals(this.lastDimensionKey)) {
                     this.lastDimensionKey = currentDim;
-                    this.isInNether = this.isInNether(this.mc.world);
-                    this.isInEnd = this.isInEnd(this.mc.world);
+                    this.isInNether = this.isInNether(this.mc.level);
+                    this.isInEnd = this.isInEnd(this.mc.level);
                     if ((Boolean)this.showChatMessages.get()) {
                         this.info("Dimension changed, reloading waypoints...", new Object[0]);
                     }
@@ -1130,14 +1130,14 @@ public class WaypointFollower extends Module {
                     this.waypointsToFollow.clear();
                     this.currentWaypointIndex = 0;
                     this.waypointsFullyLoaded = false;
-                    this.lastPlayerPos = this.mc.player.getEntityPos();
+                    this.lastPlayerPos = this.mc.player.position();
                     this.startAsyncWaypointLoad();
                 }
 
-                WaypointFollower.FlightMode desiredFlightMode = this.isInNether(this.mc.world)
+                WaypointFollower.FlightMode desiredFlightMode = this.isInNether(this.mc.level)
                     ? WaypointFollower.FlightMode.None
                     : (
-                        this.isInEnd(this.mc.world)
+                        this.isInEnd(this.mc.level)
                             ? (WaypointFollower.FlightMode)this.endFlightMode.get()
                             : (WaypointFollower.FlightMode)this.overworldFlightMode.get()
                     );
@@ -1146,13 +1146,13 @@ public class WaypointFollower extends Module {
                     this.stopFlightMode();
                 }
 
-                if (this.isInNether(this.mc.world)
+                if (this.isInNether(this.mc.level)
                     && this.netherFlightMode.get() != WaypointFollower.NetherFlightMode.Baritone
                     && this.currentBaritoneTarget != null) {
                     this.stopBaritone();
                 }
 
-                boolean inSurvival = this.mc.interactionManager == null || this.mc.interactionManager.getCurrentGameMode() == GameMode.SURVIVAL;
+                boolean inSurvival = this.mc.gameMode == null || this.mc.gameMode.getPlayerMode() == GameType.SURVIVAL;
                 if (!inSurvival) {
                     if (this.wasInSurvival) {
                         this.stopFlightMode();
@@ -1167,7 +1167,7 @@ public class WaypointFollower extends Module {
                 } else {
                     if (!this.wasInSurvival) {
                         this.rearmStartupFlight();
-                        this.lastPlayerPos = this.mc.player.getEntityPos();
+                        this.lastPlayerPos = this.mc.player.position();
                         if ((Boolean)this.showChatMessages.get()) {
                             this.info("Survival detected - resuming waypoint following", new Object[0]);
                         }
@@ -1189,13 +1189,13 @@ public class WaypointFollower extends Module {
                             this.startAsyncWaypointLoad();
                         } else {
                             if (this.lastPlayerPos != null) {
-                                double distance = this.mc.player.getEntityPos().distanceTo(this.lastPlayerPos);
+                                double distance = this.mc.player.position().distanceTo(this.lastPlayerPos);
                                 if (distance < 100.0) {
                                     this.totalDistanceTraveled += distance;
                                 }
                             }
 
-                            this.lastPlayerPos = this.mc.player.getEntityPos();
+                            this.lastPlayerPos = this.mc.player.position();
                             this.checkAndReloadWaypoints();
                             if (this.waypointsToFollow.isEmpty()) {
                                 this.stopFlightMode();
@@ -1203,10 +1203,10 @@ public class WaypointFollower extends Module {
                                     this.stopBaritone();
                                 }
                             } else if (!this.isPaused) {
-                                this.isInNether = this.isInNether(this.mc.world);
-                                this.isInEnd = this.isInEnd(this.mc.world);
+                                this.isInNether = this.isInNether(this.mc.level);
+                                this.isInEnd = this.isInEnd(this.mc.level);
                                 if ((Boolean)this.autoStartFlight.get() && !this.startupRecastTriggered) {
-                                    if (!this.mc.player.isGliding()) {
+                                    if (!this.mc.player.isFallFlying()) {
                                         this.startupDelayTicks++;
                                         if (this.startupDelayTicks >= (Integer)this.startupDelay.get()) {
                                             if (this.hasElytraEquipped()) {
@@ -1229,7 +1229,7 @@ public class WaypointFollower extends Module {
                                 }
 
                                 if (this.startupRecastTriggered && !this.baritoneActivatedAfterStartup) {
-                                    if (this.mc.player.isGliding()) {
+                                    if (this.mc.player.isFallFlying()) {
                                         this.glidingTicksAfterStartup++;
                                         if (this.glidingTicksAfterStartup >= 2) {
                                             this.baritoneActivatedAfterStartup = true;
@@ -1260,7 +1260,7 @@ public class WaypointFollower extends Module {
                                     }
 
                                     stats.append(Lang.f(" | %.0f blocks traveled", this.totalDistanceTraveled));
-                                    this.mc.player.sendMessage(Text.literal(stats.toString()), true);
+                                    this.mc.player.displayClientMessage(Component.literal(stats.toString()), true);
                                 }
                             }
                         }
@@ -1271,28 +1271,28 @@ public class WaypointFollower extends Module {
     }
 
     private boolean hasElytraEquipped() {
-        return this.mc.player.getEquippedStack(EquipmentSlot.CHEST).getItem() == Items.ELYTRA;
+        return this.mc.player.getItemBySlot(EquipmentSlot.CHEST).getItem() == Items.ELYTRA;
     }
 
     private boolean isTextFieldFocusedInXaeroMap() {
-        if (this.mc.currentScreen == null) {
+        if (this.mc.screen == null) {
             return false;
-        } else if (!this.mc.currentScreen.getClass().getName().equals("xaero.map.gui.GuiMap")) {
+        } else if (!this.mc.screen.getClass().getName().equals("xaero.map.gui.GuiMap")) {
             return false;
         } else {
-            Element focused = this.mc.currentScreen.getFocused();
-            return focused instanceof TextFieldWidget ? true : focused != null && focused.getClass().getName().contains("TextField");
+            GuiEventListener focused = this.mc.screen.getFocused();
+            return focused instanceof EditBox ? true : focused != null && focused.getClass().getName().contains("TextField");
         }
     }
 
     private boolean isTypingInTextField() {
-        if (this.mc.currentScreen == null) {
+        if (this.mc.screen == null) {
             return false;
-        } else if (this.mc.currentScreen instanceof ChatScreen) {
+        } else if (this.mc.screen instanceof ChatScreen) {
             return true;
         } else {
-            Element focused = this.mc.currentScreen.getFocused();
-            return focused instanceof TextFieldWidget ? true : focused != null && focused.getClass().getName().contains("TextField");
+            GuiEventListener focused = this.mc.screen.getFocused();
+            return focused instanceof EditBox ? true : focused != null && focused.getClass().getName().contains("TextField");
         }
     }
 
@@ -1359,7 +1359,7 @@ public class WaypointFollower extends Module {
                         return;
                     }
 
-                    Vec3d playerPos = this.mc.player.getEntityPos();
+                    Vec3 playerPos = this.mc.player.position();
                     int checkX = this.toPlayerDimensionCoord(nextWaypoint.getX());
                     int checkZ = this.toPlayerDimensionCoord(nextWaypoint.getZ());
                     double deltaX = checkX - playerPos.x;
@@ -1421,10 +1421,10 @@ public class WaypointFollower extends Module {
         if (!this.waypointsToFollow.isEmpty()) {
             BlockPos nextWaypoint = this.getNextWaypoint();
             if (nextWaypoint != null) {
-                Vec3d playerPos = this.mc.player.getEntityPos();
+                Vec3 playerPos = this.mc.player.position();
                 int targetX = this.toPlayerDimensionCoord(nextWaypoint.getX());
                 int targetZ = this.toPlayerDimensionCoord(nextWaypoint.getZ());
-                Vec3d scaledTarget = new Vec3d(targetX, nextWaypoint.getY(), targetZ);
+                Vec3 scaledTarget = new Vec3(targetX, nextWaypoint.getY(), targetZ);
                 this.rotateYawTowards(scaledTarget, ((Double)this.rotationSpeed.get()).floatValue());
                 double deltaX = targetX - playerPos.x;
                 double deltaZ = targetZ - playerPos.z;
@@ -1488,9 +1488,9 @@ public class WaypointFollower extends Module {
                 }
             }
 
-            Vec3d targetPos = this.getAdjustedWaypointPos(nextWaypoint);
+            Vec3 targetPos = this.getAdjustedWaypointPos(nextWaypoint);
             this.rotateYawTowards(targetPos, ((Double)this.rotationSpeed.get()).floatValue());
-            double horizontalDistance = this.getHorizontalDistance(this.mc.player.getEntityPos(), targetPos);
+            double horizontalDistance = this.getHorizontalDistance(this.mc.player.position(), targetPos);
             if (horizontalDistance < (Double)this.reachDistance.get()) {
                 this.removeCurrentWaypoint(nextWaypoint);
                 if (this.waypointsToFollow.isEmpty()) {
@@ -1526,13 +1526,13 @@ public class WaypointFollower extends Module {
                 this.pitch40RocketsModified = true;
             }
 
-            Vec3d targetPos = this.getAdjustedWaypointPos(nextWaypoint);
+            Vec3 targetPos = this.getAdjustedWaypointPos(nextWaypoint);
             this.rotateYawTowards(targetPos, ((Double)this.rotationSpeed.get()).floatValue());
-            if (this.mc.player.getPitch() < -35.0F && this.mc.player.getVelocity().y < -0.05) {
+            if (this.mc.player.getXRot() < -35.0F && this.mc.player.getDeltaMovement().y < -0.05) {
                 this.rocketRequested = true;
             }
 
-            double horizontalDistance = this.getHorizontalDistance(this.mc.player.getEntityPos(), targetPos);
+            double horizontalDistance = this.getHorizontalDistance(this.mc.player.position(), targetPos);
             if (horizontalDistance < (Double)this.reachDistance.get()) {
                 this.removeCurrentWaypoint(nextWaypoint);
                 if (this.waypointsToFollow.isEmpty()) {
@@ -1548,9 +1548,9 @@ public class WaypointFollower extends Module {
     }
 
     private void handleManualPathfinding(BlockPos nextWaypoint) {
-        Vec3d targetPos = this.getAdjustedWaypointPos(nextWaypoint);
+        Vec3 targetPos = this.getAdjustedWaypointPos(nextWaypoint);
         this.rotateYawTowards(targetPos, ((Double)this.rotationSpeed.get()).floatValue());
-        double horizontalDistance = this.getHorizontalDistance(this.mc.player.getEntityPos(), targetPos);
+        double horizontalDistance = this.getHorizontalDistance(this.mc.player.position(), targetPos);
         if (horizontalDistance < (Double)this.reachDistance.get()) {
             this.removeCurrentWaypoint(nextWaypoint);
             if (this.waypointsToFollow.isEmpty()) {
@@ -1565,7 +1565,7 @@ public class WaypointFollower extends Module {
 
     private void playCompletionSound() {
         if ((Boolean)this.completionSound.get() && this.mc.player != null) {
-            this.mc.player.playSound(SoundEvents.ENTITY_PLAYER_LEVELUP, 1.0F, 1.0F);
+            this.mc.player.playSound(SoundEvents.PLAYER_LEVELUP, 1.0F, 1.0F);
         }
 
         this.handleCompletionAction();
@@ -1634,7 +1634,7 @@ public class WaypointFollower extends Module {
             info.append(modeInfo);
             BlockPos next = this.getNextWaypoint();
             if (next != null && this.mc.player != null) {
-                double dist = this.getHorizontalDistance(this.mc.player.getEntityPos(), this.getAdjustedWaypointPos(next));
+                double dist = this.getHorizontalDistance(this.mc.player.position(), this.getAdjustedWaypointPos(next));
                 info.append(Lang.f(" - %.0fm", dist));
             }
 

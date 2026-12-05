@@ -24,11 +24,11 @@ import java.lang.invoke.MethodHandles.Lookup;
 import java.util.ArrayList;
 import java.util.List;
 import meteordevelopment.meteorclient.MeteorClient;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.block.BlockState;
-import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 public final class SchematicAccess {
     private SchematicAccess() {
@@ -123,7 +123,7 @@ public final class SchematicAccess {
         }
     }
 
-    public static WorldChunk getSchematicChunk(int chunkX, int chunkZ) {
+    public static LevelChunk getSchematicChunk(int chunkX, int chunkZ) {
         WorldSchematic world = getWorld();
         if (world == null) {
             return null;
@@ -172,7 +172,7 @@ public final class SchematicAccess {
         private MaterialListCall() {
         }
 
-        static List<?> invoke(Object2IntOpenHashMap<BlockState> total, Object2IntOpenHashMap<BlockState> missing, PlayerEntity player) {
+        static List<?> invoke(Object2IntOpenHashMap<BlockState> total, Object2IntOpenHashMap<BlockState> missing, Player player) {
             if (failed) {
                 return List.of();
             } else {
@@ -182,7 +182,7 @@ public final class SchematicAccess {
                                 (Object2IntOpenHashMap)total,
                                 (Object2IntOpenHashMap)missing,
                                 (Object2IntOpenHashMap)(new Object2IntOpenHashMap()),
-                                (PlayerEntity)player
+                                (Player)player
                             );
                             case 7 -> (Object)HANDLE.invoke(
                                 (Object2IntOpenHashMap)total,
@@ -191,7 +191,7 @@ public final class SchematicAccess {
                                 (Object2IntOpenHashMap)(new Object2IntOpenHashMap()),
                                 (Object2IntOpenHashMap)(new Object2IntOpenHashMap()),
                                 (Object2IntOpenHashMap)(new Object2IntOpenHashMap()),
-                                (PlayerEntity)player
+                                (Player)player
                             );
                             default -> null;
                         } instanceof List<?> list
@@ -213,12 +213,12 @@ public final class SchematicAccess {
 
             try {
                 handle = lookup.findStatic(
-                    MaterialListUtils.class, "getMaterialList", MethodType.methodType(List.class, map, map, map, map, map, map, PlayerEntity.class)
+                    MaterialListUtils.class, "getMaterialList", MethodType.methodType(List.class, map, map, map, map, map, map, Player.class)
                 );
                 arity = 7;
             } catch (LinkageError | ReflectiveOperationException var7) {
                 try {
-                    handle = lookup.findStatic(MaterialListUtils.class, "getMaterialList", MethodType.methodType(List.class, map, map, map, PlayerEntity.class));
+                    handle = lookup.findStatic(MaterialListUtils.class, "getMaterialList", MethodType.methodType(List.class, map, map, map, Player.class));
                     arity = 4;
                 } catch (LinkageError | ReflectiveOperationException var6) {
                     LogUtil.warn("Litematica's MaterialListUtils.getMaterialList has no known signature; the Printer material count stays empty.");

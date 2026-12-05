@@ -24,16 +24,16 @@ import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.Entity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -123,10 +123,10 @@ public abstract class SurroundMixin extends Module {
             this.bephax$protectRetry--;
         }
 
-        if (this.isActive() && this.mc.player != null && this.mc.world != null) {
+        if (this.isActive() && this.mc.player != null && this.mc.level != null) {
             this.bephax$protect();
             if (this.bephax$placeMode.get() != SurroundPlaceMode.Meteor) {
-                if (this.bephax$pending != null && !this.mc.world.getBlockState(this.bephax$pending).isReplaceable()) {
+                if (this.bephax$pending != null && !this.mc.level.getBlockState(this.bephax$pending).canBeReplaced()) {
                     this.bephax$dropAim();
                 }
             }
@@ -181,7 +181,7 @@ public abstract class SurroundMixin extends Module {
                 return hotbar;
             } else {
                 int slot = deep.reach(this, isGood, 25, 20, true);
-                return slot == -1 ? hotbar : new FindItemResult(slot, this.mc.player.getInventory().getStack(slot).getCount());
+                return slot == -1 ? hotbar : new FindItemResult(slot, this.mc.player.getInventory().getItem(slot).getCount());
             }
         } else {
             return hotbar;
@@ -192,7 +192,7 @@ public abstract class SurroundMixin extends Module {
         method = {"place"},
         at = @At(
             value = "INVOKE",
-            target = "Lmeteordevelopment/meteorclient/utils/world/BlockUtils;place(Lnet/minecraft/util/math/BlockPos;Lmeteordevelopment/meteorclient/utils/player/FindItemResult;ZIZZ)Z"
+            target = "Lmeteordevelopment/meteorclient/utils/world/BlockUtils;place(Lnet/minecraft/core/BlockPos;Lmeteordevelopment/meteorclient/utils/player/FindItemResult;ZIZZ)Z"
         ),
         remap = true
     )
@@ -207,15 +207,15 @@ public abstract class SurroundMixin extends Module {
         method = {"place"},
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/world/ClientWorld;getOtherEntities(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/Box;Ljava/util/function/Predicate;)Ljava/util/List;"
+            target = "Lnet/minecraft/client/multiplayer/ClientLevel;getEntities(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;"
         ),
         remap = true
     )
-    private List<Entity> bephax$queueProtect(ClientWorld world, Entity except, Box box, Predicate<? super Entity> predicate) {
+    private List<Entity> bephax$queueProtect(ClientLevel world, Entity except, AABB box, Predicate<? super Entity> predicate) {
         if (this.bephax$protectCrystal != null) {
             return List.of();
         } else {
-            for (Entity crystal : world.getOtherEntities(except, box, predicate)) {
+            for (Entity crystal : world.getEntities(except, box, predicate)) {
                 if (!crystal.isRemoved() && (this.bephax$protectRetry <= 0 || crystal.getId() != this.bephax$protectedId)) {
                     this.bephax$protectCrystal = crystal;
                     break;
@@ -230,19 +230,19 @@ public abstract class SurroundMixin extends Module {
     private void bephax$protect() {
         Entity crystal = this.bephax$protectCrystal;
         this.bephax$protectCrystal = null;
-        if (crystal != null && !crystal.isRemoved() && this.mc.world.getEntityById(crystal.getId()) == crystal) {
+        if (crystal != null && !crystal.isRemoved() && this.mc.level.getEntity(crystal.getId()) == crystal) {
             if (VanillaCrystalAttack.canTarget(crystal)) {
                 SwapManager swaps = SwapManager.getInstance();
                 if (!swaps.isActionConflictTick() && !swaps.isAttackBlockedTick() && VanillaCrystalAttack.attack(crystal)) {
-                    this.mc.player.swingHand(Hand.MAIN_HAND);
+                    this.mc.player.swing(InteractionHand.MAIN_HAND);
                     this.bephax$protectedId = crystal.getId();
                     this.bephax$protectRetry = 5;
                 }
             } else if (!ActionInput.manualClick()) {
-                float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), crystal.getBoundingBox().getCenter());
+                float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), crystal.getBoundingBox().getCenter());
                 RotationUtils rot = RotationUtils.getInstance();
                 double speed = BepSettings.aimTurnSpeed();
-                boolean claimed = Math.abs(MathHelper.wrapDegrees(aim[0] - rot.getServerYaw())) <= speed && Math.abs(aim[1] - rot.getServerPitch()) <= speed
+                boolean claimed = Math.abs(Mth.wrapDegrees(aim[0] - rot.getServerYaw())) <= speed && Math.abs(aim[1] - rot.getServerPitch()) <= speed
                     ? rot.setRotationSilentInstant(this, 25, aim[0], aim[1])
                     : rot.setRotationSilentDirect(this, 25, aim[0], aim[1], speed);
                 if (claimed) {
@@ -255,14 +255,14 @@ public abstract class SurroundMixin extends Module {
 
     @Unique
     private boolean bephax$grimPlace(BlockPos pos, FindItemResult item, SurroundPlaceMode mode) {
-        if (this.mc.player == null || this.mc.world == null) {
+        if (this.mc.player == null || this.mc.level == null) {
             return false;
         } else if (item.found() && BlockUtils.canPlace(pos)) {
-            ItemStack stack = item.isOffhand() ? this.mc.player.getOffHandStack() : this.mc.player.getInventory().getStack(item.slot());
+            ItemStack stack = item.isOffhand() ? this.mc.player.getOffhandItem() : this.mc.player.getInventory().getItem(item.slot());
             if (!(stack.getItem() instanceof BlockItem blockItem)) {
                 return false;
             } else {
-                BlockState var11 = blockItem.getBlock().getDefaultState();
+                BlockState var11 = blockItem.getBlock().defaultBlockState();
                 BlockHitResult support = PlacementUtils.getSupportHit(pos, 4.5);
                 boolean exploit = mode == SurroundPlaceMode.AirPlaceAll || mode == SurroundPlaceMode.AirPlace && support == null;
                 if (exploit) {
@@ -272,7 +272,7 @@ public abstract class SurroundMixin extends Module {
                             return false;
                         }
 
-                        return AirPlaceExecutor.place(hit, pos, item.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND, var11);
+                        return AirPlaceExecutor.place(hit, pos, item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, var11);
                     }
                 }
 
@@ -284,7 +284,7 @@ public abstract class SurroundMixin extends Module {
                     if ((Boolean)this.rotate.get()) {
                         RotationUtils rot = RotationUtils.getInstance();
                         if (!this.bephax$aimedThisTick) {
-                            float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), support.getPos());
+                            float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), support.getLocation());
                             if (!rot.setRotationSilent(this, 25, aim[0], aim[1], BepSettings.aimTurnSpeed())) {
                                 return false;
                             }
@@ -303,7 +303,7 @@ public abstract class SurroundMixin extends Module {
                     if (!this.bephax$hold(item)) {
                         return false;
                     } else {
-                        Hand hand = item.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND;
+                        InteractionHand hand = item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
                         if (!AirPlaceExecutor.silentPlace(support, pos, var11, hand, (Boolean)this.swing.get())) {
                             return false;
                         } else {

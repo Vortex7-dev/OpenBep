@@ -1,8 +1,8 @@
 package bep.hax.mixin;
 
 import bep.hax.util.Lang;
-import net.minecraft.client.resource.language.LanguageManager;
-import net.minecraft.resource.ResourceManager;
+import net.minecraft.client.resources.language.LanguageManager;
+import net.minecraft.server.packs.resources.ResourceManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -14,7 +14,7 @@ public abstract class LanguageManagerMixin {
     }
 
     @Inject(
-        method = {"reload"},
+        method = {"onResourceManagerReload"},
         at = {@At("TAIL")}
     )
     private void bephax$reloadCatalog(ResourceManager resourceManager, CallbackInfo ci) {

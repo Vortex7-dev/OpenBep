@@ -38,36 +38,36 @@ import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.screen.ShulkerBoxScreenHandler;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.Block;
-import net.minecraft.block.EnderChestBlock;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.text.Text;
-import net.minecraft.block.BlockState;
-import net.minecraft.registry.tag.ItemTags;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.component.type.ContainerComponent;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.util.math.Direction.Type;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Plane;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ShulkerBoxMenu;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 public class Miner extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -422,7 +422,7 @@ public class Miner extends Module {
     }
 
     private int managedSlot(int pinned, Predicate<ItemStack> match) {
-        if (match.test(this.mc.player.getInventory().getStack(pinned))) {
+        if (match.test(this.mc.player.getInventory().getItem(pinned))) {
             return pinned;
         } else {
             DeepSwapManager deep = DeepSwapManager.getInstance();
@@ -448,8 +448,8 @@ public class Miner extends Module {
         return !rot.setRotationSilent(this, 35, yaw, pitch, BepSettings.aimTurnSpeed()) ? false : rot.isRotating() && rot.isAlignedFor(this, 3.0);
     }
 
-    private boolean aimedAt(Vec3d point) {
-        float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), point);
+    private boolean aimedAt(Vec3 point) {
+        float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), point);
         return this.aimedAt(aim[0], aim[1]);
     }
 
@@ -463,16 +463,16 @@ public class Miner extends Module {
     }
 
     private boolean selfObstructs(BlockPos pos) {
-        return this.mc.player.getBoundingBox().contract(1.0E-7).intersects(new Box(pos));
+        return this.mc.player.getBoundingBox().deflate(1.0E-7).intersects(new AABB(pos));
     }
 
     private List<BlockState> chestStates(Direction preferred) {
         List<BlockState> states = new ArrayList<>();
-        states.add((BlockState)Blocks.ENDER_CHEST.getDefaultState().with(EnderChestBlock.FACING, preferred));
+        states.add((BlockState)Blocks.ENDER_CHEST.defaultBlockState().setValue(EnderChestBlock.FACING, preferred));
 
-        for (Direction dir : Type.HORIZONTAL) {
+        for (Direction dir : Plane.HORIZONTAL) {
             if (dir != preferred) {
-                states.add((BlockState)Blocks.ENDER_CHEST.getDefaultState().with(EnderChestBlock.FACING, dir));
+                states.add((BlockState)Blocks.ENDER_CHEST.defaultBlockState().setValue(EnderChestBlock.FACING, dir));
             }
         }
 
@@ -480,7 +480,7 @@ public class Miner extends Module {
     }
 
     private boolean placeContainerManaged(BlockPos pos, int slot, List<BlockState> desired) {
-        ItemStack stack = this.mc.player.getInventory().getStack(slot);
+        ItemStack stack = this.mc.player.getInventory().getItem(slot);
         PlacementSolver.Solution solution = null;
         BlockState want = null;
 
@@ -525,13 +525,13 @@ public class Miner extends Module {
         if (face == null) {
             return false;
         } else {
-            BlockHitResult hit = new BlockHitResult(face.getPos(), face.getSide(), pos, false);
-            if (!this.aimedAt(hit.getPos()) || !GrimUtils.sentAimHitsBlock(hit.getBlockPos())) {
+            BlockHitResult hit = new BlockHitResult(face.getLocation(), face.getDirection(), pos, false);
+            if (!this.aimedAt(hit.getLocation()) || !GrimUtils.sentAimHitsBlock(hit.getBlockPos())) {
                 return false;
             } else if (swap.isActionConflictTick()) {
                 return false;
             } else {
-                AirPlaceExecutor.silentPlace(hit, pos, null, Hand.MAIN_HAND, true);
+                AirPlaceExecutor.silentPlace(hit, pos, null, InteractionHand.MAIN_HAND, true);
                 this.dropAim();
                 return true;
             }
@@ -556,7 +556,7 @@ public class Miner extends Module {
         this.startupDelay = 60;
         this.saveBaritoneSettings();
         this.sessionPlayer = this.mc.player;
-        this.sessionLevel = this.mc.world;
+        this.sessionLevel = this.mc.level;
         if (this.shulkerHotbarSlot.get() == this.toolHotbarSlot.get()
             || this.enderChestHotbarSlot.get() == this.toolHotbarSlot.get()
             || this.enderChestHotbarSlot.get() == this.shulkerHotbarSlot.get()
@@ -584,17 +584,17 @@ public class Miner extends Module {
             if (this.mc.player != null) {
                 ((InputAccessor)this.mc.player.input).setMovementForward(0.0F);
                 ((InputAccessor)this.mc.player.input).setMovementSideways(0.0F);
-                this.mc.options.forwardKey.setPressed(false);
-                this.mc.options.backKey.setPressed(false);
-                this.mc.options.leftKey.setPressed(false);
-                this.mc.options.rightKey.setPressed(false);
-                this.mc.options.sprintKey.setPressed(false);
-                this.mc.options.sneakKey.setPressed(false);
-                this.mc.options.jumpKey.setPressed(false);
+                this.mc.options.keyUp.setDown(false);
+                this.mc.options.keyDown.setDown(false);
+                this.mc.options.keyLeft.setDown(false);
+                this.mc.options.keyRight.setDown(false);
+                this.mc.options.keySprint.setDown(false);
+                this.mc.options.keyShift.setDown(false);
+                this.mc.options.keyJump.setDown(false);
             }
 
             this.resetState();
-            if (this.mc.player != null && this.mc.currentScreen instanceof HandledScreen) {
+            if (this.mc.player != null && this.mc.screen instanceof AbstractContainerScreen) {
                 this.inventory.close();
             }
 
@@ -615,7 +615,7 @@ public class Miner extends Module {
             this.toggle();
         } else {
             this.warning(message, new Object[0]);
-            if (this.mc.currentScreen instanceof HandledScreen) {
+            if (this.mc.screen instanceof AbstractContainerScreen) {
                 this.inventory.close();
             }
 
@@ -643,12 +643,12 @@ public class Miner extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null && Utils.canUpdate()) {
-            if (this.sessionPlayer != this.mc.player || this.sessionLevel != this.mc.world) {
+        if (this.mc.player != null && this.mc.level != null && Utils.canUpdate()) {
+            if (this.sessionPlayer != this.mc.player || this.sessionLevel != this.mc.level) {
                 this.resetState();
                 this.needsInit = true;
                 this.sessionPlayer = this.mc.player;
-                this.sessionLevel = this.mc.world;
+                this.sessionLevel = this.mc.level;
             }
 
             if (!this.mc.player.isAlive()) {
@@ -722,7 +722,7 @@ public class Miner extends Module {
                         } else {
                             if ((Boolean)this.enableThrowaway.get()
                                 && !this.miningThrowaway
-                                && this.mc.currentScreen == null
+                                && this.mc.screen == null
                                 && (this.state == Miner.ModuleState.MINING || this.state == Miner.ModuleState.REPAIR_PICKAXE)) {
                                 this.throwawayCheckTimer++;
                                 if (this.throwawayCheckTimer >= 40) {
@@ -734,16 +734,16 @@ public class Miner extends Module {
                                 }
                             }
 
-                            int syncId = this.mc.player.currentScreenHandler.syncId;
+                            int syncId = this.mc.player.containerMenu.containerId;
                             KillAura killAura = (KillAura)Modules.get().get(KillAura.class);
                             boolean combatActive = killAura != null
                                 && killAura.isActive()
                                 && (killAura.getTarget() != null || killAura.attacking || killAura.swapped);
-                            if (this.mc.world.getTime() % 100L == 0L) {
+                            if (this.mc.level.getGameTime() % 100L == 0L) {
                                 this.dbg("Current state: " + this.state.name());
                             }
 
-                            if ((this.state == Miner.ModuleState.MINING || this.state == Miner.ModuleState.REPAIR_PICKAXE) && this.mc.currentScreen == null) {
+                            if ((this.state == Miner.ModuleState.MINING || this.state == Miner.ModuleState.REPAIR_PICKAXE) && this.mc.screen == null) {
                                 if (this.consolidateEnderChests()) {
                                     return;
                                 }
@@ -757,7 +757,7 @@ public class Miner extends Module {
                                     this.dropCurrentSlot = 9;
                                 }
 
-                                ItemStack stack = this.mc.player.getInventory().getStack(this.dropCurrentSlot);
+                                ItemStack stack = this.mc.player.getInventory().getItem(this.dropCurrentSlot);
                                 boolean isThrowawayItem = (Boolean)this.enableThrowaway.get()
                                     && stack.getItem() == ((Block)this.throwawayBlock.get()).asItem();
                                 if (isThrowawayItem && this.hotbarThrowawayCount() >= (Integer)this.throwawayStackGoal.get()) {
@@ -769,7 +769,7 @@ public class Miner extends Module {
                                     && !isThrowawayItem
                                     && !this.isProtectedItem(stack)
                                     && (this.mode.get() != Miner.Mode.TOOL_SWAP || !this.isMainToolType(stack))) {
-                                    if (!this.inventory.click(syncId, this.getHandlerSlot(this.dropCurrentSlot), 1, SlotActionType.THROW)) {
+                                    if (!this.inventory.click(syncId, this.getHandlerSlot(this.dropCurrentSlot), 1, ClickType.THROW)) {
                                         return;
                                     }
 
@@ -790,13 +790,13 @@ public class Miner extends Module {
                                 && this.hotbarThrowawayCount() < (Integer)this.throwawayStackGoal.get();
 
                             for (int i = 9; i < 36; i++) {
-                                ItemStack stackx = this.mc.player.getInventory().getStack(i);
+                                ItemStack stackx = this.mc.player.getInventory().getItem(i);
                                 if (toolSwapMode && this.isMainToolType(stackx)) {
                                     reservedToolboxSlots++;
                                 } else if (stackx.isEmpty()) {
                                     anyEmptySlot = true;
                                 } else if (this.isTargetItem(stackx)) {
-                                    targetFreeSpace += stackx.getMaxCount() - stackx.getCount();
+                                    targetFreeSpace += stackx.getMaxStackSize() - stackx.getCount();
                                 } else if (keepThrowawayReserve && stackx.getItem() == ((Block)this.throwawayBlock.get()).asItem()) {
                                     reservedToolboxSlots++;
                                 } else if (this.isProtectedItem(stackx)) {
@@ -817,9 +817,9 @@ public class Miner extends Module {
                                         this.dropTimer = 1;
                                     } else {
                                         if (this.mode.get() == Miner.Mode.MENDING) {
-                                            ItemStack pick = this.mc.player.getMainHandStack();
-                                            if (!pick.isEmpty() && pick.isDamageable()) {
-                                                double toolPercentage = (double)(pick.getMaxDamage() - pick.getDamage()) / pick.getMaxDamage() * 100.0;
+                                            ItemStack pick = this.mc.player.getMainHandItem();
+                                            if (!pick.isEmpty() && pick.isDamageableItem()) {
+                                                double toolPercentage = (double)(pick.getMaxDamage() - pick.getDamageValue()) / pick.getMaxDamage() * 100.0;
                                                 if (toolPercentage < (Double)this.repairThreshold.get()) {
                                                     this.dbg("Tool durability low: %.1f%%, starting repair", toolPercentage);
                                                     BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
@@ -834,7 +834,7 @@ public class Miner extends Module {
                                             }
                                         } else if (!InventoryManager.getInstance().isEating()) {
                                             int cfg = (Integer)this.toolHotbarSlot.get();
-                                            if (!this.isUsableTool(this.mc.player.getInventory().getStack(cfg))) {
+                                            if (!this.isUsableTool(this.mc.player.getInventory().getItem(cfg))) {
                                                 int src = this.findUsableHotbarToolSlot();
                                                 if (src == -1) {
                                                     this.dbg("Hotbar out of usable tools, refilling from toolbox");
@@ -869,7 +869,7 @@ public class Miner extends Module {
                                             int countEmpty = 0;
 
                                             for (int ix = 9; ix < 36; ix++) {
-                                                ItemStack s = this.mc.player.getInventory().getStack(ix);
+                                                ItemStack s = this.mc.player.getInventory().getItem(ix);
                                                 if (s.isEmpty()) {
                                                     countEmpty++;
                                                 }
@@ -879,8 +879,8 @@ public class Miner extends Module {
                                                 boolean hasCompleteStack = false;
 
                                                 for (int j = 9; j < 36; j++) {
-                                                    ItemStack s = this.mc.player.getInventory().getStack(j);
-                                                    if (this.isTargetItem(s) && s.getMaxCount() > 1 && s.getCount() >= s.getMaxCount()) {
+                                                    ItemStack s = this.mc.player.getInventory().getItem(j);
+                                                    if (this.isTargetItem(s) && s.getMaxStackSize() > 1 && s.getCount() >= s.getMaxStackSize()) {
                                                         hasCompleteStack = true;
                                                         break;
                                                     }
@@ -1039,9 +1039,9 @@ public class Miner extends Module {
                                     InvUtils.swap(cfg, false);
                                 }
 
-                                ItemStack pick = this.mc.player.getInventory().getStack(cfg);
-                                if (!pick.isEmpty() && pick.isDamageable()) {
-                                    double toolPercentage = (double)(pick.getMaxDamage() - pick.getDamage()) / pick.getMaxDamage() * 100.0;
+                                ItemStack pick = this.mc.player.getInventory().getItem(cfg);
+                                if (!pick.isEmpty() && pick.isDamageableItem()) {
+                                    double toolPercentage = (double)(pick.getMaxDamage() - pick.getDamageValue()) / pick.getMaxDamage() * 100.0;
                                     if (toolPercentage > (Double)this.mineThreshold.get()) {
                                         this.dbg("Tool repaired to %.1f%%, resuming mining", toolPercentage);
                                         BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
@@ -1054,7 +1054,7 @@ public class Miner extends Module {
                                             this.repairSampleTimer--;
                                         } else {
                                             this.repairSampleTimer = 100;
-                                            int dmg = pick.getDamage();
+                                            int dmg = pick.getDamageValue();
                                             if (this.repairLastDamage >= 0 && dmg >= this.repairLastDamage) {
                                                 this.repairNoProgress++;
                                             } else {
@@ -1092,7 +1092,7 @@ public class Miner extends Module {
             BaritoneAPI.getSettings().allowInventory.value = false;
             if (this.mode.get() == Miner.Mode.TOOL_SWAP) {
                 int cfg = (Integer)this.toolHotbarSlot.get();
-                if (!this.isUsableTool(this.mc.player.getInventory().getStack(cfg))) {
+                if (!this.isUsableTool(this.mc.player.getInventory().getItem(cfg))) {
                     int src = this.findUsableHotbarToolSlot();
                     if (src != -1 && (!this.swapIntoConfigured(src) || this.inventory.busy())) {
                         return false;
@@ -1129,7 +1129,7 @@ public class Miner extends Module {
         if (s.isEmpty()) {
             return false;
         } else {
-            return this.mainTool.get() == Miner.MainTool.SHEARS ? s.getItem() == Items.SHEARS : s.isIn(this.toolTag());
+            return this.mainTool.get() == Miner.MainTool.SHEARS ? s.getItem() == Items.SHEARS : s.is(this.toolTag());
         }
     }
 
@@ -1149,8 +1149,8 @@ public class Miner extends Module {
     }
 
     private boolean isUsableTool(ItemStack s) {
-        if (!s.isEmpty() && this.isMainToolType(s) && s.isDamageable()) {
-            double pct = (double)(s.getMaxDamage() - s.getDamage()) / s.getMaxDamage() * 100.0;
+        if (!s.isEmpty() && this.isMainToolType(s) && s.isDamageableItem()) {
+            double pct = (double)(s.getMaxDamage() - s.getDamageValue()) / s.getMaxDamage() * 100.0;
             return pct > (Double)this.replaceThreshold.get();
         } else {
             return false;
@@ -1186,16 +1186,16 @@ public class Miner extends Module {
 
     private boolean consolidateEnderChests() {
         int ecSlot = (Integer)this.enderChestHotbarSlot.get();
-        ItemStack ecStack = this.mc.player.getInventory().getStack(ecSlot);
-        if (ecStack.getItem() == Items.ENDER_CHEST && ecStack.getCount() >= ecStack.getMaxCount()) {
+        ItemStack ecStack = this.mc.player.getInventory().getItem(ecSlot);
+        if (ecStack.getItem() == Items.ENDER_CHEST && ecStack.getCount() >= ecStack.getMaxStackSize()) {
             return false;
         } else {
             for (int i = 0; i < 36; i++) {
                 if (i != ecSlot) {
-                    ItemStack source = this.mc.player.getInventory().getStack(i);
+                    ItemStack source = this.mc.player.getInventory().getItem(i);
                     if (source.getItem() == Items.ENDER_CHEST
-                        && (ecStack.getItem() != Items.ENDER_CHEST || ItemStack.areItemsAndComponentsEqual(source, ecStack))) {
-                        this.inventory.move(this.mc.player.currentScreenHandler.syncId, this.getHandlerSlot(i), this.getHandlerSlot(ecSlot));
+                        && (ecStack.getItem() != Items.ENDER_CHEST || ItemStack.isSameItemSameComponents(source, ecStack))) {
+                        this.inventory.move(this.mc.player.containerMenu.containerId, this.getHandlerSlot(i), this.getHandlerSlot(ecSlot));
                         return true;
                     }
                 }
@@ -1211,7 +1211,7 @@ public class Miner extends Module {
 
         for (int i = 0; i < 9; i++) {
             if (i != toolSlot && i != this.currentToolSlot && (!(Boolean)this.enableThrowaway.get() || i != (Integer)this.throwawayHotbarSlot.get())) {
-                ItemStack s = this.mc.player.getInventory().getStack(i);
+                ItemStack s = this.mc.player.getInventory().getItem(i);
                 if (!s.isEmpty()
                     && this.isTargetItem(s)
                     && (
@@ -1220,7 +1220,7 @@ public class Miner extends Module {
                             || hotbarThrowaway - s.getCount() >= (Integer)this.throwawayStackGoal.get()
                     )
                     && this.mainCanTake(s)) {
-                    this.inventory.click(syncId, this.getHandlerSlot(i), 0, SlotActionType.QUICK_MOVE);
+                    this.inventory.click(syncId, this.getHandlerSlot(i), 0, ClickType.QUICK_MOVE);
                     return true;
                 }
             }
@@ -1231,12 +1231,12 @@ public class Miner extends Module {
 
     private boolean mainCanTake(ItemStack stack) {
         for (int i = 9; i < 36; i++) {
-            ItemStack s = this.mc.player.getInventory().getStack(i);
+            ItemStack s = this.mc.player.getInventory().getItem(i);
             if (s.isEmpty()) {
                 return true;
             }
 
-            if (s.getCount() < s.getMaxCount() && ItemStack.areItemsAndComponentsEqual(s, stack)) {
+            if (s.getCount() < s.getMaxStackSize() && ItemStack.isSameItemSameComponents(s, stack)) {
                 return true;
             }
         }
@@ -1251,10 +1251,10 @@ public class Miner extends Module {
 
         for (int i = from; i <= to; i++) {
             if (!skipReserved || !this.isReservedSlot(i)) {
-                ItemStack s = this.mc.player.getInventory().getStack(i);
+                ItemStack s = this.mc.player.getInventory().getItem(i);
                 if (this.isUsableTool(s)) {
                     int tier = this.toolTier(s);
-                    int dura = s.getMaxDamage() - s.getDamage();
+                    int dura = s.getMaxDamage() - s.getDamageValue();
                     if (tier > bestTier || tier == bestTier && dura > bestDura) {
                         best = i;
                         bestTier = tier;
@@ -1278,7 +1278,7 @@ public class Miner extends Module {
     private int findFreeToolHotbarSlot() {
         for (int i = 0; i <= 8; i++) {
             if (!this.isReservedSlot(i)) {
-                ItemStack s = this.mc.player.getInventory().getStack(i);
+                ItemStack s = this.mc.player.getInventory().getItem(i);
                 if (s.isEmpty()) {
                     return i;
                 }
@@ -1294,7 +1294,7 @@ public class Miner extends Module {
 
     private boolean swapIntoConfigured(int src) {
         int cfg = (Integer)this.toolHotbarSlot.get();
-        if (src != cfg && !this.inventory.click(this.mc.player.currentScreenHandler.syncId, this.getHandlerSlot(src), cfg, SlotActionType.SWAP)) {
+        if (src != cfg && !this.inventory.click(this.mc.player.containerMenu.containerId, this.getHandlerSlot(src), cfg, ClickType.SWAP)) {
             return false;
         } else {
             this.currentToolSlot = cfg;
@@ -1309,7 +1309,7 @@ public class Miner extends Module {
     private int findBrokenMainToolPlayerSlot() {
         for (int i = 0; i < 36; i++) {
             if (!this.isReservedSlot(i)) {
-                ItemStack s = this.mc.player.getInventory().getStack(i);
+                ItemStack s = this.mc.player.getInventory().getItem(i);
                 if (this.isMainToolType(s) && !this.isUsableTool(s)) {
                     return i;
                 }
@@ -1321,13 +1321,13 @@ public class Miner extends Module {
 
     private int findFreeNonReservedPlayerSlot() {
         for (int i = 9; i < 36; i++) {
-            if (this.mc.player.getInventory().getStack(i).isEmpty()) {
+            if (this.mc.player.getInventory().getItem(i).isEmpty()) {
                 return i;
             }
         }
 
         for (int ix = 0; ix <= 8; ix++) {
-            if (!this.isReservedSlot(ix) && this.mc.player.getInventory().getStack(ix).isEmpty()) {
+            if (!this.isReservedSlot(ix) && this.mc.player.getInventory().getItem(ix).isEmpty()) {
                 return ix;
             }
         }
@@ -1336,8 +1336,8 @@ public class Miner extends Module {
     }
 
     private boolean shulkerHasUsableTool(ItemStack shulkerStack) {
-        ContainerComponent container = (ContainerComponent)shulkerStack.get(DataComponentTypes.CONTAINER);
-        return container == null ? false : container.streamNonEmpty().anyMatch(this::isUsableTool);
+        ItemContainerContents container = (ItemContainerContents)shulkerStack.get(DataComponents.CONTAINER);
+        return container == null ? false : container.nonEmptyStream().anyMatch(this::isUsableTool);
     }
 
     private void outOfTools() {
@@ -1345,8 +1345,8 @@ public class Miner extends Module {
             this.error("Miner: out of usable tools\u2014disconnecting.", new Object[0]);
             this.toggle();
             bep.hax.util.Utils.disableAutoReconnect();
-            if (this.mc.getNetworkHandler() != null) {
-                this.mc.getNetworkHandler().getConnection().disconnect(Text.literal(Lang.tr("[BepHax Miner] Out of usable tools")));
+            if (this.mc.getConnection() != null) {
+                this.mc.getConnection().getConnection().disconnect(Component.literal(Lang.tr("[BepHax Miner] Out of usable tools")));
             }
         } else {
             this.dwarn("Miner: out of usable tools\u2014disabling.");
@@ -1359,7 +1359,7 @@ public class Miner extends Module {
             return (Integer)this.toolHotbarSlot.get();
         } else {
             int cfg = (Integer)this.toolHotbarSlot.get();
-            if (!this.isUsableTool(this.mc.player.getInventory().getStack(cfg))) {
+            if (!this.isUsableTool(this.mc.player.getInventory().getItem(cfg))) {
                 int src = this.findUsableHotbarToolSlot();
                 if (src == -1) {
                     src = this.findUsableToolboxSlot();
@@ -1383,7 +1383,7 @@ public class Miner extends Module {
                 int invSlot = this.findUsableToolboxSlot();
                 int hotbarSlot = this.findFreeToolHotbarSlot();
                 if (invSlot != -1 && hotbarSlot != -1) {
-                    if (!this.inventory.click(this.mc.player.currentScreenHandler.syncId, this.getHandlerSlot(invSlot), hotbarSlot, SlotActionType.SWAP)) {
+                    if (!this.inventory.click(this.mc.player.containerMenu.containerId, this.getHandlerSlot(invSlot), hotbarSlot, ClickType.SWAP)) {
                         return;
                     }
 
@@ -1517,15 +1517,15 @@ public class Miner extends Module {
     }
 
     private void handleDispersion(int syncId) {
-        if (this.mc.currentScreen == null) {
+        if (this.mc.screen == null) {
             this.mc.setScreen(new InventoryScreen(this.mc.player));
             this.timer = (Integer)this.actionDelay.get();
-        } else if (this.mc.currentScreen instanceof InventoryScreen) {
+        } else if (this.mc.screen instanceof InventoryScreen) {
             if (this.dispersionStep == 0) {
                 int countEmpty = 0;
 
                 for (int i = 9; i < 36; i++) {
-                    ItemStack s = this.mc.player.getInventory().getStack(i);
+                    ItemStack s = this.mc.player.getInventory().getItem(i);
                     if (s.isEmpty()) {
                         countEmpty++;
                     }
@@ -1535,7 +1535,7 @@ public class Miner extends Module {
                 int maxCount = 0;
 
                 for (int j = 9; j < 36; j++) {
-                    ItemStack s = this.mc.player.getInventory().getStack(j);
+                    ItemStack s = this.mc.player.getInventory().getItem(j);
                     if (this.isTargetItem(s) && s.getCount() > maxCount) {
                         maxCount = s.getCount();
                         targetSlot = j;
@@ -1595,10 +1595,10 @@ public class Miner extends Module {
     private void handlePathToShulker() {
         BlockPos targetPos = this.shulkerPos;
         ItemEntity targetEntity = null;
-        Box searchBox = new Box(this.shulkerPos).expand(16.0);
+        AABB searchBox = new AABB(this.shulkerPos).inflate(16.0);
 
-        for (ItemEntity itemEntity : this.mc.world.getEntitiesByClass(ItemEntity.class, searchBox, Entity::isAlive)) {
-            ItemStack stack = itemEntity.getStack();
+        for (ItemEntity itemEntity : this.mc.level.getEntitiesOfClass(ItemEntity.class, searchBox, Entity::isAlive)) {
+            ItemStack stack = itemEntity.getItem();
             if (this.isFilledShulker(stack)) {
                 targetEntity = itemEntity;
                 break;
@@ -1658,7 +1658,7 @@ public class Miner extends Module {
                 if (baritone.getPathingBehavior().isPathing()) {
                     this.pickupTimeout = 0;
                 } else {
-                    baritone.getCustomGoalProcess().setGoalAndPath(new GoalNear(item.getBlockPos(), 0));
+                    baritone.getCustomGoalProcess().setGoalAndPath(new GoalNear(item.blockPosition(), 0));
                     this.pickupTimeout++;
                 }
             } else {
@@ -1675,22 +1675,22 @@ public class Miner extends Module {
     }
 
     private boolean isFilledShulker(ItemStack stack) {
-        if (!stack.getRegistryEntry().isIn(ItemTags.SHULKER_BOXES)) {
+        if (!stack.getItemHolder().is(ItemTags.SHULKER_BOXES)) {
             return false;
         } else {
-            ContainerComponent c = (ContainerComponent)stack.get(DataComponentTypes.CONTAINER);
-            return this.refillingTools && this.toolboxEmptied || c != null && c.streamNonEmpty().findAny().isPresent();
+            ItemContainerContents c = (ItemContainerContents)stack.get(DataComponents.CONTAINER);
+            return this.refillingTools && this.toolboxEmptied || c != null && c.nonEmptyStream().findAny().isPresent();
         }
     }
 
     private ItemEntity findDroppedShulkerItem() {
-        Box box = new Box(this.mc.player.getBlockPos()).expand(16.0);
+        AABB box = new AABB(this.mc.player.blockPosition()).inflate(16.0);
         ItemEntity best = null;
         double bestDist = Double.MAX_VALUE;
 
-        for (ItemEntity e : this.mc.world.getEntitiesByClass(ItemEntity.class, box, Entity::isAlive)) {
-            if (this.isFilledShulker(e.getStack())) {
-                double d = e.squaredDistanceTo(this.mc.player);
+        for (ItemEntity e : this.mc.level.getEntitiesOfClass(ItemEntity.class, box, Entity::isAlive)) {
+            if (this.isFilledShulker(e.getItem())) {
+                double d = e.distanceToSqr(this.mc.player);
                 if (d < bestDist) {
                     bestDist = d;
                     best = e;
@@ -1703,11 +1703,11 @@ public class Miner extends Module {
 
     private void reserveShulkerLandingSlot() {
         int reserve = (Integer)this.shulkerHotbarSlot.get();
-        ItemStack inSlot = this.mc.player.getInventory().getStack(reserve);
-        if (!inSlot.isEmpty() && !inSlot.getRegistryEntry().isIn(ItemTags.SHULKER_BOXES)) {
+        ItemStack inSlot = this.mc.player.getInventory().getItem(reserve);
+        if (!inSlot.isEmpty() && !inSlot.getItemHolder().is(ItemTags.SHULKER_BOXES)) {
             for (int i = 9; i < 36; i++) {
-                if (this.mc.player.getInventory().getStack(i).isEmpty()) {
-                    this.inventory.move(this.mc.player.currentScreenHandler.syncId, this.getHandlerSlot(reserve), this.getHandlerSlot(i));
+                if (this.mc.player.getInventory().getItem(i).isEmpty()) {
+                    this.inventory.move(this.mc.player.containerMenu.containerId, this.getHandlerSlot(reserve), this.getHandlerSlot(i));
                     return;
                 }
             }
@@ -1715,10 +1715,10 @@ public class Miner extends Module {
     }
 
     private void handleMoveShulkerToHotbar(int syncId) {
-        if (this.mc.currentScreen == null) {
+        if (this.mc.screen == null) {
             this.mc.setScreen(new InventoryScreen(this.mc.player));
             this.timer = (Integer)this.actionDelay.get();
-        } else if (this.mc.currentScreen instanceof InventoryScreen) {
+        } else if (this.mc.screen instanceof InventoryScreen) {
             int fullShulSlot = InvUtils.find(this::isFilledShulker).slot();
             if (fullShulSlot == -1) {
                 this.inventory.close();
@@ -1764,7 +1764,7 @@ public class Miner extends Module {
     }
 
     private void handleRotateBack() {
-        this.mc.player.setYaw(this.mc.player.getYaw() - 90.0F);
+        this.mc.player.setYRot(this.mc.player.getYRot() - 90.0F);
         ((InputAccessor)this.mc.player.input).setMovementForward(0.0F);
         ((InputAccessor)this.mc.player.input).setMovementSideways(0.0F);
         this.state = Miner.ModuleState.OPEN_EC_BACK;
@@ -1772,27 +1772,27 @@ public class Miner extends Module {
     }
 
     private void handlePrepPlaceEC() {
-        this.originalFacing = this.mc.player.getHorizontalFacing();
-        this.originalPos = this.mc.player.getBlockPos();
+        this.originalFacing = this.mc.player.getDirection();
+        this.originalPos = this.mc.player.blockPosition();
         int safeY = (Integer)this.minimumPlaceY.get() + 2;
         if (this.originalPos.getY() < safeY) {
             this.dbg("Below safe Y level (" + this.originalPos.getY() + "), moving up to Y=" + safeY);
             this.state = Miner.ModuleState.MOVE_TO_MIN_Y;
             this.timer = 0;
         } else {
-            this.ecPos = this.originalPos.offset(this.originalFacing, 1);
+            this.ecPos = this.originalPos.relative(this.originalFacing, 1);
             int eChestSlot = InvUtils.find(new Item[]{Items.ENDER_CHEST}).slot();
             if (eChestSlot == -1) {
                 this.error("No ender chest found in inventory, disabling.", new Object[0]);
                 this.toggle();
-            } else if (this.mc.world.getBlockState(this.ecPos).getBlock() == Blocks.ENDER_CHEST) {
+            } else if (this.mc.level.getBlockState(this.ecPos).getBlock() == Blocks.ENDER_CHEST) {
                 this.dbg("Ender chest already placed, opening it");
                 this.state = Miner.ModuleState.OPEN_EC;
                 this.timer = (Integer)this.actionDelay.get();
             } else {
-                BlockPos abovePos = this.ecPos.up();
-                boolean posReplaceable = this.mc.world.getBlockState(this.ecPos).isAir() || this.mc.world.getBlockState(this.ecPos).isReplaceable();
-                boolean aboveReplaceable = this.mc.world.getBlockState(abovePos).isAir() || this.mc.world.getBlockState(abovePos).isReplaceable();
+                BlockPos abovePos = this.ecPos.above();
+                boolean posReplaceable = this.mc.level.getBlockState(this.ecPos).isAir() || this.mc.level.getBlockState(this.ecPos).canBeReplaced();
+                boolean aboveReplaceable = this.mc.level.getBlockState(abovePos).isAir() || this.mc.level.getBlockState(abovePos).canBeReplaced();
                 if (posReplaceable && aboveReplaceable) {
                     this.state = Miner.ModuleState.CENTER_FOR_EC;
                     this.timer = 0;
@@ -1822,19 +1822,19 @@ public class Miner extends Module {
             this.timer = (Integer)this.actionDelay.get();
         } else {
             int eChestSlot = (Integer)this.enderChestHotbarSlot.get();
-            if (this.mc.player.getInventory().getStack(eChestSlot).getItem() != Items.ENDER_CHEST && this.consolidateEnderChests()) {
+            if (this.mc.player.getInventory().getItem(eChestSlot).getItem() != Items.ENDER_CHEST && this.consolidateEnderChests()) {
                 if (this.aimTimedOut()) {
                     this.placementAttempts++;
                     this.dropAim();
                 }
-            } else if (this.mc.player.getInventory().getStack(eChestSlot).getItem() != Items.ENDER_CHEST) {
+            } else if (this.mc.player.getInventory().getItem(eChestSlot).getItem() != Items.ENDER_CHEST) {
                 this.error("No ender chest available in hotbar slot %s", new Object[]{eChestSlot});
                 this.placementAttempts = 0;
                 this.state = Miner.ModuleState.DELAY_RESUME;
                 this.timer = (Integer)this.actionDelay.get();
             } else {
-                BlockPos groundPos = this.ecPos.down();
-                if (!this.mc.world.getBlockState(groundPos).isSolidBlock(this.mc.world, groundPos)) {
+                BlockPos groundPos = this.ecPos.below();
+                if (!this.mc.level.getBlockState(groundPos).isRedstoneConductor(this.mc.level, groundPos)) {
                     if ((Boolean)this.enableThrowaway.get()) {
                         this.dbg("No solid ground for ender chest, placing foundation with Baritone");
                         this.foundationPos = groundPos;
@@ -1849,9 +1849,9 @@ public class Miner extends Module {
                     }
                 } else {
                     InvUtils.swap(eChestSlot, false);
-                    Vec3d groundCenter = Vec3d.of(groundPos).add(0.5, 0.5, 0.5);
-                    Vec3d eyePos = this.mc.player.getEyePos();
-                    Vec3d lookVec = groundCenter.subtract(eyePos);
+                    Vec3 groundCenter = Vec3.atLowerCornerOf(groundPos).add(0.5, 0.5, 0.5);
+                    Vec3 eyePos = this.mc.player.getEyePosition();
+                    Vec3 lookVec = groundCenter.subtract(eyePos);
                     double deltaX = lookVec.x;
                     double deltaY = lookVec.y;
                     double deltaZ = lookVec.z;
@@ -1865,11 +1865,11 @@ public class Miner extends Module {
                         }
                     } else {
                         BlockHitResult placeHit = new BlockHitResult(
-                            Vec3d.of(groundPos).add(0.5, 1.0, 0.5), Direction.UP, groundPos, false
+                            Vec3.atLowerCornerOf(groundPos).add(0.5, 1.0, 0.5), Direction.UP, groundPos, false
                         );
                         this.placementAttempts++;
-                        this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, placeHit);
-                        this.mc.player.swingHand(Hand.MAIN_HAND);
+                        this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, placeHit);
+                        this.mc.player.swing(InteractionHand.MAIN_HAND);
                         this.state = Miner.ModuleState.OPEN_EC;
                         this.timer = (Integer)this.actionDelay.get();
                     }
@@ -1900,8 +1900,8 @@ public class Miner extends Module {
                     this.timer = (Integer)this.actionDelay.get();
                 }
             } else {
-                BlockPos groundPos = this.ecPos.down();
-                if (!this.mc.world.getBlockState(groundPos).isSolidBlock(this.mc.world, groundPos)) {
+                BlockPos groundPos = this.ecPos.below();
+                if (!this.mc.level.getBlockState(groundPos).isRedstoneConductor(this.mc.level, groundPos)) {
                     this.dropAim();
                     if ((Boolean)this.enableThrowaway.get()) {
                         this.dbg("No solid ground for ender chest, placing foundation");
@@ -1916,7 +1916,7 @@ public class Miner extends Module {
                         this.groundRetriesExhausted();
                     }
                 } else {
-                    Direction facing = this.originalFacing != null ? this.originalFacing : this.mc.player.getHorizontalFacing();
+                    Direction facing = this.originalFacing != null ? this.originalFacing : this.mc.player.getDirection();
                     if (!this.placeContainerManaged(this.ecPos, slot, this.chestStates(facing.getOpposite()))) {
                         if (this.aimTimedOut()) {
                             this.dwarn("Ender chest placement did not go out, retrying");
@@ -1937,7 +1937,7 @@ public class Miner extends Module {
         if (this.ecPos == null) {
             this.dwarn("Ender chest position is null, resetting state");
             this.resetState();
-        } else if (this.mc.world.getBlockState(this.ecPos).getBlock() != Blocks.ENDER_CHEST) {
+        } else if (this.mc.level.getBlockState(this.ecPos).getBlock() != Blocks.ENDER_CHEST) {
             if (this.placementAttempts > 5) {
                 this.error("Enderchest not found at expected position after placement", new Object[0]);
                 this.placementAttempts = 0;
@@ -1966,9 +1966,9 @@ public class Miner extends Module {
                     this.timer = (Integer)this.actionDelay.get();
                 }
             } else {
-                Vec3d ecCenter = Vec3d.ofCenter(this.ecPos);
-                Vec3d eyePos = this.mc.player.getEyePos();
-                Vec3d rotationVec = ecCenter.subtract(eyePos);
+                Vec3 ecCenter = Vec3.atCenterOf(this.ecPos);
+                Vec3 eyePos = this.mc.player.getEyePosition();
+                Vec3 rotationVec = ecCenter.subtract(eyePos);
                 double deltaX = rotationVec.x;
                 double deltaY = rotationVec.y;
                 double deltaZ = rotationVec.z;
@@ -1987,8 +1987,8 @@ public class Miner extends Module {
                     }
                 } else {
                     BlockHitResult openHit = new BlockHitResult(ecCenter, this.originalFacing.getOpposite(), this.ecPos, false);
-                    this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, openHit);
-                    this.mc.player.swingHand(Hand.MAIN_HAND);
+                    this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, openHit);
+                    this.mc.player.swing(InteractionHand.MAIN_HAND);
                     this.state = Miner.ModuleState.TRANSFER_EC;
                     this.timer = (Integer)this.actionDelay.get();
                 }
@@ -1997,8 +1997,8 @@ public class Miner extends Module {
     }
 
     private void handleTransferEC() {
-        if (this.mc.currentScreen instanceof HandledScreen) {
-            if (!(this.mc.player.currentScreenHandler instanceof GenericContainerScreenHandler handler) || handler.getRows() != 3) {
+        if (this.mc.screen instanceof AbstractContainerScreen) {
+            if (!(this.mc.player.containerMenu instanceof ChestMenu handler) || handler.getRowCount() != 3) {
                 this.inventory.close();
                 this.state = Miner.ModuleState.OPEN_EC;
                 this.timer = 0;
@@ -2006,13 +2006,13 @@ public class Miner extends Module {
             }
 
             this.openRetries = 0;
-            int syncIdEc = this.mc.player.currentScreenHandler.syncId;
+            int syncIdEc = this.mc.player.containerMenu.containerId;
             if (this.transferStep == 0) {
                 this.foundEmptyShulker = false;
 
                 for (int slot = 0; slot <= 26; slot++) {
-                    ItemStack stack = this.mc.player.currentScreenHandler.getSlot(slot).getStack();
-                    if (stack.getRegistryEntry().isIn(ItemTags.SHULKER_BOXES)) {
+                    ItemStack stack = this.mc.player.containerMenu.getSlot(slot).getItem();
+                    if (stack.getItemHolder().is(ItemTags.SHULKER_BOXES)) {
                         if (this.refillingTools) {
                             if (this.shulkerHasUsableTool(stack)) {
                                 this.shulkerEnderSlot = slot;
@@ -2021,8 +2021,8 @@ public class Miner extends Module {
                                 break;
                             }
                         } else {
-                            ContainerComponent container = (ContainerComponent)stack.get(DataComponentTypes.CONTAINER);
-                            if (container == null || !container.streamNonEmpty().findAny().isPresent()) {
+                            ItemContainerContents container = (ItemContainerContents)stack.get(DataComponents.CONTAINER);
+                            if (container == null || !container.nonEmptyStream().findAny().isPresent()) {
                                 this.shulkerEnderSlot = slot;
                                 this.foundEmptyShulker = true;
                                 this.dbg("Found empty shulker in enderchest slot " + slot);
@@ -2055,8 +2055,8 @@ public class Miner extends Module {
                         this.inventory.close();
                         this.toggle();
                         bep.hax.util.Utils.disableAutoReconnect();
-                        if (this.mc.getNetworkHandler() != null) {
-                            this.mc.getNetworkHandler().getConnection().disconnect(Text.literal(Lang.tr("[BepHax Miner] No empty shulkers left")));
+                        if (this.mc.getConnection() != null) {
+                            this.mc.getConnection().getConnection().disconnect(Component.literal(Lang.tr("[BepHax Miner] No empty shulkers left")));
                         }
 
                         return;
@@ -2069,15 +2069,15 @@ public class Miner extends Module {
                     return;
                 }
 
-                if (!this.inventory.click(syncIdEc, this.shulkerEnderSlot, (Integer)this.shulkerHotbarSlot.get(), SlotActionType.SWAP)) {
+                if (!this.inventory.click(syncIdEc, this.shulkerEnderSlot, (Integer)this.shulkerHotbarSlot.get(), ClickType.SWAP)) {
                     return;
                 }
 
                 this.timer = 2;
                 this.transferStep = 1;
             } else if (this.transferStep == 1) {
-                ItemStack hotbarStack = this.mc.player.getInventory().getStack((Integer)this.shulkerHotbarSlot.get());
-                if (!hotbarStack.getRegistryEntry().isIn(ItemTags.SHULKER_BOXES)) {
+                ItemStack hotbarStack = this.mc.player.getInventory().getItem((Integer)this.shulkerHotbarSlot.get());
+                if (!hotbarStack.getItemHolder().is(ItemTags.SHULKER_BOXES)) {
                     this.dwarn("Shulker swap failed, retrying...");
                     this.transferStep = 0;
                     this.timer = (Integer)this.actionDelay.get();
@@ -2105,7 +2105,7 @@ public class Miner extends Module {
     }
 
     private void handleRotateForShulker() {
-        this.mc.player.setYaw(this.mc.player.getYaw() + 90.0F);
+        this.mc.player.setYRot(this.mc.player.getYRot() + 90.0F);
         ((InputAccessor)this.mc.player.input).setMovementForward(0.0F);
         ((InputAccessor)this.mc.player.input).setMovementSideways(0.0F);
         this.state = Miner.ModuleState.PREP_PLACE_SHULKER;
@@ -2113,18 +2113,18 @@ public class Miner extends Module {
     }
 
     private void handlePrepPlaceShulker() {
-        Direction shulkerDir = this.mc.player.getHorizontalFacing();
-        this.shulkerPos = this.originalPos.offset(shulkerDir, 1);
+        Direction shulkerDir = this.mc.player.getDirection();
+        this.shulkerPos = this.originalPos.relative(shulkerDir, 1);
         if (this.managedPlace() && this.selfObstructs(this.shulkerPos)) {
-            for (Direction dir : Type.HORIZONTAL) {
-                BlockPos alt = this.originalPos.offset(dir);
-                BlockPos altGround = alt.down();
+            for (Direction dir : Plane.HORIZONTAL) {
+                BlockPos alt = this.originalPos.relative(dir);
+                BlockPos altGround = alt.below();
                 if (!alt.equals(this.ecPos) && !this.selfObstructs(alt)) {
-                    boolean altReplaceable = this.mc.world.getBlockState(alt).isAir() || this.mc.world.getBlockState(alt).isReplaceable();
-                    boolean altAboveReplaceable = this.mc.world.getBlockState(alt.up()).isAir()
-                        || this.mc.world.getBlockState(alt.up()).isReplaceable();
-                    if (altReplaceable && altAboveReplaceable && this.mc.world.getBlockState(altGround).isSolidBlock(this.mc.world, altGround)) {
-                        this.dbg("Shulker spot overlaps the player, using the %s side", dir.getId());
+                    boolean altReplaceable = this.mc.level.getBlockState(alt).isAir() || this.mc.level.getBlockState(alt).canBeReplaced();
+                    boolean altAboveReplaceable = this.mc.level.getBlockState(alt.above()).isAir()
+                        || this.mc.level.getBlockState(alt.above()).canBeReplaced();
+                    if (altReplaceable && altAboveReplaceable && this.mc.level.getBlockState(altGround).isRedstoneConductor(this.mc.level, altGround)) {
+                        this.dbg("Shulker spot overlaps the player, using the %s side", dir.getName());
                         this.shulkerPos = alt;
                         break;
                     }
@@ -2132,16 +2132,16 @@ public class Miner extends Module {
             }
         }
 
-        Block blockAtPos = this.mc.world.getBlockState(this.shulkerPos).getBlock();
+        Block blockAtPos = this.mc.level.getBlockState(this.shulkerPos).getBlock();
         if (blockAtPos instanceof ShulkerBoxBlock) {
             this.dbg("Shulker box already placed, opening it");
             this.state = Miner.ModuleState.OPEN_SHULKER;
             this.timer = (Integer)this.actionDelay.get();
         } else {
-            BlockPos abovePos = this.shulkerPos.up();
-            boolean posReplaceable = this.mc.world.getBlockState(this.shulkerPos).isAir()
-                || this.mc.world.getBlockState(this.shulkerPos).isReplaceable();
-            boolean aboveReplaceable = this.mc.world.getBlockState(abovePos).isAir() || this.mc.world.getBlockState(abovePos).isReplaceable();
+            BlockPos abovePos = this.shulkerPos.above();
+            boolean posReplaceable = this.mc.level.getBlockState(this.shulkerPos).isAir()
+                || this.mc.level.getBlockState(this.shulkerPos).canBeReplaced();
+            boolean aboveReplaceable = this.mc.level.getBlockState(abovePos).isAir() || this.mc.level.getBlockState(abovePos).canBeReplaced();
             if (posReplaceable && aboveReplaceable) {
                 this.state = Miner.ModuleState.CENTER_FOR_SHULKER;
                 this.timer = 0;
@@ -2161,7 +2161,7 @@ public class Miner extends Module {
             this.dwarn("Shulker position is null, resetting state");
             this.resetState();
         } else {
-            Block blockAtPos = this.mc.world.getBlockState(this.shulkerPos).getBlock();
+            Block blockAtPos = this.mc.level.getBlockState(this.shulkerPos).getBlock();
             if (blockAtPos instanceof ShulkerBoxBlock) {
                 this.placementAttempts = 0;
                 this.state = Miner.ModuleState.OPEN_SHULKER;
@@ -2174,15 +2174,15 @@ public class Miner extends Module {
                 this.state = Miner.ModuleState.ROTATE_BACK;
                 this.timer = (Integer)this.actionDelay.get();
             } else {
-                ItemStack shulkerStack = this.mc.player.getInventory().getStack((Integer)this.shulkerHotbarSlot.get());
-                if (!shulkerStack.getRegistryEntry().isIn(ItemTags.SHULKER_BOXES)) {
+                ItemStack shulkerStack = this.mc.player.getInventory().getItem((Integer)this.shulkerHotbarSlot.get());
+                if (!shulkerStack.getItemHolder().is(ItemTags.SHULKER_BOXES)) {
                     this.error("No shulker box found in designated slot", new Object[0]);
                     this.placementAttempts = 0;
                     this.state = Miner.ModuleState.ROTATE_BACK;
                     this.timer = (Integer)this.actionDelay.get();
                 } else {
-                    BlockPos groundPos = this.shulkerPos.down();
-                    if (!this.mc.world.getBlockState(groundPos).isSolidBlock(this.mc.world, groundPos)) {
+                    BlockPos groundPos = this.shulkerPos.below();
+                    if (!this.mc.level.getBlockState(groundPos).isRedstoneConductor(this.mc.level, groundPos)) {
                         if ((Boolean)this.enableThrowaway.get()) {
                             this.dbg("No solid ground for shulker, placing foundation with Baritone");
                             this.foundationPos = groundPos;
@@ -2196,9 +2196,9 @@ public class Miner extends Module {
                         }
                     } else {
                         InvUtils.swap((Integer)this.shulkerHotbarSlot.get(), false);
-                        Vec3d groundCenter = Vec3d.of(groundPos).add(0.5, 0.5, 0.5);
-                        Vec3d eyePos = this.mc.player.getEyePos();
-                        Vec3d lookVec = groundCenter.subtract(eyePos);
+                        Vec3 groundCenter = Vec3.atLowerCornerOf(groundPos).add(0.5, 0.5, 0.5);
+                        Vec3 eyePos = this.mc.player.getEyePosition();
+                        Vec3 lookVec = groundCenter.subtract(eyePos);
                         double deltaX = lookVec.x;
                         double deltaY = lookVec.y;
                         double deltaZ = lookVec.z;
@@ -2212,11 +2212,11 @@ public class Miner extends Module {
                             }
                         } else {
                             BlockHitResult placeHit = new BlockHitResult(
-                                Vec3d.of(groundPos).add(0.5, 1.0, 0.5), Direction.UP, groundPos, false
+                                Vec3.atLowerCornerOf(groundPos).add(0.5, 1.0, 0.5), Direction.UP, groundPos, false
                             );
                             this.placementAttempts++;
-                            this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, placeHit);
-                            this.mc.player.swingHand(Hand.MAIN_HAND);
+                            this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, placeHit);
+                            this.mc.player.swing(InteractionHand.MAIN_HAND);
                             this.timer = (Integer)this.actionDelay.get();
                         }
                     }
@@ -2233,12 +2233,12 @@ public class Miner extends Module {
             this.state = Miner.ModuleState.ROTATE_BACK;
             this.timer = (Integer)this.actionDelay.get();
         } else {
-            Predicate<ItemStack> isShulker = stack -> stack.isIn(ItemTags.SHULKER_BOXES);
+            Predicate<ItemStack> isShulker = stack -> stack.is(ItemTags.SHULKER_BOXES);
             int slot = this.managedSlot((Integer)this.shulkerHotbarSlot.get(), isShulker);
             if (slot != -1 || !this.deepManaged() || !InvUtils.find(isShulker).found() || this.aimTimedOut()) {
-                if (slot != -1 && this.mc.player.getInventory().getStack(slot).getItem() instanceof BlockItem shulkerItem) {
-                    BlockPos var6 = this.shulkerPos.down();
-                    if (!this.mc.world.getBlockState(var6).isSolidBlock(this.mc.world, var6)) {
+                if (slot != -1 && this.mc.player.getInventory().getItem(slot).getItem() instanceof BlockItem shulkerItem) {
+                    BlockPos var6 = this.shulkerPos.below();
+                    if (!this.mc.level.getBlockState(var6).isRedstoneConductor(this.mc.level, var6)) {
                         this.dropAim();
                         if ((Boolean)this.enableThrowaway.get()) {
                             this.dbg("No solid ground for shulker, placing foundation");
@@ -2252,7 +2252,7 @@ public class Miner extends Module {
                             this.timer = (Integer)this.actionDelay.get();
                         }
                     } else {
-                        BlockState desired = (BlockState)shulkerItem.getBlock().getDefaultState().with(ShulkerBoxBlock.FACING, Direction.UP);
+                        BlockState desired = (BlockState)shulkerItem.getBlock().defaultBlockState().setValue(ShulkerBoxBlock.FACING, Direction.UP);
                         if (!this.placeContainerManaged(this.shulkerPos, slot, List.of(desired))) {
                             if (this.aimTimedOut()) {
                                 this.dwarn("Shulker placement did not go out, retrying");
@@ -2280,7 +2280,7 @@ public class Miner extends Module {
             this.dwarn("Shulker position is null, resetting state");
             this.resetState();
         } else {
-            Block blockAtPos = this.mc.world.getBlockState(this.shulkerPos).getBlock();
+            Block blockAtPos = this.mc.level.getBlockState(this.shulkerPos).getBlock();
             boolean isShulkerBox = blockAtPos instanceof ShulkerBoxBlock;
             if (!isShulkerBox) {
                 this.error("Shulker box not found at expected position after placement", new Object[0]);
@@ -2305,16 +2305,16 @@ public class Miner extends Module {
                         this.timer = (Integer)this.actionDelay.get();
                     }
                 } else {
-                    Vec3d shulkerCenter = Vec3d.ofCenter(this.shulkerPos);
-                    Vec3d eyePos = this.mc.player.getEyePos();
-                    Vec3d rotationVec = shulkerCenter.subtract(eyePos);
+                    Vec3 shulkerCenter = Vec3.atCenterOf(this.shulkerPos);
+                    Vec3 eyePos = this.mc.player.getEyePosition();
+                    Vec3 rotationVec = shulkerCenter.subtract(eyePos);
                     double deltaX = rotationVec.x;
                     double deltaY = rotationVec.y;
                     double deltaZ = rotationVec.z;
                     double horizontalDist = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
                     float targetYaw = (float)Math.toDegrees(Math.atan2(-deltaX, deltaZ));
                     float targetPitch = (float)Math.toDegrees(Math.atan2(-deltaY, horizontalDist));
-                    Direction shulkerDir = this.mc.player.getHorizontalFacing();
+                    Direction shulkerDir = this.mc.player.getDirection();
                     if (!this.aimedAt(targetYaw, targetPitch)) {
                         if (this.aimTimedOut()) {
                             this.dropAim();
@@ -2327,8 +2327,8 @@ public class Miner extends Module {
                         }
                     } else {
                         BlockHitResult shulOpenHit = new BlockHitResult(shulkerCenter, shulkerDir.getOpposite(), this.shulkerPos, false);
-                        this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, shulOpenHit);
-                        this.mc.player.swingHand(Hand.MAIN_HAND);
+                        this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, shulOpenHit);
+                        this.mc.player.swing(InteractionHand.MAIN_HAND);
                         this.state = Miner.ModuleState.TRANSFER_SHULKER;
                         this.timer = (Integer)this.actionDelay.get();
                     }
@@ -2338,8 +2338,8 @@ public class Miner extends Module {
     }
 
     private void handleTransferShulker() {
-        if (this.mc.currentScreen instanceof HandledScreen) {
-            if (!(this.mc.player.currentScreenHandler instanceof ShulkerBoxScreenHandler)) {
+        if (this.mc.screen instanceof AbstractContainerScreen) {
+            if (!(this.mc.player.containerMenu instanceof ShulkerBoxMenu)) {
                 this.inventory.close();
                 this.state = Miner.ModuleState.OPEN_SHULKER;
                 this.timer = 0;
@@ -2347,12 +2347,12 @@ public class Miner extends Module {
             }
 
             this.openRetries = 0;
-            int shulSyncId = this.mc.player.currentScreenHandler.syncId;
+            int shulSyncId = this.mc.player.containerMenu.containerId;
             if (this.refillingTools) {
                 if (this.refillToolStep == 0) {
                     if (this.currentTransferSlot < 27) {
                         int shulkerSlot = this.currentTransferSlot;
-                        ItemStack stack = this.mc.player.currentScreenHandler.getSlot(shulkerSlot).getStack();
+                        ItemStack stack = this.mc.player.containerMenu.getSlot(shulkerSlot).getItem();
                         if (this.isUsableTool(stack)) {
                             int brokenInv = this.findBrokenMainToolPlayerSlot();
                             if (brokenInv != -1) {
@@ -2387,10 +2387,10 @@ public class Miner extends Module {
                     }
                 } else if (this.currentTransferSlot < 63) {
                     int slot = this.currentTransferSlot;
-                    ItemStack stack = this.mc.player.currentScreenHandler.getSlot(slot).getStack();
+                    ItemStack stack = this.mc.player.containerMenu.getSlot(slot).getItem();
                     boolean reserved = slot >= 54 && this.isReservedSlot(slot - 54);
                     if (!reserved && this.isMainToolType(stack) && !this.isUsableTool(stack)) {
-                        if (!this.inventory.click(shulSyncId, slot, 0, SlotActionType.QUICK_MOVE)) {
+                        if (!this.inventory.click(shulSyncId, slot, 0, ClickType.QUICK_MOVE)) {
                             return;
                         }
 
@@ -2404,7 +2404,7 @@ public class Miner extends Module {
                     this.toolboxEmptied = true;
 
                     for (int i = 0; i < 27; i++) {
-                        if (!this.mc.player.currentScreenHandler.getSlot(i).getStack().isEmpty()) {
+                        if (!this.mc.player.containerMenu.getSlot(i).getItem().isEmpty()) {
                             this.toolboxEmptied = false;
                             break;
                         }
@@ -2423,9 +2423,9 @@ public class Miner extends Module {
             int endSlot = 54;
             if (this.fillingPartialShulker) {
                 if (this.currentTransferSlot < endSlot) {
-                    ItemStack stack = this.mc.player.currentScreenHandler.getSlot(this.currentTransferSlot).getStack();
+                    ItemStack stack = this.mc.player.containerMenu.getSlot(this.currentTransferSlot).getItem();
                     if (this.isTargetItem(stack)) {
-                        if (!this.inventory.click(shulSyncId, this.currentTransferSlot, 0, SlotActionType.QUICK_MOVE)) {
+                        if (!this.inventory.click(shulSyncId, this.currentTransferSlot, 0, ClickType.QUICK_MOVE)) {
                             return;
                         }
 
@@ -2443,9 +2443,9 @@ public class Miner extends Module {
                     this.timer = (Integer)this.actionDelay.get();
                 }
             } else if (this.currentTransferSlot < endSlot) {
-                ItemStack stack = this.mc.player.currentScreenHandler.getSlot(this.currentTransferSlot).getStack();
+                ItemStack stack = this.mc.player.containerMenu.getSlot(this.currentTransferSlot).getItem();
                 if (this.isTargetItem(stack)) {
-                    if (!this.inventory.click(shulSyncId, this.currentTransferSlot, 0, SlotActionType.QUICK_MOVE)) {
+                    if (!this.inventory.click(shulSyncId, this.currentTransferSlot, 0, ClickType.QUICK_MOVE)) {
                         return;
                     }
 
@@ -2480,8 +2480,8 @@ public class Miner extends Module {
             this.dwarn("Shulker position is null, resetting state");
             this.resetState();
         } else {
-            Block blockAtPos = this.mc.world.getBlockState(this.shulkerPos).getBlock();
-            if (this.mc.world.getBlockState(this.shulkerPos).isAir()) {
+            Block blockAtPos = this.mc.level.getBlockState(this.shulkerPos).getBlock();
+            if (this.mc.level.getBlockState(this.shulkerPos).isAir()) {
                 if (this.fillingPartialShulker) {
                     this.state = Miner.ModuleState.CHECK_SHULKER_PICKUP;
                     this.fillingPartialShulker = false;
@@ -2528,7 +2528,7 @@ public class Miner extends Module {
         if (this.ecPos == null) {
             this.dwarn("Ender chest position is null, resetting state");
             this.resetState();
-        } else if (this.mc.world.getBlockState(this.ecPos).getBlock() != Blocks.ENDER_CHEST) {
+        } else if (this.mc.level.getBlockState(this.ecPos).getBlock() != Blocks.ENDER_CHEST) {
             this.state = Miner.ModuleState.PREP_PLACE_EC;
             this.timer = 0;
         } else if (this.managedPlace()) {
@@ -2547,9 +2547,9 @@ public class Miner extends Module {
                 this.timer = (Integer)this.actionDelay.get();
             }
         } else {
-            Vec3d ecCenter = Vec3d.ofCenter(this.ecPos);
-            Vec3d eyePos = this.mc.player.getEyePos();
-            Vec3d rotationVec = ecCenter.subtract(eyePos);
+            Vec3 ecCenter = Vec3.atCenterOf(this.ecPos);
+            Vec3 eyePos = this.mc.player.getEyePosition();
+            Vec3 rotationVec = ecCenter.subtract(eyePos);
             double deltaX = rotationVec.x;
             double deltaY = rotationVec.y;
             double deltaZ = rotationVec.z;
@@ -2569,8 +2569,8 @@ public class Miner extends Module {
                 }
             } else {
                 BlockHitResult backOpenHit = new BlockHitResult(ecCenter, facing.getOpposite(), this.ecPos, false);
-                this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, backOpenHit);
-                this.mc.player.swingHand(Hand.MAIN_HAND);
+                this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, backOpenHit);
+                this.mc.player.swing(InteractionHand.MAIN_HAND);
                 this.state = Miner.ModuleState.TRANSFER_EC_BACK;
                 this.timer = (Integer)this.actionDelay.get();
             }
@@ -2578,8 +2578,8 @@ public class Miner extends Module {
     }
 
     private void handleTransferECBack() {
-        if (this.mc.currentScreen instanceof HandledScreen) {
-            if (!(this.mc.player.currentScreenHandler instanceof GenericContainerScreenHandler handler) || handler.getRows() != 3) {
+        if (this.mc.screen instanceof AbstractContainerScreen) {
+            if (!(this.mc.player.containerMenu instanceof ChestMenu handler) || handler.getRowCount() != 3) {
                 this.inventory.close();
                 this.state = Miner.ModuleState.OPEN_EC_BACK;
                 this.timer = 0;
@@ -2587,13 +2587,13 @@ public class Miner extends Module {
             }
 
             this.openRetries = 0;
-            int backSyncId = this.mc.player.currentScreenHandler.syncId;
+            int backSyncId = this.mc.player.containerMenu.containerId;
             if (this.backTransferStep == 0) {
-                ItemStack hotbarShulker = this.mc.player.getInventory().getStack((Integer)this.shulkerHotbarSlot.get());
-                if (hotbarShulker.getRegistryEntry().isIn(ItemTags.SHULKER_BOXES)) {
+                ItemStack hotbarShulker = this.mc.player.getInventory().getItem((Integer)this.shulkerHotbarSlot.get());
+                if (hotbarShulker.getItemHolder().is(ItemTags.SHULKER_BOXES)) {
                     if (this.refillingTools) {
                         this.dbg("Putting tool shulker back in enderchest slot " + this.shulkerEnderSlot);
-                        if (!this.inventory.click(backSyncId, this.shulkerEnderSlot, (Integer)this.shulkerHotbarSlot.get(), SlotActionType.SWAP)) {
+                        if (!this.inventory.click(backSyncId, this.shulkerEnderSlot, (Integer)this.shulkerHotbarSlot.get(), ClickType.SWAP)) {
                             return;
                         }
 
@@ -2602,12 +2602,12 @@ public class Miner extends Module {
                         return;
                     }
 
-                    ContainerComponent container = (ContainerComponent)hotbarShulker.get(DataComponentTypes.CONTAINER);
-                    if (container != null && container.streamNonEmpty().findAny().isPresent()) {
-                        long occupiedSlots = container.streamNonEmpty().count();
+                    ItemContainerContents container = (ItemContainerContents)hotbarShulker.get(DataComponents.CONTAINER);
+                    if (container != null && container.nonEmptyStream().findAny().isPresent()) {
+                        long occupiedSlots = container.nonEmptyStream().count();
                         if (occupiedSlots >= 27L) {
                             this.dbg("Putting full shulker back in enderchest slot " + this.shulkerEnderSlot);
-                            if (!this.inventory.click(backSyncId, this.shulkerEnderSlot, (Integer)this.shulkerHotbarSlot.get(), SlotActionType.SWAP)) {
+                            if (!this.inventory.click(backSyncId, this.shulkerEnderSlot, (Integer)this.shulkerHotbarSlot.get(), ClickType.SWAP)) {
                                 return;
                             }
 
@@ -2624,7 +2624,7 @@ public class Miner extends Module {
                             this.timer = (Integer)this.actionDelay.get();
                         } else {
                             this.dbg("Storing partial shulker (" + occupiedSlots + "/27) back in enderchest slot " + this.shulkerEnderSlot);
-                            if (!this.inventory.click(backSyncId, this.shulkerEnderSlot, (Integer)this.shulkerHotbarSlot.get(), SlotActionType.SWAP)) {
+                            if (!this.inventory.click(backSyncId, this.shulkerEnderSlot, (Integer)this.shulkerHotbarSlot.get(), ClickType.SWAP)) {
                                 return;
                             }
 
@@ -2633,7 +2633,7 @@ public class Miner extends Module {
                         }
                     } else {
                         this.dwarn("Shulker is empty, placing it back anyway");
-                        if (!this.inventory.click(backSyncId, this.shulkerEnderSlot, (Integer)this.shulkerHotbarSlot.get(), SlotActionType.SWAP)) {
+                        if (!this.inventory.click(backSyncId, this.shulkerEnderSlot, (Integer)this.shulkerHotbarSlot.get(), ClickType.SWAP)) {
                             return;
                         }
 
@@ -2671,7 +2671,7 @@ public class Miner extends Module {
         int count = 0;
 
         for (int i = 9; i < 36; i++) {
-            ItemStack s = this.mc.player.getInventory().getStack(i);
+            ItemStack s = this.mc.player.getInventory().getItem(i);
             if (this.isTargetItem(s)) {
                 count += s.getCount();
             }
@@ -2682,9 +2682,9 @@ public class Miner extends Module {
 
     private void handleFillPartialShulker() {
         if (this.shulkerPos != null) {
-            BlockPos groundPos = this.shulkerPos.down();
-            if (this.mc.world.getBlockState(groundPos).isSolidBlock(this.mc.world, groundPos)) {
-                if (this.mc.world.getBlockState(this.shulkerPos).isAir()) {
+            BlockPos groundPos = this.shulkerPos.below();
+            if (this.mc.level.getBlockState(groundPos).isRedstoneConductor(this.mc.level, groundPos)) {
+                if (this.mc.level.getBlockState(this.shulkerPos).isAir()) {
                     this.placementAttempts = 0;
                     this.state = Miner.ModuleState.PLACE_SHULKER;
                     this.timer = 0;
@@ -2704,10 +2704,10 @@ public class Miner extends Module {
 
         for (Direction dir : Direction.values()) {
             if (dir != Direction.UP && dir != Direction.DOWN) {
-                BlockPos testPos = this.mc.player.getBlockPos().add(dir.getVector());
-                if (this.mc.world.getBlockState(testPos).isAir()) {
-                    BlockPos groundPos = testPos.down();
-                    if (this.mc.world.getBlockState(groundPos).isSolidBlock(this.mc.world, groundPos)) {
+                BlockPos testPos = this.mc.player.blockPosition().offset(dir.getUnitVec3i());
+                if (this.mc.level.getBlockState(testPos).isAir()) {
+                    BlockPos groundPos = testPos.below();
+                    if (this.mc.level.getBlockState(groundPos).isRedstoneConductor(this.mc.level, groundPos)) {
                         fillPos = testPos;
                         break;
                     }
@@ -2720,15 +2720,15 @@ public class Miner extends Module {
         }
 
         if (fillPos == null) {
-            fillPos = this.mc.player.getBlockPos().offset(this.mc.player.getHorizontalFacing());
+            fillPos = this.mc.player.blockPosition().relative(this.mc.player.getDirection());
         }
 
-        ItemStack shulkerStack = this.mc.player.getInventory().getStack((Integer)this.shulkerHotbarSlot.get());
-        if (!shulkerStack.getRegistryEntry().isIn(ItemTags.SHULKER_BOXES)) {
+        ItemStack shulkerStack = this.mc.player.getInventory().getItem((Integer)this.shulkerHotbarSlot.get());
+        if (!shulkerStack.getItemHolder().is(ItemTags.SHULKER_BOXES)) {
             this.dwarn("No shulker in hotbar slot to fill");
             this.state = Miner.ModuleState.OPEN_EC_BACK;
             this.timer = (Integer)this.actionDelay.get();
-        } else if (!this.mc.world.getBlockState(fillPos).isAir()) {
+        } else if (!this.mc.level.getBlockState(fillPos).isAir()) {
             this.shulkerPos = fillPos;
             this.nextStateAfterClear = Miner.ModuleState.FILL_PARTIAL_SHULKER;
             this.clearFrom = fillPos;
@@ -2736,8 +2736,8 @@ public class Miner extends Module {
             this.state = Miner.ModuleState.CLEAR_AREA;
             this.timer = 0;
         } else {
-            BlockPos groundPosx = fillPos.down();
-            if (!this.mc.world.getBlockState(groundPosx).isSolidBlock(this.mc.world, groundPosx)) {
+            BlockPos groundPosx = fillPos.below();
+            if (!this.mc.level.getBlockState(groundPosx).isRedstoneConductor(this.mc.level, groundPosx)) {
                 if ((Boolean)this.enableThrowaway.get()) {
                     this.shulkerPos = fillPos;
                     if (this.managedPlace()) {
@@ -2750,12 +2750,12 @@ public class Miner extends Module {
                         BaritoneAPI.getProvider().getPrimaryBaritone().getBuilderProcess().clearArea(groundPosx, groundPosx);
                         InvUtils.swap((Integer)this.throwawayHotbarSlot.get(), false);
                         BlockHitResult placeHit = new BlockHitResult(
-                            Vec3d.ofCenter(groundPosx.down()).add(0.0, 0.5, 0.0),
+                            Vec3.atCenterOf(groundPosx.below()).add(0.0, 0.5, 0.0),
                             Direction.UP,
-                            groundPosx.down(),
+                            groundPosx.below(),
                             false
                         );
-                        this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, placeHit);
+                        this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, placeHit);
                         this.timer = (Integer)this.actionDelay.get() * 2;
                     }
                 } else {
@@ -2776,11 +2776,11 @@ public class Miner extends Module {
         if (this.ecPos == null) {
             this.dwarn("Ender chest position is null, resetting state");
             this.resetState();
-        } else if (this.mc.world.getBlockState(this.ecPos).isAir()) {
+        } else if (this.mc.level.getBlockState(this.ecPos).isAir()) {
             this.state = Miner.ModuleState.DELAY_RESUME;
             this.timer = (Integer)this.actionDelay.get();
         } else {
-            if ((Boolean)this.silkRecoverEC.get() && this.mc.world.getBlockState(this.ecPos).getBlock() == Blocks.ENDER_CHEST) {
+            if ((Boolean)this.silkRecoverEC.get() && this.mc.level.getBlockState(this.ecPos).getBlock() == Blocks.ENDER_CHEST) {
                 int silk = this.findSilkPickaxeSlot();
                 if (silk != -1) {
                     if (silk < 9) {
@@ -2788,14 +2788,14 @@ public class Miner extends Module {
                     } else {
                         if (!this.inventory
                             .click(
-                                this.mc.player.currentScreenHandler.syncId, this.getHandlerSlot(silk), (Integer)this.toolHotbarSlot.get(), SlotActionType.SWAP
+                                this.mc.player.containerMenu.containerId, this.getHandlerSlot(silk), (Integer)this.toolHotbarSlot.get(), ClickType.SWAP
                             )) {
                             return;
                         }
 
                         this.silkRestoreInvSlot = silk;
-                        this.silkOriginalTool = this.mc.player.getInventory().getStack((Integer)this.toolHotbarSlot.get()).copy();
-                        this.silkStagedTool = this.mc.player.getInventory().getStack(silk).copy();
+                        this.silkOriginalTool = this.mc.player.getInventory().getItem((Integer)this.toolHotbarSlot.get()).copy();
+                        this.silkStagedTool = this.mc.player.getInventory().getItem(silk).copy();
                         InvUtils.swap((Integer)this.toolHotbarSlot.get(), false);
                     }
 
@@ -2818,7 +2818,7 @@ public class Miner extends Module {
     }
 
     private void handleBreakEcSilk() {
-        if (this.mc.world.getBlockState(this.ecPos).getBlock() != Blocks.ENDER_CHEST) {
+        if (this.mc.level.getBlockState(this.ecPos).getBlock() != Blocks.ENDER_CHEST) {
             MiningInput.getInstance().release(this);
             this.state = Miner.ModuleState.WAIT_EC_PICKUP;
             this.ecPickupTicks = 0;
@@ -2833,7 +2833,7 @@ public class Miner extends Module {
                     int toolSlot = this.selectToolForBreaking();
                     if (toolSlot != -1) {
                         InvUtils.swap(toolSlot, false);
-                        this.nextStateAfterClear = Utils.hasEnchantment(this.mc.player.getInventory().getStack(toolSlot), Enchantments.SILK_TOUCH)
+                        this.nextStateAfterClear = Utils.hasEnchantment(this.mc.player.getInventory().getItem(toolSlot), Enchantments.SILK_TOUCH)
                             ? Miner.ModuleState.WAIT_EC_PICKUP
                             : Miner.ModuleState.DELAY_RESUME;
                         this.ecPickupTicks = 0;
@@ -2880,18 +2880,18 @@ public class Miner extends Module {
         } else {
             IBaritone baritone = BaritoneAPI.getProvider().getPrimaryBaritone();
             if (!baritone.getPathingBehavior().isPathing()) {
-                baritone.getCustomGoalProcess().setGoalAndPath(new GoalNear(ecItem.getBlockPos(), 0));
+                baritone.getCustomGoalProcess().setGoalAndPath(new GoalNear(ecItem.blockPosition(), 0));
             }
         }
     }
 
     private int findSilkPickaxeSlot() {
         for (int i = 0; i < 36; i++) {
-            ItemStack s = this.mc.player.getInventory().getStack(i);
+            ItemStack s = this.mc.player.getInventory().getItem(i);
             if (!s.isEmpty()
-                && s.getRegistryEntry().isIn(ItemTags.PICKAXES)
+                && s.getItemHolder().is(ItemTags.PICKAXES)
                 && Utils.hasEnchantment(s, Enchantments.SILK_TOUCH)
-                && (!s.isDamageable() || s.getMaxDamage() - s.getDamage() > 2)) {
+                && (!s.isDamageableItem() || s.getMaxDamage() - s.getDamageValue() > 2)) {
                 return i;
             }
         }
@@ -2902,17 +2902,17 @@ public class Miner extends Module {
     private void restoreSilkSwap() {
         if (this.silkRestoreInvSlot != -1 && !this.inventory.busy()) {
             int src = this.silkRestoreInvSlot;
-            if (this.mc.player != null && this.mc.interactionManager != null) {
-                if (this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler) {
+            if (this.mc.player != null && this.mc.gameMode != null) {
+                if (this.mc.player.containerMenu == this.mc.player.inventoryMenu) {
                     if (this.silkRestored(src)) {
                         this.silkRestoreInvSlot = -1;
                     } else {
-                        ItemStack home = this.mc.player.getInventory().getStack(src);
-                        ItemStack staged = this.mc.player.getInventory().getStack((Integer)this.toolHotbarSlot.get());
-                        if (ItemStack.areEqual(home, this.silkOriginalTool)
-                            && (staged.isEmpty() || ItemStack.areItemsEqual(staged, this.silkStagedTool))) {
+                        ItemStack home = this.mc.player.getInventory().getItem(src);
+                        ItemStack staged = this.mc.player.getInventory().getItem((Integer)this.toolHotbarSlot.get());
+                        if (ItemStack.matches(home, this.silkOriginalTool)
+                            && (staged.isEmpty() || ItemStack.isSameItem(staged, this.silkStagedTool))) {
                             this.inventory
-                                .restore(this.mc.player.currentScreenHandler.syncId, this.getHandlerSlot(src), (Integer)this.toolHotbarSlot.get(), () -> {
+                                .restore(this.mc.player.containerMenu.containerId, this.getHandlerSlot(src), (Integer)this.toolHotbarSlot.get(), () -> {
                                     if (this.silkRestoreInvSlot == src && this.mc.player != null && this.silkRestored(src)) {
                                         this.silkRestoreInvSlot = -1;
                                     }
@@ -2928,20 +2928,20 @@ public class Miner extends Module {
     }
 
     private boolean silkRestored(int src) {
-        ItemStack home = this.mc.player.getInventory().getStack(src);
-        return ItemStack.areEqual(this.mc.player.getInventory().getStack((Integer)this.toolHotbarSlot.get()), this.silkOriginalTool)
-            && (home.isEmpty() || ItemStack.areItemsEqual(home, this.silkStagedTool));
+        ItemStack home = this.mc.player.getInventory().getItem(src);
+        return ItemStack.matches(this.mc.player.getInventory().getItem((Integer)this.toolHotbarSlot.get()), this.silkOriginalTool)
+            && (home.isEmpty() || ItemStack.isSameItem(home, this.silkStagedTool));
     }
 
     private ItemEntity findDroppedEnderChestItem() {
-        BlockPos center = this.ecPos != null ? this.ecPos : this.mc.player.getBlockPos();
-        Box box = new Box(center).expand(8.0);
+        BlockPos center = this.ecPos != null ? this.ecPos : this.mc.player.blockPosition();
+        AABB box = new AABB(center).inflate(8.0);
         ItemEntity best = null;
         double bestDist = Double.MAX_VALUE;
 
-        for (ItemEntity e : this.mc.world.getEntitiesByClass(ItemEntity.class, box, Entity::isAlive)) {
-            if (e.getStack().getItem() == Items.ENDER_CHEST) {
-                double d = e.squaredDistanceTo(this.mc.player);
+        for (ItemEntity e : this.mc.level.getEntitiesOfClass(ItemEntity.class, box, Entity::isAlive)) {
+            if (e.getItem().getItem() == Items.ENDER_CHEST) {
+                double d = e.distanceToSqr(this.mc.player);
                 if (d < bestDist) {
                     bestDist = d;
                     best = e;
@@ -2958,9 +2958,9 @@ public class Miner extends Module {
         } else if (s.getItem() == Items.ENDER_CHEST) {
             return true;
         } else {
-            return s.getRegistryEntry().isIn(ItemTags.SHULKER_BOXES)
+            return s.getItemHolder().is(ItemTags.SHULKER_BOXES)
                 ? true
-                : (Boolean)this.silkRecoverEC.get() && s.getRegistryEntry().isIn(ItemTags.PICKAXES) && Utils.hasEnchantment(s, Enchantments.SILK_TOUCH);
+                : (Boolean)this.silkRecoverEC.get() && s.getItemHolder().is(ItemTags.PICKAXES) && Utils.hasEnchantment(s, Enchantments.SILK_TOUCH);
         }
     }
 
@@ -2994,7 +2994,7 @@ public class Miner extends Module {
                     for (int y = minY; y <= maxY; y++) {
                         for (int z = minZ; z <= maxZ; z++) {
                             BlockPos pos = new BlockPos(x, y, z);
-                            if (!this.mc.world.getBlockState(pos).isAir() && !this.mc.world.getBlockState(pos).isReplaceable()) {
+                            if (!this.mc.level.getBlockState(pos).isAir() && !this.mc.level.getBlockState(pos).canBeReplaced()) {
                                 cleared = false;
                                 break;
                             }
@@ -3023,7 +3023,7 @@ public class Miner extends Module {
                         for (int y = minY; y <= maxY; y++) {
                             for (int zx = minZ; zx <= maxZ; zx++) {
                                 BlockPos pos = new BlockPos(x, y, zx);
-                                if (!this.mc.world.getBlockState(pos).isAir() && !this.mc.world.getBlockState(pos).isReplaceable()) {
+                                if (!this.mc.level.getBlockState(pos).isAir() && !this.mc.level.getBlockState(pos).canBeReplaced()) {
                                     int slot = this.selectToolForBreaking();
                                     if (slot != -1) {
                                         MiningInput.getInstance().mine(this, pos, slot);
@@ -3120,8 +3120,8 @@ public class Miner extends Module {
     private void handleCenterForEC() {
         this.centeringTimeout++;
         if (this.ecPos != null && this.centeringTimeout == 1) {
-            BlockPos ecGroundPos = this.ecPos.down();
-            if (!this.mc.world.getBlockState(ecGroundPos).isSolidBlock(this.mc.world, ecGroundPos) && (Boolean)this.enableThrowaway.get()) {
+            BlockPos ecGroundPos = this.ecPos.below();
+            if (!this.mc.level.getBlockState(ecGroundPos).isRedstoneConductor(this.mc.level, ecGroundPos) && (Boolean)this.enableThrowaway.get()) {
                 this.dbg("No solid ground for EC, placing foundation");
                 this.foundationPos = ecGroundPos;
                 this.stateAfterFoundation = Miner.ModuleState.CENTER_FOR_EC;
@@ -3133,7 +3133,7 @@ public class Miner extends Module {
         }
 
         IBaritone baritone = BaritoneAPI.getProvider().getPrimaryBaritone();
-        BlockPos pPos = this.mc.player.getBlockPos();
+        BlockPos pPos = this.mc.player.blockPosition();
         boolean onStandBlock = pPos.getX() == this.originalPos.getX() && pPos.getZ() == this.originalPos.getZ();
         if (!onStandBlock && this.centeringTimeout <= 100) {
             if (!baritone.getPathingBehavior().isPathing()) {
@@ -3150,8 +3150,8 @@ public class Miner extends Module {
     private void handleCenterForShulker() {
         this.centeringTimeout++;
         if (this.shulkerPos != null && this.centeringTimeout == 1) {
-            BlockPos shulkerGroundPos = this.shulkerPos.down();
-            if (!this.mc.world.getBlockState(shulkerGroundPos).isSolidBlock(this.mc.world, shulkerGroundPos) && (Boolean)this.enableThrowaway.get()) {
+            BlockPos shulkerGroundPos = this.shulkerPos.below();
+            if (!this.mc.level.getBlockState(shulkerGroundPos).isRedstoneConductor(this.mc.level, shulkerGroundPos) && (Boolean)this.enableThrowaway.get()) {
                 this.dbg("No solid ground for shulker, placing foundation");
                 this.foundationPos = shulkerGroundPos;
                 this.stateAfterFoundation = Miner.ModuleState.CENTER_FOR_SHULKER;
@@ -3163,7 +3163,7 @@ public class Miner extends Module {
         }
 
         IBaritone baritone = BaritoneAPI.getProvider().getPrimaryBaritone();
-        BlockPos pPos = this.mc.player.getBlockPos();
+        BlockPos pPos = this.mc.player.blockPosition();
         boolean onStandBlock = pPos.getX() == this.originalPos.getX() && pPos.getZ() == this.originalPos.getZ();
         if (!onStandBlock && this.centeringTimeout <= 100) {
             if (!baritone.getPathingBehavior().isPathing()) {
@@ -3182,7 +3182,7 @@ public class Miner extends Module {
         int total = 0;
 
         for (int i = 0; i <= 8; i++) {
-            ItemStack s = this.mc.player.getInventory().getStack(i);
+            ItemStack s = this.mc.player.getInventory().getItem(i);
             if (s.getItem() == throwawayItem) {
                 total += s.getCount();
             }
@@ -3195,8 +3195,8 @@ public class Miner extends Module {
         Item throwawayItem = ((Block)this.throwawayBlock.get()).asItem();
 
         for (int i = 0; i <= 8; i++) {
-            ItemStack s = this.mc.player.getInventory().getStack(i);
-            if (s.getItem() == throwawayItem && s.getCount() < s.getMaxCount()) {
+            ItemStack s = this.mc.player.getInventory().getItem(i);
+            if (s.getItem() == throwawayItem && s.getCount() < s.getMaxStackSize()) {
                 return true;
             }
 
@@ -3212,7 +3212,7 @@ public class Miner extends Module {
         if (!(Boolean)this.enableThrowaway.get()) {
             return false;
         } else {
-            ItemStack stack = this.mc.player.getInventory().getStack((Integer)this.throwawayHotbarSlot.get());
+            ItemStack stack = this.mc.player.getInventory().getItem((Integer)this.throwawayHotbarSlot.get());
             return !stack.isEmpty() && stack.getItem() != ((Block)this.throwawayBlock.get()).asItem()
                 ? true
                 : this.hotbarThrowawayCount() < (Integer)this.throwawayStackMinimum.get();
@@ -3225,7 +3225,7 @@ public class Miner extends Module {
             && this.stateBeforeThrowaway != Miner.ModuleState.PLACE_EC
             && this.stateBeforeThrowaway != Miner.ModuleState.PLACE_SHULKER) {
             int slot = (Integer)this.throwawayHotbarSlot.get();
-            ItemStack stack = this.mc.player.getInventory().getStack(slot);
+            ItemStack stack = this.mc.player.getInventory().getItem(slot);
             Item throwawayItem = ((Block)this.throwawayBlock.get()).asItem();
             if (!stack.isEmpty() && stack.getItem() != throwawayItem) {
                 this.state = Miner.ModuleState.THROW_SLOT_ITEM;
@@ -3235,7 +3235,7 @@ public class Miner extends Module {
                     int inventoryThrowaway = 0;
 
                     for (int i = 9; i < 36; i++) {
-                        ItemStack invStack = this.mc.player.getInventory().getStack(i);
+                        ItemStack invStack = this.mc.player.getInventory().getItem(i);
                         if (invStack.getItem() == throwawayItem) {
                             inventoryThrowaway += invStack.getCount();
                         }
@@ -3267,13 +3267,13 @@ public class Miner extends Module {
 
     private void handleThrowSlotItem() {
         int slot = (Integer)this.throwawayHotbarSlot.get();
-        ItemStack stack = this.mc.player.getInventory().getStack(slot);
+        ItemStack stack = this.mc.player.getInventory().getItem(slot);
         if (!stack.isEmpty()) {
             boolean moved = false;
             if (this.isTargetItem(stack) || this.isProtectedItem(stack)) {
                 for (int i = 9; i < 36; i++) {
-                    if (this.mc.player.getInventory().getStack(i).isEmpty()) {
-                        if (!this.inventory.move(this.mc.player.currentScreenHandler.syncId, this.getHandlerSlot(slot), this.getHandlerSlot(i))) {
+                    if (this.mc.player.getInventory().getItem(i).isEmpty()) {
+                        if (!this.inventory.move(this.mc.player.containerMenu.containerId, this.getHandlerSlot(slot), this.getHandlerSlot(i))) {
                             return;
                         }
 
@@ -3284,7 +3284,7 @@ public class Miner extends Module {
 
                 if (!moved) {
                     if (BepSettings.debug()) {
-                        this.warning("Throwaway slot holds " + stack.getName().getString() + " and the inventory is full, leaving it", new Object[0]);
+                        this.warning("Throwaway slot holds " + stack.getHoverName().getString() + " and the inventory is full, leaving it", new Object[0]);
                     }
 
                     this.state = this.stateBeforeThrowaway;
@@ -3293,7 +3293,7 @@ public class Miner extends Module {
                 }
             }
 
-            if (!moved && !this.inventory.click(this.mc.player.currentScreenHandler.syncId, this.getHandlerSlot(slot), 1, SlotActionType.THROW)) {
+            if (!moved && !this.inventory.click(this.mc.player.containerMenu.containerId, this.getHandlerSlot(slot), 1, ClickType.THROW)) {
                 return;
             }
 
@@ -3342,12 +3342,12 @@ public class Miner extends Module {
     private void moveThrowawayToSlot() {
         int targetSlot = (Integer)this.throwawayHotbarSlot.get();
         Item throwawayItem = ((Block)this.throwawayBlock.get()).asItem();
-        ItemStack targetStack = this.mc.player.getInventory().getStack(targetSlot);
+        ItemStack targetStack = this.mc.player.getInventory().getItem(targetSlot);
         if (targetStack.getItem() != throwawayItem
-            || targetStack.getCount() < Math.min(targetStack.getMaxCount(), (Integer)this.throwawayStackGoal.get())) {
+            || targetStack.getCount() < Math.min(targetStack.getMaxStackSize(), (Integer)this.throwawayStackGoal.get())) {
             for (int i = 9; i < 36; i++) {
-                if (this.mc.player.getInventory().getStack(i).getItem() == throwawayItem) {
-                    this.inventory.move(this.mc.player.currentScreenHandler.syncId, this.getHandlerSlot(i), this.getHandlerSlot(targetSlot));
+                if (this.mc.player.getInventory().getItem(i).getItem() == throwawayItem) {
+                    this.inventory.move(this.mc.player.containerMenu.containerId, this.getHandlerSlot(i), this.getHandlerSlot(targetSlot));
                     return;
                 }
             }
@@ -3355,7 +3355,7 @@ public class Miner extends Module {
     }
 
     private void handleMoveToMinY() {
-        BlockPos currentPos = this.mc.player.getBlockPos();
+        BlockPos currentPos = this.mc.player.blockPosition();
         int targetY = (Integer)this.minimumPlaceY.get() + 2;
         BlockPos targetPos = new BlockPos(currentPos.getX(), targetY, currentPos.getZ());
         if (currentPos.getY() >= targetY) {
@@ -3382,11 +3382,11 @@ public class Miner extends Module {
         this.minYTicks++;
         if (this.minYTicks > 200) {
             this.dwarn("Timeout while moving to safe Y level, proceeding anyway");
-            this.originalPos = this.mc.player.getBlockPos();
+            this.originalPos = this.mc.player.blockPosition();
             this.state = Miner.ModuleState.PREP_PLACE_EC;
             this.timer = (Integer)this.actionDelay.get();
         } else {
-            BlockPos currentPos = this.mc.player.getBlockPos();
+            BlockPos currentPos = this.mc.player.blockPosition();
             int targetY = (Integer)this.minimumPlaceY.get() + 2;
             if (currentPos.getY() >= targetY) {
                 this.dbg("Reached safe Y level at Y=" + currentPos.getY());
@@ -3431,7 +3431,7 @@ public class Miner extends Module {
             this.placeFoundationManaged();
         } else {
             int slot = (Integer)this.throwawayHotbarSlot.get();
-            ItemStack stack = this.mc.player.getInventory().getStack(slot);
+            ItemStack stack = this.mc.player.getInventory().getItem(slot);
             Item throwawayItem = ((Block)this.throwawayBlock.get()).asItem();
             if (stack.isEmpty() || stack.getItem() != throwawayItem || stack.getCount() < 1) {
                 this.moveThrowawayToSlot();
@@ -3439,7 +3439,7 @@ public class Miner extends Module {
                     return;
                 }
 
-                stack = this.mc.player.getInventory().getStack(slot);
+                stack = this.mc.player.getInventory().getItem(slot);
                 if (stack.isEmpty() || stack.getItem() != throwawayItem) {
                     this.dwarn("No throwaway blocks available for foundation");
                     this.restoreFoundationFlags();
@@ -3475,11 +3475,11 @@ public class Miner extends Module {
                 }
             }
         } else {
-            BlockState predicted = ((Block)this.throwawayBlock.get()).getDefaultState();
+            BlockState predicted = ((Block)this.throwawayBlock.get()).defaultBlockState();
             BlockHitResult hit = null;
             boolean air = false;
-            if (this.mc.world.getBlockState(this.foundationPos).isReplaceable()
-                && this.mc.world.canPlace(predicted, this.foundationPos, ShapeContext.absent())) {
+            if (this.mc.level.getBlockState(this.foundationPos).canBeReplaced()
+                && this.mc.level.isUnobstructed(predicted, this.foundationPos, CollisionContext.empty())) {
                 hit = PlacementUtils.getSupportHit(this.foundationPos, 4.5);
                 if (hit == null && this.airPlaceAllowed()) {
                     hit = PlacementUtils.getAirPlaceHit(this.foundationPos, 4.5);
@@ -3490,12 +3490,12 @@ public class Miner extends Module {
             if (hit == null || this.aimTimedOut()) {
                 this.dropAim();
                 this.buildFoundation();
-            } else if (this.aimedAt(hit.getPos()) && GrimUtils.sentAimHitsBlock(hit.getBlockPos())) {
+            } else if (this.aimedAt(hit.getLocation()) && GrimUtils.sentAimHitsBlock(hit.getBlockPos())) {
                 if (!SwapManager.getInstance().isActionConflictTick()) {
                     if (this.takeSlot(slot)) {
                         boolean sent = air
                             ? AirPlaceExecutor.airPlace(hit, predicted)
-                            : AirPlaceExecutor.silentPlace(hit, this.foundationPos, predicted, Hand.MAIN_HAND, true);
+                            : AirPlaceExecutor.silentPlace(hit, this.foundationPos, predicted, InteractionHand.MAIN_HAND, true);
                         if (sent) {
                             this.dbg("Placed foundation block at " + this.foundationPos.toShortString() + (air ? " (air place)" : ""));
                             this.dropAim();
@@ -3525,7 +3525,7 @@ public class Miner extends Module {
 
         settings.allowPlace.value = true;
         settings.allowBreak.value = false;
-        ISchematic schematic = new FillSchematic(1, 1, 1, ((Block)this.throwawayBlock.get()).getDefaultState());
+        ISchematic schematic = new FillSchematic(1, 1, 1, ((Block)this.throwawayBlock.get()).defaultBlockState());
         baritone.getBuilderProcess().build("foundation", schematic, this.foundationPos);
         this.state = Miner.ModuleState.WAIT_FOUNDATION;
         this.foundationTicks = 0;
@@ -3551,7 +3551,7 @@ public class Miner extends Module {
         } else {
             if (this.foundationDirect) {
                 boolean solid = this.foundationPos != null
-                    && this.mc.world.getBlockState(this.foundationPos).isSolidBlock(this.mc.world, this.foundationPos);
+                    && this.mc.level.getBlockState(this.foundationPos).isRedstoneConductor(this.mc.level, this.foundationPos);
                 if (!solid) {
                     this.foundationDirect = false;
                     if (this.foundationAir) {
@@ -3574,7 +3574,7 @@ public class Miner extends Module {
                 }
             }
 
-            if (this.foundationPos != null && this.mc.world.getBlockState(this.foundationPos).isSolidBlock(this.mc.world, this.foundationPos)) {
+            if (this.foundationPos != null && this.mc.level.getBlockState(this.foundationPos).isRedstoneConductor(this.mc.level, this.foundationPos)) {
                 this.dbg("Foundation placed successfully");
                 this.groundFailures = 0;
                 IBaritone baritonex = BaritoneAPI.getProvider().getPrimaryBaritone();

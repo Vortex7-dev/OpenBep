@@ -26,46 +26,46 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.passive.AbstractNautilusEntity;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.passive.TameableEntity;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.passive.PandaEntity;
-import net.minecraft.entity.passive.CatEntity;
-import net.minecraft.entity.passive.WolfEntity;
-import net.minecraft.entity.passive.DonkeyEntity;
-import net.minecraft.entity.passive.AbstractHorseEntity;
-import net.minecraft.entity.passive.HorseEntity;
-import net.minecraft.entity.passive.LlamaEntity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.block.FlowerBlock;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.registry.tag.ItemTags;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.entity.passive.OcelotEntity;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.entity.passive.BeeEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.passive.AllayEntity;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.passive.CamelEntity;
-import net.minecraft.entity.passive.SnifferEntity;
-import net.minecraft.entity.passive.ArmadilloEntity;
-import net.minecraft.util.math.BlockPos.Mutable;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.BlockPos.MutableBlockPos;
+import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.allay.Allay;
+import net.minecraft.world.entity.animal.armadillo.Armadillo;
+import net.minecraft.world.entity.animal.bee.Bee;
+import net.minecraft.world.entity.animal.camel.Camel;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.entity.animal.equine.Donkey;
+import net.minecraft.world.entity.animal.equine.Horse;
+import net.minecraft.world.entity.animal.equine.Llama;
+import net.minecraft.world.entity.animal.feline.Cat;
+import net.minecraft.world.entity.animal.feline.Ocelot;
+import net.minecraft.world.entity.animal.nautilus.AbstractNautilus;
+import net.minecraft.world.entity.animal.panda.Panda;
+import net.minecraft.world.entity.animal.sniffer.Sniffer;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerBlock;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 
 public class AutoBreed extends Module {
     private static final int LOVE_TICKS = 600;
@@ -207,16 +207,16 @@ public class AutoBreed extends Module {
                 .sliderRange(4, 30)
                 .build()
         );
-    private final Queue<EntityStatusS2CPacket> loveEvents = new ConcurrentLinkedQueue<>();
+    private final Queue<ClientboundEntityEventPacket> loveEvents = new ConcurrentLinkedQueue<>();
     private final Map<UUID, AutoBreed.Tracked> tracked = new HashMap<>();
     private final Map<String, Long> notified = new HashMap<>();
     private final Map<UUID, AutoBreed.BambooCheck> bambooChecks = new HashMap<>();
     private Set<Integer> knownBabies = new HashSet<>();
     private long tick;
-    private ClientWorld activeLevel;
-    private ClientPlayerEntity activePlayer;
+    private ClientLevel activeLevel;
+    private LocalPlayer activePlayer;
     private AutoBreed.State state = AutoBreed.State.IDLE;
-    private MobEntity target;
+    private Mob target;
     private int delay;
     private int settleTicks;
     private int engageTicks;
@@ -231,7 +231,7 @@ public class AutoBreed extends Module {
     }
 
     public void onActivate() {
-        this.activeLevel = this.mc.world;
+        this.activeLevel = this.mc.level;
         this.activePlayer = this.mc.player;
         this.reset();
         this.tracked.clear();
@@ -271,8 +271,8 @@ public class AutoBreed extends Module {
 
     @EventHandler
     private void onPacketReceive(Receive event) {
-        if (this.mc.getNetworkHandler() != null && event.connection == this.mc.getNetworkHandler().getConnection()) {
-            if (event.packet instanceof EntityStatusS2CPacket packet && packet.getStatus() == 18) {
+        if (this.mc.getConnection() != null && event.connection == this.mc.getConnection().getConnection()) {
+            if (event.packet instanceof ClientboundEntityEventPacket packet && packet.getEventId() == 18) {
                 this.loveEvents.add(packet);
             }
         }
@@ -280,8 +280,8 @@ public class AutoBreed extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null) {
-            if (this.activeLevel != this.mc.world || this.activePlayer != this.mc.player) {
+        if (this.mc.player != null && this.mc.level != null) {
+            if (this.activeLevel != this.mc.level || this.activePlayer != this.mc.player) {
                 this.onDeactivate();
                 this.onActivate();
             }
@@ -290,7 +290,7 @@ public class AutoBreed extends Module {
             this.drainLoveEvents();
             this.trackBabies();
             this.prune();
-            if (!ActionInput.pending() && !SwapManager.getInstance().isActionConflictTick() && !this.mc.player.isRiding()) {
+            if (!ActionInput.pending() && !SwapManager.getInstance().isActionConflictTick() && !this.mc.player.isHandsBusy()) {
                 switch (this.state) {
                     case IDLE:
                         this.tickIdle();
@@ -321,7 +321,7 @@ public class AutoBreed extends Module {
         if (this.delay > 0) {
             this.delay--;
         } else {
-            MobEntity picked = this.pickTarget();
+            Mob picked = this.pickTarget();
             if (picked == null) {
                 this.clearAim();
             } else {
@@ -337,7 +337,7 @@ public class AutoBreed extends Module {
     }
 
     private void tickEngage() {
-        MobEntity mob = this.target;
+        Mob mob = this.target;
         if (mob != null && this.isViable(mob)) {
             if (++this.engageTicks > 40) {
                 this.skip(mob, 40);
@@ -345,7 +345,7 @@ public class AutoBreed extends Module {
             } else {
                 int slot = this.foodSlot(mob);
                 if (!BepSettings.swapEnabled()) {
-                    if (!this.isBreedingItem(mob, this.mc.player.getMainHandStack())) {
+                    if (!this.isBreedingItem(mob, this.mc.player.getMainHandItem())) {
                         this.skip(mob, 100);
                         this.abort();
                         return;
@@ -370,8 +370,8 @@ public class AutoBreed extends Module {
                 this.keepStage(slot);
                 if (SwapManager.getInstance().hold(this, slot, 2, BepSettings.silentSwap(), 3)) {
                     if (this.canRotate()) {
-                        Vec3d aim = this.aimPoint(mob);
-                        float[] rotation = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), aim);
+                        Vec3 aim = this.aimPoint(mob);
+                        float[] rotation = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), aim);
                         if (!RotationUtils.getInstance().setRotationSilent(this, 2, rotation[0], rotation[1], BepSettings.aimTurnSpeed())) {
                             return;
                         }
@@ -386,14 +386,14 @@ public class AutoBreed extends Module {
                         }
                     }
 
-                    Vec3d hit = this.aimHit(mob);
+                    Vec3 hit = this.aimHit(mob);
                     if (hit == null) {
                         if (!this.canRotate()) {
                             this.skip(mob, 40);
                             this.abort();
                         }
                     } else {
-                        ItemStack food = this.mc.player.getInventory().getStack(slot);
+                        ItemStack food = this.mc.player.getInventory().getItem(slot);
                         this.feedSlot = slot;
                         this.feedItem = food.getItem();
                         this.feedCount = food.getCount();
@@ -403,7 +403,7 @@ public class AutoBreed extends Module {
                             this.confirmWaited = 0;
                             this.delay = (Integer)this.feedDelay.get();
                             if (BepSettings.debug()) {
-                                this.info("Fed %s with %s.", new Object[]{this.name(mob), food.getName().getString()});
+                                this.info("Fed %s with %s.", new Object[]{this.name(mob), food.getHoverName().getString()});
                             }
                         }
                     }
@@ -415,19 +415,19 @@ public class AutoBreed extends Module {
     }
 
     private void tickConfirm() {
-        MobEntity mob = this.target;
+        Mob mob = this.target;
         if (mob != null && mob.isAlive()) {
             this.keepStage(this.feedSlot);
             if (mob.isBaby()) {
                 if (!this.feedStaged || DeepSwapManager.getInstance().stagedSlot(this) == this.feedSlot) {
-                    ItemStack now = this.mc.player.getInventory().getStack(this.feedSlot);
+                    ItemStack now = this.mc.player.getInventory().getItem(this.feedSlot);
                     if (now.getItem() != this.feedItem || now.getCount() < this.feedCount) {
                         this.succeed(mob);
                         return;
                     }
                 }
             } else {
-                AutoBreed.Tracked entry = this.tracked.get(mob.getUuid());
+                AutoBreed.Tracked entry = this.tracked.get(mob.getUUID());
                 if (entry != null && entry.loveUntil > this.tick) {
                     this.succeed(mob);
                     return;
@@ -435,7 +435,7 @@ public class AutoBreed extends Module {
             }
 
             if (++this.confirmWaited >= (Integer)this.confirmTicks.get()) {
-                AutoBreed.Tracked entry = this.entry(mob.getUuid());
+                AutoBreed.Tracked entry = this.entry(mob.getUUID());
                 entry.failures++;
 
                 entry.readyAt = this.tick + switch (entry.failures) {
@@ -454,8 +454,8 @@ public class AutoBreed extends Module {
         }
     }
 
-    private void succeed(MobEntity mob) {
-        this.entry(mob.getUuid()).failures = 0;
+    private void succeed(Mob mob) {
+        this.entry(mob.getUUID()).failures = 0;
         this.endCycle();
     }
 
@@ -484,44 +484,44 @@ public class AutoBreed extends Module {
     }
 
     private boolean canRotate() {
-        return (Boolean)this.rotate.get() && !this.mc.player.isGliding() && !this.mc.player.isSwimming() && !this.mc.player.hasVehicle();
+        return (Boolean)this.rotate.get() && !this.mc.player.isFallFlying() && !this.mc.player.isSwimming() && !this.mc.player.isPassenger();
     }
 
-    private boolean interact(MobEntity mob, Vec3d hit) {
-        if (this.mc.getNetworkHandler() == null) {
+    private boolean interact(Mob mob, Vec3 hit) {
+        if (this.mc.getConnection() == null) {
             return false;
         } else {
-            Vec3d location = hit.subtract(mob.getX(), mob.getY(), mob.getZ());
-            boolean sneaking = this.mc.player.isSneaking();
-            this.mc.getNetworkHandler().sendPacket(PlayerInteractEntityC2SPacket.interactAt(mob, sneaking, Hand.MAIN_HAND, location));
-            this.mc.getNetworkHandler().sendPacket(PlayerInteractEntityC2SPacket.interact(mob, sneaking, Hand.MAIN_HAND));
+            Vec3 location = hit.subtract(mob.getX(), mob.getY(), mob.getZ());
+            boolean sneaking = this.mc.player.isShiftKeyDown();
+            this.mc.getConnection().send(ServerboundInteractPacket.createInteractionPacket(mob, sneaking, InteractionHand.MAIN_HAND, location));
+            this.mc.getConnection().send(ServerboundInteractPacket.createInteractionPacket(mob, sneaking, InteractionHand.MAIN_HAND));
             return true;
         }
     }
 
-    private Vec3d aimPoint(MobEntity mob) {
-        Vec3d eye = this.mc.player.getEyePos();
-        Box box = mob.getBoundingBox();
+    private Vec3 aimPoint(Mob mob) {
+        Vec3 eye = this.mc.player.getEyePosition();
+        AABB box = mob.getBoundingBox();
         if (box.contains(eye)) {
             return box.getCenter();
         } else {
-            Box inner = box.contract(
-                Math.min(0.25, box.getLengthX() * 0.3), Math.min(0.25, box.getLengthY() * 0.3), Math.min(0.25, box.getLengthZ() * 0.3)
+            AABB inner = box.deflate(
+                Math.min(0.25, box.getXsize() * 0.3), Math.min(0.25, box.getYsize() * 0.3), Math.min(0.25, box.getZsize() * 0.3)
             );
-            Vec3d centre = box.getCenter();
-            Vec3d closest = new Vec3d(
-                MathHelper.clamp(eye.x, inner.minX, inner.maxX),
-                MathHelper.clamp(eye.y, inner.minY, inner.maxY),
-                MathHelper.clamp(eye.z, inner.minZ, inner.maxZ)
+            Vec3 centre = box.getCenter();
+            Vec3 closest = new Vec3(
+                Mth.clamp(eye.x, inner.minX, inner.maxX),
+                Mth.clamp(eye.y, inner.minY, inner.maxY),
+                Mth.clamp(eye.z, inner.minZ, inner.maxZ)
             );
-            if (closest.squaredDistanceTo(eye) < 0.01) {
+            if (closest.distanceToSqr(eye) < 0.01) {
                 return centre;
             } else if (!(Boolean)this.lineOfSight.get()) {
                 return closest;
             } else {
-                Vec3d head = new Vec3d(centre.x, inner.maxY, centre.z);
+                Vec3 head = new Vec3(centre.x, inner.maxY, centre.z);
 
-                for (Vec3d candidate : new Vec3d[]{closest, head, centre}) {
+                for (Vec3 candidate : new Vec3[]{closest, head, centre}) {
                     if (!this.blocked(eye, candidate)) {
                         return candidate;
                     }
@@ -532,48 +532,48 @@ public class AutoBreed extends Module {
         }
     }
 
-    private Vec3d aimHit(MobEntity mob) {
+    private Vec3 aimHit(Mob mob) {
         RotationUtils rotations = RotationUtils.getInstance();
-        Vec3d eye = this.mc.player.getEyePos();
-        double reach = Math.min((Double)this.range.get(), this.mc.player.getEntityInteractionRange());
-        Box box = mob.getBoundingBox();
+        Vec3 eye = this.mc.player.getEyePosition();
+        double reach = Math.min((Double)this.range.get(), this.mc.player.entityInteractionRange());
+        AABB box = mob.getBoundingBox();
         if (box.contains(eye)) {
             return eye;
         } else {
-            Vec3d hit = this.clip(box, eye, reach, rotations.getServerYaw(), rotations.getServerPitch());
+            Vec3 hit = this.clip(box, eye, reach, rotations.getServerYaw(), rotations.getServerPitch());
             return hit != null && (!this.lineOfSight.get() || !this.blocked(eye, hit)) ? hit : null;
         }
     }
 
-    private Vec3d clip(Box box, Vec3d eye, double reach, float yaw, float pitch) {
-        Vec3d end = eye.add(RotationUtils.getRotationVector(pitch, yaw).multiply(reach));
-        Optional<Vec3d> hit = box.raycast(eye, end);
+    private Vec3 clip(AABB box, Vec3 eye, double reach, float yaw, float pitch) {
+        Vec3 end = eye.add(RotationUtils.getRotationVector(pitch, yaw).scale(reach));
+        Optional<Vec3> hit = box.clip(eye, end);
         return hit.orElse(null);
     }
 
-    private boolean blocked(Vec3d eye, Vec3d hit) {
-        return this.mc.world.raycast(new RaycastContext(eye, hit, ShapeType.COLLIDER, FluidHandling.NONE, this.mc.player)).getType()
+    private boolean blocked(Vec3 eye, Vec3 hit) {
+        return this.mc.level.clip(new ClipContext(eye, hit, Block.COLLIDER, Fluid.NONE, this.mc.player)).getType()
             != Type.MISS;
     }
 
-    private MobEntity pickTarget() {
-        MobEntity best = null;
+    private Mob pickTarget() {
+        Mob best = null;
         int bestScore = Integer.MIN_VALUE;
         double bestDistance = Double.MAX_VALUE;
-        Vec3d eye = this.mc.player.getEyePos();
-        double reach = Math.min((Double)this.range.get(), this.mc.player.getEntityInteractionRange());
+        Vec3 eye = this.mc.player.getEyePosition();
+        double reach = Math.min((Double)this.range.get(), this.mc.player.entityInteractionRange());
 
         for (Entity entity : this.mc
-            .world
-            .getOtherEntities(
+            .level
+            .getEntities(
                 this.mc.player,
-                this.mc.player.getBoundingBox().expand(reach + 1.0),
-                e -> e instanceof MobEntity mobx && this.isViable(mobx) && this.hasFood(mobx)
+                this.mc.player.getBoundingBox().inflate(reach + 1.0),
+                e -> e instanceof Mob mobx && this.isViable(mobx) && this.hasFood(mobx)
             )) {
-            MobEntity mob = (MobEntity)entity;
+            Mob mob = (Mob)entity;
             int score = this.score(mob);
             if (score >= 0) {
-                double distance = mob.getBoundingBox().squaredMagnitude(eye);
+                double distance = mob.getBoundingBox().distanceToSqr(eye);
                 if (score > bestScore || score == bestScore && distance < bestDistance) {
                     best = mob;
                     bestScore = score;
@@ -585,17 +585,17 @@ public class AutoBreed extends Module {
         return best;
     }
 
-    private int score(MobEntity mob) {
+    private int score(Mob mob) {
         if (mob.isBaby()) {
             return 0;
-        } else if (mob instanceof AllayEntity) {
+        } else if (mob instanceof Allay) {
             return 3;
         } else {
             boolean partnerInLove = false;
             boolean partnerReady = false;
 
-            for (MobEntity other : this.mates(mob)) {
-                AutoBreed.Tracked entry = this.tracked.get(other.getUuid());
+            for (Mob other : this.mates(mob)) {
+                AutoBreed.Tracked entry = this.tracked.get(other.getUUID());
                 if (entry != null && entry.loveUntil > this.tick) {
                     partnerInLove = true;
                     break;
@@ -616,50 +616,50 @@ public class AutoBreed extends Module {
         }
     }
 
-    private List<MobEntity> mates(MobEntity mob) {
-        List<MobEntity> result = new ArrayList<>();
+    private List<Mob> mates(Mob mob) {
+        List<Mob> result = new ArrayList<>();
         Class<?> group = this.mateGroup(mob);
 
         for (Entity entity : this.mc
-            .world
-            .getOtherEntities(
+            .level
+            .getEntities(
                 mob,
-                mob.getBoundingBox().expand(8.0),
+                mob.getBoundingBox().inflate(8.0),
                 e -> {
-                    if (!(e instanceof MobEntity other && !other.isBaby() && other.isAlive())) {
+                    if (!(e instanceof Mob other && !other.isBaby() && other.isAlive())) {
                         return false;
                     } else {
-                        return this.mateGroup(other) == group && !(other.squaredDistanceTo(mob) > 64.0)
-                            ? !(other instanceof TameableEntity tameable && (!tameable.isTamed() || tameable.isInSittingPose()))
+                        return this.mateGroup(other) == group && !(other.distanceToSqr(mob) > 64.0)
+                            ? !(other instanceof TamableAnimal tameable && (!tameable.isTame() || tameable.isInSittingPose()))
                             : false;
                     }
                 }
             )) {
-            result.add((MobEntity)entity);
+            result.add((Mob)entity);
         }
 
         return result;
     }
 
-    private Class<?> mateGroup(MobEntity mob) {
-        if (mob instanceof HorseEntity || mob instanceof DonkeyEntity) {
-            return AbstractHorseEntity.class;
+    private Class<?> mateGroup(Mob mob) {
+        if (mob instanceof Horse || mob instanceof Donkey) {
+            return AbstractHorse.class;
         } else {
-            return mob instanceof LlamaEntity ? LlamaEntity.class : mob.getClass();
+            return mob instanceof Llama ? Llama.class : mob.getClass();
         }
     }
 
-    private boolean isViable(MobEntity mob) {
+    private boolean isViable(Mob mob) {
         if (mob.isAlive() && mob != this.mc.player.getVehicle()) {
             if (!((Set)this.entities.get()).contains(mob.getType())) {
                 return false;
             } else {
-                Vec3d eye = this.mc.player.getEyePos();
-                double reach = Math.min((Double)this.range.get(), this.mc.player.getEntityInteractionRange());
-                if (mob.getBoundingBox().squaredMagnitude(eye) > reach * reach) {
+                Vec3 eye = this.mc.player.getEyePosition();
+                double reach = Math.min((Double)this.range.get(), this.mc.player.entityInteractionRange());
+                if (mob.getBoundingBox().distanceToSqr(eye) > reach * reach) {
                     return false;
                 } else {
-                    AutoBreed.Tracked entry = this.tracked.get(mob.getUuid());
+                    AutoBreed.Tracked entry = this.tracked.get(mob.getUUID());
                     return entry == null || entry.loveUntil <= this.tick && entry.readyAt <= this.tick ? this.canBreedNow(mob) : false;
                 }
             }
@@ -668,39 +668,39 @@ public class AutoBreed extends Module {
         }
     }
 
-    private boolean canBreedNow(MobEntity mob) {
-        if (mob instanceof AllayEntity allay) {
+    private boolean canBreedNow(Mob mob) {
+        if (mob instanceof Allay allay) {
             return allay.isDancing() && ((AllayAccessor)allay).invokeCanDuplicate();
-        } else if (!(mob instanceof AnimalEntity animal)) {
+        } else if (!(mob instanceof Animal animal)) {
             return false;
         } else if (animal.isBaby()) {
             return (Boolean)this.feedBabies.get();
-        } else if (!animal.canEat()) {
-            if (animal instanceof ArmadilloEntity armadillo && armadillo.isEntityThreatening(this.mc.player)) {
+        } else if (!animal.canFallInLove()) {
+            if (animal instanceof Armadillo armadillo && armadillo.isScaredBy(this.mc.player)) {
                 this.warn("armadillo", "An armadillo rolled up because you are sprinting or riding - it will not eat until it unrolls.");
             }
 
             return false;
-        } else if (animal instanceof TameableEntity tameable && (!tameable.isTamed() || tameable.isInSittingPose())) {
+        } else if (animal instanceof TamableAnimal tameable && (!tameable.isTame() || tameable.isInSittingPose())) {
             return false;
-        } else if (animal instanceof OcelotEntity ocelot && !ocelot.isTrusting()) {
+        } else if (animal instanceof Ocelot ocelot && !ocelot.isTrusting()) {
             return false;
-        } else if ((animal instanceof WolfEntity || animal instanceof CatEntity || animal instanceof AbstractNautilusEntity)
+        } else if ((animal instanceof Wolf || animal instanceof Cat || animal instanceof AbstractNautilus)
             && animal.getHealth() < animal.getMaxHealth()) {
             return false;
         } else if (!(
-            animal instanceof AbstractHorseEntity horse
-                && (!horse.isTame() || horse.hasPassengers() || horse.hasVehicle() || horse.getHealth() < horse.getMaxHealth())
+            animal instanceof AbstractHorse horse
+                && (!horse.isTamed() || horse.isVehicle() || horse.isPassenger() || horse.getHealth() < horse.getMaxHealth())
         )) {
-            if (animal instanceof SnifferEntity sniffer) {
-                SnifferEntity.State sniffing = sniffer.getState();
-                if (sniffing != SnifferEntity.State.IDLING && sniffing != SnifferEntity.State.SCENTING && sniffing != SnifferEntity.State.FEELING_HAPPY) {
+            if (animal instanceof Sniffer sniffer) {
+                Sniffer.State sniffing = sniffer.getState();
+                if (sniffing != Sniffer.State.IDLING && sniffing != Sniffer.State.SCENTING && sniffing != Sniffer.State.FEELING_HAPPY) {
                     return false;
                 }
             }
 
-            if (animal instanceof PandaEntity panda) {
-                if (panda.isSitting() || panda.isTouchingWater() || panda.getAskForBambooTicks() > 0) {
+            if (animal instanceof Panda panda) {
+                if (panda.isSitting() || panda.isInWater() || panda.getUnhappyCounter() > 0) {
                     return false;
                 }
 
@@ -710,27 +710,27 @@ public class AutoBreed extends Module {
                 }
             }
 
-            return !this.mc.player.isSneaking() || !(animal instanceof AbstractHorseEntity) && !(animal instanceof AbstractNautilusEntity);
+            return !this.mc.player.isShiftKeyDown() || !(animal instanceof AbstractHorse) && !(animal instanceof AbstractNautilus);
         } else {
             return false;
         }
     }
 
-    private boolean bambooNear(PandaEntity panda) {
-        BlockPos origin = panda.getBlockPos();
-        AutoBreed.BambooCheck cached = this.bambooChecks.get(panda.getUuid());
+    private boolean bambooNear(Panda panda) {
+        BlockPos origin = panda.blockPosition();
+        AutoBreed.BambooCheck cached = this.bambooChecks.get(panda.getUUID());
         if (cached != null && cached.expiresAt() > this.tick && cached.pos().equals(origin)) {
             return cached.found();
         } else {
             boolean found = false;
-            Mutable pos = new Mutable();
+            MutableBlockPos pos = new MutableBlockPos();
 
             label42:
             for (int y = 0; y < 3 && !found; y++) {
                 for (int x = -7; x <= 7; x++) {
                     for (int z = -7; z <= 7; z++) {
                         pos.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
-                        if (this.mc.world.getBlockState(pos).isOf(Blocks.BAMBOO)) {
+                        if (this.mc.level.getBlockState(pos).is(Blocks.BAMBOO)) {
                             found = true;
                             break label42;
                         }
@@ -738,14 +738,14 @@ public class AutoBreed extends Module {
                 }
             }
 
-            this.bambooChecks.put(panda.getUuid(), new AutoBreed.BambooCheck(origin, this.tick + 40L, found));
+            this.bambooChecks.put(panda.getUUID(), new AutoBreed.BambooCheck(origin, this.tick + 40L, found));
             return found;
         }
     }
 
-    private int foodSlot(MobEntity mob) {
+    private int foodSlot(Mob mob) {
         for (int slot = 0; slot < 9; slot++) {
-            if (this.isBreedingItem(mob, this.mc.player.getInventory().getStack(slot))) {
+            if (this.isBreedingItem(mob, this.mc.player.getInventory().getItem(slot))) {
                 return slot;
             }
         }
@@ -753,7 +753,7 @@ public class AutoBreed extends Module {
         return -1;
     }
 
-    private boolean hasFood(MobEntity mob) {
+    private boolean hasFood(Mob mob) {
         return this.foodSlot(mob) != -1 ? true : DeepSwapManager.getInstance().canReach(this, stack -> this.isBreedingItem(mob, stack));
     }
 
@@ -763,30 +763,30 @@ public class AutoBreed extends Module {
         }
     }
 
-    private boolean isBreedingItem(MobEntity mob, ItemStack stack) {
+    private boolean isBreedingItem(Mob mob, ItemStack stack) {
         if (stack.isEmpty()) {
             return false;
-        } else if (mob instanceof AllayEntity) {
-            return stack.isIn(ItemTags.DUPLICATES_ALLAYS);
-        } else if (mob instanceof LlamaEntity) {
-            return stack.isOf(Items.HAY_BLOCK);
-        } else if (mob instanceof CamelEntity) {
-            return stack.isOf(Items.CACTUS);
-        } else if (!(mob instanceof AbstractHorseEntity)) {
-            return !(mob instanceof AnimalEntity animal && animal.isBreedingItem(stack))
+        } else if (mob instanceof Allay) {
+            return stack.is(ItemTags.DUPLICATES_ALLAYS);
+        } else if (mob instanceof Llama) {
+            return stack.is(Items.HAY_BLOCK);
+        } else if (mob instanceof Camel) {
+            return stack.is(Items.CACTUS);
+        } else if (!(mob instanceof AbstractHorse)) {
+            return !(mob instanceof Animal animal && animal.isFood(stack))
                 ? false
-                : !(animal instanceof BeeEntity)
-                    || !(stack.getItem() instanceof BlockItem item && item.getBlock() instanceof FlowerBlock flower && flower.getContactEffect() != null);
+                : !(animal instanceof Bee)
+                    || !(stack.getItem() instanceof BlockItem item && item.getBlock() instanceof FlowerBlock flower && flower.getBeeInteractionEffect() != null);
         } else {
-            return stack.isOf(Items.GOLDEN_CARROT) || stack.isOf(Items.GOLDEN_APPLE) || stack.isOf(Items.ENCHANTED_GOLDEN_APPLE);
+            return stack.is(Items.GOLDEN_CARROT) || stack.is(Items.GOLDEN_APPLE) || stack.is(Items.ENCHANTED_GOLDEN_APPLE);
         }
     }
 
     private void drainLoveEvents() {
-        EntityStatusS2CPacket packet;
+        ClientboundEntityEventPacket packet;
         while ((packet = this.loveEvents.poll()) != null) {
-            if (packet.getEntity(this.mc.world) instanceof MobEntity mob) {
-                AutoBreed.Tracked entry = this.entry(mob.getUuid());
+            if (packet.getEntity(this.mc.level) instanceof Mob mob) {
+                AutoBreed.Tracked entry = this.entry(mob.getUUID());
                 entry.loveUntil = this.tick + 600L;
                 entry.failures = 0;
                 if (BepSettings.debug()) {
@@ -798,10 +798,10 @@ public class AutoBreed extends Module {
 
     private void trackBabies() {
         Set<Integer> babies = new HashSet<>();
-        List<MobEntity> fresh = new ArrayList<>();
+        List<Mob> fresh = new ArrayList<>();
 
         for (Entity entity : this.nearbyBabies()) {
-            MobEntity mob = (MobEntity)entity;
+            Mob mob = (Mob)entity;
             babies.add(mob.getId());
             if (!this.knownBabies.contains(mob.getId())) {
                 fresh.add(mob);
@@ -810,27 +810,27 @@ public class AutoBreed extends Module {
 
         this.knownBabies = babies;
 
-        for (MobEntity baby : fresh) {
+        for (Mob baby : fresh) {
             Class<?> group = this.mateGroup(baby);
-            List<MobEntity> parents = new ArrayList<>();
+            List<Mob> parents = new ArrayList<>();
 
-            for (Entity entityx : this.mc.world.getOtherEntities(baby, baby.getBoundingBox().expand(8.0), e -> {
-                if (!(e instanceof MobEntity adult && !adult.isBaby() && this.mateGroup(adult) == group)) {
+            for (Entity entityx : this.mc.level.getEntities(baby, baby.getBoundingBox().inflate(8.0), e -> {
+                if (!(e instanceof Mob adult && !adult.isBaby() && this.mateGroup(adult) == group)) {
                     return false;
-                } else if (adult.squaredDistanceTo(baby) > 64.0) {
+                } else if (adult.distanceToSqr(baby) > 64.0) {
                     return false;
                 } else {
-                    AutoBreed.Tracked entryx = this.tracked.get(adult.getUuid());
+                    AutoBreed.Tracked entryx = this.tracked.get(adult.getUUID());
                     return entryx != null && entryx.loveUntil > this.tick;
                 }
             })) {
-                parents.add((MobEntity)entityx);
+                parents.add((Mob)entityx);
             }
 
-            parents.sort((a, b) -> Double.compare(a.squaredDistanceTo(baby), b.squaredDistanceTo(baby)));
+            parents.sort((a, b) -> Double.compare(a.distanceToSqr(baby), b.distanceToSqr(baby)));
 
             for (int i = 0; i < Math.min(2, parents.size()); i++) {
-                AutoBreed.Tracked entry = this.entry(parents.get(i).getUuid());
+                AutoBreed.Tracked entry = this.entry(parents.get(i).getUUID());
                 entry.loveUntil = 0L;
                 entry.readyAt = this.tick + 6000L;
                 if (BepSettings.debug()) {
@@ -840,8 +840,8 @@ public class AutoBreed extends Module {
         }
     }
 
-    private void skip(MobEntity mob, int ticks) {
-        AutoBreed.Tracked entry = this.entry(mob.getUuid());
+    private void skip(Mob mob, int ticks) {
+        AutoBreed.Tracked entry = this.entry(mob.getUUID());
         entry.readyAt = Math.max(entry.readyAt, this.tick + ticks);
     }
 
@@ -857,10 +857,10 @@ public class AutoBreed extends Module {
     }
 
     private List<Entity> nearbyBabies() {
-        return this.mc.world != null && this.mc.player != null
+        return this.mc.level != null && this.mc.player != null
             ? this.mc
-                .world
-                .getOtherEntities(this.mc.player, this.mc.player.getBoundingBox().expand(16.0), e -> e instanceof MobEntity mob && mob.isBaby())
+                .level
+                .getEntities(this.mc.player, this.mc.player.getBoundingBox().inflate(16.0), e -> e instanceof Mob mob && mob.isBaby())
             : List.of();
     }
 
@@ -884,8 +884,8 @@ public class AutoBreed extends Module {
         }
     }
 
-    private String name(MobEntity mob) {
-        return mob.getType().getName().getString();
+    private String name(Mob mob) {
+        return mob.getType().getDescription().getString();
     }
 
     public String getInfoString() {

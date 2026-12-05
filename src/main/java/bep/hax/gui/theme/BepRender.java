@@ -2,7 +2,7 @@ package bep.hax.gui.theme;
 
 import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
 import meteordevelopment.meteorclient.utils.render.color.Color;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
 
 public final class BepRender {
     public static final int TOP_LEFT = 1;
@@ -459,7 +459,7 @@ public final class BepRender {
     }
 
     private static int shade(Color color, double t) {
-        t = MathHelper.clamp(t, 0.0, 1.0);
+        t = Mth.clamp(t, 0.0, 1.0);
         return (int)Math.round(color.a * (1.0 - t * t * (3.0 - 2.0 * t)));
     }
 
@@ -536,8 +536,8 @@ public final class BepRender {
         }
 
         private Color at(Color c, double px, double py, double cover) {
-            double u = MathHelper.clamp((px - this.x) / this.w, 0.0, 1.0);
-            double v = MathHelper.clamp((py - this.y) / this.h, 0.0, 1.0);
+            double u = Mth.clamp((px - this.x) / this.w, 0.0, 1.0);
+            double v = Mth.clamp((py - this.y) / this.h, 0.0, 1.0);
             double tl = (1.0 - u) * (1.0 - v);
             double tr = u * (1.0 - v);
             double br = u * v;

@@ -42,34 +42,34 @@ import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.AnvilScreenHandler;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.screen.ShulkerBoxScreenHandler;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.text.Text;
-import net.minecraft.block.BlockState;
-import net.minecraft.network.packet.c2s.play.RenameItemC2SPacket;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.StringHelper;
-import net.minecraft.screen.ScreenHandlerType;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.registry.Registries;
-import net.minecraft.component.type.ContainerComponent;
-import net.minecraft.component.type.ItemEnchantmentsComponent;
-import net.minecraft.component.DataComponentTypes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundRenameItemPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.StringUtil;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.ShulkerBoxMenu;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class KitMaker extends Module {
     private final SettingGroup sgPositions = this.settings.createGroup("Positions");
@@ -247,10 +247,10 @@ public class KitMaker extends Module {
     @EventHandler
     private void onTick(Pre event) {
         if (this.mc.player != null
-            && this.mc.world != null
-            && this.mc.interactionManager != null
-            && this.mc.getNetworkHandler() != null
-            && !this.mc.player.isDead()) {
+            && this.mc.level != null
+            && this.mc.gameMode != null
+            && this.mc.getConnection() != null
+            && !this.mc.player.isDeadOrDying()) {
             if (this.session.active()) {
                 this.cancelBaritone();
                 ContainerSession.stopMovement();
@@ -526,8 +526,8 @@ public class KitMaker extends Module {
                         }
                     }
 
-                    BlockPos me = this.mc.player.getBlockPos();
-                    this.candidates.sort(Comparator.comparingDouble(me::getSquaredDistance));
+                    BlockPos me = this.mc.player.blockPosition();
+                    this.candidates.sort(Comparator.comparingDouble(me::distSqr));
                     this.candidateIdx = 0;
                     this.candidatesLoaded = true;
                 }
@@ -568,7 +568,7 @@ public class KitMaker extends Module {
             this.warning("Stuck pulling %s (inventory full?). Disabling.", new Object[]{this.describeEntry()});
             this.toggle();
         } else {
-            ScreenHandler h = this.openContainerHandler();
+            AbstractContainerMenu h = this.openContainerHandler();
             if (h == null) {
                 if (this.timedOut(40)) {
                     this.nextCandidate();
@@ -583,8 +583,8 @@ public class KitMaker extends Module {
                 int cont = this.containerSlotCount(h);
 
                 for (int i = 0; i < cont; i++) {
-                    if (this.curSig.equals(sigOf(h.getSlot(i).getStack()))) {
-                        if (!this.click(h, i, 0, SlotActionType.QUICK_MOVE)) {
+                    if (this.curSig.equals(sigOf(h.getSlot(i).getItem()))) {
+                        if (!this.click(h, i, 0, ClickType.QUICK_MOVE)) {
                             return;
                         }
 
@@ -594,9 +594,9 @@ public class KitMaker extends Module {
                 }
 
                 for (int ix = 0; ix < cont; ix++) {
-                    ItemStack s = h.getSlot(ix).getStack();
+                    ItemStack s = h.getSlot(ix).getItem();
                     if (this.isShulkerBox(s.getItem()) && this.shulkerItemHasSig(s, this.curSig)) {
-                        if (!this.click(h, ix, 0, SlotActionType.QUICK_MOVE)) {
+                        if (!this.click(h, ix, 0, ClickType.QUICK_MOVE)) {
                             return;
                         }
 
@@ -642,7 +642,7 @@ public class KitMaker extends Module {
     }
 
     private void handleBorrowPlace() {
-        if (this.mc.world.getBlockState(this.borrowPlacePos).getBlock() instanceof ShulkerBoxBlock) {
+        if (this.mc.level.getBlockState(this.borrowPlacePos).getBlock() instanceof ShulkerBoxBlock) {
             this.state = KitMaker.State.BORROW_OPEN;
             this.timer = BepSettings.containerClickDelay();
         } else {
@@ -674,7 +674,7 @@ public class KitMaker extends Module {
     }
 
     private void handleBorrowWaitPlace() {
-        if (this.mc.world.getBlockState(this.borrowPlacePos).getBlock() instanceof ShulkerBoxBlock) {
+        if (this.mc.level.getBlockState(this.borrowPlacePos).getBlock() instanceof ShulkerBoxBlock) {
             this.state = KitMaker.State.BORROW_OPEN;
             this.timer = BepSettings.containerClickDelay();
         } else if (this.timedOut(40)) {
@@ -687,7 +687,7 @@ public class KitMaker extends Module {
             this.warning("Stuck looting borrowed shulker. Disabling.", new Object[0]);
             this.toggle();
         } else {
-            ScreenHandler h = this.openContainerHandler();
+            AbstractContainerMenu h = this.openContainerHandler();
             if (h == null) {
                 if (this.timedOut(40)) {
                     this.retryOpen(KitMaker.State.BORROW_OPEN);
@@ -697,8 +697,8 @@ public class KitMaker extends Module {
                     int cont = this.containerSlotCount(h);
 
                     for (int i = 0; i < cont; i++) {
-                        if (this.curSig.equals(sigOf(h.getSlot(i).getStack()))) {
-                            if (!this.click(h, i, 0, SlotActionType.QUICK_MOVE)) {
+                        if (this.curSig.equals(sigOf(h.getSlot(i).getItem()))) {
+                            if (!this.click(h, i, 0, ClickType.QUICK_MOVE)) {
                                 return;
                             }
 
@@ -723,7 +723,7 @@ public class KitMaker extends Module {
             this.shulkerCountBefore = this.countAnyShulkerInv();
         }
 
-        if (!(this.mc.world.getBlockState(pos).getBlock() instanceof ShulkerBoxBlock)) {
+        if (!(this.mc.level.getBlockState(pos).getBlock() instanceof ShulkerBoxBlock)) {
             this.dbg("Borrowed shulker broken.");
             this.startGoal(new GoalBlock(pos));
             this.state = KitMaker.State.BORROW_PICKUP;
@@ -731,12 +731,12 @@ public class KitMaker extends Module {
         } else {
             this.faceBlock(pos);
             if (this.stateTicks == 0) {
-                this.mc.interactionManager.attackBlock(pos, Direction.UP);
+                this.mc.gameMode.startDestroyBlock(pos, Direction.UP);
             } else {
-                this.mc.interactionManager.updateBlockBreakingProgress(pos, Direction.UP);
+                this.mc.gameMode.continueDestroyBlock(pos, Direction.UP);
             }
 
-            this.mc.player.swingHand(Hand.MAIN_HAND);
+            this.mc.player.swing(InteractionHand.MAIN_HAND);
             if (this.timedOut(400)) {
                 this.warning("Could not break borrowed shulker. Disabling.", new Object[0]);
                 this.toggle();
@@ -766,7 +766,7 @@ public class KitMaker extends Module {
             this.warning("Stuck returning borrowed shulker. Disabling.", new Object[0]);
             this.toggle();
         } else {
-            ScreenHandler h = this.openContainerHandler();
+            AbstractContainerMenu h = this.openContainerHandler();
             if (h == null) {
                 if (this.timedOut(40)) {
                     this.retryOpen(KitMaker.State.BORROW_RETURN_OPEN);
@@ -783,7 +783,7 @@ public class KitMaker extends Module {
                     boolean hasRoom = false;
 
                     for (int i = 0; i < cont; i++) {
-                        if (h.getSlot(i).getStack().isEmpty()) {
+                        if (h.getSlot(i).getItem().isEmpty()) {
                             hasRoom = true;
                             break;
                         }
@@ -795,7 +795,7 @@ public class KitMaker extends Module {
                             this.nextCandidate();
                             this.state = KitMaker.State.GATHER_NEXT;
                         }
-                    } else if (this.click(h, slot, 0, SlotActionType.QUICK_MOVE)) {
+                    } else if (this.click(h, slot, 0, ClickType.QUICK_MOVE)) {
                         this.timer = BepSettings.containerClickDelay();
                     }
                 }
@@ -804,7 +804,7 @@ public class KitMaker extends Module {
     }
 
     private void handleFetchTake() {
-        ScreenHandler h = this.openContainerHandler();
+        AbstractContainerMenu h = this.openContainerHandler();
         if (h == null) {
             if (this.timedOut(40)) {
                 this.retryOpen(KitMaker.State.FETCH_OPEN);
@@ -813,9 +813,9 @@ public class KitMaker extends Module {
             int cont = this.containerSlotCount(h);
 
             for (int i = 0; i < cont; i++) {
-                ItemStack s = h.getSlot(i).getStack();
+                ItemStack s = h.getSlot(i).getItem();
                 if (this.isEmptyShulker(s)) {
-                    if (!this.click(h, i, 0, SlotActionType.QUICK_MOVE)) {
+                    if (!this.click(h, i, 0, ClickType.QUICK_MOVE)) {
                         return;
                     }
 
@@ -842,7 +842,7 @@ public class KitMaker extends Module {
     }
 
     private void handlePlace() {
-        BlockState st = this.mc.world.getBlockState((BlockPos)this.placePos.get());
+        BlockState st = this.mc.level.getBlockState((BlockPos)this.placePos.get());
         if (st.getBlock() instanceof ShulkerBoxBlock) {
             this.state = KitMaker.State.WAIT_PLACE;
         } else {
@@ -870,7 +870,7 @@ public class KitMaker extends Module {
     }
 
     private void handleWaitPlace() {
-        if (this.mc.world.getBlockState((BlockPos)this.placePos.get()).getBlock() instanceof ShulkerBoxBlock) {
+        if (this.mc.level.getBlockState((BlockPos)this.placePos.get()).getBlock() instanceof ShulkerBoxBlock) {
             this.dbg("Shulker placed.");
             this.state = KitMaker.State.FILL_NAV;
         } else if (this.timedOut(40)) {
@@ -883,7 +883,7 @@ public class KitMaker extends Module {
             this.warning("Stuck filling shulker. Disabling.", new Object[0]);
             this.toggle();
         } else {
-            ScreenHandler h = this.openContainerHandler();
+            AbstractContainerMenu h = this.openContainerHandler();
             if (h == null) {
                 if (this.timedOut(40)) {
                     this.retryOpen(KitMaker.State.FILL_OPEN);
@@ -903,7 +903,7 @@ public class KitMaker extends Module {
                 int boxSlot = e.slot;
                 if (boxSlot >= 0 && boxSlot < cont) {
                     String sig = e.signature;
-                    ItemStack inSlot = h.getSlot(boxSlot).getStack();
+                    ItemStack inSlot = h.getSlot(boxSlot).getItem();
                     if (!inSlot.isEmpty() && !sig.equals(ItemSignature.of(inSlot))) {
                         this.dbg("Fill slot " + boxSlot + " already holds a different item - skipping.");
                         this.fillIndex++;
@@ -915,24 +915,24 @@ public class KitMaker extends Module {
                         } else {
                             int playerSlot = this.findSigSlot(h, cont, h.slots.size(), sig);
                             if (playerSlot == -1) {
-                                this.dbg("Out of " + Registries.ITEM.getId(e.item) + " for slot " + boxSlot + ".");
+                                this.dbg("Out of " + BuiltInRegistries.ITEM.getKey(e.item) + " for slot " + boxSlot + ".");
                                 this.fillIndex++;
                             } else {
                                 int[] counts = new int[h.slots.size() - cont];
 
                                 for (int i = cont; i < h.slots.size(); i++) {
-                                    ItemStack s = h.getSlot(i).getStack();
+                                    ItemStack s = h.getSlot(i).getItem();
                                     if (!s.isEmpty() && sig.equals(ItemSignature.of(s))) {
                                         counts[i - cont] = s.getCount();
                                     }
                                 }
 
-                                int capacityLeft = h.getSlot(boxSlot).getMaxItemCount(h.getSlot(playerSlot).getStack()) - inBox;
+                                int capacityLeft = h.getSlot(boxSlot).getMaxStackSize(h.getSlot(playerSlot).getItem()) - inBox;
                                 int[] plan = fillPlan(counts, room, capacityLeft);
-                                if (this.click(h, cont + plan[0], plan[1], SlotActionType.PICKUP)) {
+                                if (this.click(h, cont + plan[0], plan[1], ClickType.PICKUP)) {
                                     this.fillSource = cont + plan[0];
                                     this.fillTarget = boxSlot;
-                                    this.fillRemaining = Math.min(room, h.getCursorStack().getCount());
+                                    this.fillRemaining = Math.min(room, h.getCarried().getCount());
                                     this.captureFill(h);
                                 }
                             }
@@ -985,31 +985,31 @@ public class KitMaker extends Module {
         }
     }
 
-    private void captureFill(ScreenHandler menu) {
-        this.fillExpectedSource = menu.getSlot(this.fillSource).getStack().copy();
-        this.fillExpectedTarget = menu.getSlot(this.fillTarget).getStack().copy();
+    private void captureFill(AbstractContainerMenu menu) {
+        this.fillExpectedSource = menu.getSlot(this.fillSource).getItem().copy();
+        this.fillExpectedTarget = menu.getSlot(this.fillTarget).getItem().copy();
     }
 
-    private void continueFill(ScreenHandler menu) {
-        if (ItemStack.areEqual(this.fillExpectedSource, menu.getSlot(this.fillSource).getStack())
-            && ItemStack.areEqual(this.fillExpectedTarget, menu.getSlot(this.fillTarget).getStack())) {
+    private void continueFill(AbstractContainerMenu menu) {
+        if (ItemStack.matches(this.fillExpectedSource, menu.getSlot(this.fillSource).getItem())
+            && ItemStack.matches(this.fillExpectedTarget, menu.getSlot(this.fillTarget).getItem())) {
             if (this.fillRemaining > 0) {
-                ItemStack cursor = menu.getCursorStack();
-                ItemStack target = menu.getSlot(this.fillTarget).getStack();
-                if (cursor.isEmpty() || !target.isEmpty() && !ItemStack.areItemsAndComponentsEqual(cursor, target)) {
+                ItemStack cursor = menu.getCarried();
+                ItemStack target = menu.getSlot(this.fillTarget).getItem();
+                if (cursor.isEmpty() || !target.isEmpty() && !ItemStack.isSameItemSameComponents(cursor, target)) {
                     this.warning("Fill cursor no longer matches the destination.", new Object[0]);
                     this.toggle();
                     return;
                 }
 
                 int before = cursor.getCount();
-                int capacityLeft = menu.getSlot(this.fillTarget).getMaxItemCount(cursor) - target.getCount();
+                int capacityLeft = menu.getSlot(this.fillTarget).getMaxStackSize(cursor) - target.getCount();
                 int button = fillButton(this.fillRemaining, before, capacityLeft);
-                if (!this.click(menu, this.fillTarget, button, SlotActionType.PICKUP)) {
+                if (!this.click(menu, this.fillTarget, button, ClickType.PICKUP)) {
                     return;
                 }
 
-                int placed = before - menu.getCursorStack().getCount();
+                int placed = before - menu.getCarried().getCount();
                 if (placed <= 0 || placed > this.fillRemaining) {
                     this.warning("Shulker fill made no progress.", new Object[0]);
                     this.toggle();
@@ -1017,20 +1017,20 @@ public class KitMaker extends Module {
                 }
 
                 this.fillRemaining -= placed;
-            } else if (!menu.getCursorStack().isEmpty()) {
-                if (!menu.getSlot(this.fillSource).getStack().isEmpty()) {
+            } else if (!menu.getCarried().isEmpty()) {
+                if (!menu.getSlot(this.fillSource).getItem().isEmpty()) {
                     this.warning("Fill return slot is occupied.", new Object[0]);
                     this.toggle();
                     return;
                 }
 
-                if (!this.click(menu, this.fillSource, 0, SlotActionType.PICKUP)) {
+                if (!this.click(menu, this.fillSource, 0, ClickType.PICKUP)) {
                     return;
                 }
             }
 
             this.captureFill(menu);
-            if (this.fillRemaining == 0 && menu.getCursorStack().isEmpty()) {
+            if (this.fillRemaining == 0 && menu.getCarried().isEmpty()) {
                 this.fillSource = -1;
             }
         } else {
@@ -1045,7 +1045,7 @@ public class KitMaker extends Module {
             this.shulkerCountBefore = this.countFilledShulkerInv();
         }
 
-        if (!(this.mc.world.getBlockState(pos).getBlock() instanceof ShulkerBoxBlock)) {
+        if (!(this.mc.level.getBlockState(pos).getBlock() instanceof ShulkerBoxBlock)) {
             this.dbg("Shulker broken.");
             this.startGoal(new GoalBlock(pos));
             this.state = KitMaker.State.WAIT_PICKUP;
@@ -1053,12 +1053,12 @@ public class KitMaker extends Module {
         } else {
             this.faceBlock(pos);
             if (this.stateTicks == 0) {
-                this.mc.interactionManager.attackBlock(pos, Direction.UP);
+                this.mc.gameMode.startDestroyBlock(pos, Direction.UP);
             } else {
-                this.mc.interactionManager.updateBlockBreakingProgress(pos, Direction.UP);
+                this.mc.gameMode.continueDestroyBlock(pos, Direction.UP);
             }
 
-            this.mc.player.swingHand(Hand.MAIN_HAND);
+            this.mc.player.swing(InteractionHand.MAIN_HAND);
             if (this.timedOut(400)) {
                 this.warning("Could not break shulker. Disabling.", new Object[0]);
                 this.toggle();
@@ -1084,7 +1084,7 @@ public class KitMaker extends Module {
     }
 
     private void handleAnvilRename() {
-        if (!(this.session.menu() instanceof AnvilScreenHandler anvil)) {
+        if (!(this.session.menu() instanceof AnvilMenu anvil)) {
             if (this.timedOut(40)) {
                 this.retryOpen(KitMaker.State.ANVIL_OPEN);
             }
@@ -1092,7 +1092,7 @@ public class KitMaker extends Module {
             this.openRetries = 0;
             switch (this.anvilStep) {
                 case 0:
-                    if (this.isFilledShulker(anvil.getSlot(0).getStack())) {
+                    if (this.isFilledShulker(anvil.getSlot(0).getItem())) {
                         this.anvilStep = 1;
                         return;
                     }
@@ -1104,21 +1104,21 @@ public class KitMaker extends Module {
                         return;
                     }
 
-                    if (!this.click(anvil, slot, 0, SlotActionType.QUICK_MOVE)) {
+                    if (!this.click(anvil, slot, 0, ClickType.QUICK_MOVE)) {
                         return;
                     }
 
                     this.anvilStep = 1;
                     break;
                 case 1:
-                    ItemStack input = anvil.getSlot(0).getStack();
+                    ItemStack input = anvil.getSlot(0).getItem();
                     if (!this.isFilledShulker(input)) {
                         return;
                     }
 
                     if (!this.acceptedKitName.isEmpty()
-                        && !this.acceptedKitName.equals(input.getName().getString())
-                        && (this.mc.player.experienceLevel >= 1 || this.mc.player.getAbilities().creativeMode)) {
+                        && !this.acceptedKitName.equals(input.getHoverName().getString())
+                        && (this.mc.player.experienceLevel >= 1 || this.mc.player.getAbilities().instabuild)) {
                         if (!AnvilNamePolicy.valid(this.acceptedKitName)) {
                             this.warning("Invalid kit name.", new Object[0]);
                             this.toggle();
@@ -1126,39 +1126,39 @@ public class KitMaker extends Module {
                         }
 
                         this.session.awaitResult(2);
-                        if (!this.session.sendRequest(() -> this.mc.player.networkHandler.sendPacket(new RenameItemC2SPacket(this.acceptedKitName)))) {
+                        if (!this.session.sendRequest(() -> this.mc.player.connection.send(new ServerboundRenameItemPacket(this.acceptedKitName)))) {
                             return;
                         }
 
-                        anvil.setNewItemName(this.acceptedKitName);
+                        anvil.setItemName(this.acceptedKitName);
                         this.anvilStep = 2;
                         this.timer = BepSettings.containerClickDelay();
                         break;
                     }
 
-                    if (!this.acceptedKitName.isEmpty() && !this.acceptedKitName.equals(input.getName().getString())) {
+                    if (!this.acceptedKitName.isEmpty() && !this.acceptedKitName.equals(input.getHoverName().getString())) {
                         this.warning("No XP for rename; keeping the original name.", new Object[0]);
                     }
 
-                    if (!this.click(anvil, 0, 0, SlotActionType.QUICK_MOVE)) {
+                    if (!this.click(anvil, 0, 0, ClickType.QUICK_MOVE)) {
                         return;
                     }
 
                     this.anvilStep = 3;
                     return;
                 case 2:
-                    ItemStack output = anvil.getSlot(2).getStack();
-                    Text name = (Text)output.get(DataComponentTypes.CUSTOM_NAME);
-                    boolean expectedName = StringHelper.isBlank(this.acceptedKitName)
+                    ItemStack output = anvil.getSlot(2).getItem();
+                    Component name = (Component)output.get(DataComponents.CUSTOM_NAME);
+                    boolean expectedName = StringUtil.isBlank(this.acceptedKitName)
                         ? name == null
                         : name != null && this.acceptedKitName.equals(name.getString());
                     if (!this.session.resultApplied(1, this.isFilledShulker(output) && expectedName)) {
                         return;
                     }
 
-                    if (!canAffordRename(this.mc.player.getAbilities().creativeMode, this.mc.player.experienceLevel, anvil.getLevelCost())) {
-                        this.warning("Rename costs %s levels; keeping the original name.", new Object[]{anvil.getLevelCost()});
-                        if (!this.click(anvil, 0, 0, SlotActionType.QUICK_MOVE)) {
+                    if (!canAffordRename(this.mc.player.getAbilities().instabuild, this.mc.player.experienceLevel, anvil.getCost())) {
+                        this.warning("Rename costs %s levels; keeping the original name.", new Object[]{anvil.getCost()});
+                        if (!this.click(anvil, 0, 0, ClickType.QUICK_MOVE)) {
                             return;
                         }
 
@@ -1167,11 +1167,11 @@ public class KitMaker extends Module {
                     }
 
                     this.namedOutput = output.copy();
-                    if (!this.click(anvil, 2, 0, SlotActionType.QUICK_MOVE)) {
+                    if (!this.click(anvil, 2, 0, ClickType.QUICK_MOVE)) {
                         return;
                     }
 
-                    if (!anvil.getSlot(0).getStack().isEmpty()) {
+                    if (!anvil.getSlot(0).getItem().isEmpty()) {
                         this.warning("No room for the named shulker.", new Object[0]);
                         this.toggle();
                         return;
@@ -1184,7 +1184,7 @@ public class KitMaker extends Module {
                         boolean found = false;
 
                         for (int slotx = 3; slotx < anvil.slots.size(); slotx++) {
-                            if (ItemStack.areItemsAndComponentsEqual(this.namedOutput, anvil.getSlot(slotx).getStack())) {
+                            if (ItemStack.isSameItemSameComponents(this.namedOutput, anvil.getSlot(slotx).getItem())) {
                                 found = true;
                                 break;
                             }
@@ -1212,7 +1212,7 @@ public class KitMaker extends Module {
             this.warning("Stuck depositing to output. Disabling.", new Object[0]);
             this.toggle();
         } else {
-            ScreenHandler h = this.openContainerHandler();
+            AbstractContainerMenu h = this.openContainerHandler();
             if (h == null) {
                 if (this.timedOut(40)) {
                     this.retryOpen(KitMaker.State.OUTPUT_OPEN);
@@ -1236,7 +1236,7 @@ public class KitMaker extends Module {
                     boolean hasRoom = false;
 
                     for (int i = 0; i < cont; i++) {
-                        if (h.getSlot(i).getStack().isEmpty()) {
+                        if (h.getSlot(i).getItem().isEmpty()) {
                             hasRoom = true;
                             break;
                         }
@@ -1247,7 +1247,7 @@ public class KitMaker extends Module {
                         if (this.session.close()) {
                             this.state = KitMaker.State.DONE;
                         }
-                    } else if (this.click(h, slot, 0, SlotActionType.QUICK_MOVE)) {
+                    } else if (this.click(h, slot, 0, ClickType.QUICK_MOVE)) {
                         this.timer = BepSettings.containerClickDelay();
                     }
                 }
@@ -1286,12 +1286,12 @@ public class KitMaker extends Module {
         if (this.kitIndex < this.gatherNeeds.size()) {
             return this.gatherNeeds.get(this.kitIndex).label();
         } else {
-            return this.curItem != null ? Registries.ITEM.getId(this.curItem).toString() : Lang.tr("item");
+            return this.curItem != null ? BuiltInRegistries.ITEM.getKey(this.curItem).toString() : Lang.tr("item");
         }
     }
 
     private String describe(KitMaker.KitEntry e) {
-        String id = Registries.ITEM.getId(e.item).getPath();
+        String id = BuiltInRegistries.ITEM.getKey(e.item).getPath();
         return e.enchants.isEmpty() ? id : Lang.f("%s (enchanted)", id);
     }
 
@@ -1336,7 +1336,7 @@ public class KitMaker extends Module {
 
     private String tooltipFor(KitMaker.KitEntry e) {
         StringBuilder sb = new StringBuilder();
-        sb.append(e.count).append("x ").append(Registries.ITEM.getId(e.item).getPath());
+        sb.append(e.count).append("x ").append(BuiltInRegistries.ITEM.getKey(e.item).getPath());
 
         for (KitMaker.EnchPair p : e.enchants) {
             sb.append(", ").append(p.id().replace("minecraft:", "")).append(" ").append(p.level());
@@ -1367,7 +1367,7 @@ public class KitMaker extends Module {
 
     private void tickScan() {
         if (this.scanArmed && this.mc.player != null) {
-            if (this.mc.player.currentScreenHandler instanceof ShulkerBoxScreenHandler ssh) {
+            if (this.mc.player.containerMenu instanceof ShulkerBoxMenu ssh) {
                 this.scanTicks++;
                 if (this.scanTicks < 4) {
                     return;
@@ -1377,7 +1377,7 @@ public class KitMaker extends Module {
                 int cont = Math.min(27, ssh.slots.size());
 
                 for (int i = 0; i < cont; i++) {
-                    ItemStack s = ssh.getSlot(i).getStack();
+                    ItemStack s = ssh.getSlot(i).getItem();
                     if (!s.isEmpty()) {
                         scanned.add(this.makeEntry(i, s.copy(), s.getCount()));
                     }
@@ -1405,13 +1405,13 @@ public class KitMaker extends Module {
     }
 
     private static List<KitMaker.EnchPair> readEnchants(ItemStack s) {
-        ItemEnchantmentsComponent ench = s.getItem() == Items.ENCHANTED_BOOK
-            ? (ItemEnchantmentsComponent)s.getOrDefault(DataComponentTypes.STORED_ENCHANTMENTS, ItemEnchantmentsComponent.DEFAULT)
+        ItemEnchantments ench = s.getItem() == Items.ENCHANTED_BOOK
+            ? (ItemEnchantments)s.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY)
             : s.getEnchantments();
         List<KitMaker.EnchPair> out = new ArrayList<>();
 
-        for (Entry<RegistryEntry<Enchantment>> e : ench.getEnchantmentEntries()) {
-            String id = ((RegistryEntry)e.getKey()).getIdAsString();
+        for (Entry<Holder<Enchantment>> e : ench.entrySet()) {
+            String id = ((Holder)e.getKey()).getRegisteredName();
             if (id != null && !id.isEmpty()) {
                 out.add(new KitMaker.EnchPair(id, e.getIntValue()));
             }
@@ -1430,19 +1430,19 @@ public class KitMaker extends Module {
         return parts;
     }
 
-    public NbtCompound toTag() {
-        NbtCompound tag = super.toTag();
-        NbtList preset = new NbtList();
+    public CompoundTag toTag() {
+        CompoundTag tag = super.toTag();
+        ListTag preset = new ListTag();
 
         for (KitMaker.KitEntry e : this.kit) {
-            NbtCompound c = new NbtCompound();
-            c.putString("id", Registries.ITEM.getId(e.item).toString());
+            CompoundTag c = new CompoundTag();
+            c.putString("id", BuiltInRegistries.ITEM.getKey(e.item).toString());
             c.putInt("count", e.count);
             c.putInt("slot", e.slot);
-            NbtList ench = new NbtList();
+            ListTag ench = new ListTag();
 
             for (KitMaker.EnchPair p : e.enchants) {
-                NbtCompound ec = new NbtCompound();
+                CompoundTag ec = new CompoundTag();
                 ec.putString("id", p.id());
                 ec.putInt("lvl", p.level());
                 ench.add(ec);
@@ -1456,7 +1456,7 @@ public class KitMaker extends Module {
         return tag;
     }
 
-    public Module fromTag(NbtCompound tag) {
+    public Module fromTag(CompoundTag tag) {
         super.fromTag(tag);
         this.kit.clear();
         tag.getList("preset").ifPresent(preset -> {
@@ -1467,7 +1467,7 @@ public class KitMaker extends Module {
                     int count = c.getInt("count").orElse(0);
                     int slot = c.getInt("slot").orElse(idx);
                     if (id != null && count > 0) {
-                        Item item = (Item)Registries.ITEM.get(id);
+                        Item item = (Item)BuiltInRegistries.ITEM.getValue(id);
                         if (item != Items.AIR) {
                             List<KitMaker.EnchPair> enchants = new ArrayList<>();
                             c.getList("ench").ifPresent(el -> {
@@ -1499,8 +1499,8 @@ public class KitMaker extends Module {
         if (!this.isShulkerBox(s.getItem())) {
             return false;
         } else {
-            ContainerComponent c = (ContainerComponent)s.get(DataComponentTypes.CONTAINER);
-            return c == null || !c.iterateNonEmpty().iterator().hasNext();
+            ItemContainerContents c = (ItemContainerContents)s.get(DataComponents.CONTAINER);
+            return c == null || !c.nonEmptyItems().iterator().hasNext();
         }
     }
 
@@ -1508,8 +1508,8 @@ public class KitMaker extends Module {
         if (!this.isShulkerBox(s.getItem())) {
             return false;
         } else {
-            ContainerComponent c = (ContainerComponent)s.get(DataComponentTypes.CONTAINER);
-            return c != null && c.iterateNonEmpty().iterator().hasNext();
+            ItemContainerContents c = (ItemContainerContents)s.get(DataComponents.CONTAINER);
+            return c != null && c.nonEmptyItems().iterator().hasNext();
         }
     }
 
@@ -1567,13 +1567,13 @@ public class KitMaker extends Module {
         if (item.getHand() != null || item.isHotbar()) {
             return true;
         } else if (GrimUtils.inventoryClickClean()
-            && this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler
-            && this.mc.player.playerScreenHandler.getCursorStack().isEmpty()) {
+            && this.mc.player.containerMenu == this.mc.player.inventoryMenu
+            && this.mc.player.inventoryMenu.getCarried().isEmpty()) {
             int hotbar = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
-            if (!this.session.bind(this.mc.player.playerScreenHandler, false)) {
+            if (!this.session.bind(this.mc.player.inventoryMenu, false)) {
                 return false;
             } else {
-                this.session.click(item.slot(), hotbar, SlotActionType.SWAP);
+                this.session.click(item.slot(), hotbar, ClickType.SWAP);
                 this.session.release();
                 return false;
             }
@@ -1582,9 +1582,9 @@ public class KitMaker extends Module {
         }
     }
 
-    private int findSigSlot(ScreenHandler h, int from, int to, String sig) {
+    private int findSigSlot(AbstractContainerMenu h, int from, int to, String sig) {
         for (int i = from; i < to; i++) {
-            ItemStack s = h.getSlot(i).getStack();
+            ItemStack s = h.getSlot(i).getItem();
             if (!s.isEmpty() && sig.equals(ItemSignature.of(s))) {
                 return i;
             }
@@ -1593,9 +1593,9 @@ public class KitMaker extends Module {
         return -1;
     }
 
-    private int findFilledShulkerSlot(ScreenHandler h, int from, int to) {
+    private int findFilledShulkerSlot(AbstractContainerMenu h, int from, int to) {
         for (int i = from; i < to; i++) {
-            if (this.isFilledShulker(h.getSlot(i).getStack())) {
+            if (this.isFilledShulker(h.getSlot(i).getItem())) {
                 return i;
             }
         }
@@ -1603,9 +1603,9 @@ public class KitMaker extends Module {
         return -1;
     }
 
-    private int findShulkerInPlayer(ScreenHandler h, int cont) {
+    private int findShulkerInPlayer(AbstractContainerMenu h, int cont) {
         for (int i = cont; i < h.slots.size(); i++) {
-            if (this.isShulkerBox(h.getSlot(i).getStack().getItem())) {
+            if (this.isShulkerBox(h.getSlot(i).getItem().getItem())) {
                 return i;
             }
         }
@@ -1613,9 +1613,9 @@ public class KitMaker extends Module {
         return -1;
     }
 
-    private ScreenHandler openContainerHandler() {
-        ScreenHandler menu = this.session.menu();
-        if (menu != null && menu != this.mc.player.playerScreenHandler && menu.slots.size() >= 37) {
+    private AbstractContainerMenu openContainerHandler() {
+        AbstractContainerMenu menu = this.session.menu();
+        if (menu != null && menu != this.mc.player.inventoryMenu && menu.slots.size() >= 37) {
             this.openRetries = 0;
             return menu;
         } else {
@@ -1623,11 +1623,11 @@ public class KitMaker extends Module {
         }
     }
 
-    private boolean click(ScreenHandler menu, int slot, int button, SlotActionType action) {
-        ItemStack before = menu.getSlot(slot).getStack().copy();
+    private boolean click(AbstractContainerMenu menu, int slot, int button, ClickType action) {
+        ItemStack before = menu.getSlot(slot).getItem().copy();
         if (this.session.menu() != menu || !this.session.click(slot, button, action)) {
             return false;
-        } else if (action == SlotActionType.QUICK_MOVE && ItemStack.areEqual(before, menu.getSlot(slot).getStack())) {
+        } else if (action == ClickType.QUICK_MOVE && ItemStack.matches(before, menu.getSlot(slot).getItem())) {
             this.warning("Container transfer made no progress. Free inventory space before restarting.", new Object[0]);
             this.toggle();
             return false;
@@ -1646,23 +1646,23 @@ public class KitMaker extends Module {
         return creative || levels >= cost;
     }
 
-    private int containerSlotCount(ScreenHandler h) {
+    private int containerSlotCount(AbstractContainerMenu h) {
         return h.slots.size() - 36;
     }
 
     private void reindexOpenContainer(BlockPos pos) {
-        if (pos != null && this.mc.player != null && this.mc.world != null) {
+        if (pos != null && this.mc.player != null && this.mc.level != null) {
             ChestTrackerDataV2 data = ChestTrackerDataManager.getData();
             if (data != null) {
                 TrackedContainer tc = data.getContainer(pos, this.dimension());
                 if (tc != null) {
-                    ScreenHandler h = this.session.menu();
+                    AbstractContainerMenu h = this.session.menu();
                     if (h != null && h.slots.size() >= 37) {
                         int cont = this.containerSlotCount(h);
                         List<ItemStack> contents = new ArrayList<>();
 
                         for (int i = 0; i < cont; i++) {
-                            ItemStack s = h.getSlot(i).getStack();
+                            ItemStack s = h.getSlot(i).getItem();
                             if (!s.isEmpty()) {
                                 contents.add(s.copy());
                             }
@@ -1676,7 +1676,7 @@ public class KitMaker extends Module {
     }
 
     private String dimension() {
-        return this.mc.world.getRegistryKey().getValue().toString();
+        return this.mc.level.dimension().identifier().toString();
     }
 
     private void buildGatherNeeds() {
@@ -1698,21 +1698,21 @@ public class KitMaker extends Module {
 
     private boolean withinRange(BlockPos pos) {
         int r = (Integer)this.maxContainerRange.get();
-        return r <= 0 ? true : this.mc.player.getBlockPos().getSquaredDistance(pos) <= (double)r * r;
+        return r <= 0 ? true : this.mc.player.blockPosition().distSqr(pos) <= (double)r * r;
     }
 
     private BlockPos findNearestPlacePos() {
-        BlockPos origin = this.mc.player.getBlockPos();
-        Vec3d eye = this.mc.player.getEyePos();
+        BlockPos origin = this.mc.player.blockPosition();
+        Vec3 eye = this.mc.player.getEyePosition();
         BlockPos best = null;
         double bestDist = Double.MAX_VALUE;
 
         for (int dx = -4; dx <= 4; dx++) {
             for (int dz = -4; dz <= 4; dz++) {
                 for (int dy = 2; dy >= -2; dy--) {
-                    BlockPos pos = origin.add(dx, dy, dz);
+                    BlockPos pos = origin.offset(dx, dy, dz);
                     if (this.isValidPlaceSpot(pos)) {
-                        double d = eye.squaredDistanceTo(Vec3d.ofCenter(pos));
+                        double d = eye.distanceToSqr(Vec3.atCenterOf(pos));
                         if (d <= 16.0 && d < bestDist) {
                             bestDist = d;
                             best = pos;
@@ -1726,16 +1726,16 @@ public class KitMaker extends Module {
     }
 
     private boolean isValidPlaceSpot(BlockPos pos) {
-        if (this.mc.world != null && this.mc.player != null) {
-            BlockPos feet = this.mc.player.getBlockPos();
-            if (pos.equals(feet) || pos.equals(feet.up()) || pos.equals(feet.down())) {
+        if (this.mc.level != null && this.mc.player != null) {
+            BlockPos feet = this.mc.player.blockPosition();
+            if (pos.equals(feet) || pos.equals(feet.above()) || pos.equals(feet.below())) {
                 return false;
-            } else if (!this.mc.world.getBlockState(pos).isReplaceable()) {
+            } else if (!this.mc.level.getBlockState(pos).canBeReplaced()) {
                 return false;
-            } else if (!this.mc.world.getBlockState(pos.up()).isReplaceable()) {
+            } else if (!this.mc.level.getBlockState(pos.above()).canBeReplaced()) {
                 return false;
             } else {
-                return this.mc.world.getBlockState(pos.down()).isReplaceable() ? false : PlacementUtils.canPlace(pos, true);
+                return this.mc.level.getBlockState(pos.below()).canBeReplaced() ? false : PlacementUtils.canPlace(pos, true);
             }
         } else {
             return false;
@@ -1748,22 +1748,22 @@ public class KitMaker extends Module {
         if (!InventoryAutomation.get().clean()) {
             return false;
         } else {
-            BlockHitResult face = PlacementUtils.getAirPlaceHit(pos, Math.min(4.0, this.mc.player.getBlockInteractionRange()));
+            BlockHitResult face = PlacementUtils.getAirPlaceHit(pos, Math.min(4.0, this.mc.player.blockInteractionRange()));
             if (face == null) {
                 return false;
             } else {
-                float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), face.getPos());
+                float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), face.getLocation());
                 RotationUtils rotations = RotationUtils.getInstance();
                 if (rotations.setRotationFull(this, 35, aim[0], aim[1], BepSettings.aimTurnSpeed())
                     && rotations.isRotating()
                     && rotations.isAlignedFor(this, 3.0)
                     && GrimUtils.sentAimHitsBlock(pos)) {
-                    BlockHitResult hit = new BlockHitResult(face.getPos(), face.getSide(), pos, false);
-                    ScreenHandlerType<?> type = ContainerSession.typeAt(pos);
+                    BlockHitResult hit = new BlockHitResult(face.getLocation(), face.getDirection(), pos, false);
+                    MenuType<?> type = ContainerSession.typeAt(pos);
                     if (type != null && this.session.beginOpen(pos, candidate -> candidate == type)) {
                         boolean sent = this.session.interact(() -> {
-                            this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, hit);
-                            this.mc.player.swingHand(Hand.MAIN_HAND);
+                            this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit);
+                            this.mc.player.swing(InteractionHand.MAIN_HAND);
                         });
                         rotations.release(this);
                         return sent;
@@ -1780,7 +1780,7 @@ public class KitMaker extends Module {
     private boolean openOrFallThrough(BlockPos pos) {
         if (this.session.active()) {
             return this.session.menu() != null ? true : this.timedOut(40) && this.session.abandon();
-        } else if (this.mc.player.currentScreenHandler != this.mc.player.playerScreenHandler) {
+        } else if (this.mc.player.containerMenu != this.mc.player.inventoryMenu) {
             this.closeOpenContainer();
             return false;
         } else if (this.interactBlockSmooth(pos)) {
@@ -1797,16 +1797,16 @@ public class KitMaker extends Module {
     private boolean closeOpenContainer() {
         this.session.abandon();
         return !this.session.active()
-                && this.mc.player.currentScreenHandler != this.mc.player.playerScreenHandler
-                && !this.session.bind(this.mc.player.currentScreenHandler, false)
+                && this.mc.player.containerMenu != this.mc.player.inventoryMenu
+                && !this.session.bind(this.mc.player.containerMenu, false)
             ? false
             : this.session.close();
     }
 
     private void faceBlock(BlockPos pos) {
-        float[] rot = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), Vec3d.ofCenter(pos));
-        this.mc.player.setYaw(rot[0]);
-        this.mc.player.setPitch(rot[1]);
+        float[] rot = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), Vec3.atCenterOf(pos));
+        this.mc.player.setYRot(rot[0]);
+        this.mc.player.setXRot(rot[1]);
     }
 
     private boolean reached(BlockPos target) {
@@ -1817,7 +1817,7 @@ public class KitMaker extends Module {
             if (b == null) {
                 return true;
             } else {
-                double dist = this.mc.player.getEyePos().distanceTo(Vec3d.ofCenter(target));
+                double dist = this.mc.player.getEyePosition().distanceTo(Vec3.atCenterOf(target));
                 if (dist <= 4.0) {
                     this.cancelBaritone();
                     return true;

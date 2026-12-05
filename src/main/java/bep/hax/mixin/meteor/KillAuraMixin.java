@@ -26,25 +26,25 @@ import meteordevelopment.meteorclient.systems.modules.combat.KillAura.ShieldMode
 import meteordevelopment.meteorclient.utils.entity.SortPriority;
 import meteordevelopment.meteorclient.utils.world.TickRate;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.AxeItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.TridentItem;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.registry.tag.ItemTags;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.component.type.AttributeModifiersComponent;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.item.MaceItem;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MaceItem;
+import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -195,7 +195,7 @@ public abstract class KillAuraMixin extends Module {
         priority = 100
     )
     private void bephax$onSwapTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             this.bephax$targetLatch.reset();
             if (this.isActive() && BepSettings.swapEnabled()) {
                 if ((Boolean)this.autoSwitch.get()) {
@@ -216,7 +216,7 @@ public abstract class KillAuraMixin extends Module {
     @Unique
     private boolean bephax$useBlocksSwap(int slot) {
         return this.mc.player.isUsingItem()
-            && this.mc.player.getActiveHand() == Hand.MAIN_HAND
+            && this.mc.player.getUsedItemHand() == InteractionHand.MAIN_HAND
             && SwapManager.getInstance().getServerSlot() != slot;
     }
 
@@ -229,7 +229,7 @@ public abstract class KillAuraMixin extends Module {
     private void bephax$grimReachFilter(Entity entity, CallbackInfoReturnable<Boolean> cir) {
         if (cir.getReturnValueZ() && (Boolean)this.bephax$grimReach.get() && BepSettings.grimRotations()) {
             if (this.mc.player != null) {
-                double reach = this.mc.player.getEntityInteractionRange();
+                double reach = this.mc.player.entityInteractionRange();
                 if (GrimUtils.closestEyeDistanceSqTo(this.mc.player, entity.getBoundingBox()) > reach * reach) {
                     cir.setReturnValue(false);
                 }
@@ -242,12 +242,12 @@ public abstract class KillAuraMixin extends Module {
         double r = (Double)this.range.get() + (Double)this.bephax$preChargeRange.get();
         double rSq = r * r;
 
-        for (Entity entity : this.mc.world.getEntities()) {
+        for (Entity entity : this.mc.level.entitiesForRendering()) {
             if (entity != this.mc.player
                 && entity.isAlive()
                 && ((Set)this.entities.get()).contains(entity.getType())
-                && !(entity instanceof PlayerEntity player && (player.isCreative() || !Friends.get().shouldAttack(player)))
-                && this.mc.player.squaredDistanceTo(entity) <= rSq) {
+                && !(entity instanceof Player player && (player.isCreative() || !Friends.get().shouldAttack(player)))
+                && this.mc.player.distanceToSqr(entity) <= rSq) {
                 return true;
             }
         }
@@ -261,7 +261,7 @@ public abstract class KillAuraMixin extends Module {
     )
     private void bephax$onTick(Pre event) {
         if (this.isActive() && BepSettings.grimRotations()) {
-            if (this.mc.player != null && this.mc.world != null) {
+            if (this.mc.player != null && this.mc.level != null) {
                 if (this.rotation.get() != RotationMode.None) {
                     this.rotation.set(RotationMode.None);
                 }
@@ -275,10 +275,10 @@ public abstract class KillAuraMixin extends Module {
 
     @Unique
     private boolean bephax$canSpoofAim() {
-        if (this.mc.player == null || this.mc.world == null) {
+        if (this.mc.player == null || this.mc.level == null) {
             return false;
         } else {
-            return !this.mc.player.isGliding() && !this.mc.player.isSwimming() && !this.mc.player.hasVehicle()
+            return !this.mc.player.isFallFlying() && !this.mc.player.isSwimming() && !this.mc.player.isPassenger()
                 ? !BepSettings.swapEnabled() || this.bephax$weaponSlot() == -1 || !SwapManager.getInstance().isForeignSession(this, 20)
                 : false;
         }
@@ -287,13 +287,13 @@ public abstract class KillAuraMixin extends Module {
     @Unique
     private void bephax$aimAt(Entity target, boolean instant) {
         if (this.bephax$canSpoofAim()) {
-            Vec3d aim = this.bephax$aimPoint(target);
-            float[] rot = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), aim);
+            Vec3 aim = this.bephax$aimPoint(target);
+            float[] rot = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), aim);
             RotationUtils rm = RotationUtils.getInstance();
             double speed = BepSettings.aimTurnSpeed();
             if (!instant) {
                 rm.setRotationSilentDirect(this, 20, rot[0], rot[1], speed);
-            } else if (!(Math.abs(MathHelper.wrapDegrees(rot[0] - rm.getServerYaw())) > speed) && !(Math.abs(rot[1] - rm.getServerPitch()) > speed)) {
+            } else if (!(Math.abs(Mth.wrapDegrees(rot[0] - rm.getServerYaw())) > speed) && !(Math.abs(rot[1] - rm.getServerPitch()) > speed)) {
                 rm.setRotationSilentInstant(this, 20, rot[0], rot[1]);
             }
         }
@@ -303,13 +303,13 @@ public abstract class KillAuraMixin extends Module {
         method = {"onTick"},
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/network/ClientPlayerEntity;getMainHandStack()Lnet/minecraft/item/ItemStack;"
+            target = "Lnet/minecraft/client/player/LocalPlayer;getMainHandItem()Lnet/minecraft/world/item/ItemStack;"
         ),
         remap = true
     )
-    private ItemStack bephax$effectiveWeaponCheck(ClientPlayerEntity player) {
+    private ItemStack bephax$effectiveWeaponCheck(LocalPlayer player) {
         if (!BepSettings.swapEnabled()) {
-            return player.getMainHandStack();
+            return player.getMainHandItem();
         } else {
             int slot = this.bephax$weaponSlot();
             if (slot == -1) {
@@ -318,7 +318,7 @@ public abstract class KillAuraMixin extends Module {
                 DeepSwapManager.getInstance().scheduleRestore(this, 20);
             }
 
-            return slot == -1 ? player.getMainHandStack() : player.getInventory().getStack(slot);
+            return slot == -1 ? player.getMainHandItem() : player.getInventory().getItem(slot);
         }
     }
 
@@ -370,11 +370,11 @@ public abstract class KillAuraMixin extends Module {
         method = {"delayCheck"},
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/network/ClientPlayerEntity;getAttackCooldownProgress(F)F"
+            target = "Lnet/minecraft/client/player/LocalPlayer;getAttackStrengthScale(F)F"
         ),
         remap = true
     )
-    private float bephax$serverAttackStrengthScale(ClientPlayerEntity player, float a) {
+    private float bephax$serverAttackStrengthScale(LocalPlayer player, float a) {
         double ticks = AttackCooldownTracker.getInstance().serverCharge();
         if ((Boolean)this.tpsSync.get()) {
             float tps = TickRate.INSTANCE.getTickRate();
@@ -383,13 +383,13 @@ public abstract class KillAuraMixin extends Module {
             }
         }
 
-        return MathHelper.clamp((float)((ticks + 0.5) / this.bephax$chargeDelay(this.bephax$serverStack())), 0.0F, 1.0F);
+        return Mth.clamp((float)((ticks + 0.5) / this.bephax$chargeDelay(this.bephax$serverStack())), 0.0F, 1.0F);
     }
 
     @Unique
     private ItemStack bephax$serverStack() {
         int slot = SwapManager.getInstance().getServerSlot();
-        return slot >= 0 && slot <= 8 ? this.mc.player.getInventory().getStack(slot) : this.mc.player.getMainHandStack();
+        return slot >= 0 && slot <= 8 ? this.mc.player.getInventory().getItem(slot) : this.mc.player.getMainHandItem();
     }
 
     @Unique
@@ -397,18 +397,18 @@ public abstract class KillAuraMixin extends Module {
         double[] add = new double[]{0.0};
         double[] mulBase = new double[]{0.0};
         double[] mulTotal = new double[]{1.0};
-        AttributeModifiersComponent mods = (AttributeModifiersComponent)stack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
-        mods.applyModifiers(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
-            if (attribute.value() == EntityAttributes.ATTACK_SPEED.value()) {
+        ItemAttributeModifiers mods = (ItemAttributeModifiers)stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        mods.forEach(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+            if (attribute.value() == Attributes.ATTACK_SPEED.value()) {
                 switch (modifier.operation()) {
                     case ADD_VALUE:
-                        add[0] += modifier.value();
+                        add[0] += modifier.amount();
                         break;
                     case ADD_MULTIPLIED_BASE:
-                        mulBase[0] += modifier.value();
+                        mulBase[0] += modifier.amount();
                         break;
                     case ADD_MULTIPLIED_TOTAL:
-                        mulTotal[0] *= 1.0 + modifier.value();
+                        mulTotal[0] *= 1.0 + modifier.amount();
                 }
             }
         });
@@ -419,13 +419,13 @@ public abstract class KillAuraMixin extends Module {
 
     @Unique
     private int bephax$chargeNeeded(ItemStack stack) {
-        return Math.max(0, MathHelper.ceil(this.bephax$chargeDelay(stack) - 0.5));
+        return Math.max(0, Mth.ceil(this.bephax$chargeDelay(stack) - 0.5));
     }
 
     @Unique
     private int bephax$weaponSlot() {
         for (int i = 0; i < 9; i++) {
-            if (this.bephax$preferredWeapon(this.mc.player.getInventory().getStack(i))) {
+            if (this.bephax$preferredWeapon(this.mc.player.getInventory().getItem(i))) {
                 return i;
             }
         }
@@ -447,7 +447,7 @@ public abstract class KillAuraMixin extends Module {
             return false;
         } else {
             for (Entity target : this.targets) {
-                if (target instanceof PlayerEntity player && player.isBlocking()) {
+                if (target instanceof Player player && player.isBlocking()) {
                     return true;
                 }
             }
@@ -463,49 +463,49 @@ public abstract class KillAuraMixin extends Module {
         remap = true
     )
     private void bephax$refusePiercing(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
-        if (cir.getReturnValueZ() && stack.contains(DataComponentTypes.PIERCING_WEAPON)) {
+        if (cir.getReturnValueZ() && stack.has(DataComponents.PIERCING_WEAPON)) {
             cir.setReturnValue(false);
         }
     }
 
     @Unique
     private boolean bephax$preferredWeapon(ItemStack stack) {
-        if (stack.contains(DataComponentTypes.PIERCING_WEAPON)) {
+        if (stack.has(DataComponents.PIERCING_WEAPON)) {
             return false;
         } else if (this.bephax$shouldShieldBreak()) {
             return stack.getItem() instanceof AxeItem;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_SWORD) && stack.isIn(ItemTags.SWORDS)) {
+        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_SWORD) && stack.is(ItemTags.SWORDS)) {
             return true;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_AXE) && stack.isIn(ItemTags.AXES)) {
+        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_AXE) && stack.is(ItemTags.AXES)) {
             return true;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_PICKAXE) && stack.isIn(ItemTags.PICKAXES)) {
+        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_PICKAXE) && stack.is(ItemTags.PICKAXES)) {
             return true;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_SHOVEL) && stack.isIn(ItemTags.SHOVELS)) {
+        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_SHOVEL) && stack.is(ItemTags.SHOVELS)) {
             return true;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_HOE) && stack.isIn(ItemTags.HOES)) {
+        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_HOE) && stack.is(ItemTags.HOES)) {
             return true;
         } else if (((List)this.weapons.get()).contains(Items.MACE) && stack.getItem() instanceof MaceItem) {
             return true;
         } else {
-            return ((List)this.weapons.get()).contains(Items.DIAMOND_SPEAR) && stack.isIn(ItemTags.SPEARS)
+            return ((List)this.weapons.get()).contains(Items.DIAMOND_SPEAR) && stack.is(ItemTags.SPEARS)
                 ? true
                 : ((List)this.weapons.get()).contains(Items.TRIDENT) && stack.getItem() instanceof TridentItem;
         }
     }
 
     @Unique
-    private Vec3d bephax$aimPoint(Entity target) {
-        Box box = target.getBoundingBox();
-        Vec3d lead = target.getEntityPos().subtract(target.lastX, target.lastY, target.lastZ);
-        Box aimBox = this.bephax$predictMovement.get() ? box.offset(lead) : box;
-        Vec3d eye = this.mc.player.getEyePos();
-        Vec3d closest = new Vec3d(
-            MathHelper.clamp(eye.x, aimBox.minX, aimBox.maxX),
-            MathHelper.clamp(eye.y, aimBox.minY, aimBox.maxY),
-            MathHelper.clamp(eye.z, aimBox.minZ, aimBox.maxZ)
+    private Vec3 bephax$aimPoint(Entity target) {
+        AABB box = target.getBoundingBox();
+        Vec3 lead = target.position().subtract(target.xo, target.yo, target.zo);
+        AABB aimBox = this.bephax$predictMovement.get() ? box.move(lead) : box;
+        Vec3 eye = this.mc.player.getEyePosition();
+        Vec3 closest = new Vec3(
+            Mth.clamp(eye.x, aimBox.minX, aimBox.maxX),
+            Mth.clamp(eye.y, aimBox.minY, aimBox.maxY),
+            Mth.clamp(eye.z, aimBox.minZ, aimBox.maxZ)
         );
         closest = closest.lerp(aimBox.getCenter(), 0.1 + 0.15 * ThreadLocalRandom.current().nextDouble());
-        return new Vec3d(
+        return new Vec3(
             this.bephax$clampInside(closest.x, box.minX, box.maxX),
             this.bephax$clampInside(closest.y, box.minY, box.maxY),
             this.bephax$clampInside(closest.z, box.minZ, box.maxZ)
@@ -515,27 +515,27 @@ public abstract class KillAuraMixin extends Module {
     @Unique
     private double bephax$clampInside(double v, double lo, double hi) {
         double inset = Math.min(0.05, (hi - lo) * 0.25);
-        return MathHelper.clamp(v, lo + inset, hi - inset);
+        return Mth.clamp(v, lo + inset, hi - inset);
     }
 
     @Unique
     private boolean bephax$serverAimIntersects(Entity target) {
-        Box box = target.getBoundingBox();
+        AABB box = target.getBoundingBox();
         RotationUtils rm = RotationUtils.getInstance();
-        double reach = this.mc.player.getEntityInteractionRange();
+        double reach = this.mc.player.entityInteractionRange();
         return this.bephax$rayHits(box, reach, rm.getServerYaw(), rm.getServerPitch())
             ? true
             : rm.isRotating() && this.bephax$rayHits(box, reach, rm.getSentYaw(), rm.getSentPitch());
     }
 
     @Unique
-    private boolean bephax$rayHits(Box box, double reach, float yaw, float pitch) {
-        Vec3d dir = RotationUtils.getRotationVector(pitch, yaw);
-        Vec3d base = this.mc.player.getEntityPos();
+    private boolean bephax$rayHits(AABB box, double reach, float yaw, float pitch) {
+        Vec3 dir = RotationUtils.getRotationVector(pitch, yaw);
+        Vec3 base = this.mc.player.position();
 
         for (double h : GrimUtils.getPossibleEyeHeights(this.mc.player)) {
-            Vec3d eye = base.add(0.0, h, 0.0);
-            if (box.contains(eye) || box.raycast(eye, eye.add(dir.multiply(reach))).isPresent()) {
+            Vec3 eye = base.add(0.0, h, 0.0);
+            if (box.contains(eye) || box.clip(eye, eye.add(dir.scale(reach))).isPresent()) {
                 return true;
             }
         }

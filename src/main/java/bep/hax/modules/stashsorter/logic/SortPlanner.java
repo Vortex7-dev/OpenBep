@@ -14,7 +14,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.Map.Entry;
 import java.util.function.ToIntFunction;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
 
 public final class SortPlanner {
     private SortPlanner() {
@@ -324,7 +324,7 @@ public final class SortPlanner {
         double bestDist = Double.MAX_VALUE;
 
         for (BlockPos p : pool) {
-            double d = anchor.getSquaredDistance(p);
+            double d = anchor.distSqr(p);
             if (d < bestDist) {
                 best = p;
                 bestDist = d;
@@ -337,7 +337,7 @@ public final class SortPlanner {
     private static List<SortPlanner.ContainerSnapshot> byDistance(List<SortPlanner.ContainerSnapshot> containers, BlockPos origin) {
         List<SortPlanner.ContainerSnapshot> ordered = new ArrayList<>(containers);
         ordered.sort(
-            Comparator.<SortPlanner.ContainerSnapshot>comparingDouble(c -> origin.getSquaredDistance(c.pos())).thenComparing(SortPlanner.ContainerSnapshot::pos)
+            Comparator.<SortPlanner.ContainerSnapshot>comparingDouble(c -> origin.distSqr(c.pos())).thenComparing(SortPlanner.ContainerSnapshot::pos)
         );
         return ordered;
     }

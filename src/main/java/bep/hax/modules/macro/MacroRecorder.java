@@ -15,24 +15,24 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.StringSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket;
-import net.minecraft.network.packet.c2s.play.ButtonClickC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.RenameItemC2SPacket;
-import net.minecraft.network.packet.c2s.play.SelectMerchantTradeC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.registry.Registries;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Handler;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ServerboundChatPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket.Handler;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.network.protocol.game.ServerboundRenameItemPacket;
+import net.minecraft.network.protocol.game.ServerboundSelectTradePacket;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 public class MacroRecorder extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -102,21 +102,21 @@ public class MacroRecorder extends Module {
     }
 
     public void onActivate() {
-        if (this.mc.player != null && this.mc.world != null) {
+        if (this.mc.player != null && this.mc.level != null) {
             this.macroFile = new MacroFile();
             this.macroFile.name = (String)this.macroName.get();
             this.macroFile.recordedAt = System.currentTimeMillis();
-            this.macroFile.dimension = this.mc.world.getRegistryKey().getValue().toString();
+            this.macroFile.dimension = this.mc.level.dimension().identifier().toString();
             this.macroFile.startX = this.mc.player.getX();
             this.macroFile.startY = this.mc.player.getY();
             this.macroFile.startZ = this.mc.player.getZ();
-            this.macroFile.startYaw = this.mc.player.getYaw();
-            this.macroFile.startPitch = this.mc.player.getPitch();
+            this.macroFile.startYaw = this.mc.player.getYRot();
+            this.macroFile.startPitch = this.mc.player.getXRot();
             this.pendingActions.clear();
             this.menuTracker.clear();
             this.missingMenuNotice = false;
             this.recordingPlayer = this.mc.player;
-            this.recordingWorld = this.mc.world;
+            this.recordingWorld = this.mc.level;
             this.info("Recording started. Name: %s", new Object[]{this.macroName.get()});
         } else {
             this.toggle();
@@ -151,28 +151,28 @@ public class MacroRecorder extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.mc.player != null && this.mc.world != null && this.macroFile != null) {
-            if (this.mc.player == this.recordingPlayer && this.mc.world == this.recordingWorld && !this.mc.player.isDead()) {
+        if (this.mc.player != null && this.mc.level != null && this.macroFile != null) {
+            if (this.mc.player == this.recordingPlayer && this.mc.level == this.recordingWorld && !this.mc.player.isDeadOrDying()) {
                 this.menuTracker.tick();
                 MacroFrame frame = new MacroFrame();
                 frame.hasMovement = (Boolean)this.recordMovement.get();
                 if (frame.hasMovement) {
-                    frame.yaw = this.mc.player.getYaw();
-                    frame.pitch = this.mc.player.getPitch();
+                    frame.yaw = this.mc.player.getYRot();
+                    frame.pitch = this.mc.player.getXRot();
                     frame.posX = this.mc.player.getX();
                     frame.posY = this.mc.player.getY();
                     frame.posZ = this.mc.player.getZ();
                 }
 
-                frame.movementForward = this.mc.options.forwardKey.isPressed() ? 1.0F : (this.mc.options.backKey.isPressed() ? -1 : 0);
-                frame.movementSideways = this.mc.options.leftKey.isPressed() ? 1.0F : (this.mc.options.rightKey.isPressed() ? -1 : 0);
-                frame.jumping = this.mc.options.jumpKey.isPressed();
-                frame.sneaking = this.mc.options.sneakKey.isPressed();
+                frame.movementForward = this.mc.options.keyUp.isDown() ? 1.0F : (this.mc.options.keyDown.isDown() ? -1 : 0);
+                frame.movementSideways = this.mc.options.keyLeft.isDown() ? 1.0F : (this.mc.options.keyRight.isDown() ? -1 : 0);
+                frame.jumping = this.mc.options.keyJump.isDown();
+                frame.sneaking = this.mc.options.keyShift.isDown();
                 frame.sprinting = this.mc.player.isSprinting();
-                frame.using = this.mc.options.useKey.isPressed();
-                frame.attacking = this.mc.options.attackKey.isPressed();
+                frame.using = this.mc.options.keyUse.isDown();
+                frame.attacking = this.mc.options.keyAttack.isDown();
                 frame.selectedSlot = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
-                frame.currentScreenClass = this.mc.currentScreen != null ? this.mc.currentScreen.getClass().getSimpleName() : null;
+                frame.currentScreenClass = this.mc.screen != null ? this.mc.screen.getClass().getSimpleName() : null;
                 synchronized (this.pendingActions) {
                     frame.actions.addAll(this.pendingActions);
                     this.pendingActions.clear();
@@ -193,7 +193,7 @@ public class MacroRecorder extends Module {
     @EventHandler
     private void onPacketSend(Sent event) {
         if (this.macroFile != null) {
-            if (!this.mc.isOnThread()) {
+            if (!this.mc.isSameThread()) {
                 if (MacroMenuTracker.affectsMenu(event.packet)) {
                     MacroFile recording = this.macroFile;
                     this.mc.execute(() -> {
@@ -205,22 +205,22 @@ public class MacroRecorder extends Module {
                 }
             } else {
                 MacroAction action = null;
-                if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof ClickSlotC2SPacket packet) {
-                    String screenHandler = this.mc.player != null && this.mc.player.currentScreenHandler != null
-                        ? this.mc.player.currentScreenHandler.getClass().getSimpleName()
+                if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof ServerboundContainerClickPacket packet) {
+                    String screenHandler = this.mc.player != null && this.mc.player.containerMenu != null
+                        ? this.mc.player.containerMenu.getClass().getSimpleName()
                         : "Unknown";
-                    action = MacroAction.clickSlot(packet.slot(), packet.button(), packet.actionType().name(), screenHandler);
-                } else if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof ButtonClickC2SPacket packet) {
+                    action = MacroAction.clickSlot(packet.slotNum(), packet.buttonNum(), packet.clickType().name(), screenHandler);
+                } else if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof ServerboundContainerButtonClickPacket packet) {
                     action = MacroAction.containerButton(packet.buttonId());
-                } else if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof RenameItemC2SPacket packet) {
+                } else if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof ServerboundRenameItemPacket packet) {
                     action = MacroAction.renameItem(packet.getName());
-                } else if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof SelectMerchantTradeC2SPacket packet) {
-                    action = MacroAction.selectTrade(packet.getTradeId());
-                } else if (event.packet instanceof CloseHandledScreenC2SPacket) {
+                } else if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof ServerboundSelectTradePacket packet) {
+                    action = MacroAction.selectTrade(packet.getItem());
+                } else if (event.packet instanceof ServerboundContainerClosePacket) {
                     action = MacroAction.closeScreen();
-                } else if ((Boolean)this.recordInteractions.get() && event.packet instanceof PlayerInteractBlockC2SPacket packet) {
-                    BlockPos pos = packet.getBlockHitResult().getBlockPos();
-                    Vec3d hit = packet.getBlockHitResult().getPos();
+                } else if ((Boolean)this.recordInteractions.get() && event.packet instanceof ServerboundUseItemOnPacket packet) {
+                    BlockPos pos = packet.getHitResult().getBlockPos();
+                    Vec3 hit = packet.getHitResult().getLocation();
                     action = MacroAction.interactBlock(
                         pos.getX(),
                         pos.getY(),
@@ -228,12 +228,12 @@ public class MacroRecorder extends Module {
                         hit.x,
                         hit.y,
                         hit.z,
-                        packet.getBlockHitResult().getSide().name(),
+                        packet.getHitResult().getDirection().name(),
                         packet.getHand().name()
                     );
-                } else if ((Boolean)this.recordInteractions.get() && event.packet instanceof PlayerInteractItemC2SPacket packet) {
+                } else if ((Boolean)this.recordInteractions.get() && event.packet instanceof ServerboundUseItemPacket packet) {
                     action = MacroAction.interactItem(packet.getHand().name());
-                } else if (event.packet instanceof PlayerActionC2SPacket packet) {
+                } else if (event.packet instanceof ServerboundPlayerActionPacket packet) {
                     Action packetAction = packet.getAction();
                     if (packetAction == Action.DROP_ITEM) {
                         action = MacroAction.dropItem(false);
@@ -247,31 +247,31 @@ public class MacroRecorder extends Module {
                             packet.getDirection().name()
                         );
                     }
-                } else if (event.packet instanceof UpdateSelectedSlotC2SPacket packetx) {
-                    action = MacroAction.swapHotbarSlot(packetx.getSelectedSlot());
-                } else if ((Boolean)this.recordChat.get() && event.packet instanceof ChatMessageC2SPacket packetx) {
-                    action = MacroAction.sendChat(packetx.chatMessage());
+                } else if (event.packet instanceof ServerboundSetCarriedItemPacket packetx) {
+                    action = MacroAction.swapHotbarSlot(packetx.getSlot());
+                } else if ((Boolean)this.recordChat.get() && event.packet instanceof ServerboundChatPacket packetx) {
+                    action = MacroAction.sendChat(packetx.message());
                 } else if ((Boolean)this.recordInteractions.get()
-                    && event.packet instanceof PlayerInteractEntityC2SPacket packetx
+                    && event.packet instanceof ServerboundInteractPacket packetx
                     && this.mc.player != null
-                    && this.mc.world != null) {
+                    && this.mc.level != null) {
                     InventoryManager.IPlayerInteractEntityC2SPacket accessor = (InventoryManager.IPlayerInteractEntityC2SPacket)packetx;
                     int entityId = accessor.getTargetEntityId();
-                    Entity entity = this.mc.world.getEntityById(entityId);
+                    Entity entity = this.mc.level.getEntity(entityId);
                     if (entity != null) {
-                        String type = Registries.ENTITY_TYPE.getId(entity.getType()).toString();
+                        String type = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
                         double dx = entity.getX() - this.mc.player.getX();
                         double dy = entity.getY() - this.mc.player.getY();
                         double dz = entity.getZ() - this.mc.player.getZ();
                         action = MacroAction.interactEntity(type, dx, dy, dz, entity.getX(), entity.getY(), entity.getZ(), "MAIN_HAND");
-                        action.entityUuid = entity.getUuidAsString();
+                        action.entityUuid = entity.getStringUUID();
                         final MacroAction recorded = action;
-                        packetx.handle(new Handler() {
-                            public void interact(Hand hand) {
+                        packetx.dispatch(new Handler() {
+                            public void onInteraction(InteractionHand hand) {
                                 recorded.hand = hand.name();
                             }
 
-                            public void interactAt(Hand hand, Vec3d pos) {
+                            public void onInteraction(InteractionHand hand, Vec3 pos) {
                                 recorded.hand = hand.name();
                                 recorded.hasEntityHit = true;
                                 recorded.hitX = pos.x;
@@ -279,7 +279,7 @@ public class MacroRecorder extends Module {
                                 recorded.hitZ = pos.z;
                             }
 
-                            public void attack() {
+                            public void onAttack() {
                                 recorded.type = MacroAction.Type.ATTACK_ENTITY;
                             }
                         });

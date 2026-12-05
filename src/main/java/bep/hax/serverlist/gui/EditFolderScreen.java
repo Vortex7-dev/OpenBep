@@ -95,7 +95,7 @@ public class EditFolderScreen extends WindowScreen {
                     ServerOrganizer.get().save();
                 }
 
-                this.close();
+                this.onClose();
             }
         };
         this.enterAction = save.action;

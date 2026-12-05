@@ -10,8 +10,8 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.render.BetterTab;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
-import net.minecraft.text.Text;
-import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -134,21 +134,21 @@ public class BetterTabMixin {
         at = {@At("RETURN")},
         cancellable = true
     )
-    private void injectEnemyColor(PlayerListEntry playerListEntry, CallbackInfoReturnable<Text> cir) {
+    private void injectEnemyColor(PlayerInfo playerListEntry, CallbackInfoReturnable<Component> cir) {
         if (playerListEntry != null && playerListEntry.getProfile() != null) {
             String suffix = NametagEmoji.suffixFor(playerListEntry.getProfile().id());
             if (DektoOwner.is(playerListEntry.getProfile().id())) {
-                cir.setReturnValue(((Text)cir.getReturnValue()).copy().append(suffix));
+                cir.setReturnValue(((Component)cir.getReturnValue()).copy().append(suffix));
             } else {
                 String playerName = playerListEntry.getProfile().name();
                 Setting<SettingColor> enemyColor = EnemyColorManager.getEnemyColorSetting();
                 if (EnemyManager.get().isEnemy(playerName) && enemyColor != null) {
                     int color = ((SettingColor)enemyColor.get()).getPacked();
-                    Text original = (Text)cir.getReturnValue();
+                    Component original = (Component)cir.getReturnValue();
                     String textContent = original.getString();
-                    cir.setReturnValue(Text.literal(textContent + suffix).styled(style -> style.withColor(color)));
+                    cir.setReturnValue(Component.literal(textContent + suffix).withStyle(style -> style.withColor(color)));
                 } else if (!suffix.isEmpty()) {
-                    cir.setReturnValue(((Text)cir.getReturnValue()).copy().append(suffix));
+                    cir.setReturnValue(((Component)cir.getReturnValue()).copy().append(suffix));
                 }
             }
         }

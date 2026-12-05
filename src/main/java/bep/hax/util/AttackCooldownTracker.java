@@ -6,27 +6,27 @@ import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.item.Item;
-import net.minecraft.util.math.Direction;
-import net.minecraft.network.ClientConnection;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.TeleportConfirmC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.network.packet.c2s.play.ClientTickEndC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.Direction;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
+import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
 
 public final class AttackCooldownTracker {
     private static AttackCooldownTracker instance;
-    private ClientConnection connection;
-    private ClientWorld level;
-    private ClientPlayerEntity player;
+    private Connection connection;
+    private ClientLevel level;
+    private LocalPlayer player;
     private final AttackCooldownTracker.Ticker ticker = new AttackCooldownTracker.Ticker();
 
     private AttackCooldownTracker() {
@@ -42,11 +42,11 @@ public final class AttackCooldownTracker {
     }
 
     private boolean sync() {
-        ClientConnection live = MeteorClient.mc.getNetworkHandler() == null ? null : MeteorClient.mc.getNetworkHandler().getConnection();
-        if (live != this.connection || MeteorClient.mc.player != this.player || MeteorClient.mc.world != this.level) {
+        Connection live = MeteorClient.mc.getConnection() == null ? null : MeteorClient.mc.getConnection().getConnection();
+        if (live != this.connection || MeteorClient.mc.player != this.player || MeteorClient.mc.level != this.level) {
             this.connection = live;
             this.player = MeteorClient.mc.player;
-            this.level = MeteorClient.mc.world;
+            this.level = MeteorClient.mc.level;
             this.ticker.clear();
         }
 
@@ -55,7 +55,7 @@ public final class AttackCooldownTracker {
 
     private Item serverItem() {
         int slot = SwapManager.getInstance().getServerSlot();
-        return (slot >= 0 && slot <= 8 ? this.player.getInventory().getStack(slot) : this.player.getMainHandStack()).getItem();
+        return (slot >= 0 && slot <= 8 ? this.player.getInventory().getItem(slot) : this.player.getMainHandItem()).getItem();
     }
 
     @EventHandler(
@@ -64,25 +64,25 @@ public final class AttackCooldownTracker {
     private void onSent(Sent event) {
         if (observed(event.packet)) {
             Packet<?> packet = event.packet;
-            ClientConnection sentOn = event.connection;
-            if (!MeteorClient.mc.isOnThread()) {
+            Connection sentOn = event.connection;
+            if (!MeteorClient.mc.isSameThread()) {
                 MeteorClient.mc.execute(() -> this.onSent(new Sent(packet, sentOn)));
             } else if (this.sync() && sentOn == this.connection) {
-                if (packet instanceof TeleportConfirmC2SPacket) {
+                if (packet instanceof ServerboundAcceptTeleportationPacket) {
                     this.ticker.teleportAccepted();
-                } else if (packet instanceof PlayerMoveC2SPacket) {
+                } else if (packet instanceof ServerboundMovePlayerPacket) {
                     this.ticker.movement(this.serverItem());
-                } else if (packet instanceof ClientTickEndC2SPacket) {
+                } else if (packet instanceof ServerboundClientTickEndPacket) {
                     this.ticker.tickEnd(this.serverItem());
-                } else if (packet instanceof UpdateSelectedSlotC2SPacket carried) {
-                    int slot = carried.getSelectedSlot();
+                } else if (packet instanceof ServerboundSetCarriedItemPacket carried) {
+                    int slot = carried.getSlot();
                     if (slot >= 0 && slot <= 8) {
-                        this.ticker.held(this.player.getInventory().getStack(slot).getItem());
+                        this.ticker.held(this.player.getInventory().getItem(slot).getItem());
                     }
                 } else {
-                    if (packet instanceof PlayerInteractEntityC2SPacket attack && ((InventoryManager.IPlayerInteractEntityC2SPacket)attack).isAttackPacket()) {
+                    if (packet instanceof ServerboundInteractPacket attack && ((InventoryManager.IPlayerInteractEntityC2SPacket)attack).isAttackPacket()) {
                         VanillaCrystalAttack.onAttackSent(
-                            attack, this.ticker.ticks(), strength(this.ticker.ticks(), this.player.getAttributeValue(EntityAttributes.ATTACK_SPEED))
+                            attack, this.ticker.ticks(), strength(this.ticker.ticks(), this.player.getAttributeValue(Attributes.ATTACK_SPEED))
                         );
                     }
 
@@ -98,26 +98,26 @@ public final class AttackCooldownTracker {
 
     static boolean observed(Packet<?> packet) {
         return resetsCharge(packet)
-            || packet instanceof PlayerMoveC2SPacket
-            || packet instanceof ClientTickEndC2SPacket
-            || packet instanceof TeleportConfirmC2SPacket
-            || packet instanceof UpdateSelectedSlotC2SPacket;
+            || packet instanceof ServerboundMovePlayerPacket
+            || packet instanceof ServerboundClientTickEndPacket
+            || packet instanceof ServerboundAcceptTeleportationPacket
+            || packet instanceof ServerboundSetCarriedItemPacket;
     }
 
     static boolean resetsCharge(Packet<?> packet) {
-        if (isAttack(packet) || packet instanceof HandSwingC2SPacket) {
+        if (isAttack(packet) || packet instanceof ServerboundSwingPacket) {
             return true;
         } else {
-            return packet instanceof PlayerActionC2SPacket action ? resetsCharge(action.getAction(), action.getDirection()) : false;
+            return packet instanceof ServerboundPlayerActionPacket action ? resetsCharge(action.getAction(), action.getDirection()) : false;
         }
     }
 
     static boolean spendsServerCharge(Packet<?> packet) {
-        return isAttack(packet) || packet instanceof HandSwingC2SPacket || packet instanceof PlayerActionC2SPacket action && action.getAction() == Action.STAB;
+        return isAttack(packet) || packet instanceof ServerboundSwingPacket || packet instanceof ServerboundPlayerActionPacket action && action.getAction() == Action.STAB;
     }
 
     private static boolean isAttack(Packet<?> packet) {
-        return packet instanceof PlayerInteractEntityC2SPacket && ((InventoryManager.IPlayerInteractEntityC2SPacket)packet).isAttackPacket();
+        return packet instanceof ServerboundInteractPacket && ((InventoryManager.IPlayerInteractEntityC2SPacket)packet).isAttackPacket();
     }
 
     static boolean resetsCharge(Action action, Direction direction) {

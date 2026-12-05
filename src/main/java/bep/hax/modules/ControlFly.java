@@ -33,27 +33,27 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.render.Freecam;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.projectile.FireworkRocketEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.component.type.FireworksComponent;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.Fireworks;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 
 public class ControlFly extends Module {
     public static ControlFly INSTANCE;
@@ -321,21 +321,21 @@ public class ControlFly extends Module {
     private String controlBlocked;
     private boolean fuelOutNotified;
     private RocketBoost.MotionSample postMotion;
-    private Vec3d guardedPosition;
-    private Vec3d guardedVelocity;
+    private Vec3 guardedPosition;
+    private Vec3 guardedVelocity;
     private boolean guardedDecided;
     private boolean guardedRocketAllowed;
     private boolean guardedFlightWarned;
     private boolean guardedSwing;
     private String guardedStatus = "calibrating";
     private boolean frozen = false;
-    private Vec3d wirePos = null;
+    private Vec3 wirePos = null;
     private int pinArmTick = -1;
     private int keepaliveTicks = 0;
     private int lastWirePosTick = -1;
     private int rotOnlyRun = 0;
     private boolean stepDue = false;
-    private Vec3d pendingStep = null;
+    private Vec3 pendingStep = null;
     private boolean parkedWithRocket = false;
     private String parkBlocked = null;
     private final AtomicInteger passMovePackets = new AtomicInteger();
@@ -366,7 +366,7 @@ public class ControlFly extends Module {
     private static final int CORRIDOR_REMEASURE = 10;
     private static final int CLEARANCE_STEPS = 7;
     private static final double SWING_STEP = 8.0;
-    private Vec3d porpoiseLastPos = null;
+    private Vec3 porpoiseLastPos = null;
     private boolean economyHoldRocket = false;
     private PorpoiseSolver.Legs economyLegs = null;
     private static final float ECONOMY_DIVE = 35.0F;
@@ -401,11 +401,11 @@ public class ControlFly extends Module {
     }
 
     public double getSmoothCamX(float tickDelta) {
-        return MathHelper.lerp(tickDelta, this.prevSmoothX, this.smoothX);
+        return Mth.lerp(tickDelta, this.prevSmoothX, this.smoothX);
     }
 
     public double getSmoothCamZ(float tickDelta) {
-        return MathHelper.lerp(tickDelta, this.prevSmoothZ, this.smoothZ);
+        return Mth.lerp(tickDelta, this.prevSmoothZ, this.smoothZ);
     }
 
     @EventHandler
@@ -501,13 +501,13 @@ public class ControlFly extends Module {
         if (INSTANCE != null && INSTANCE.isActive()) {
             if (INSTANCE.frozen && INSTANCE.reanchor) {
                 INSTANCE.flightPlayer = INSTANCE.mc.player;
-                INSTANCE.flightWorld = INSTANCE.mc.world;
+                INSTANCE.flightWorld = INSTANCE.mc.level;
                 INSTANCE.postMotion = null;
             } else {
                 INSTANCE.releaseSteeringOutputs();
                 RotationUtils.getInstance().keepWireFresh();
                 INSTANCE.flightPlayer = INSTANCE.mc.player;
-                INSTANCE.flightWorld = INSTANCE.mc.world;
+                INSTANCE.flightWorld = INSTANCE.mc.level;
                 INSTANCE.reparkCooldown = 40;
                 INSTANCE.postMotion = null;
             }
@@ -568,17 +568,17 @@ public class ControlFly extends Module {
     @EventHandler
     private void onTick(Pre event) {
         if (this.isActive()) {
-            if (this.mc.player != null && this.mc.world != null && this.mc.interactionManager != null) {
-                if (this.flightPlayer != this.mc.player || this.flightWorld != this.mc.world) {
+            if (this.mc.player != null && this.mc.level != null && this.mc.gameMode != null) {
+                if (this.flightPlayer != this.mc.player || this.flightWorld != this.mc.level) {
                     this.resetFlight();
                     this.flightPlayer = this.mc.player;
-                    this.flightWorld = this.mc.world;
+                    this.flightWorld = this.mc.level;
                     this.nextFireworkDelay = (Double)this.fireworkDelay.get();
                     this.lastFireworkNanos = System.nanoTime();
                     this.ticksSinceFirework = 100;
                 }
 
-                if (this.mc.player.isAlive() && !this.mc.player.hasVehicle() && this.mc.player.isGliding()) {
+                if (this.mc.player.isAlive() && !this.mc.player.isPassenger() && this.mc.player.isFallFlying()) {
                     this.ticksSinceFirework++;
                     if (this.fireworkRetryTicks > 0) {
                         this.fireworkRetryTicks--;
@@ -603,7 +603,7 @@ public class ControlFly extends Module {
                                 DeepSwapManager.getInstance().scheduleRestore(Utils.FIREWORK_SWAP_OWNER, 40);
                             }
 
-                            if (this.postMotion != null && this.postMotion.changed(this.mc.player, this.mc.player.getVelocity())) {
+                            if (this.postMotion != null && this.postMotion.changed(this.mc.player, this.mc.player.getDeltaMovement())) {
                                 this.clearOwnAim();
                                 this.serviceUnsteered(this.glideSwap.isEngaged() && ChestSwapGlide.holdsGlideClear());
                                 this.releaseSteeringOutputs();
@@ -622,7 +622,7 @@ public class ControlFly extends Module {
                                 this.controlBlocked = null;
                                 this.guardedDecided = this.guardedRocketAllowed = false;
                                 if ((Boolean)this.guardedTravel.get()) {
-                                    Vec3d position = this.mc.player.getEntityPos();
+                                    Vec3 position = this.mc.player.position();
                                     this.guardedVelocity = this.guardedPosition == null ? null : position.subtract(this.guardedPosition);
                                     this.guardedPosition = position;
                                 } else {
@@ -657,7 +657,7 @@ public class ControlFly extends Module {
                                 } else if (this.frozen) {
                                     if (this.reanchor) {
                                         this.reanchor = false;
-                                        this.wirePos = this.mc.player.getEntityPos();
+                                        this.wirePos = this.mc.player.position();
                                         this.pendingStep = null;
                                         this.ticksSinceSetback = 0;
                                         if (this.fireworkAttached() && ++this.recentSetbacks >= 3) {
@@ -676,7 +676,7 @@ public class ControlFly extends Module {
                                             if (this.parkBlocked != null && TickPacer.clientTick() > this.lastWirePosTick + 1) {
                                                 this.clearPark();
                                             } else {
-                                                this.mc.player.setVelocity(Vec3d.ZERO);
+                                                this.mc.player.setDeltaMovement(Vec3.ZERO);
                                             }
                                         }
                                     }
@@ -693,7 +693,7 @@ public class ControlFly extends Module {
                                     && (Boolean)this.autoFirework.get()
                                     && this.fireworkDue()
                                     && this.fireworkAtHand();
-                                this.glideSwap.tick((Boolean)this.chestSwap.get() && !this.mc.player.isOnGround() && !this.bounceOwnsGlide(), rocketDue);
+                                this.glideSwap.tick((Boolean)this.chestSwap.get() && !this.mc.player.onGround() && !this.bounceOwnsGlide(), rocketDue);
                                 if (rocketDue && this.glideSwap.isServerGliding()) {
                                     this.handleFirework(Utils.prepareFirework(this.mc));
                                 }
@@ -731,9 +731,9 @@ public class ControlFly extends Module {
         priority = 200
     )
     private void onPacketSend(Send event) {
-        if (event.packet instanceof PlayerMoveC2SPacket packet) {
-            if (this.mc.player != null && this.mc.player.isGliding()) {
-                if (packet.changesPosition()) {
+        if (event.packet instanceof ServerboundMovePlayerPacket packet) {
+            if (this.mc.player != null && this.mc.player.isFallFlying()) {
+                if (packet.hasPosition()) {
                     this.keepaliveTicks = 0;
                     if (this.passMovePackets.get() > 0) {
                         this.passMovePackets.decrementAndGet();
@@ -744,15 +744,15 @@ public class ControlFly extends Module {
                 }
 
                 if (this.parkPinned()) {
-                    if (packet.changesPosition()) {
+                    if (packet.hasPosition()) {
                         if (this.pendingStep == null && !this.parkedWithRocket) {
-                            if (packet.changesLook()) {
+                            if (packet.hasRotation()) {
                                 this.mc
-                                    .getNetworkHandler()
-                                    .sendPacket(
-                                        new LookAndOnGround(
-                                            packet.getYaw(this.mc.player.getYaw()),
-                                            packet.getPitch(this.mc.player.getPitch()),
+                                    .getConnection()
+                                    .send(
+                                        new Rot(
+                                            packet.getYRot(this.mc.player.getYRot()),
+                                            packet.getXRot(this.mc.player.getXRot()),
                                             packet.isOnGround(),
                                             packet.horizontalCollision()
                                         )
@@ -771,11 +771,11 @@ public class ControlFly extends Module {
         priority = -200
     )
     private void onMoveDispatched(Send event) {
-        if (event.packet instanceof PlayerMoveC2SPacket packet && this.mc.player != null) {
+        if (event.packet instanceof ServerboundMovePlayerPacket packet && this.mc.player != null) {
             this.glideSwap.onPacketSend(event);
-            if (packet.changesPosition()) {
+            if (packet.hasPosition()) {
                 this.pendingStep = null;
-                this.wirePos = new Vec3d(
+                this.wirePos = new Vec3(
                     packet.getX(this.mc.player.getX()),
                     packet.getY(this.mc.player.getY()),
                     packet.getZ(this.mc.player.getZ())
@@ -794,7 +794,7 @@ public class ControlFly extends Module {
     }
 
     private void holdPark() {
-        if (this.mc.player != null && this.mc.world != null && this.mc.player.isGliding()) {
+        if (this.mc.player != null && this.mc.level != null && this.mc.player.isFallFlying()) {
             if (this.pendingStep != null) {
                 if (this.wirePos != null) {
                     this.wirePos = this.wirePos.subtract(this.pendingStep);
@@ -805,18 +805,18 @@ public class ControlFly extends Module {
 
             if (this.parkPinned()) {
                 if (this.mc.getCameraEntity() != this.mc.player) {
-                    this.mc.player.setPosition(this.wirePos);
-                    this.mc.player.setVelocity(Vec3d.ZERO);
+                    this.mc.player.setPos(this.wirePos);
+                    this.mc.player.setDeltaMovement(Vec3.ZERO);
                 } else {
                     this.keepaliveTicks++;
                     if ((this.keepaliveTicks >= 20 || this.stepDue) && TickPacer.clientTick() > this.lastWirePosTick + 1) {
-                        Vec3d step = this.restingGlideStep();
+                        Vec3 step = this.restingGlideStep();
                         this.wirePos = this.wirePos.add(step);
                         this.pendingStep = step;
                     }
 
-                    this.mc.player.setPosition(this.wirePos);
-                    this.mc.player.setVelocity(Vec3d.ZERO);
+                    this.mc.player.setPos(this.wirePos);
+                    this.mc.player.setDeltaMovement(Vec3.ZERO);
                 }
             }
         }
@@ -832,11 +832,11 @@ public class ControlFly extends Module {
             && this.passMovePackets.get() == 0;
     }
 
-    private Vec3d restingGlideStep() {
+    private Vec3 restingGlideStep() {
         RotationUtils rotations = RotationUtils.getInstance();
         float pitch = rotations.getSentPitch();
-        Vec3d look = Vec3d.fromPolar(pitch, rotations.getSentYaw());
-        return RideWindow.predictGliding(Vec3d.ZERO, look, pitch, this.mc.player.getAttributeValue(EntityAttributes.GRAVITY));
+        Vec3 look = Vec3.directionFromRotation(pitch, rotations.getSentYaw());
+        return RideWindow.predictGliding(Vec3.ZERO, look, pitch, this.mc.player.getAttributeValue(Attributes.GRAVITY));
     }
 
     private String parkBlockedBy() {
@@ -844,19 +844,19 @@ public class ControlFly extends Module {
             return "no wire position yet";
         } else if (this.reanchor || this.passMovePackets.get() > 0) {
             return "teleport in flight";
-        } else if (this.mc.player.hasVehicle()) {
+        } else if (this.mc.player.isPassenger()) {
             return "riding";
-        } else if (this.mc.player.isOnGround() || this.mc.player.horizontalCollision) {
+        } else if (this.mc.player.onGround() || this.mc.player.horizontalCollision) {
             return "collided";
-        } else if (this.mc.player.isTouchingWater() || this.mc.player.isInLava()) {
+        } else if (this.mc.player.isInWater() || this.mc.player.isInLava()) {
             return "in fluid";
-        } else if (this.mc.player.isClimbing()) {
+        } else if (this.mc.player.onClimbable()) {
             return "on a climbable";
-        } else if (this.mc.player.hasStatusEffect(StatusEffects.LEVITATION)) {
+        } else if (this.mc.player.hasEffect(MobEffects.LEVITATION)) {
             return "levitating";
-        } else if (this.mc.player.hasStatusEffect(StatusEffects.SLOW_FALLING)) {
+        } else if (this.mc.player.hasEffect(MobEffects.SLOW_FALLING)) {
             return "slow falling";
-        } else if (Math.abs(this.mc.player.getAttributeValue(EntityAttributes.GRAVITY) - 0.08) > 1.0E-9) {
+        } else if (Math.abs(this.mc.player.getAttributeValue(Attributes.GRAVITY) - 0.08) > 1.0E-9) {
             return "gravity changed";
         } else if (this.mc.player.hurtTime > 0) {
             return "taking damage";
@@ -866,7 +866,7 @@ public class ControlFly extends Module {
             BepMine bepMine = (BepMine)Modules.get().get(BepMine.class);
             if (bepMine != null && bepMine.needsMiningTickPacket()) {
                 return "mining";
-            } else if (this.mc.world.getStatesInBox(this.mc.player.getBoundingBox().expand(0.05)).anyMatch(state -> !state.isAir())) {
+            } else if (this.mc.level.getBlockStates(this.mc.player.getBoundingBox().inflate(0.05)).anyMatch(state -> !state.isAir())) {
                 return "in a block";
             } else {
                 return !this.clearOfTerrain() ? "near terrain" : null;
@@ -875,12 +875,12 @@ public class ControlFly extends Module {
     }
 
     private boolean clearOfTerrain() {
-        return this.mc.world.isBlockSpaceEmpty(this.mc.player, this.mc.player.getBoundingBox().expand(4.0));
+        return this.mc.level.noBlockCollision(this.mc.player, this.mc.player.getBoundingBox().inflate(4.0));
     }
 
     private boolean gliderNearlySpent() {
         ItemStack glider = ChestSwapGlide.gliderStack();
-        return glider.isDamageable() && glider.getMaxDamage() - glider.getDamage() <= 2;
+        return glider.isDamageableItem() && glider.getMaxDamage() - glider.getDamageValue() <= 2;
     }
 
     private void clearPark() {
@@ -902,7 +902,7 @@ public class ControlFly extends Module {
     )
     private void onPacketReceive(Receive event) {
         this.glideSwap.onPacketReceive(event);
-        if (event.packet instanceof PlayerPositionLookS2CPacket) {
+        if (event.packet instanceof ClientboundPlayerPositionPacket) {
             if (this.frozen) {
                 this.passMovePackets.incrementAndGet();
                 this.reanchor = true;
@@ -934,12 +934,12 @@ public class ControlFly extends Module {
         Set<Integer> attached = new HashSet<>();
         int remaining = -1;
 
-        for (Entity entity : this.mc.world.getEntities()) {
+        for (Entity entity : this.mc.level.entitiesForRendering()) {
             if (entity instanceof FireworkRocketEntity rocket
                 && rocket.isAlive()
                 && ((FireworkRocketEntityAccessor)rocket).getAttachedToEntity() == this.mc.player) {
                 attached.add(rocket.getId());
-                FireworksComponent fireworks = (FireworksComponent)rocket.getStack().get(DataComponentTypes.FIREWORKS);
+                Fireworks fireworks = (Fireworks)rocket.getItem().get(DataComponents.FIREWORKS);
                 int life = ((FireworkRocketEntityAccessor)rocket).getLife();
                 remaining = Math.max(remaining, this.leanRefire.get() ? RocketBoost.earliestDeath(fireworks, life) : flownEarliestDeath(fireworks, life));
             }
@@ -964,8 +964,8 @@ public class ControlFly extends Module {
         priority = -200
     )
     private void onTickPost(Post event) {
-        this.postMotion = this.mc.player == null ? null : new RocketBoost.MotionSample(this.mc.player, this.mc.player.getVelocity());
-        if (this.mc.player != null && this.mc.player.isGliding() && this.idleHovering) {
+        this.postMotion = this.mc.player == null ? null : new RocketBoost.MotionSample(this.mc.player, this.mc.player.getDeltaMovement());
+        if (this.mc.player != null && this.mc.player.isFallFlying() && this.idleHovering) {
             if (this.hoverMode.get() == ControlFly.HoverMode.FLIP_FLOP) {
                 this.prevSmoothX = this.smoothX;
                 this.prevSmoothZ = this.smoothZ;
@@ -1012,7 +1012,7 @@ public class ControlFly extends Module {
                 }
             }
 
-            return !this.mc.options.useKey.isPressed();
+            return !this.mc.options.keyUse.isDown();
         } else {
             return false;
         }
@@ -1034,7 +1034,7 @@ public class ControlFly extends Module {
         return (lean ? roundTripTicks(ms) : oneWayTicks(ms)) + 2;
     }
 
-    static int flownEarliestDeath(FireworksComponent fireworks, int life) {
+    static int flownEarliestDeath(Fireworks fireworks, int life) {
         return RocketBoost.earliestDeath(fireworks, life) - (fireworks != null ? 10 : 0);
     }
 
@@ -1060,7 +1060,7 @@ public class ControlFly extends Module {
     }
 
     private boolean impulseApplied() {
-        return this.postMotion != null && this.postMotion.changed(this.mc.player, this.mc.player.getVelocity());
+        return this.postMotion != null && this.postMotion.changed(this.mc.player, this.mc.player.getDeltaMovement());
     }
 
     private void serviceUnsteered(boolean flushHeld) {
@@ -1070,7 +1070,7 @@ public class ControlFly extends Module {
             && this.hasAnyFirework()
             && this.fireworkDue()
             && this.fireworkAtHand();
-        this.glideSwap.tick((Boolean)this.chestSwap.get() && !this.mc.player.isOnGround(), rocketDue || flushHeld);
+        this.glideSwap.tick((Boolean)this.chestSwap.get() && !this.mc.player.onGround(), rocketDue || flushHeld);
         if (rocketDue && this.glideSwap.isServerGliding()) {
             this.handleFirework(Utils.prepareFirework(this.mc));
         }
@@ -1078,8 +1078,8 @@ public class ControlFly extends Module {
 
     private void handleFirework(int rocket) {
         if (rocket >= 0) {
-            ItemStack held = rocket == 40 ? this.mc.player.getOffHandStack() : this.mc.player.getInventory().getStack(rocket);
-            FireworksComponent component = (FireworksComponent)held.get(DataComponentTypes.FIREWORKS);
+            ItemStack held = rocket == 40 ? this.mc.player.getOffhandItem() : this.mc.player.getInventory().getItem(rocket);
+            Fireworks component = (Fireworks)held.get(DataComponents.FIREWORKS);
             if (!Utils.usePreparedFirework(rocket, this::lightRocket)) {
                 this.fireworkRetryTicks = 5;
             } else {
@@ -1093,16 +1093,16 @@ public class ControlFly extends Module {
         }
     }
 
-    private boolean lightRocket(Hand hand) {
-        if (!this.mc.interactionManager.interactItem(this.mc.player, hand).isAccepted()) {
+    private boolean lightRocket(InteractionHand hand) {
+        if (!this.mc.gameMode.useItem(this.mc.player, hand).consumesAction()) {
             return false;
         } else {
-            this.mc.getNetworkHandler().sendPacket(new HandSwingC2SPacket(hand));
+            this.mc.getConnection().send(new ServerboundSwingPacket(hand));
             return true;
         }
     }
 
-    static double timedFireworkDelay(FireworksComponent component, boolean scale, double base, double margin) {
+    static double timedFireworkDelay(Fireworks component, boolean scale, double base, double margin) {
         return scale ? Math.max(0.3, (RocketBoost.earliestDeath(component, 0) - 1) / 20.0 - margin) : base;
     }
 
@@ -1115,7 +1115,7 @@ public class ControlFly extends Module {
     }
 
     private int latencyMs() {
-        PlayerListEntry info = this.mc.getNetworkHandler() == null ? null : this.mc.getNetworkHandler().getPlayerListEntry(this.mc.player.getUuid());
+        PlayerInfo info = this.mc.getConnection() == null ? null : this.mc.getConnection().getPlayerInfo(this.mc.player.getUUID());
         return info != null && info.getLatency() > 0 ? info.getLatency() : 200;
     }
 
@@ -1129,8 +1129,8 @@ public class ControlFly extends Module {
 
     private int findFireworkHotbar() {
         for (int i = 0; i < 9; i++) {
-            ItemStack stack = this.mc.player.getInventory().getStack(i);
-            if (stack.isOf(Items.FIREWORK_ROCKET)) {
+            ItemStack stack = this.mc.player.getInventory().getItem(i);
+            if (stack.is(Items.FIREWORK_ROCKET)) {
                 return i;
             }
         }
@@ -1139,18 +1139,18 @@ public class ControlFly extends Module {
     }
 
     private void handleMovement() {
-        Vec3d vec = Vec3d.ZERO;
-        float yaw = this.mc.player.getYaw();
+        Vec3 vec = Vec3.ZERO;
+        float yaw = this.mc.player.getYRot();
         boolean jumpHeld = false;
         boolean sneakHeld = false;
         if (!((Freecam)Modules.get().get(Freecam.class)).isActive()) {
             vec = this.movementKeys(yaw);
             jumpHeld = ChestSwapGlide.rawJumpDown();
-            sneakHeld = this.mc.options.sneakKey.isPressed();
+            sneakHeld = this.mc.options.keyShift.isDown();
         }
 
         boolean hasFirework = this.fireworkAttached() || (Boolean)this.autoFirework.get() && this.hasAnyFirework();
-        boolean horizontal = vec.lengthSquared() >= 1.0E-4;
+        boolean horizontal = vec.lengthSqr() >= 1.0E-4;
         if (this.noMovementInput()) {
             this.porpoising = false;
             boolean freeze = this.hoverMode.get() == ControlFly.HoverMode.FREEZE;
@@ -1181,7 +1181,7 @@ public class ControlFly extends Module {
 
                     this.parkBlocked = this.parkBlockedBy();
                     if (this.parkBlocked == null) {
-                        if (this.reparkCooldown <= 0 && !(this.mc.player.getVelocity().horizontalLengthSquared() > 0.25)) {
+                        if (this.reparkCooldown <= 0 && !(this.mc.player.getDeltaMovement().horizontalDistanceSqr() > 0.25)) {
                             this.frozen = true;
                             this.pinArmTick = TickPacer.clientTick();
                             this.keepaliveTicks = 0;
@@ -1207,8 +1207,8 @@ public class ControlFly extends Module {
                     }
                 }
 
-                if (this.mc.options.useKey.isPressed()) {
-                    RotationUtils.getInstance().setRotationFullInstant(this, 0, this.mc.player.getYaw(), this.mc.player.getPitch());
+                if (this.mc.options.keyUse.isDown()) {
+                    RotationUtils.getInstance().setRotationFullInstant(this, 0, this.mc.player.getYRot(), this.mc.player.getXRot());
                 } else {
                     float idlePitch = ((Double)this.hoverPitch.get()).floatValue();
                     if (this.flipFlop) {
@@ -1249,7 +1249,7 @@ public class ControlFly extends Module {
                 this.porpoising = false;
             } else {
                 if (wasIdle && this.fireworkAttached()) {
-                    this.mc.player.setVelocity(Vec3d.fromPolar(pitch, rot[0]).multiply(1.7));
+                    this.mc.player.setDeltaMovement(Vec3.directionFromRotation(pitch, rot[0]).scale(1.7));
                     RocketBoost boost = (RocketBoost)Modules.get().get(RocketBoost.class);
                     if (boost != null && boost.isActive()) {
                         boost.clearSuppression();
@@ -1306,19 +1306,19 @@ public class ControlFly extends Module {
             }
 
             this.economyHoldRocket = false;
-            Vec3d pos = this.mc.player.getEntityPos();
+            Vec3 pos = this.mc.player.position();
             boolean sampled = this.porpoiseLastPos != null;
-            Vec3d start = sampled ? pos.subtract(this.porpoiseLastPos) : this.mc.player.getVelocity();
+            Vec3 start = sampled ? pos.subtract(this.porpoiseLastPos) : this.mc.player.getDeltaMovement();
             this.porpoiseLastPos = pos;
             boolean manualUp = ChestSwapGlide.rawJumpDown();
-            boolean manualDown = this.mc.options.sneakKey.isPressed();
+            boolean manualDown = this.mc.options.keyShift.isDown();
             if (!manualUp && !manualDown) {
-                double gravity = this.mc.player.getAttributeValue(EntityAttributes.GRAVITY);
+                double gravity = this.mc.player.getAttributeValue(Attributes.GRAVITY);
                 if (Double.isFinite(gravity)
                     && !(gravity < 0.0)
-                    && !this.mc.player.isClimbing()
-                    && !this.mc.player.hasStatusEffect(StatusEffects.LEVITATION)
-                    && !this.mc.player.noClip) {
+                    && !this.mc.player.onClimbable()
+                    && !this.mc.player.hasEffect(MobEffects.LEVITATION)
+                    && !this.mc.player.noPhysics) {
                     double height = ((Integer)this.porpoiseHeight.get()).intValue();
                     if (measured) {
                         if (this.corridorMeasureTicks-- <= 0) {
@@ -1339,7 +1339,7 @@ public class ControlFly extends Module {
                     }
 
                     double half = height / 2.0;
-                    boolean slowFalling = this.mc.player.hasStatusEffect(StatusEffects.SLOW_FALLING);
+                    boolean slowFalling = this.mc.player.hasEffect(MobEffects.SLOW_FALLING);
                     PorpoiseSolver.Legs legs = climbRockets
                         ? this.economyLegs(height)
                         : PorpoiseSolver.solve(
@@ -1409,17 +1409,17 @@ public class ControlFly extends Module {
         }
 
         if (this.guardedVelocity != null && !(this.guardedVelocity.length() > 40.0)) {
-            double gravity = this.mc.player.getAttributeValue(EntityAttributes.GRAVITY);
+            double gravity = this.mc.player.getAttributeValue(Attributes.GRAVITY);
             if (Double.isFinite(gravity)
                 && !(gravity < 0.0)
-                && !this.mc.player.isTouchingWater()
+                && !this.mc.player.isInWater()
                 && !this.mc.player.isInLava()
-                && !this.mc.player.isClimbing()
-                && !this.mc.player.hasStatusEffect(StatusEffects.LEVITATION)
-                && !this.mc.player.noClip) {
+                && !this.mc.player.onClimbable()
+                && !this.mc.player.hasEffect(MobEffects.LEVITATION)
+                && !this.mc.player.noPhysics) {
                 double y = this.mc.player.getY();
                 double half = ((Integer)this.porpoiseHeight.get()).intValue() / 2.0;
-                boolean manual = ChestSwapGlide.rawJumpDown() || this.mc.options.sneakKey.isPressed();
+                boolean manual = ChestSwapGlide.rawJumpDown() || this.mc.options.keyShift.isDown();
                 if (!this.porpoising || manual) {
                     this.porpoiseTarget = y;
                     this.porpoiseLegTicks = 0;
@@ -1434,7 +1434,7 @@ public class ControlFly extends Module {
 
                 TravelForecast.Model model = new TravelForecast.Model(
                     gravity,
-                    this.mc.player.hasStatusEffect(StatusEffects.SLOW_FALLING),
+                    this.mc.player.hasEffect(MobEffects.SLOW_FALLING),
                     boost.windowThreshold(),
                     RocketBoost.antiTickSkipping(),
                     boost.alignmentDegrees(),
@@ -1442,7 +1442,7 @@ public class ControlFly extends Module {
                     boost.speedCap()
                 );
                 RotationUtils rotation = RotationUtils.getInstance();
-                Vec3d lastLook = Vec3d.fromPolar(rotation.getServerPitch(), rotation.getServerYaw());
+                Vec3 lastLook = Vec3.directionFromRotation(rotation.getServerPitch(), rotation.getServerYaw());
                 boolean powered = boost.observedWindow();
                 boolean possible = powered || this.rocketLaunch.pending() || (Boolean)this.autoFirework.get() && this.hasAnyFirework();
                 float[] best = null;
@@ -1491,7 +1491,7 @@ public class ControlFly extends Module {
                         possible,
                         Math.min(0.0, this.porpoiseTarget - half - 4.0 - y),
                         Math.max(0.0, this.porpoiseTarget + half + 4.0 - y),
-                        (offset, step) -> FlightPathClearance.isClear(this.mc.player, this.mc.world, offset, step)
+                        (offset, step) -> FlightPathClearance.isClear(this.mc.player, this.mc.level, offset, step)
                     );
                     if (score > bestScore) {
                         bestScore = score;
@@ -1535,12 +1535,12 @@ public class ControlFly extends Module {
     private double clearance(boolean up) {
         double lo = 0.0;
         double hi = 128.0;
-        if (FlightPathClearance.isClear(this.mc.player, this.mc.world, new Vec3d(0.0, up ? hi : -hi, 0.0))) {
+        if (FlightPathClearance.isClear(this.mc.player, this.mc.level, new Vec3(0.0, up ? hi : -hi, 0.0))) {
             return hi;
         } else {
             for (int step = 0; step < 7; step++) {
                 double mid = (lo + hi) / 2.0;
-                if (FlightPathClearance.isClear(this.mc.player, this.mc.world, new Vec3d(0.0, up ? mid : -mid, 0.0))) {
+                if (FlightPathClearance.isClear(this.mc.player, this.mc.level, new Vec3(0.0, up ? mid : -mid, 0.0))) {
                     lo = mid;
                 } else {
                     hi = mid;
@@ -1577,14 +1577,14 @@ public class ControlFly extends Module {
         }
     }
 
-    private double predictedRise(RocketBoost boost, Vec3d start, float yaw, float pitch, double gravity, boolean slowFalling) {
+    private double predictedRise(RocketBoost boost, Vec3 start, float yaw, float pitch, double gravity, boolean slowFalling) {
         RotationUtils rotations = RotationUtils.getInstance();
-        Vec3d lastLook = Vec3d.fromPolar(rotations.getServerPitch(), rotations.getServerYaw());
+        Vec3 lastLook = Vec3.directionFromRotation(rotations.getServerPitch(), rotations.getServerYaw());
         double g = slowFalling && start.y <= 0.0 ? Math.min(gravity, 0.01) : gravity;
         boolean aligned = boost.guardedFlight();
         return lookaheadRise(
             start,
-            Vec3d.fromPolar(pitch, yaw),
+            Vec3.directionFromRotation(pitch, yaw),
             lastLook,
             pitch,
             g,
@@ -1599,9 +1599,9 @@ public class ControlFly extends Module {
     }
 
     static double lookaheadRise(
-        Vec3d start,
-        Vec3d look,
-        Vec3d lastLook,
+        Vec3 start,
+        Vec3 look,
+        Vec3 lastLook,
         float pitch,
         double gravity,
         boolean windowOpen,
@@ -1615,11 +1615,11 @@ public class ControlFly extends Module {
         if (!windowOpen) {
             return RideWindow.predictGliding(start, look, pitch, gravity).y;
         } else {
-            Vec3d vanilla = RideWindow.vanillaGlide(start, look, pitch, gravity);
-            Vec3d ride = aligned
+            Vec3 vanilla = RideWindow.vanillaGlide(start, look, pitch, gravity);
+            Vec3 ride = aligned
                 ? RideWindow.rideAligned(start, look, lastLook, pitch, gravity, Math.min(threshold, 1.7), anti, yawAlign, pitchAlign, cap)
                 : RideWindow.ride(start, look, lastLook, pitch, gravity, threshold, anti, yawAlign, pitchAlign, cap);
-            return ride != null && !(ride.dotProduct(look) <= vanilla.dotProduct(look)) ? ride.y : vanilla.y;
+            return ride != null && !(ride.dot(look) <= vanilla.dot(look)) ? ride.y : vanilla.y;
         }
     }
 
@@ -1646,18 +1646,18 @@ public class ControlFly extends Module {
         } else {
             double rise = legEnd(descending, this.porpoiseTarget, half) - y;
             double ground = Math.abs(rise) / (2.0 * half) * legs.ground(descending);
-            ground = MathHelper.clamp(ground, 12.0, 128.0);
-            Vec3d eye = this.mc.player.getEyePos();
-            Vec3d along = Vec3d.fromPolar(0.0F, yaw).multiply(ground);
-            Vec3d end3 = eye.add(along.x, rise, along.z);
-            return this.mc.world.raycast(new RaycastContext(eye, end3, ShapeType.COLLIDER, FluidHandling.NONE, this.mc.player)).getType()
+            ground = Mth.clamp(ground, 12.0, 128.0);
+            Vec3 eye = this.mc.player.getEyePosition();
+            Vec3 along = Vec3.directionFromRotation(0.0F, yaw).scale(ground);
+            Vec3 end3 = eye.add(along.x, rise, along.z);
+            return this.mc.level.clip(new ClipContext(eye, end3, Block.COLLIDER, Fluid.NONE, this.mc.player)).getType()
                 != Type.MISS;
         }
     }
 
     private boolean hasFireworkInInventory() {
         for (int i = 9; i < 36; i++) {
-            if (Replenish.flightRocket(this.mc.player.getInventory().getStack(i))) {
+            if (Replenish.flightRocket(this.mc.player.getInventory().getItem(i))) {
                 return true;
             }
         }
@@ -1666,25 +1666,25 @@ public class ControlFly extends Module {
     }
 
     private boolean hasAnyFirework() {
-        return this.mc.player.getOffHandStack().isOf(Items.FIREWORK_ROCKET) || this.findFireworkHotbar() != -1 || this.hasFireworkInInventory();
+        return this.mc.player.getOffhandItem().is(Items.FIREWORK_ROCKET) || this.findFireworkHotbar() != -1 || this.hasFireworkInInventory();
     }
 
-    private Vec3d movementKeys(float yaw) {
-        Vec3d vec = Vec3d.ZERO;
-        if (this.mc.options.forwardKey.isPressed()) {
-            vec = vec.add(Vec3d.fromPolar(0.0F, yaw));
+    private Vec3 movementKeys(float yaw) {
+        Vec3 vec = Vec3.ZERO;
+        if (this.mc.options.keyUp.isDown()) {
+            vec = vec.add(Vec3.directionFromRotation(0.0F, yaw));
         }
 
-        if (this.mc.options.backKey.isPressed()) {
-            vec = vec.add(Vec3d.fromPolar(0.0F, yaw + 180.0F));
+        if (this.mc.options.keyDown.isDown()) {
+            vec = vec.add(Vec3.directionFromRotation(0.0F, yaw + 180.0F));
         }
 
-        if (this.mc.options.leftKey.isPressed()) {
-            vec = vec.add(Vec3d.fromPolar(0.0F, yaw - 90.0F));
+        if (this.mc.options.keyLeft.isDown()) {
+            vec = vec.add(Vec3.directionFromRotation(0.0F, yaw - 90.0F));
         }
 
-        if (this.mc.options.rightKey.isPressed()) {
-            vec = vec.add(Vec3d.fromPolar(0.0F, yaw + 90.0F));
+        if (this.mc.options.keyRight.isDown()) {
+            vec = vec.add(Vec3.directionFromRotation(0.0F, yaw + 90.0F));
         }
 
         return vec;
@@ -1692,26 +1692,26 @@ public class ControlFly extends Module {
 
     private boolean noMovementInput() {
         return ((Freecam)Modules.get().get(Freecam.class)).isActive()
-            || this.movementKeys(this.mc.player.getYaw()).lengthSquared() < 1.0E-4
+            || this.movementKeys(this.mc.player.getYRot()).lengthSqr() < 1.0E-4
                 && !ChestSwapGlide.rawJumpDown()
-                && !this.mc.options.sneakKey.isPressed();
+                && !this.mc.options.keyShift.isDown();
     }
 
-    private float[] getYawPitch(Vec3d vec) {
-        if (vec.lengthSquared() < 1.0E-8) {
-            return new float[]{this.mc.player.getYaw(), this.mc.player.getPitch()};
+    private float[] getYawPitch(Vec3 vec) {
+        if (vec.lengthSqr() < 1.0E-8) {
+            return new float[]{this.mc.player.getYRot(), this.mc.player.getXRot()};
         } else {
             vec = vec.normalize();
             float yaw = (float)Math.toDegrees(Math.atan2(-vec.x, vec.z));
             double horizontalLength = Math.sqrt(vec.x * vec.x + vec.z * vec.z);
             float pitch = (float)Math.toDegrees(-Math.atan2(vec.y, horizontalLength));
-            pitch = MathHelper.clamp(pitch, -90.0F, 90.0F);
+            pitch = Mth.clamp(pitch, -90.0F, 90.0F);
             return new float[]{yaw, pitch};
         }
     }
 
     public String getInfoString() {
-        if (this.mc.player != null && this.mc.player.isGliding()) {
+        if (this.mc.player != null && this.mc.player.isFallFlying()) {
             String state;
             if (this.idleHovering && this.hoverMode.get() == ControlFly.HoverMode.FREEZE) {
                 if (this.frozen) {
@@ -1755,14 +1755,14 @@ public class ControlFly extends Module {
     }
 
     private String flightContext() {
-        if (this.mc.player != null && this.mc.world != null) {
-            Vec3d velocity = this.mc.player.getVelocity();
+        if (this.mc.player != null && this.mc.level != null) {
+            Vec3 velocity = this.mc.player.getDeltaMovement();
             return String.format(
                 "%s at %.0f b/s (%.1f vertical), pitch %.0f, Y %.0f, %s, last rocket %d ticks ago",
                 this.flightState(),
-                velocity.horizontalLength() * 20.0,
+                velocity.horizontalDistance() * 20.0,
                 velocity.y * 20.0,
-                this.mc.player.getPitch(),
+                this.mc.player.getXRot(),
                 this.mc.player.getY(),
                 this.fireworkAttached() ? "a rocket attached" : "no rocket",
                 this.ticksSinceFirework
@@ -1775,14 +1775,14 @@ public class ControlFly extends Module {
     private void debugLine() {
         if (BepSettings.debug() && ++this.debugTicks >= 40) {
             this.debugTicks = 0;
-            Vec3d velocity = this.mc.player.getVelocity();
+            Vec3 velocity = this.mc.player.getDeltaMovement();
             this.info(
                 "%.1f b/s | %.1f b/s vertical | Y %.0f | pitch %.0f | %s%s | %s, %d catch-up ticks paced",
                 new Object[]{
-                    velocity.horizontalLength() * 20.0,
+                    velocity.horizontalDistance() * 20.0,
                     velocity.y * 20.0,
                     this.mc.player.getY(),
-                    this.mc.player.getPitch(),
+                    this.mc.player.getXRot(),
                     this.flightState(),
                     this.chestSwap.get() && this.glideSwap.isEngaged() ? " | chest swap " + this.glideSwap.stats() : "",
                     this.glideSwap.telemetry(),

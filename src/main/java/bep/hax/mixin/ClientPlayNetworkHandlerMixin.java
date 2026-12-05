@@ -6,36 +6,36 @@ import bep.hax.modules.Pitch40;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.RotationUtils;
 import meteordevelopment.meteorclient.MeteorClient;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin({ClientPlayNetworkHandler.class})
+@Mixin({ClientPacketListener.class})
 public abstract class ClientPlayNetworkHandlerMixin {
     public ClientPlayNetworkHandlerMixin() {
     }
 
     @Inject(
-        method = {"onPlayerPositionLook"},
+        method = {"handleMovePlayer"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/network/ClientConnection;send(Lnet/minecraft/network/packet/Packet;)V",
+            target = "Lnet/minecraft/network/Connection;send(Lnet/minecraft/network/protocol/Packet;)V",
             ordinal = 0
         )}
     )
-    private void bephax$resetAppliedRotation(PlayerPositionLookS2CPacket packet, CallbackInfo ci) {
-        RotationUtils.getInstance().beforeTeleportApplied((ClientPlayNetworkHandler)(Object)this);
+    private void bephax$resetAppliedRotation(ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
+        RotationUtils.getInstance().beforeTeleportApplied((ClientPacketListener)(Object)this);
     }
 
     @Inject(
-        method = {"onPlayerPositionLook"},
+        method = {"handleMovePlayer"},
         at = {@At("HEAD")}
     )
-    private void bephax$flushPongsBeforeTeleport(PlayerPositionLookS2CPacket packet, CallbackInfo ci) {
-        if (MeteorClient.mc.isOnThread()) {
+    private void bephax$flushPongsBeforeTeleport(ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
+        if (MeteorClient.mc.isSameThread()) {
             ChestSwapGlide.beforeTeleportApplied(packet);
             ElytraBounce.beforeTeleportApplied(packet);
             ControlFly.beforeTeleportApplied();

@@ -24,16 +24,16 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.Map.Entry;
 import meteordevelopment.meteorclient.systems.friends.Friends;
-import net.minecraft.util.Formatting;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.client.gui.PlayerSkinDrawer;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import org.lwjgl.glfw.GLFW;
 
 public class ManeWindow extends LiveWindow {
@@ -43,31 +43,31 @@ public class ManeWindow extends LiveWindow {
     int scrollBarHeight = 50;
     static int listScrollPosition = 0;
     boolean scrolling = false;
-    public static TextFieldWidget searchField;
+    public static EditBox searchField;
     public static List<ManeWindow.BuddyListEntry> buddyListEntries = new ArrayList<>();
     final int buddyListX = 5;
     final int buddyListY = titlebarHeight + 44;
     final int footer = 13;
     private static int mainWindowColor = 0;
-    private static final Formatting[] MINECRAFT_COLORS = new Formatting[]{
-        Formatting.BLACK,
-        Formatting.DARK_BLUE,
-        Formatting.DARK_GREEN,
-        Formatting.DARK_AQUA,
-        Formatting.DARK_RED,
-        Formatting.DARK_PURPLE,
-        Formatting.GOLD,
-        Formatting.GRAY,
-        Formatting.DARK_GRAY,
-        Formatting.BLUE,
-        Formatting.GREEN,
-        Formatting.AQUA,
-        Formatting.RED,
-        Formatting.LIGHT_PURPLE,
-        Formatting.YELLOW,
-        Formatting.WHITE
+    private static final ChatFormatting[] MINECRAFT_COLORS = new ChatFormatting[]{
+        ChatFormatting.BLACK,
+        ChatFormatting.DARK_BLUE,
+        ChatFormatting.DARK_GREEN,
+        ChatFormatting.DARK_AQUA,
+        ChatFormatting.DARK_RED,
+        ChatFormatting.DARK_PURPLE,
+        ChatFormatting.GOLD,
+        ChatFormatting.GRAY,
+        ChatFormatting.DARK_GRAY,
+        ChatFormatting.BLUE,
+        ChatFormatting.GREEN,
+        ChatFormatting.AQUA,
+        ChatFormatting.RED,
+        ChatFormatting.LIGHT_PURPLE,
+        ChatFormatting.YELLOW,
+        ChatFormatting.WHITE
     };
-    private static final Identifier IRC_ICON = Identifier.of("livemessage", "irc_icon.png");
+    private static final Identifier IRC_ICON = Identifier.fromNamespaceAndPath("livemessage", "irc_icon.png");
     private static int lastBuddyListSize = 0;
     private static final long BUDDYLIST_REFRESH_MS = 250L;
     private static long lastBuddylistRefresh = 0L;
@@ -76,19 +76,19 @@ public class ManeWindow extends LiveWindow {
     ManeWindow() {
         this.liveProfile = new LiveProfileCache.LiveProfile();
         this.liveProfile.username = this.mc.player.getName().getString();
-        this.liveProfile.uuid = this.mc.player.getUuid();
+        this.liveProfile.uuid = this.mc.player.getUUID();
         this.closeButton = false;
         this.w = 150;
         this.minw = 150;
         this.maxw = 150;
         this.loadMainWindowColor();
-        searchField = new TextFieldWidget(this.mc.textRenderer, 9, this.h - 16, this.w - 18, 12, Text.literal(""));
+        searchField = new EditBox(this.mc.font, 9, this.h - 16, this.w - 18, 12, Component.literal(""));
         searchField.setMaxLength(16);
-        searchField.setDrawsBackground(false);
+        searchField.setBordered(false);
         searchField.setFocused(true);
-        searchField.setText("");
-        searchField.setEditableColor(-1);
-        searchField.setUneditableColor(-8355712);
+        searchField.setValue("");
+        searchField.setTextColor(-1);
+        searchField.setTextColorUneditable(-8355712);
         this.initButtons();
     }
 
@@ -115,7 +115,7 @@ public class ManeWindow extends LiveWindow {
                 reader.close();
                 if (json.has("customColor")) {
                     mainWindowColor = json.get("customColor").getAsInt();
-                    this.primaryColor = mainWindowColor != 0 ? mainWindowColor : GuiUtil.getWindowColor(this.mc.player.getUuid());
+                    this.primaryColor = mainWindowColor != 0 ? mainWindowColor : GuiUtil.getWindowColor(this.mc.player.getUUID());
                 }
             }
         } catch (Exception var9) {
@@ -142,8 +142,8 @@ public class ManeWindow extends LiveWindow {
             currentIndex = -1;
         } else {
             for (int i = 0; i < MINECRAFT_COLORS.length; i++) {
-                if (MINECRAFT_COLORS[i].isColor() && MINECRAFT_COLORS[i].getColorValue() != null) {
-                    int colorValue = MINECRAFT_COLORS[i].getColorValue() | 0xFF000000;
+                if (MINECRAFT_COLORS[i].isColor() && MINECRAFT_COLORS[i].getColor() != null) {
+                    int colorValue = MINECRAFT_COLORS[i].getColor() | 0xFF000000;
                     if (mainWindowColor == colorValue) {
                         currentIndex = i;
                         break;
@@ -156,10 +156,10 @@ public class ManeWindow extends LiveWindow {
         if (currentIndex == MINECRAFT_COLORS.length) {
             mainWindowColor = 0;
             this.saveMainWindowColor();
-            this.primaryColor = GuiUtil.getWindowColor(this.mc.player.getUuid());
+            this.primaryColor = GuiUtil.getWindowColor(this.mc.player.getUUID());
             LiveMessage.LOG.info("Main window color reset to default (0x{})", Integer.toHexString(this.primaryColor).toUpperCase());
-        } else if (MINECRAFT_COLORS[currentIndex].isColor() && MINECRAFT_COLORS[currentIndex].getColorValue() != null) {
-            mainWindowColor = MINECRAFT_COLORS[currentIndex].getColorValue() | 0xFF000000;
+        } else if (MINECRAFT_COLORS[currentIndex].isColor() && MINECRAFT_COLORS[currentIndex].getColor() != null) {
+            mainWindowColor = MINECRAFT_COLORS[currentIndex].getColor() | 0xFF000000;
             this.primaryColor = mainWindowColor;
             LiveMessage.LOG.info("Main window color changed to: 0x{} (index {})", Integer.toHexString(mainWindowColor).toUpperCase(), currentIndex);
         }
@@ -238,7 +238,7 @@ public class ManeWindow extends LiveWindow {
         return (int)(progress * 128.0F);
     }
 
-    private void drawProfilePic(DrawContext context, int x, int y, UUID uuid) {
+    private void drawProfilePic(GuiGraphics context, int x, int y, UUID uuid) {
         boolean removeHat = this.lastMouseX > this.x + x
             && this.lastMouseX < this.x + x + 32
             && this.lastMouseY > this.y + y
@@ -247,9 +247,9 @@ public class ManeWindow extends LiveWindow {
         int displaySize = Math.round(32.0F + progress * 224.0F);
         int displayX = Math.round(x - progress * 32.0F);
         int displayY = Math.round(y - progress * 32.0F);
-        PlayerListEntry entry = this.mc.getNetworkHandler().getPlayerListEntry(uuid);
+        PlayerInfo entry = this.mc.getConnection().getPlayerInfo(uuid);
         if (entry != null) {
-            PlayerSkinDrawer.draw(context, entry.getSkinTextures(), displayX, displayY, displaySize, GuiUtil.fade(-1));
+            PlayerFaceRenderer.draw(context, entry.getSkin(), displayX, displayY, displaySize, GuiUtil.fade(-1));
         }
     }
 
@@ -284,7 +284,7 @@ public class ManeWindow extends LiveWindow {
     public void mouseWheel(int mWheelState) {
         int maxVisibleLines = (this.h - (this.buddyListY + 13 + 15)) / 12;
         int maxScroll = Math.max(0, buddyListEntries.size() - maxVisibleLines);
-        boolean shift = GLFW.glfwGetKey(this.mc.getWindow().getHandle(), 340) == 1;
+        boolean shift = GLFW.glfwGetKey(this.mc.getWindow().handle(), 340) == 1;
         int scrollAmount = shift ? 5 : 1;
         if (mWheelState < 0) {
             listScrollPosition = Math.min(maxScroll, listScrollPosition + scrollAmount);
@@ -302,7 +302,7 @@ public class ManeWindow extends LiveWindow {
             int maxScroll = Math.max(0, buddyListEntries.size() - maxVisibleLines);
             int availableScrollArea = this.h - (this.buddyListY + 10 + 13) - this.scrollBarHeight;
             int relativeMouseY = (int)mouseY - (this.dragY + this.buddyListY + this.y);
-            listScrollPosition = (int)MathHelper.clamp((float)(relativeMouseY * maxScroll) / availableScrollArea, 0.0F, maxScroll);
+            listScrollPosition = (int)Mth.clamp((float)(relativeMouseY * maxScroll) / availableScrollArea, 0.0F, maxScroll);
         } else {
             super.handleMouseDrag(mouseX, mouseY);
         }
@@ -362,7 +362,7 @@ public class ManeWindow extends LiveWindow {
 
     private static boolean searchFilter(String username) {
         try {
-            String searchText = searchField.getText().trim().toLowerCase(Locale.ROOT);
+            String searchText = searchField.getValue().trim().toLowerCase(Locale.ROOT);
             return searchText.isEmpty() ? false : !username.toLowerCase(Locale.ROOT).contains(searchText);
         } catch (Exception var2) {
             return false;
@@ -370,7 +370,7 @@ public class ManeWindow extends LiveWindow {
     }
 
     private static void updateBuddylist() {
-        String searchText = searchField != null ? searchField.getText() : "";
+        String searchText = searchField != null ? searchField.getValue() : "";
         long now = System.currentTimeMillis();
         if (lastSearchText == null || !searchText.equals(lastSearchText) || now - lastBuddylistRefresh >= 250L) {
             lastSearchText = searchText;
@@ -384,21 +384,21 @@ public class ManeWindow extends LiveWindow {
         Friends friends = Friends.get();
         EnemyManager enemyManager = EnemyManager.get();
         Map<UUID, String> onlinePlayers = new HashMap<>();
-        if (MinecraftClient.getInstance().getNetworkHandler() != null) {
-            for (PlayerListEntry entry : MinecraftClient.getInstance().getNetworkHandler().getPlayerList()) {
+        if (Minecraft.getInstance().getConnection() != null) {
+            for (PlayerInfo entry : Minecraft.getInstance().getConnection().getOnlinePlayers()) {
                 GameProfile gameProfile = entry.getProfile();
                 UUID uuid = gameProfile.id();
-                if (!uuid.equals(MinecraftClient.getInstance().player.getUuid())) {
+                if (!uuid.equals(Minecraft.getInstance().player.getUUID())) {
                     onlinePlayers.put(uuid, gameProfile.name());
                 }
             }
         }
 
         Set<UUID> nearbyPlayerUUIDs = new HashSet<>();
-        if (MinecraftClient.getInstance().world != null) {
-            for (PlayerEntity player : MinecraftClient.getInstance().world.getPlayers()) {
-                if (player != MinecraftClient.getInstance().player) {
-                    nearbyPlayerUUIDs.add(player.getUuid());
+        if (Minecraft.getInstance().level != null) {
+            for (Player player : Minecraft.getInstance().level.players()) {
+                if (player != Minecraft.getInstance().player) {
+                    nearbyPlayerUUIDs.add(player.getUUID());
                 }
             }
         }
@@ -506,21 +506,21 @@ public class ManeWindow extends LiveWindow {
         lastBuddyListSize = buddyListEntries.size();
     }
 
-    public void drawBuddylist(DrawContext context, int availableWidth) {
+    public void drawBuddylist(GuiGraphics context, int availableWidth) {
         int lineHeight = 0;
         Friends friends = Friends.get();
         EnemyManager enemyManager = EnemyManager.get();
         int maxVisibleLines = (this.h - (this.buddyListY + 13 + 15)) / 12;
         int maxScroll = Math.max(0, buddyListEntries.size() - maxVisibleLines);
-        listScrollPosition = MathHelper.clamp(listScrollPosition, 0, maxScroll);
+        listScrollPosition = Mth.clamp(listScrollPosition, 0, maxScroll);
 
         for (int i = listScrollPosition; i < buddyListEntries.size() && lineHeight < maxVisibleLines; i++) {
             ManeWindow.BuddyListEntry buddyListEntry = buddyListEntries.get(i);
             int yPos = this.buddyListY + 5 + 12 * lineHeight;
             if (buddyListEntry.uuid != null) {
-                PlayerListEntry tabEntry = this.mc.getNetworkHandler() != null ? this.mc.getNetworkHandler().getPlayerListEntry(buddyListEntry.uuid) : null;
+                PlayerInfo tabEntry = this.mc.getConnection() != null ? this.mc.getConnection().getPlayerInfo(buddyListEntry.uuid) : null;
                 if (tabEntry != null) {
-                    PlayerSkinDrawer.draw(context, tabEntry.getSkinTextures(), 10, yPos - 1, 10);
+                    PlayerFaceRenderer.draw(context, tabEntry.getSkin(), 10, yPos - 1, 10);
                 }
             }
 
@@ -541,7 +541,7 @@ public class ManeWindow extends LiveWindow {
             }
 
             int maxTextWidth = availableWidth - 10;
-            String clippedText = this.fontRenderer.trimToWidth(buddyText, maxTextWidth);
+            String clippedText = this.fontRenderer.plainSubstrByWidth(buddyText, maxTextWidth);
             this.drawText(context, clippedText, 10, yPos, textColor, false);
             if (buddyListEntry.uuid != null) {
                 int unreads = LivemessageGui.unreadMessages.getOrDefault(buddyListEntry.uuid, 0);
@@ -559,7 +559,7 @@ public class ManeWindow extends LiveWindow {
     }
 
     @Override
-    public void drawWindow(DrawContext context, int bgColor, int fgColor) {
+    public void drawWindow(GuiGraphics context, int bgColor, int fgColor) {
         this.title = "Livemessage";
         super.drawWindow(context, bgColor, fgColor);
         this.updateButtonStates();
@@ -615,7 +615,7 @@ public class ManeWindow extends LiveWindow {
         this.drawProfilePic(context, 5, titlebarHeight + 5, this.liveProfile.uuid);
         GuiUtil.drawRect(context, 4, this.h - 13 - 5 - 1, this.w - 10 + 2, 15, GuiUtil.getSingleRGB(64));
         GuiUtil.drawRect(context, 5, this.h - 13 - 5, this.w - 10, 13, GuiUtil.getSingleRGB(24));
-        if (searchField.getText().trim().length() == 0) {
+        if (searchField.getValue().trim().length() == 0) {
             this.drawText(context, Lang.tr("Search..."), 8, this.h - 13 - 2, GuiUtil.getSingleRGB(64), false);
         }
 
@@ -623,14 +623,14 @@ public class ManeWindow extends LiveWindow {
     }
 
     @Override
-    public void drawTextFields(DrawContext context) {
-        context.getMatrices().translate(this.x, this.y);
-        searchField.setEditableColor(this.active ? -1 : -8355712);
+    public void drawTextFields(GuiGraphics context) {
+        context.pose().translate(this.x, this.y);
+        searchField.setTextColor(this.active ? -1 : -8355712);
         searchField.setX(8);
         searchField.setY(this.h - 13 - 2);
         searchField.setWidth(this.w - 18);
         searchField.render(context, this.lastMouseX - this.x, this.lastMouseY - this.y, 0.0F);
-        context.getMatrices().translate(-this.x, -this.y);
+        context.pose().translate(-this.x, -this.y);
     }
 
     public static class BuddyListEntry {

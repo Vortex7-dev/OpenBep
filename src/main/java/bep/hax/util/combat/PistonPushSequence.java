@@ -1,10 +1,10 @@
 package bep.hax.util.combat;
 
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.block.PistonBlock;
-import net.minecraft.block.BlockState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
+import net.minecraft.world.level.block.state.BlockState;
 
 public final class PistonPushSequence {
     private final BlockPos piston;
@@ -68,16 +68,16 @@ public final class PistonPushSequence {
             if (this.piston.equals(pos)) {
                 if (matchesPiston(state, this.facing)) {
                     this.pistonConfirmed = true;
-                    if ((Boolean)state.get(PistonBlock.EXTENDED)) {
+                    if ((Boolean)state.getValue(PistonBaseBlock.EXTENDED)) {
                         this.extended(tick);
                     }
-                } else if (!state.isReplaceable()) {
+                } else if (!state.canBeReplaced()) {
                     this.fail("Piston cell taken or the piston faces the wrong way");
                 } else if (this.pistonConfirmed) {
                     this.fail("Piston removed");
                 }
             } else if (this.power != null && this.power.equals(pos)) {
-                if (state.isOf(Blocks.REDSTONE_BLOCK)) {
+                if (state.is(Blocks.REDSTONE_BLOCK)) {
                     this.powerConfirmed = true;
                     if (this.stage == PistonPushSequence.Stage.Power) {
                         this.sent(tick);
@@ -126,8 +126,8 @@ public final class PistonPushSequence {
     }
 
     public static boolean matchesPiston(BlockState state, Direction facing) {
-        return (state.isOf(Blocks.PISTON) || state.isOf(Blocks.STICKY_PISTON))
-            && state.get(PistonBlock.FACING) == facing;
+        return (state.is(Blocks.PISTON) || state.is(Blocks.STICKY_PISTON))
+            && state.getValue(PistonBaseBlock.FACING) == facing;
     }
 
     public static enum Stage {

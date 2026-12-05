@@ -7,10 +7,10 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.StringSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.InventoryMenu;
 
 public class GhostContainer extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -69,19 +69,19 @@ public class GhostContainer extends Module {
     }
 
     public boolean canGhost() {
-        if (this.mc.player == null || this.mc.world == null) {
+        if (this.mc.player == null || this.mc.level == null) {
             return false;
-        } else if (!(this.mc.currentScreen instanceof HandledScreen)) {
+        } else if (!(this.mc.screen instanceof AbstractContainerScreen)) {
             return false;
         } else {
-            ScreenHandler handler = this.mc.player.currentScreenHandler;
-            return handler != null && !(handler instanceof PlayerScreenHandler);
+            AbstractContainerMenu handler = this.mc.player.containerMenu;
+            return handler != null && !(handler instanceof InventoryMenu);
         }
     }
 
     public void ghostClose() {
         if (this.canGhost()) {
-            int syncId = this.mc.player.currentScreenHandler.syncId;
+            int syncId = this.mc.player.containerMenu.containerId;
             this.mc.setScreen(null);
             if ((Boolean)this.notify.get()) {
                 this.info("Container left open server-side (syncId (highlight)%d(default)).", new Object[]{syncId});
@@ -92,8 +92,8 @@ public class GhostContainer extends Module {
     @EventHandler
     private void onSend(Send event) {
         if ((Boolean)this.interceptClosePacket.get()) {
-            if (event.packet instanceof CloseHandledScreenC2SPacket) {
-                if (this.mc.player != null && !(this.mc.player.currentScreenHandler instanceof PlayerScreenHandler)) {
+            if (event.packet instanceof ServerboundContainerClosePacket) {
+                if (this.mc.player != null && !(this.mc.player.containerMenu instanceof InventoryMenu)) {
                     event.cancel();
                 }
             }
