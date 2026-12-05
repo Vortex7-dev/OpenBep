@@ -1,88 +1,98 @@
 package bep.hax.modules.livemessage.gui;
+
 import bep.hax.modules.livemessage.LiveMessage;
+import bep.hax.modules.livemessage.irc.IrcWindow;
 import bep.hax.modules.livemessage.util.LiveProfileCache;
 import bep.hax.modules.livemessage.util.LivemessageUtil;
+import bep.hax.util.FadeAnimator;
+import bep.hax.util.Lang;
+import bep.hax.util.WordFilter;
 import com.google.gson.Gson;
-import meteordevelopment.meteorclient.systems.friends.Friends;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.client.toast.SystemToast;
-import net.minecraft.client.toast.ToastManager;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
-import java.util.*;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import net.minecraft.client.input.CharInput;
+import net.minecraft.client.input.KeyInput;
+import net.minecraft.client.gui.Click;
+import net.minecraft.text.Text;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.gui.Element;
+import net.minecraft.client.toast.SystemToast;
+import net.minecraft.client.toast.ToastManager;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.toast.SystemToast.Type;
+
 public class LivemessageGui extends Screen {
-    public LivemessageGui() {
-        super(Text.literal("Livemessage"));
-        if (client != null) {
-            setScl();
-        }
-    }
-    public static boolean buddiesLoaded = false;
     public static List<UUID> chats = new CopyOnWriteArrayList<>();
     public static List<UUID> recentChats = new CopyOnWriteArrayList<>();
     public static Map<UUID, Integer> unreadMessages = new ConcurrentHashMap<>();
     public static List<LiveWindow> liveWindows = new CopyOnWriteArrayList<>();
-    public static double sclOrig = 1;
-    public static double scl = 1;
+    private static LiveWindow lastActiveChatWindow = null;
+    public static double scl = 1.0;
     public static int screenHeight = 600;
     public static int screenWidth = 800;
     private LiveWindow activeWindow = null;
-    private boolean initialized = false;
-    public static void handleBtn(int action) {
-        switch (action) {
-            case 0:
-                liveWindows.get(liveWindows.size() - 1).deactivateWindow();
-                liveWindows.add(new ManeWindow());
-                break;
+    public static float currentFadeAlpha = 1.0F;
+    private final FadeAnimator fade = new FadeAnimator();
+    private boolean closing = false;
+
+    public LivemessageGui() {
+        super(Text.literal("Livemessage"));
+        if (this.client != null) {
+            this.setScl();
         }
     }
+
     public static void loadBuddies() {
         chats.clear();
-        buddiesLoaded = true;
         File folder = LivemessageUtil.MESSAGES_FOLDER.toFile();
         File[] listOfFiles = folder.listFiles();
         if (listOfFiles != null) {
             for (File file : listOfFiles) {
-                if (file.isFile()) {
-                    UUID uuid = UUID.fromString(file.getName().substring(0, 36));
-                    chats.add(uuid);
+                if (file.isFile() && file.getName().length() == 42 && file.getName().endsWith(".jsonl")) {
+                    try {
+                        chats.add(UUID.fromString(file.getName().substring(0, 36)));
+                    } catch (IllegalArgumentException var7) {
+                    }
                 }
             }
         }
+
         Collections.sort(chats);
     }
-    public static void markAllAsRead() {
-        unreadMessages.clear();
-    }
+
     public void setScl() {
-        int guiScale = LiveMessage.INSTANCE.guiScale.get();
+        double guiScale = (Double)LiveMessage.INSTANCE.guiScale.get();
         scl = 1.0 / guiScale;
-        screenHeight = (int) (client.getWindow().getScaledHeight() / guiScale);
-        screenWidth = (int) (client.getWindow().getScaledWidth() / guiScale);
+        screenHeight = (int)(this.client.getWindow().getScaledHeight() / guiScale);
+        screenWidth = (int)(this.client.getWindow().getScaledWidth() / guiScale);
     }
-    @Override
+
     protected void init() {
-        setScl();
+        this.setScl();
         loadBuddies();
-        if (liveWindows.isEmpty())
+        if (liveWindows.isEmpty()) {
             liveWindows.add(new ManeWindow());
+        }
+
+        this.restoreLastActiveChatWindow();
     }
-    @Override
+
     public void removed() {
-        activeWindow = null;
+        this.activeWindow = null;
+        this.saveLastActiveChatWindow();
+
         for (LiveWindow window : liveWindows) {
-            if (window instanceof ChatWindow) {
-                ChatWindow chatWindow = (ChatWindow) window;
+            if (window instanceof ChatWindow chatWindow) {
                 if (chatWindow.inputField != null) {
                     chatWindow.inputField.setFocused(false);
                 }
@@ -90,28 +100,56 @@ public class LivemessageGui extends Screen {
                 if (ManeWindow.searchField != null) {
                     ManeWindow.searchField.setFocused(false);
                 }
+            } else if (window instanceof IrcWindow ircWindow && ircWindow.inputField != null) {
+                ircWindow.inputField.setFocused(false);
             }
         }
+
         super.removed();
     }
-    public static void openChatWindow(final UUID uuid) {
-        if (uuid == null)
-            return;
-        liveWindows.get(liveWindows.size() - 1).deactivateWindow();
-        for (LiveWindow liveWindow : liveWindows) {
-            if (!(liveWindow instanceof ChatWindow)) {
-                continue;
-            }
-            final ChatWindow chatWindow = (ChatWindow) liveWindow;
-            if (chatWindow.liveProfile.uuid.equals(uuid)) {
-                chatWindow.activateWindow();
-                liveWindows.removeIf(it -> it == chatWindow);
-                liveWindows.add(chatWindow);
-                return;
+
+    private void saveLastActiveChatWindow() {
+        if (!liveWindows.isEmpty()) {
+            LiveWindow topWindow = liveWindows.get(liveWindows.size() - 1);
+            if (topWindow instanceof ChatWindow || topWindow instanceof IrcWindow) {
+                lastActiveChatWindow = topWindow;
             }
         }
-        addChatWindow(new ChatWindow(uuid));
     }
+
+    private void restoreLastActiveChatWindow() {
+        if (lastActiveChatWindow != null && liveWindows.contains(lastActiveChatWindow)) {
+            liveWindows.get(liveWindows.size() - 1).deactivateWindow();
+            liveWindows.remove(lastActiveChatWindow);
+            liveWindows.add(lastActiveChatWindow);
+            lastActiveChatWindow.activateWindow();
+            if (lastActiveChatWindow instanceof ChatWindow chatWindow) {
+                if (chatWindow.inputField != null) {
+                    chatWindow.inputField.setFocused(true);
+                }
+            } else if (lastActiveChatWindow instanceof IrcWindow ircWindow && ircWindow.inputField != null) {
+                ircWindow.inputField.setFocused(true);
+            }
+        }
+    }
+
+    public static void openChatWindow(UUID uuid) {
+        if (uuid != null) {
+            liveWindows.get(liveWindows.size() - 1).deactivateWindow();
+
+            for (LiveWindow liveWindow : liveWindows) {
+                if (liveWindow instanceof ChatWindow chatWindow && chatWindow.liveProfile.uuid.equals(uuid)) {
+                    chatWindow.activateWindow();
+                    liveWindows.removeIf(it -> it == chatWindow);
+                    liveWindows.add(chatWindow);
+                    return;
+                }
+            }
+
+            addChatWindow(new ChatWindow(uuid));
+        }
+    }
+
     private static void addChatWindow(ChatWindow chatWindow) {
         if (chatWindow.valid) {
             liveWindows.add(chatWindow);
@@ -119,37 +157,40 @@ public class LivemessageGui extends Screen {
             liveWindows.get(liveWindows.size() - 1).activateWindow();
         }
     }
-    @Override
+
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        liveWindows.get(liveWindows.size() - 1).mouseWheel((int) verticalAmount);
+        liveWindows.get(liveWindows.size() - 1).mouseWheel((int)verticalAmount);
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
-    @Override
+
     public boolean mouseDragged(Click click, double deltaX, double deltaY) {
-        if (activeWindow != null) {
-            int virtualX = (int) (click.x() / LiveMessage.INSTANCE.guiScale.get());
-            int virtualY = (int) (click.y() / LiveMessage.INSTANCE.guiScale.get());
-            activeWindow.handleMouseDrag(virtualX, virtualY);
+        if (this.activeWindow != null) {
+            int virtualX = (int)(click.x() / (Double)LiveMessage.INSTANCE.guiScale.get());
+            int virtualY = (int)(click.y() / (Double)LiveMessage.INSTANCE.guiScale.get());
+            this.activeWindow.handleMouseDrag(virtualX, virtualY);
         }
+
         return super.mouseDragged(click, deltaX, deltaY);
     }
-    @Override
+
     public void mouseMoved(double mouseX, double mouseY) {
         if (!liveWindows.isEmpty()) {
-            int virtualX = (int) (mouseX / LiveMessage.INSTANCE.guiScale.get());
-            int virtualY = (int) (mouseY / LiveMessage.INSTANCE.guiScale.get());
+            int virtualX = (int)(mouseX / (Double)LiveMessage.INSTANCE.guiScale.get());
+            int virtualY = (int)(mouseY / (Double)LiveMessage.INSTANCE.guiScale.get());
             liveWindows.get(liveWindows.size() - 1).mouseMove(virtualX, virtualY);
         }
+
         super.mouseMoved(mouseX, mouseY);
     }
-    @Override
+
     public boolean mouseClicked(Click click, boolean doubled) {
         if (!liveWindows.isEmpty()) {
-            int guiScale = LiveMessage.INSTANCE.guiScale.get();
-            int virtualX = (int) (click.x() / guiScale);
-            int virtualY = (int) (click.y() / guiScale);
+            double guiScale = (Double)LiveMessage.INSTANCE.guiScale.get();
+            int virtualX = (int)(click.x() / guiScale);
+            int virtualY = (int)(click.y() / guiScale);
             int button = click.button();
             LiveWindow clickedWindow = null;
+
             for (int i = liveWindows.size() - 1; i >= 0; i--) {
                 LiveWindow liveWindow = liveWindows.get(i);
                 if (liveWindow.mouseInWindow(virtualX, virtualY)) {
@@ -163,143 +204,216 @@ public class LivemessageGui extends Screen {
                     break;
                 }
             }
+
             if (clickedWindow != null) {
-                activeWindow = clickedWindow;
-                activeWindow.mouseClicked(virtualX, virtualY, button);
+                this.activeWindow = clickedWindow;
+                this.activeWindow.mouseClicked(virtualX, virtualY, button);
             }
         }
+
         return super.mouseClicked(click, doubled);
     }
-    @Override
+
     public boolean mouseReleased(Click click) {
-        if (activeWindow != null) {
-            int virtualX = (int) (click.x() / LiveMessage.INSTANCE.guiScale.get());
-            int virtualY = (int) (click.y() / LiveMessage.INSTANCE.guiScale.get());
-            activeWindow.mouseReleased(virtualX, virtualY, click.button());
-            activeWindow = null;
+        if (this.activeWindow != null) {
+            int virtualX = (int)(click.x() / (Double)LiveMessage.INSTANCE.guiScale.get());
+            int virtualY = (int)(click.y() / (Double)LiveMessage.INSTANCE.guiScale.get());
+            this.activeWindow.mouseReleased(virtualX, virtualY, click.button());
+            this.activeWindow = null;
         }
+
         return super.mouseReleased(click);
     }
-    @Override
+
     public boolean keyPressed(KeyInput input) {
         if (!liveWindows.isEmpty()) {
             LiveWindow activeWindow = liveWindows.get(liveWindows.size() - 1);
             activeWindow.handleKeyInput(input);
-            activeWindow.keyTyped((char) 0, input.key());
+            activeWindow.keyTyped('\u0000', input.key());
         }
-        return super.keyPressed(input);
+
+        if (this.isAnyTextFieldFocused()) {
+            return input.key() == 256 ? super.keyPressed(input) : true;
+        } else {
+            return super.keyPressed(input);
+        }
     }
-    @Override
+
     public boolean charTyped(CharInput input) {
         if (!liveWindows.isEmpty()) {
             LiveWindow activeWindow = liveWindows.get(liveWindows.size() - 1);
             activeWindow.handleCharInput(input);
-            activeWindow.keyTyped((char) input.codepoint(), 0);
+            activeWindow.keyTyped((char)input.codepoint(), 0);
         }
-        return super.charTyped(input);
+
+        return this.isAnyTextFieldFocused() ? true : super.charTyped(input);
     }
+
     public static boolean newMessage(String username, String message, boolean sentByMe) {
         LiveProfileCache.LiveProfile profile = LiveProfileCache.getLiveprofileFromName(username);
-        if (profile == null) return false;
-        final UUID uuid = profile.uuid;
-        boolean doHide = false;
-        if (uuid != null) {
-            try {
-                Gson gson = new Gson();
-                FileWriter fw = new FileWriter(LivemessageUtil.MESSAGES_FOLDER.resolve(uuid.toString() + ".jsonl").toFile(), true);
-                BufferedWriter bw = new BufferedWriter(fw);
-                bw.write(gson.toJson(new ChatWindow.ChatMessage(message, sentByMe, System.currentTimeMillis(), MinecraftClient.getInstance().player.getUuid())));
-                bw.newLine();
-                bw.close();
-            } catch (Exception e) {
-                bep.hax.modules.livemessage.LiveMessage.LOG.error("Failed to write message to history file for UUID: {}", uuid, e);
-            }
-            if (!chats.contains(uuid)) {
-                chats.add(uuid);
-                Collections.sort(chats);
-            }
-            recentChats.remove(uuid);
-            recentChats.add(0, uuid);
-            if (recentChats.size() > 10) {
-                recentChats.remove(recentChats.size() - 1);
-            }
-            if (!sentByMe) {
-                unreadMessages.put(uuid, unreadMessages.getOrDefault(uuid, 0) + 1);
-                if (LiveMessage.INSTANCE.toastsEnabled.get()) {
-                    MinecraftClient mc = MinecraftClient.getInstance();
-                    ToastManager toastManager = mc.getToastManager();
-                    toastManager.add(new SystemToast(
-                        SystemToast.Type.NARRATOR_TOGGLE,
-                        Text.literal("DM from " + username),
-                        Text.literal(message)
-                    ));
+        if (profile == null) {
+            return false;
+        } else {
+            UUID uuid = profile.uuid;
+            boolean doHide = false;
+            if (uuid != null) {
+                try {
+                    Gson gson = new Gson();
+                    FileWriter fw = new FileWriter(LivemessageUtil.MESSAGES_FOLDER.resolve(uuid.toString() + ".jsonl").toFile(), true);
+                    BufferedWriter bw = new BufferedWriter(fw);
+                    bw.write(
+                        gson.toJson(new ChatWindow.ChatMessage(message, sentByMe, System.currentTimeMillis(), MinecraftClient.getInstance().player.getUuid()))
+                    );
+                    bw.newLine();
+                    bw.close();
+                } catch (Exception var10) {
+                    LiveMessage.LOG.error("Failed to write message to history file for UUID: {}", uuid, var10);
                 }
-                if (LiveMessage.INSTANCE.soundsEnabled.get()) {
-                    MinecraftClient.getInstance().player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);
+
+                if (!chats.contains(uuid)) {
+                    chats.add(uuid);
+                    Collections.sort(chats);
                 }
-            } else {
-                if (LiveMessage.INSTANCE.readOnReply.get())
-                    unreadMessages.put(uuid, 0);
+
+                recentChats.remove(uuid);
+                recentChats.add(0, uuid);
+                if (recentChats.size() > 10) {
+                    recentChats.remove(recentChats.size() - 1);
+                }
+
+                if (!WordFilter.drops(WordFilter.Surface.DIRECT_MESSAGES, message)) {
+                    if (!sentByMe) {
+                        unreadMessages.put(uuid, unreadMessages.getOrDefault(uuid, 0) + 1);
+                        if ((Boolean)LiveMessage.INSTANCE.toastsEnabled.get()) {
+                            MinecraftClient mc = MinecraftClient.getInstance();
+                            ToastManager toastManager = mc.getToastManager();
+                            toastManager.add(
+                                new SystemToast(
+                                    Type.NARRATOR_TOGGLE,
+                                    Text.literal(Lang.f("DM from %s", username)),
+                                    Text.literal(WordFilter.apply(WordFilter.Surface.DIRECT_MESSAGES, message))
+                                )
+                            );
+                        }
+
+                        if ((Boolean)LiveMessage.INSTANCE.soundsEnabled.get()) {
+                            MinecraftClient.getInstance().player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
+                        }
+                    } else if ((Boolean)LiveMessage.INSTANCE.readOnReply.get()) {
+                        unreadMessages.put(uuid, 0);
+                    }
+                }
+
+                if ((Boolean)LiveMessage.INSTANCE.hideMessages.get()) {
+                    doHide = true;
+                }
             }
-            if (LiveMessage.INSTANCE.hideMessages.get())
-                doHide = true;
-        }
-        for (LiveWindow liveWindow : liveWindows) {
-            if (!(liveWindow instanceof ChatWindow))
-                continue;
-            ChatWindow chatWindow = (ChatWindow) liveWindow;
-            if (username.equals(chatWindow.liveProfile.username)) {
-                chatWindow.chatHistory.add(new ChatWindow.ChatMessage(message, sentByMe, System.currentTimeMillis()));
-                break;
+
+            for (LiveWindow liveWindow : liveWindows) {
+                if (liveWindow instanceof ChatWindow chatWindow && username.equals(chatWindow.liveProfile.username)) {
+                    chatWindow.chatHistory.add(new ChatWindow.ChatMessage(message, sentByMe, System.currentTimeMillis()));
+                    int excess = chatWindow.chatHistory.size() - 500;
+                    if (excess > 0) {
+                        chatWindow.chatHistory.subList(0, excess).clear();
+                        chatWindow.chatScrollPosition = Math.clamp((long)(chatWindow.chatScrollPosition - excess), 0, chatWindow.chatHistory.size() - 1);
+                    }
+                    break;
+                }
             }
+
+            return doHide;
         }
-        return doHide;
     }
-    @Override
+
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        if (LiveMessage.INSTANCE != null && LiveMessage.INSTANCE.enableBlur.get()) {
+        if (LiveMessage.INSTANCE != null && (Boolean)LiveMessage.INSTANCE.enableBlur.get()) {
             super.renderBackground(context, mouseX, mouseY, delta);
         }
     }
-    @Override
+
+    public void close() {
+        boolean fadeEnabled = LiveMessage.INSTANCE != null && (Boolean)LiveMessage.INSTANCE.fadeAnimation.get();
+        if (fadeEnabled && !this.closing && currentFadeAlpha > 0.001F) {
+            this.closing = true;
+        } else {
+            super.close();
+        }
+    }
+
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        float reverseGuiScale = (float) (1f / scl);
-        if (LiveMessage.INSTANCE != null && LiveMessage.INSTANCE.enableBlur.get()) {
-            boolean shouldDrawBlur = false;
-            int blurAlpha = 0;
-            for (LiveWindow liveWindow : liveWindows) {
-                if (liveWindow instanceof ChatWindow) {
-                    ChatWindow chatWindow = (ChatWindow) liveWindow;
-                    if (chatWindow.shouldDrawBlur()) {
-                        shouldDrawBlur = true;
-                        blurAlpha = chatWindow.getBlurAlpha();
-                        break;
-                    }
-                } else if (liveWindow instanceof ManeWindow) {
-                    ManeWindow maneWindow = (ManeWindow) liveWindow;
-                    if (maneWindow.shouldDrawBlur()) {
+        boolean fadeEnabled = LiveMessage.INSTANCE != null && (Boolean)LiveMessage.INSTANCE.fadeAnimation.get();
+        double fadeDur = LiveMessage.INSTANCE != null ? (Double)LiveMessage.INSTANCE.fadeDuration.get() : 0.2;
+        this.fade.update(!this.closing, fadeDur, fadeEnabled);
+        currentFadeAlpha = fadeEnabled ? this.fade.alpha() : 1.0F;
+        if (!this.closing || fadeEnabled && !(this.fade.alpha() <= 0.001F)) {
+            float reverseGuiScale = (float)(1.0 / scl);
+            if (LiveMessage.INSTANCE != null && (Boolean)LiveMessage.INSTANCE.enableBlur.get()) {
+                boolean shouldDrawBlur = false;
+                int blurAlpha = 0;
+
+                for (LiveWindow liveWindow : liveWindows) {
+                    if (liveWindow instanceof ChatWindow chatWindow) {
+                        if (chatWindow.shouldDrawBlur()) {
+                            shouldDrawBlur = true;
+                            blurAlpha = chatWindow.getBlurAlpha();
+                            break;
+                        }
+                    } else if (liveWindow instanceof ManeWindow maneWindow && maneWindow.shouldDrawBlur()) {
                         shouldDrawBlur = true;
                         blurAlpha = maneWindow.getBlurAlpha();
                         break;
                     }
                 }
+
+                if (shouldDrawBlur) {
+                    context.fill(0, 0, this.width, this.height, GuiUtil.fade(GuiUtil.getRGBA(0, 0, 0, blurAlpha)));
+                }
             }
-            if (shouldDrawBlur) {
-                context.fill(0, 0, screenWidth, screenHeight, GuiUtil.getRGBA(0, 0, 0, blurAlpha));
+
+            context.getMatrices().scale(reverseGuiScale, reverseGuiScale);
+
+            for (LiveWindow liveWindowx : liveWindows) {
+                liveWindowx.preDrawWindow(context);
+                liveWindowx.drawTextFields(context);
             }
+
+            context.getMatrices().scale((float)scl, (float)scl);
+        } else {
+            this.closing = false;
+            currentFadeAlpha = 1.0F;
+            super.close();
         }
-        context.getMatrices().scale(reverseGuiScale, reverseGuiScale);
-        for (LiveWindow liveWindow : liveWindows) {
-            liveWindow.preDrawWindow(context);
-        }
-        for (LiveWindow liveWindow : liveWindows) {
-            liveWindow.drawTextFields(context);
-        }
-        context.getMatrices().scale((float) scl, (float) scl);
     }
-    @Override
+
     public boolean shouldPause() {
         return false;
+    }
+
+    public Element getFocused() {
+        TextFieldWidget focused = this.getFocusedTextField();
+        return (Element)(focused != null ? focused : super.getFocused());
+    }
+
+    private TextFieldWidget getFocusedTextField() {
+        for (LiveWindow window : liveWindows) {
+            if (window instanceof ChatWindow chatWindow) {
+                if (chatWindow.inputField != null && chatWindow.inputField.isFocused()) {
+                    return chatWindow.inputField;
+                }
+            } else if (window instanceof ManeWindow) {
+                if (ManeWindow.searchField != null && ManeWindow.searchField.isFocused()) {
+                    return ManeWindow.searchField;
+                }
+            } else if (window instanceof IrcWindow ircWindow && ircWindow.inputField != null && ircWindow.inputField.isFocused()) {
+                return ircWindow.inputField;
+            }
+        }
+
+        return null;
+    }
+
+    public boolean isAnyTextFieldFocused() {
+        return this.getFocusedTextField() != null;
     }
 }

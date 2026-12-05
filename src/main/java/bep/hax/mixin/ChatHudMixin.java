@@ -1,73 +1,114 @@
 package bep.hax.mixin;
-import net.minecraft.text.Text;
-import bep.hax.modules.AntiToS;
+
+import bep.hax.modules.PearlLoader;
 import bep.hax.modules.livemessage.LiveMessage;
 import bep.hax.modules.livemessage.gui.LivemessageGui;
 import bep.hax.modules.livemessage.util.LivemessageUtil;
+import bep.hax.util.BetterChatConfigHolder;
+import bep.hax.util.ChatFontRenderer;
+import bep.hax.util.WordFilterText;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import meteordevelopment.meteorclient.systems.modules.Modules;
+import net.minecraft.text.Text;
+import net.minecraft.client.gui.hud.ChatHudLine;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.MessageIndicator;
-import net.minecraft.network.message.MessageSignatureData;
-import net.minecraft.text.MutableText;
-import org.spongepowered.asm.mixin.Mixin;
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.hud.ChatHud;
+import net.minecraft.text.OrderedText;
+import net.minecraft.network.message.MessageSignatureData;
+import net.minecraft.client.gui.hud.MessageIndicator;
+import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import meteordevelopment.meteorclient.systems.modules.Modules;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import java.util.regex.Matcher;
-@Mixin(ChatHud.class)
+
+@Mixin({ChatHud.class})
 public class ChatHudMixin {
-    @Inject(method = "addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V", at = @At("HEAD"), cancellable = true)
-    private void onLivemessageAddMessage(Text message, MessageSignatureData signature, MessageIndicator indicator, CallbackInfo ci) {
-        if (!LiveMessage.INSTANCE.isActive()) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null) return;
-        String messageText = message.getString();
-        for (java.util.regex.Pattern pattern : LivemessageUtil.FROM_PATTERNS) {
-            Matcher matcher = pattern.matcher(messageText);
-            if (matcher.find()) {
-                String username = matcher.group(1);
-                String msg = matcher.group(2);
-                boolean shouldHide = LivemessageGui.newMessage(username, msg, false);
-                if (shouldHide) {
-                    ci.cancel();
-                }
-                return;
-            }
-        }
-        for (java.util.regex.Pattern pattern : LivemessageUtil.TO_PATTERNS) {
-            Matcher matcher = pattern.matcher(messageText);
-            if (matcher.find()) {
-                String username = matcher.group(1);
-                String msg = matcher.group(2);
-                boolean shouldHide = LivemessageGui.newMessage(username, msg, true);
-                if (shouldHide) {
-                    ci.cancel();
-                }
-                return;
-            }
-        }
+    public ChatHudMixin() {
     }
-    @ModifyVariable(
-        method = "addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V",
-        at = @At("HEAD"),
-        argsOnly = true
+
+    @ModifyExpressionValue(
+        method = {"addVisibleMessage"},
+        at = {@At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/util/math/MathHelper;floor(D)I"
+        )}
     )
-    private Text censorChatMessage(Text message) {
-        Modules modules = Modules.get();
-        if (modules == null) return message;
-        AntiToS antiToS = modules.get(AntiToS.class);
-        if (!antiToS.isActive()) return message;
-        MutableText mText = Text.literal(antiToS.censorText(message.getString()));
-        return (antiToS.containsBlacklistedText(message.getString()) ? mText.setStyle(message.getStyle()) : message);
+    private int bephax$widenChatWrap(int width) {
+        return !BetterChatConfigHolder.useCustomFont() ? width : (int)Math.round(width * ChatFontRenderer.get().chatWrapFactor());
     }
-    @Inject(method = "addMessage(Lnet/minecraft/text/Text;)V", at = @At("HEAD"), cancellable = true)
-    private void maybeCancelAddMessage(Text message, CallbackInfo ci) {
-        Modules modules = Modules.get();
-        if (modules == null) return;
-        AntiToS antiToS = modules.get(AntiToS.class);
-        if (!antiToS.isActive()) return;
-        if (antiToS.chatMode.get() == AntiToS.ChatMode.Remove && antiToS.containsBlacklistedText(message.getString())) ci.cancel();
+
+    @WrapOperation(
+        method = {"addVisibleMessage"},
+        at = {@At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/hud/ChatHudLine;breakLines(Lnet/minecraft/client/font/TextRenderer;I)Ljava/util/List;"
+        )}
+    )
+    private List<OrderedText> bephax$filterDisplayedWords(ChatHudLine message, TextRenderer font, int width, Operation<List<OrderedText>> original) {
+        return (List<OrderedText>)original.call(new Object[]{WordFilterText.chat(message), font, width});
+    }
+
+    @Inject(
+        method = {"addMessage"},
+        at = {@At("HEAD")},
+        cancellable = true
+    )
+    private void onLivemessageAddMessage(Text message, MessageSignatureData signature, MessageIndicator indicator, CallbackInfo ci) {
+        try {
+            PearlLoader bephaxPearlLoader = (PearlLoader)Modules.get().get(PearlLoader.class);
+            if (bephaxPearlLoader != null) {
+                bephaxPearlLoader.tryTriggerFromChat(message.getString());
+            }
+        } catch (Exception var13) {
+        }
+
+        if (LiveMessage.INSTANCE.isActive()) {
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (mc.player != null) {
+                String messageText = message.getString();
+
+                for (Pattern pattern : LivemessageUtil.FROM_PATTERNS) {
+                    Matcher matcher = pattern.matcher(messageText);
+                    if (matcher.find()) {
+                        String username = matcher.group(1);
+                        String msg = matcher.group(2);
+                        boolean shouldHide = LivemessageGui.newMessage(username, msg, false);
+                        if (shouldHide) {
+                            ci.cancel();
+                        }
+
+                        return;
+                    }
+                }
+
+                for (Pattern patternx : LivemessageUtil.TO_PATTERNS) {
+                    Matcher matcher = patternx.matcher(messageText);
+                    if (matcher.find()) {
+                        String username = matcher.group(1);
+                        String msg = matcher.group(2);
+                        boolean shouldHide = LivemessageGui.newMessage(username, msg, true);
+                        if (shouldHide) {
+                            ci.cancel();
+                        }
+
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    @Inject(
+        method = {"addMessage"},
+        at = {@At("TAIL")}
+    )
+    private void bephax$animateVisibleMessage(Text message, MessageSignatureData signature, MessageIndicator indicator, CallbackInfo ci) {
+        ChatFontRenderer.get().onMessageReceived();
     }
 }

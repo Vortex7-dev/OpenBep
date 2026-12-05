@@ -1,4 +1,5 @@
 package bep.hax.mixin.meteor;
+
 import bep.hax.util.EnemyColorManager;
 import bep.hax.util.EnemyManager;
 import meteordevelopment.meteorclient.settings.Setting;
@@ -10,14 +11,25 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-@Mixin(value = PlayerUtils.class, remap = false)
+
+@Mixin(
+    value = {PlayerUtils.class},
+    remap = false
+)
 public class PlayerUtilsMixin {
-    @Inject(method = "getPlayerColor", at = @At("HEAD"), cancellable = true)
+    public PlayerUtilsMixin() {
+    }
+
+    @Inject(
+        method = {"getPlayerColor"},
+        at = {@At("HEAD")},
+        cancellable = true
+    )
     private static void injectEnemyColor(PlayerEntity entity, Color defaultColor, CallbackInfoReturnable<Color> cir) {
-        if (EnemyManager.getInstance().isEnemy(entity)) {
+        if (EnemyManager.get().isEnemy(entity)) {
             Setting<SettingColor> enemyColorSetting = EnemyColorManager.getEnemyColorSetting();
             if (enemyColorSetting != null) {
-                SettingColor enemyColor = enemyColorSetting.get();
+                SettingColor enemyColor = (SettingColor)enemyColorSetting.get();
                 cir.setReturnValue(new Color(enemyColor.r, enemyColor.g, enemyColor.b, defaultColor.a));
             }
         }

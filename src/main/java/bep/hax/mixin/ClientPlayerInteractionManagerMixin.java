@@ -1,35 +1,114 @@
 package bep.hax.mixin;
-import bep.hax.modules.BepMine;
-import bep.hax.modules.RapidFire;
-import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.client.network.ClientPlayerInteractionManager;
+
+import bep.hax.managers.MiningManager;
+import bep.hax.managers.SwapManager;
+import bep.hax.util.RotationUtils;
+import bep.hax.util.VanillaCrystalAttack;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import net.minecraft.util.Hand;
+import net.minecraft.util.ActionResult;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
+import net.minecraft.client.network.ClientPlayerInteractionManager;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-@Mixin(ClientPlayerInteractionManager.class)
+
+@Mixin({ClientPlayerInteractionManager.class})
 public abstract class ClientPlayerInteractionManagerMixin {
-    @Shadow private float currentBreakingProgress;
-    @Inject(method = "stopUsingItem", at = @At("HEAD"), cancellable = true)
-    private void preventCrossbowUseReset(CallbackInfo ci) {
-        Modules mods = Modules.get();
-        if (mods == null) return;
-        RapidFire rf = mods.get(RapidFire.class);
-        if (!rf.isActive() || !rf.charging) return;
-        ci.cancel();
+    public ClientPlayerInteractionManagerMixin() {
     }
-    @Inject(method = "updateBlockBreakingProgress", at = @At("HEAD"), cancellable = true)
-    private void onUpdateBlockBreakingProgress(BlockPos pos, Direction direction, CallbackInfoReturnable<Boolean> cir) {
-        BepMine bepMine = Modules.get().get(BepMine.class);
-        if (bepMine != null && bepMine.isActive() && bepMine.getModeConfig().get() == BepMine.SpeedmineMode.DAMAGE) {
-            if (this.currentBreakingProgress >= bepMine.getSpeedConfig().get().floatValue()) {
-                this.currentBreakingProgress = 1.0f;
-                cir.setReturnValue(true);
-            }
+
+    @Inject(
+        method = {"attackBlock", "updateBlockBreakingProgress"},
+        at = {@At("HEAD")},
+        cancellable = true
+    )
+    private void bephax$acquireMining(BlockPos pos, Direction face, CallbackInfoReturnable<Boolean> cir) {
+        if (!MiningManager.get().controllerAction(pos)) {
+            cir.setReturnValue(false);
         }
+    }
+
+    @Inject(
+        method = {"attackBlock", "updateBlockBreakingProgress"},
+        at = {@At("RETURN")}
+    )
+    private void bephax$finishMining(BlockPos pos, Direction face, CallbackInfoReturnable<Boolean> cir) {
+        MiningManager.get().controllerReturned();
+    }
+
+    @Inject(
+        method = {"cancelBlockBreaking"},
+        at = {@At("HEAD")},
+        cancellable = true
+    )
+    private void bephax$stopOwnedMining(CallbackInfo ci) {
+        if (!MiningManager.get().controllerMayStop()) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(
+        method = {"cancelBlockBreaking"},
+        at = {@At("RETURN")}
+    )
+    private void bephax$releaseMining(CallbackInfo ci) {
+        MiningManager.get().controllerReturned();
+    }
+
+    @Inject(
+        method = {"syncSelectedSlot"},
+        at = {@At("HEAD")},
+        cancellable = true
+    )
+    private void bephax$keepAttackHand(CallbackInfo ci) {
+        if (VanillaCrystalAttack.isActive() || SwapManager.getInstance().isActingAsHeld()) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(
+        method = {"interactItem"},
+        at = {@At("HEAD")},
+        cancellable = true
+    )
+    private void bephax$resolveUseRotation(PlayerEntity player, Hand hand, CallbackInfoReturnable<ActionResult> cir) {
+        if (!RotationUtils.getInstance().prepareItemUse()) {
+            cir.setReturnValue(ActionResult.PASS);
+        }
+    }
+
+    @Inject(
+        method = {"interactItem"},
+        at = {@At("RETURN")}
+    )
+    private void bephax$releaseUnsentUseRotation(PlayerEntity player, Hand hand, CallbackInfoReturnable<ActionResult> cir) {
+        RotationUtils.getInstance().finishItemUse();
+    }
+
+    @ModifyExpressionValue(
+        method = {"method_41929"},
+        at = {@At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/entity/player/PlayerEntity;getYaw()F"
+        )}
+    )
+    private float bephax$useItemYaw(float original) {
+        return RotationUtils.getInstance().getSentYaw();
+    }
+
+    @ModifyExpressionValue(
+        method = {"method_41929"},
+        at = {@At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/entity/player/PlayerEntity;getPitch()F"
+        )}
+    )
+    private float bephax$useItemPitch(float original) {
+        return RotationUtils.getInstance().getSentPitch();
     }
 }

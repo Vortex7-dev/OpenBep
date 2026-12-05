@@ -1,35 +1,60 @@
 package bep.hax.mixin.meteor;
-import bep.hax.mixin.accessor.BundleS2CPacketAccessor;
-import bep.hax.mixin.accessor.ExplosionS2CPacketAccessor;
+
 import bep.hax.mixin.accessor.AccessorClientWorld;
 import bep.hax.mixin.accessor.EntityVelocityUpdateS2CPacketAccessor;
-import bep.hax.util.RotationUtils;
-import bep.hax.util.PushEntityEvent;
-import bep.hax.util.PushOutOfBlocksEvent;
-import bep.hax.util.PushFluidsEvent;
+import bep.hax.mixin.accessor.ExplosionS2CPacketAccessor;
+import bep.hax.mixin.accessor.FireworkRocketEntityAccessor;
+import bep.hax.mixin.accessor.LocalPlayerAccessor;
+import bep.hax.modules.BepMine;
+import bep.hax.util.GrimVelocityTransaction;
 import bep.hax.util.InventoryManager;
-import bep.hax.util.InventoryManager.VelocityMode;
-import meteordevelopment.meteorclient.events.packets.PacketEvent;
-import meteordevelopment.meteorclient.events.world.TickEvent;
-import meteordevelopment.meteorclient.settings.*;
+import bep.hax.util.PositionUtil;
+import bep.hax.util.PushFluidsEvent;
+import bep.hax.util.PushOutOfBlocksEvent;
+import bep.hax.util.VelocityFreeze;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import java.util.concurrent.atomic.AtomicInteger;
+import meteordevelopment.meteorclient.events.game.GameLeftEvent;
+import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
+import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
+import meteordevelopment.meteorclient.events.world.TickEvent.Post;
+import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
+import meteordevelopment.meteorclient.mixininterface.IExplosionS2CPacket;
+import meteordevelopment.meteorclient.settings.Setting;
+import meteordevelopment.meteorclient.settings.SettingGroup;
+import meteordevelopment.meteorclient.settings.EnumSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
+import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.movement.Velocity;
 import meteordevelopment.orbit.EventHandler;
-import meteordevelopment.orbit.EventPriority;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityStatuses;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.projectile.FishingBobberEntity;
-import net.minecraft.network.packet.BundlePacket;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.s2c.play.*;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.entity.projectile.FireworkRocketEntity;
+import net.minecraft.item.Items;
+import net.minecraft.block.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
+import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
+import net.minecraft.block.BlockState;
+import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.registry.tag.BlockTags;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.network.packet.s2c.common.CommonPingS2CPacket;
+import net.minecraft.network.packet.c2s.common.CommonPongC2SPacket;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.util.math.BlockPos.Mutable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -37,373 +62,866 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
-@Mixin(value = Velocity.class, remap = false)
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(
+    value = {Velocity.class},
+    remap = false
+)
 public abstract class VelocityMixin extends Module {
+    @Shadow
+    @Final
+    public Setting<Boolean> knockback;
+    @Shadow
+    @Final
+    public Setting<Double> knockbackHorizontal;
+    @Shadow
+    @Final
+    public Setting<Double> knockbackVertical;
+    @Shadow
+    @Final
+    public Setting<Boolean> explosions;
+    @Shadow
+    @Final
+    public Setting<Double> explosionsHorizontal;
+    @Shadow
+    @Final
+    public Setting<Double> explosionsVertical;
+    @Shadow
+    @Final
+    public Setting<Double> liquidsHorizontal;
+    @Shadow
+    @Final
+    public Setting<Double> liquidsVertical;
+    @Unique
+    private SettingGroup bephax$sgAdvancedModes;
+    @Unique
+    private Setting<InventoryManager.VelocityMode> bephax$mode;
+    @Unique
+    private Setting<Boolean> bephax$conceal;
+    @Unique
+    private Setting<Boolean> bephax$wallsGroundOnly;
+    @Unique
+    private Setting<Boolean> bephax$wallsTrapped;
+    @Unique
+    private Setting<Boolean> bephax$pushBlocks;
+    @Unique
+    private Setting<Boolean> bephax$pushLiquids;
+    @Unique
+    private Setting<Boolean> bephax$pushFishhook;
+    @Unique
+    private Setting<Integer> bephax$skipFreezeTicks;
+    @Unique
+    private Setting<Boolean> bephax$skipInWall;
+    @Unique
+    private Setting<Boolean> bephax$skipDebug;
+    @Unique
+    private volatile boolean bephax$concealVelocity = false;
+    @Unique
+    private final AtomicInteger bephax$freezeTicksLeft = new AtomicInteger();
+    @Unique
+    private int bephax$frozenTicks = 0;
+    @Unique
+    private final AtomicInteger bephax$teleportRefuseTicks = new AtomicInteger();
+    @Unique
+    private volatile boolean bephax$skipExempt = false;
+    @Unique
+    private volatile boolean bephax$skipHold = false;
+    @Unique
+    private volatile int bephax$clientTick = 0;
+    @Unique
+    private volatile Object bephax$trackedPlayer;
+    @Unique
+    private volatile Object bephax$trackedWorld;
+    @Unique
+    private volatile int bephax$lastPositionTick = Integer.MIN_VALUE;
+    @Unique
+    private final Object bephax$pendingLock = new Object();
+    @Unique
+    private boolean bephax$pending = false;
+    @Unique
+    private Vec3d bephax$pendingSet = null;
+    @Unique
+    private Vec3d bephax$pendingAdd = Vec3d.ZERO;
+    @Unique
+    private boolean bephax$pendingApplyNow = false;
+    @Unique
+    private final GrimVelocityTransaction bephax$transaction = new GrimVelocityTransaction();
+    @Unique
+    private static final Random RANDOM = new Random();
+    @Unique
+    private static final Direction[] HORIZONTALS = new Direction[]{
+        Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH
+    };
+    @Unique
+    private static final float STANDING_HEIGHT = 1.8F;
+    @Unique
+    private static final int FREEZE_CAP_TICKS = 10;
+    @Unique
+    private static final int TELEPORT_REFUSE_TICKS = 2;
+
     public VelocityMixin(Category category, String name, String description) {
         super(category, name, description);
     }
-    @Shadow @Final private SettingGroup sgGeneral;
-    @Shadow @Final public Setting<Boolean> knockback;
-    @Shadow @Final public Setting<Double> knockbackHorizontal;
-    @Shadow @Final public Setting<Double> knockbackVertical;
-    @Shadow @Final public Setting<Boolean> explosions;
-    @Shadow @Final public Setting<Double> explosionsHorizontal;
-    @Shadow @Final public Setting<Double> explosionsVertical;
-    @Unique private SettingGroup bephax$sgAdvancedModes;
-    @Unique private Setting<VelocityMode> bephax$mode;
-    @Unique private Setting<Boolean> bephax$conceal;
-    @Unique private Setting<Boolean> bephax$wallsGroundOnly;
-    @Unique private Setting<Boolean> bephax$wallsTrapped;
-    @Unique private Setting<Boolean> bephax$pushEntities;
-    @Unique private Setting<Boolean> bephax$pushBlocks;
-    @Unique private Setting<Boolean> bephax$pushLiquids;
-    @Unique private Setting<Boolean> bephax$pushFishhook;
-    @Unique private RotationUtils bephax$rotationManager;
-    @Unique private InventoryManager bephax$inventoryManager;
-    @Unique private boolean bephax$cancelVelocity = false;
-    @Unique private boolean bephax$concealVelocity = false;
-    @Unique private static final Random RANDOM = new Random();
-    @Inject(method = "<init>", at = @At("TAIL"))
+
+    @Inject(
+        method = {"<init>"},
+        at = {@At("TAIL")}
+    )
     private void onInit(CallbackInfo ci) {
-        bephax$rotationManager = RotationUtils.getInstance();
-        bephax$inventoryManager = InventoryManager.getInstance();
-        bephax$sgAdvancedModes = settings.createGroup("Advanced Modes");
-        bephax$mode = bephax$sgAdvancedModes.add(new EnumSetting.Builder<VelocityMode>()
-            .name("mode")
-            .description("Velocity mode (NORMAL = Meteor default, WALLS = only when phased, GRIM/GRIM_V3 = 2b2t bypass)")
-            .defaultValue(VelocityMode.NORMAL)
-            .build()
-        );
-        bephax$conceal = bephax$sgAdvancedModes.add(new BoolSetting.Builder()
-            .name("conceal")
-            .description("Fixes velocity on servers with excessive setbacks")
-            .defaultValue(false)
-            .build()
-        );
-        bephax$wallsGroundOnly = bephax$sgAdvancedModes.add(new BoolSetting.Builder()
-            .name("ground-only")
-            .description("Only applies velocity in walls while on ground")
-            .defaultValue(false)
-            .visible(() -> bephax$mode.get() == VelocityMode.WALLS)
-            .build()
-        );
-        bephax$wallsTrapped = bephax$sgAdvancedModes.add(new BoolSetting.Builder()
-            .name("walls-trapped")
-            .description("Applies velocity while player head is trapped in blocks")
-            .defaultValue(false)
-            .visible(() -> bephax$mode.get() == VelocityMode.WALLS)
-            .build()
-        );
-        bephax$pushEntities = bephax$sgAdvancedModes.add(new BoolSetting.Builder()
-            .name("nopush-entities")
-            .description("Prevents being pushed away from entities")
-            .defaultValue(true)
-            .build()
-        );
-        bephax$pushBlocks = bephax$sgAdvancedModes.add(new BoolSetting.Builder()
-            .name("nopush-blocks")
-            .description("Prevents being pushed out of blocks (WARNING: Can make you stuck inside blocks)")
-            .defaultValue(false)
-            .build()
-        );
-        bephax$pushLiquids = bephax$sgAdvancedModes.add(new BoolSetting.Builder()
-            .name("nopush-liquids")
-            .description("Prevents being pushed by flowing liquids")
-            .defaultValue(true)
-            .build()
-        );
-        bephax$pushFishhook = bephax$sgAdvancedModes.add(new BoolSetting.Builder()
-            .name("nopush-fishhook")
-            .description("Prevents being pulled by fishing rod hooks")
-            .defaultValue(true)
-            .build()
-        );
+        this.bephax$sgAdvancedModes = this.settings.createGroup("Advanced Modes");
+        this.bephax$mode = this.bephax$sgAdvancedModes
+            .add(
+                ((Builder)((Builder)((Builder)new Builder().name("mode"))
+                            .description(
+                                "NORMAL and WALLS: stock Meteor anti-knockback, flagged by Grim. GRIM_SKIP: only eats a velocity on a tick Grim cannot verify, and takes the hit otherwise."
+                            ))
+                        .defaultValue(InventoryManager.VelocityMode.GRIM_SKIP))
+                    .build()
+            );
+        this.bephax$conceal = this.bephax$sgAdvancedModes
+            .add(
+                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                .name("conceal"))
+                            .description("Fixes velocity on servers with excessive setbacks"))
+                        .defaultValue(true))
+                    .build()
+            );
+        this.bephax$wallsGroundOnly = this.bephax$sgAdvancedModes
+            .add(
+                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                    .name("ground-only"))
+                                .description("Only applies velocity in walls while on ground"))
+                            .defaultValue(false))
+                        .visible(() -> this.bephax$mode.get() == InventoryManager.VelocityMode.WALLS))
+                    .build()
+            );
+        this.bephax$wallsTrapped = this.bephax$sgAdvancedModes
+            .add(
+                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                    .name("walls-trapped"))
+                                .description("Applies velocity while player head is trapped in blocks"))
+                            .defaultValue(false))
+                        .visible(() -> this.bephax$mode.get() == InventoryManager.VelocityMode.WALLS))
+                    .build()
+            );
+        this.bephax$pushBlocks = this.bephax$sgAdvancedModes
+            .add(
+                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                .name("nopush-blocks"))
+                            .description("Prevent being pushed out of blocks (can leave you stuck inside). Required by GRIM_SKIP's in-wall exemption."))
+                        .defaultValue(true))
+                    .build()
+            );
+        this.bephax$pushLiquids = this.bephax$sgAdvancedModes
+            .add(
+                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                .name("nopush-liquids"))
+                            .description("Prevents being pushed by flowing liquids in NORMAL and WALLS. GRIM_SKIP keeps vanilla currents."))
+                        .defaultValue(true))
+                    .build()
+            );
+        this.bephax$pushFishhook = this.bephax$sgAdvancedModes
+            .add(
+                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                .name("nopush-fishhook"))
+                            .description("Prevents being pulled by fishing rod hooks"))
+                        .defaultValue(true))
+                    .build()
+            );
+        this.bephax$skipFreezeTicks = this.bephax$sgAdvancedModes
+            .add(
+                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                                    .name("skip-freeze-ticks"))
+                                .description("Ticks to hold still after eating a velocity. Grim needs one clean tick; more only adds margin."))
+                            .defaultValue(2))
+                        .min(1)
+                        .max(10)
+                        .sliderRange(1, 6)
+                        .visible(() -> this.bephax$mode.get() == InventoryManager.VelocityMode.GRIM_SKIP))
+                    .build()
+            );
+        this.bephax$skipInWall = this.bephax$sgAdvancedModes
+            .add(
+                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                    .name("skip-in-wall"))
+                                .description(
+                                    "Eat velocity while your box is inside a solid block with a free horizontal neighbour, the one condition Grim exempts. Needs nopush-blocks."
+                                ))
+                            .defaultValue(true))
+                        .visible(() -> this.bephax$mode.get() == InventoryManager.VelocityMode.GRIM_SKIP))
+                    .build()
+            );
+        this.bephax$skipDebug = this.bephax$sgAdvancedModes
+            .add(
+                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                    .name("skip-debug"))
+                                .description("Log why each velocity was eaten, taken, held or applied late"))
+                            .defaultValue(false))
+                        .visible(() -> this.bephax$mode.get() == InventoryManager.VelocityMode.GRIM_SKIP))
+                    .build()
+            );
     }
-    @Override
+
     public void onActivate() {
-        bephax$cancelVelocity = false;
-        bephax$concealVelocity = false;
+        this.bephax$resetState();
     }
-    @Override
+
     public void onDeactivate() {
-        if (bephax$cancelVelocity && bephax$mode.get() == VelocityMode.GRIM) {
-            bephax$sendGrimBypass();
-        }
-        bephax$cancelVelocity = false;
-        bephax$concealVelocity = false;
+        this.bephax$applyPending("module disabled");
+        this.bephax$resetState();
+        this.bephax$trackedPlayer = null;
+        this.bephax$trackedWorld = null;
     }
-    @Inject(method = "onPacketReceive", at = @At("HEAD"), cancellable = true)
-    private void cancelMeteorHandler(PacketEvent.Receive event, CallbackInfo ci) {
-        if (bephax$mode.get() != VelocityMode.NORMAL) {
+
+    @Unique
+    private void bephax$resetState() {
+        this.bephax$concealVelocity = false;
+        this.bephax$freezeTicksLeft.set(0);
+        this.bephax$frozenTicks = 0;
+        VelocityFreeze.set(false);
+        this.bephax$teleportRefuseTicks.set(0);
+        this.bephax$skipExempt = false;
+        this.bephax$skipHold = false;
+        this.bephax$lastPositionTick = Integer.MIN_VALUE;
+        this.bephax$trackedPlayer = this.mc.player;
+        this.bephax$trackedWorld = this.mc.world;
+        synchronized (this.bephax$pendingLock) {
+            this.bephax$clearPendingLocked();
+        }
+    }
+
+    @Inject(
+        method = {"onPacketReceive"},
+        at = {@At("HEAD")},
+        cancellable = true
+    )
+    private void cancelMeteorHandler(Receive event, CallbackInfo ci) {
+        if (this.bephax$mode.get() != InventoryManager.VelocityMode.NORMAL) {
             ci.cancel();
         }
     }
+
+    @Inject(
+        method = {"getHorizontal"},
+        at = {@At("HEAD")},
+        cancellable = true
+    )
+    private void bephax$getHorizontal(Setting<Double> setting, CallbackInfoReturnable<Double> cir) {
+        if (setting == this.explosionsHorizontal && this.bephax$ownsExplosionScaling() || setting == this.liquidsHorizontal && this.bephax$vanillaFluids()) {
+            cir.setReturnValue(1.0);
+        }
+    }
+
+    @Inject(
+        method = {"getVertical"},
+        at = {@At("HEAD")},
+        cancellable = true
+    )
+    private void bephax$getVertical(Setting<Double> setting, CallbackInfoReturnable<Double> cir) {
+        if (setting == this.explosionsVertical && this.bephax$ownsExplosionScaling() || setting == this.liquidsVertical && this.bephax$vanillaFluids()) {
+            cir.setReturnValue(1.0);
+        }
+    }
+
     @Unique
-    @EventHandler(priority = EventPriority.HIGH)
-    private void onReceivePacket(PacketEvent.Receive event) {
-        if (mc.player == null || mc.world == null) return;
-        if (event.packet instanceof PlayerPositionLookS2CPacket && bephax$conceal.get()) {
-            bephax$concealVelocity = true;
-        }
-        if (event.packet instanceof EntityVelocityUpdateS2CPacket packet && knockback.get()) {
-            EntityVelocityUpdateS2CPacketAccessor accessor = (EntityVelocityUpdateS2CPacketAccessor) packet;
-            if (accessor.getEntityId() != mc.player.getId()) return;
-            Vec3d velocity = accessor.getVelocity();
-            if (bephax$concealVelocity && velocity.x == 0 && velocity.y == 0 && velocity.z == 0) {
-                bephax$concealVelocity = false;
-                return;
-            }
-            if (bephax$mode.get() == VelocityMode.WALLS) {
-                if (!bephax$isPhased() && (!bephax$wallsTrapped.get() || !bephax$isWallsTrapped())) {
-                    return;
-                }
-                if (bephax$wallsGroundOnly.get() && !mc.player.isOnGround()) {
-                    return;
-                }
-            }
-            switch (bephax$mode.get()) {
-                case NORMAL, WALLS -> {
-                    if (knockbackHorizontal.get() == 0.0 && knockbackVertical.get() == 0.0) {
+    private boolean bephax$ownsExplosionScaling() {
+        return this.bephax$mode != null && this.bephax$mode.get() != InventoryManager.VelocityMode.NORMAL;
+    }
+
+    @Unique
+    @EventHandler(
+        priority = 100
+    )
+    private void onReceivePacket(Receive event) {
+        if (!event.isCancelled() && this.mc.player != null && this.mc.world != null) {
+            if (this.mc.getNetworkHandler() != null && event.connection == this.mc.getNetworkHandler().getConnection()) {
+                if (event.packet instanceof CommonPingS2CPacket ping) {
+                    this.bephax$onPingReceived(ping.getParameter());
+                } else if (event.packet instanceof PlayerPositionLookS2CPacket) {
+                    this.bephax$onTeleport();
+                } else if (event.packet instanceof EntityVelocityUpdateS2CPacket packet && (Boolean)this.knockback.get()) {
+                    EntityVelocityUpdateS2CPacketAccessor accessor = (EntityVelocityUpdateS2CPacketAccessor)packet;
+                    if (accessor.getEntityId() != this.mc.player.getId()) {
+                        return;
+                    }
+
+                    Vec3d velocity = accessor.getVelocity();
+                    Vec3d resolved = this.bephax$resolveKnockback(velocity);
+                    if (resolved == null) {
                         event.cancel();
-                        return;
+                    } else {
+                        this.bephax$takeKnockback(packet, velocity, resolved);
                     }
-                    double hMult = knockbackHorizontal.get() / 100.0;
-                    double vMult = knockbackVertical.get() / 100.0;
-                    Vec3d modifiedVelocity = new Vec3d(
-                        velocity.x * hMult,
-                        velocity.y * vMult,
-                        velocity.z * hMult
-                    );
-                    ((meteordevelopment.meteorclient.mixin.EntityVelocityUpdateS2CPacketAccessor) packet).meteor$setVelocity(modifiedVelocity);
-                }
-                case GRIM -> {
-                    if (!bephax$inventoryManager.hasPassed(100)) {
-                        return;
+                } else if (event.packet instanceof ExplosionS2CPacket packet && (Boolean)this.explosions.get()) {
+                    Vec3d knockback = packet.playerKnockback().orElse(Vec3d.ZERO);
+                    Vec3d resolved = this.bephax$resolveExplosion(knockback);
+                    if (resolved == null) {
+                        event.cancel();
+                        this.bephax$playExplosionSound(packet);
+                    } else {
+                        this.bephax$takeExplosion(packet, knockback, resolved);
                     }
+                } else if (event.packet instanceof EntityStatusS2CPacket packetx
+                    && packetx.getStatus() == 31
+                    && (Boolean)this.bephax$pushFishhook.get()
+                    && packetx.getEntity(this.mc.world) instanceof FishingBobberEntity hook
+                    && hook.getHookedEntity() == this.mc.player) {
                     event.cancel();
-                    bephax$cancelVelocity = true;
                 }
-                case GRIM_V3 -> {
-                    if (bephax$isPhased()) {
-                        event.cancel();
-                    }
-                }
-            }
-        }
-        else if (event.packet instanceof ExplosionS2CPacket packet && explosions.get()) {
-            if (bephax$mode.get() == VelocityMode.WALLS && !bephax$isPhased()) {
-                return;
-            }
-            switch (bephax$mode.get()) {
-                case NORMAL, WALLS -> {
-                    if (explosionsHorizontal.get() == 0.0 && explosionsVertical.get() == 0.0) {
-                        event.cancel();
-                    }
-                }
-                case GRIM -> {
-                    if (!bephax$inventoryManager.hasPassed(100)) {
-                        return;
-                    }
-                    event.cancel();
-                    bephax$cancelVelocity = true;
-                }
-                case GRIM_V3 -> {
-                    if (bephax$isPhased()) {
-                        event.cancel();
-                    }
-                }
-            }
-            if (event.isCancelled()) {
-                ExplosionS2CPacket explosionPacket = packet;
-                Vec3d center = ((ExplosionS2CPacketAccessor) (Object) explosionPacket).getCenter();
-                mc.executeSync(() -> ((AccessorClientWorld) mc.world).hookPlaySound(center.x, center.y, center.z,
-                    SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.BLOCKS,
-                    4.0f, (1.0f + (RANDOM.nextFloat() - RANDOM.nextFloat()) * 0.2f) * 0.7f, false, RANDOM.nextLong()));
-            }
-        }
-        else if (event.packet instanceof BundlePacket bundlePacket) {
-            bephax$handleBundlePacket(event, bundlePacket);
-        }
-        else if (event.packet instanceof EntityDamageS2CPacket packet
-            && packet.entityId() == mc.player.getId()
-            && bephax$mode.get() == VelocityMode.GRIM_V3
-            && bephax$isPhased()) {
-            mc.getNetworkHandler().sendPacket(new PlayerMoveC2SPacket.OnGroundOnly(false, false));
-            mc.getNetworkHandler().sendPacket(new PlayerMoveC2SPacket.OnGroundOnly(true, false));
-        }
-        else if (event.packet instanceof EntityStatusS2CPacket packet
-            && packet.getStatus() == EntityStatuses.PULL_HOOKED_ENTITY
-            && bephax$pushFishhook.get()) {
-            Entity entity = packet.getEntity(mc.world);
-            if (entity instanceof FishingBobberEntity hook && hook.getHookedEntity() == mc.player) {
-                event.cancel();
             }
         }
     }
+
     @Unique
-    private void bephax$handleBundlePacket(PacketEvent.Receive event, BundlePacket bundlePacket) {
-        List<Packet<?>> allowedBundle = new ArrayList<>();
-        for (Object subPacketObj : bundlePacket.getPackets()) {
-            if (!(subPacketObj instanceof Packet<?> subPacket)) {
-                continue;
+    private Vec3d bephax$resolveKnockback(Vec3d velocity) {
+        if (this.bephax$concealVelocity && this.bephax$isZero(velocity)) {
+            this.bephax$concealVelocity = false;
+            return velocity;
+        } else {
+            return switch ((InventoryManager.VelocityMode)this.bephax$mode.get()) {
+                case NORMAL -> velocity;
+                case WALLS -> this.bephax$wallsApplies()
+                    ? this.bephax$scale(velocity, (Double)this.knockbackHorizontal.get(), (Double)this.knockbackVertical.get())
+                    : velocity;
+                case GRIM_SKIP -> {
+                    if (!this.bephax$isZero(velocity) && this.bephax$canEatVelocity()) {
+                        this.bephax$armPending(velocity, null);
+                        yield null;
+                    } else {
+                        yield this.bephax$foldTaken(velocity, null) ? null : velocity;
+                    }
+                }
+            };
+        }
+    }
+
+    @Unique
+    private Vec3d bephax$resolveExplosion(Vec3d knockback) {
+        return switch ((InventoryManager.VelocityMode)this.bephax$mode.get()) {
+            case NORMAL -> knockback;
+            case WALLS -> this.bephax$isPhased()
+                ? this.bephax$scale(knockback, (Double)this.explosionsHorizontal.get(), (Double)this.explosionsVertical.get())
+                : knockback;
+            case GRIM_SKIP -> {
+                if (this.bephax$isZero(knockback)) {
+                    yield knockback;
+                } else if (this.bephax$canEatVelocity()) {
+                    this.bephax$armPending(null, knockback);
+                    yield null;
+                } else {
+                    yield this.bephax$foldTaken(null, knockback) ? Vec3d.ZERO : knockback;
+                }
             }
-            if (subPacket instanceof ExplosionS2CPacket packet && explosions.get()) {
-                if (bephax$mode.get() == VelocityMode.WALLS && !bephax$isPhased()) {
-                    allowedBundle.add(subPacket);
-                    continue;
-                }
-                boolean shouldCancel = false;
-                switch (bephax$mode.get()) {
-                    case NORMAL, WALLS -> {
-                        if (explosionsHorizontal.get() == 0.0 && explosionsVertical.get() == 0.0) {
-                            shouldCancel = true;
-                        }
-                    }
-                    case GRIM -> {
-                        if (bephax$inventoryManager.hasPassed(100)) {
-                            bephax$cancelVelocity = true;
-                            shouldCancel = true;
-                        }
-                    }
-                    case GRIM_V3 -> {
-                        if (bephax$isPhased()) {
-                            shouldCancel = true;
-                        }
-                    }
-                }
-                if (shouldCancel) {
-                    ExplosionS2CPacket explosionPacket = packet;
-                    Vec3d center = ((ExplosionS2CPacketAccessor) (Object) explosionPacket).getCenter();
-                    mc.executeSync(() -> ((AccessorClientWorld) mc.world).hookPlaySound(center.x, center.y, center.z,
-                        SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.BLOCKS,
-                        4.0f, (1.0f + (RANDOM.nextFloat() - RANDOM.nextFloat()) * 0.2f) * 0.7f, false, RANDOM.nextLong()));
-                    continue;
-                }
-                allowedBundle.add(subPacket);
-            }
-            else if (subPacket instanceof EntityVelocityUpdateS2CPacket packet && knockback.get()) {
-                EntityVelocityUpdateS2CPacketAccessor accessor = (EntityVelocityUpdateS2CPacketAccessor) packet;
-                if (accessor.getEntityId() != mc.player.getId()) {
-                    allowedBundle.add(subPacket);
-                    continue;
-                }
-                Vec3d velocity = accessor.getVelocity();
-                if (bephax$mode.get() == VelocityMode.WALLS) {
-                    if (!bephax$isPhased() && (!bephax$wallsTrapped.get() || !bephax$isWallsTrapped())) {
-                        allowedBundle.add(subPacket);
-                        continue;
-                    }
-                    if (bephax$wallsGroundOnly.get() && !mc.player.isOnGround()) {
-                        allowedBundle.add(subPacket);
-                        continue;
-                    }
-                }
-                switch (bephax$mode.get()) {
-                    case NORMAL, WALLS -> {
-                        if (knockbackHorizontal.get() == 0.0 && knockbackVertical.get() == 0.0) {
-                            continue;
-                        } else {
-                            double hMult = knockbackHorizontal.get() / 100.0;
-                            double vMult = knockbackVertical.get() / 100.0;
-                            Vec3d modifiedVelocity = new Vec3d(
-                                velocity.x * hMult,
-                                velocity.y * vMult,
-                                velocity.z * hMult
+        };
+    }
+
+    @Unique
+    private boolean bephax$isZero(Vec3d velocity) {
+        return velocity.x == 0.0 && velocity.y == 0.0 && velocity.z == 0.0;
+    }
+
+    @Unique
+    private Vec3d bephax$scale(Vec3d velocity, double horizontal, double vertical) {
+        if (horizontal == 0.0 && vertical == 0.0) {
+            return null;
+        } else {
+            return horizontal == 1.0 && vertical == 1.0
+                ? velocity
+                : new Vec3d(velocity.x * horizontal, velocity.y * vertical, velocity.z * horizontal);
+        }
+    }
+
+    @Unique
+    private void bephax$takeKnockback(EntityVelocityUpdateS2CPacket packet, Vec3d original, Vec3d resolved) {
+        if (resolved != original) {
+            ((meteordevelopment.meteorclient.mixin.EntityVelocityUpdateS2CPacketAccessor)packet).meteor$setVelocity(resolved);
+        }
+    }
+
+    @Unique
+    private void bephax$takeExplosion(ExplosionS2CPacket packet, Vec3d original, Vec3d resolved) {
+        if (resolved != original) {
+            IExplosionS2CPacket explosionPacket = (IExplosionS2CPacket)(Object)packet;
+            explosionPacket.meteor$setVelocityX((float)resolved.x);
+            explosionPacket.meteor$setVelocityY((float)resolved.y);
+            explosionPacket.meteor$setVelocityZ((float)resolved.z);
+        }
+    }
+
+    @Unique
+    private void bephax$onTeleport() {
+        if ((Boolean)this.bephax$conceal.get()) {
+            this.bephax$concealVelocity = true;
+        }
+
+        boolean dropped;
+        synchronized (this.bephax$pendingLock) {
+            dropped = this.bephax$pending;
+            this.bephax$clearPendingLocked();
+        }
+
+        if (dropped) {
+            this.bephax$skipLog("Held velocity dropped: teleport");
+        }
+
+        this.bephax$teleportRefuseTicks.set(2);
+        this.bephax$releaseFreeze("teleport");
+    }
+
+    @Unique
+    private void bephax$playExplosionSound(ExplosionS2CPacket packet) {
+        Vec3d center = ((ExplosionS2CPacketAccessor)(Object)packet).getCenter();
+        ClientWorld world = this.mc.world;
+        this.mc
+            .executeSync(
+                () -> {
+                    if (world != null && this.mc.world == world) {
+                        ((AccessorClientWorld)world)
+                            .hookPlaySound(
+                                center.x,
+                                center.y,
+                                center.z,
+                                (SoundEvent)SoundEvents.ENTITY_GENERIC_EXPLODE.value(),
+                                SoundCategory.BLOCKS,
+                                4.0F,
+                                (1.0F + (RANDOM.nextFloat() - RANDOM.nextFloat()) * 0.2F) * 0.7F,
+                                false,
+                                RANDOM.nextLong()
                             );
-                            ((meteordevelopment.meteorclient.mixin.EntityVelocityUpdateS2CPacketAccessor) packet).meteor$setVelocity(modifiedVelocity);
-                            allowedBundle.add(subPacket);
-                        }
-                    }
-                    case GRIM -> {
-                        if (!bephax$inventoryManager.hasPassed(100)) {
-                            allowedBundle.add(subPacket);
-                            continue;
-                        }
-                        bephax$cancelVelocity = true;
-                        continue;
-                    }
-                    case GRIM_V3 -> {
-                        if (bephax$isPhased()) {
-                            continue;
-                        }
-                        allowedBundle.add(subPacket);
                     }
                 }
-            } else {
-                allowedBundle.add(subPacket);
+            );
+    }
+
+    @Unique
+    private boolean bephax$wallsApplies() {
+        return this.bephax$isPhased() || this.bephax$wallsTrapped.get() && this.bephax$isWallsTrapped()
+            ? !(Boolean)this.bephax$wallsGroundOnly.get() || this.mc.player.isOnGround()
+            : false;
+    }
+
+    @Unique
+    @EventHandler(
+        priority = -200
+    )
+    private void onTick(Pre event) {
+        this.bephax$clientTick++;
+        if (this.mc.player != this.bephax$trackedPlayer || this.mc.world != this.bephax$trackedWorld) {
+            this.bephax$resetState();
+        }
+
+        if (this.mc.player != null && this.mc.world != null && this.mc.player.isAlive()) {
+            this.bephax$concealVelocity = false;
+            boolean skip = this.bephax$mode.get() == InventoryManager.VelocityMode.GRIM_SKIP;
+            this.bephax$skipHold = skip && this.bephax$computeSkipHold();
+            this.bephax$skipExempt = this.bephax$skipHold && this.bephax$computeSkipExemption();
+            String applyReason = this.bephax$pendingApplyReason();
+            if (applyReason != null) {
+                this.bephax$applyPending(applyReason);
+            }
+
+            this.bephax$tickFreeze();
+        } else {
+            this.bephax$resetState();
+        }
+    }
+
+    @Unique
+    @EventHandler
+    private void onTickPost(Post event) {
+        this.bephax$teleportRefuseTicks.getAndUpdate(left -> Math.max(0, left - 1));
+    }
+
+    @Unique
+    @EventHandler(
+        priority = -200
+    )
+    private void onSentPacket(Sent event) {
+        if (this.mc.getNetworkHandler() != null && event.connection == this.mc.getNetworkHandler().getConnection()) {
+            if (event.packet instanceof CommonPongC2SPacket pong) {
+                this.bephax$onPongSent(pong.getParameter());
+            } else if (event.packet instanceof PlayerMoveC2SPacket move && move.changesPosition()) {
+                this.bephax$onPositionSent();
             }
         }
-        ((BundleS2CPacketAccessor) bundlePacket).setPackets(allowedBundle);
     }
-    @Unique
-    @EventHandler
-    private void onTick(TickEvent.Pre event) {
-        if (mc.player == null || mc.world == null) return;
-        bephax$concealVelocity = false;
-        if (bephax$cancelVelocity && bephax$mode.get() == VelocityMode.GRIM) {
-            bephax$sendGrimBypass();
-            bephax$cancelVelocity = false;
-        }
-    }
-    @Unique
-    @EventHandler
-    private void onPushEntity(PushEntityEvent event) {
-        if (bephax$pushEntities.get() && event.getPushed().equals(mc.player)) {
-            event.cancel();
-        }
-    }
+
     @Unique
     @EventHandler
     private void onPushOutOfBlocks(PushOutOfBlocksEvent event) {
-        if (bephax$pushBlocks.get()) {
+        if ((Boolean)this.bephax$pushBlocks.get()) {
             event.cancel();
         }
     }
+
     @Unique
     @EventHandler
     private void onPushFluids(PushFluidsEvent event) {
-        if (bephax$pushLiquids.get()) {
+        if ((Boolean)this.bephax$pushLiquids.get() && !this.bephax$vanillaFluids()) {
             event.cancel();
         }
     }
+
     @Unique
-    private void bephax$sendGrimBypass() {
-        if (mc.player == null || mc.getNetworkHandler() == null) return;
-        float yaw = bephax$rotationManager.getServerYaw();
-        float pitch = bephax$rotationManager.getServerPitch();
-        if (bephax$rotationManager.isRotating()) {
-            yaw = bephax$rotationManager.getRotationYaw();
-            pitch = bephax$rotationManager.getRotationPitch();
-        }
-        mc.getNetworkHandler().sendPacket(new PlayerMoveC2SPacket.Full(
-            mc.player.getX(),
-            mc.player.getY(),
-            mc.player.getZ(),
-            yaw,
-            pitch,
-            mc.player.isOnGround(),
-            false
-        ));
-        mc.getNetworkHandler().sendPacket(new PlayerActionC2SPacket(
-            PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK,
-            mc.player.isCrawling() ? mc.player.getBlockPos() : mc.player.getBlockPos().up(),
-            Direction.DOWN
-        ));
+    private boolean bephax$vanillaFluids() {
+        return this.bephax$mode != null && this.bephax$mode.get() == InventoryManager.VelocityMode.GRIM_SKIP;
     }
+
     @Unique
-    private boolean bephax$isWallsTrapped() {
-        if (mc.player == null || mc.world == null) return false;
-        BlockPos headPos = mc.player.getBlockPos().up(mc.player.isCrawling() ? 1 : 2);
-        if (mc.world.getBlockState(headPos).isReplaceable()) {
+    @EventHandler
+    private void bephax$onGameLeft(GameLeftEvent event) {
+        this.bephax$resetState();
+        this.bephax$trackedPlayer = null;
+        this.bephax$trackedWorld = null;
+    }
+
+    @Unique
+    private boolean bephax$canEatVelocity() {
+        if (this.mc.player == null || this.mc.world == null) {
+            return false;
+        } else if (this.mc.player != this.bephax$trackedPlayer || this.mc.world != this.bephax$trackedWorld) {
+            return false;
+        } else if (this.bephax$miningNeedsPosition()) {
+            return this.bephax$refuse("mining requires position packets");
+        } else if (this.mc.player.hasVehicle()) {
+            return this.bephax$refuse("in vehicle");
+        } else if (this.bephax$teleportRefuseTicks.get() > 0) {
+            return this.bephax$refuse("teleport - the ack sends a position packet and a setback velocity must be applied");
+        } else if (!this.bephax$skipHold) {
+            return this.bephax$refuse("airborne or gliding - the tick sends a position packet anyway");
+        } else {
+            return !this.bephax$skipExempt ? this.bephax$refuse("no exemption (pushing block / climbable / firework)") : true;
+        }
+    }
+
+    @Unique
+    private boolean bephax$computeSkipHold() {
+        return !this.mc.player.isGliding() && !this.bephax$miningNeedsPosition()
+            ? this.mc.player.isOnGround() || this.mc.player.isClimbing() && this.mc.player.isSneaking()
+            : false;
+    }
+
+    @Unique
+    private boolean bephax$miningNeedsPosition() {
+        BepMine mine = (BepMine)Modules.get().get(BepMine.class);
+        return mine != null && mine.needsMiningTickPacket();
+    }
+
+    @Unique
+    private boolean bephax$computeSkipExemption() {
+        if (this.bephax$hasAttachedFirework()) {
+            return true;
+        } else {
+            return this.bephax$isNearClimbable()
+                ? true
+                : (Boolean)this.bephax$skipInWall.get() && (Boolean)this.bephax$pushBlocks.get() && this.bephax$grimWouldPushOutOfBlock();
+        }
+    }
+
+    @Unique
+    private boolean bephax$grimWouldPushOutOfBlock() {
+        if (!this.mc.player.noClip && !this.mc.player.hasVehicle()) {
+            LocalPlayerAccessor last = (LocalPlayerAccessor)this.mc.player;
+            double x = last.getXLast();
+            double y = last.getYLast();
+            double z = last.getZLast();
+            float width = this.mc.player.getWidth();
+            float height = this.mc.player.getHeight();
+            return !this.bephax$pushesAt(x, y, z, width, height) ? false : height == 1.8F || this.bephax$pushesAt(x, y, z, width, 1.8F);
+        } else {
             return false;
         }
-        List<BlockPos> surroundPos = bephax$getSurroundNoDown(mc.player.getBlockPos());
-        return surroundPos.stream()
-            .noneMatch(blockPos -> mc.world.getBlockState(mc.player.isCrawling() ? blockPos : blockPos.up()).isReplaceable());
     }
+
+    @Unique
+    private boolean bephax$pushesAt(double x, double y, double z, float width, float height) {
+        double minY = y;
+        double maxY = y + height;
+        double off = width * 0.35;
+        double[][] samples = new double[][]{{x - off, z + off}, {x - off, z - off}, {x + off, z - off}, {x + off, z + off}};
+
+        for (double[] sample : samples) {
+            int bx = MathHelper.floor(sample[0]);
+            int bz = MathHelper.floor(sample[1]);
+            if (this.bephax$grimSuffocatesOwn(bx, bz, minY, maxY)) {
+                for (Direction dir : HORIZONTALS) {
+                    if (!this.bephax$grimSuffocatesNeighbour(bx + dir.getOffsetX(), bz + dir.getOffsetZ(), minY, maxY)) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    @Unique
+    private boolean bephax$grimSuffocatesOwn(int bx, int bz, double minY, double maxY) {
+        Mutable pos = new Mutable();
+
+        for (int y = MathHelper.floor(minY + 1.0E-7); y < MathHelper.ceil(maxY - 1.0E-7); y++) {
+            pos.set(bx, y, bz);
+            BlockState state = this.mc.world.getBlockState(pos);
+            if (state.shouldSuffocate(this.mc.world, pos) && state.isFullCube(this.mc.world, pos)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    @Unique
+    private boolean bephax$grimSuffocatesNeighbour(int nx, int nz, double minY, double maxY) {
+        Box column = new Box(nx, minY, nz, nx + 1.0, maxY, nz + 1.0).contract(1.0E-7);
+        if (this.mc.world.canCollide(this.mc.player, column)) {
+            return true;
+        } else {
+            Mutable pos = new Mutable();
+
+            for (int y = MathHelper.floor(minY + 1.0E-7); y < MathHelper.ceil(maxY - 1.0E-7); y++) {
+                pos.set(nx, y, nz);
+                BlockState state = this.mc.world.getBlockState(pos);
+                if (state.blocksMovement()
+                    && state.isFullCube(this.mc.world, pos)
+                    && !state.isIn(BlockTags.LEAVES)
+                    && !state.isIn(BlockTags.IMPERMEABLE)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    @Unique
+    private boolean bephax$isNearClimbable() {
+        return PositionUtil.getAllInBox(this.mc.player.getBoundingBox().offset(0.0, -2.0E-4, 0.0))
+            .stream()
+            .anyMatch(
+                blockPos -> {
+                    BlockState state = this.mc.world.getBlockState(blockPos);
+                    return state.isIn(BlockTags.CLIMBABLE)
+                        || state.isOf(Blocks.POWDER_SNOW)
+                            && this.mc.player.getEquippedStack(EquipmentSlot.FEET).isOf(Items.LEATHER_BOOTS);
+                }
+            );
+    }
+
+    @Unique
+    private boolean bephax$hasAttachedFirework() {
+        for (Entity entity : this.mc.world.getEntities()) {
+            if (entity instanceof FireworkRocketEntity firework
+                && firework.isAlive()
+                && ((FireworkRocketEntityAccessor)firework).getAttachedToEntity() == this.mc.player) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    @Unique
+    private boolean bephax$refuse(String reason) {
+        this.bephax$skipLog("Took velocity: " + reason);
+        return false;
+    }
+
+    @Unique
+    private void bephax$skipLog(String message) {
+        if ((Boolean)this.bephax$skipDebug.get()) {
+            this.mc.executeSync(() -> this.info(message, new Object[0]));
+        }
+    }
+
+    @Unique
+    private void bephax$armPending(Vec3d set, Vec3d add) {
+        synchronized (this.bephax$pendingLock) {
+            this.bephax$foldLocked(set, add);
+            this.bephax$pendingApplyNow = false;
+        }
+
+        int ticks = (Integer)this.bephax$skipFreezeTicks.get();
+        int held = this.bephax$freezeTicksLeft.updateAndGet(left -> Math.max(left, ticks));
+        this.bephax$skipLog("Ate velocity, holding " + held + " tick(s)");
+    }
+
+    @Unique
+    private boolean bephax$foldTaken(Vec3d set, Vec3d add) {
+        synchronized (this.bephax$pendingLock) {
+            if (!this.bephax$pending) {
+                return false;
+            }
+
+            this.bephax$foldLocked(set, add);
+            this.bephax$pendingApplyNow = true;
+        }
+
+        this.bephax$skipLog("Taken velocity folded into the held one");
+        return true;
+    }
+
+    @Unique
+    private void bephax$foldLocked(Vec3d set, Vec3d add) {
+        if (set != null) {
+            this.bephax$pendingSet = set;
+            this.bephax$pendingAdd = Vec3d.ZERO;
+        } else {
+            this.bephax$pendingAdd = this.bephax$pendingAdd.add(add);
+        }
+
+        this.bephax$pending = true;
+        this.bephax$transaction.arm(this.bephax$clientTick);
+    }
+
+    @Unique
+    private void bephax$clearPendingLocked() {
+        this.bephax$pending = false;
+        this.bephax$pendingSet = null;
+        this.bephax$pendingAdd = Vec3d.ZERO;
+        this.bephax$pendingApplyNow = false;
+        this.bephax$transaction.reset();
+    }
+
+    @Unique
+    private void bephax$onPingReceived(int id) {
+        synchronized (this.bephax$pendingLock) {
+            if (this.bephax$pending) {
+                this.bephax$transaction.pingReceived(id);
+            }
+        }
+    }
+
+    @Unique
+    private void bephax$onPongSent(int id) {
+        synchronized (this.bephax$pendingLock) {
+            if (this.bephax$pending) {
+                this.bephax$transaction.pongDispatched(id);
+            }
+        }
+    }
+
+    @Unique
+    private boolean bephax$awaitingBreadPong() {
+        synchronized (this.bephax$pendingLock) {
+            return this.bephax$pending && this.bephax$transaction.awaitingPong();
+        }
+    }
+
+    @Unique
+    private void bephax$onPositionSent() {
+        int tick = this.bephax$clientTick;
+        boolean afterSilentTick = this.bephax$lastPositionTick != tick - 1;
+        this.bephax$lastPositionTick = tick;
+        boolean overdue = false;
+        boolean discharged;
+        synchronized (this.bephax$pendingLock) {
+            discharged = this.bephax$pending && this.bephax$transaction.mayDischarge();
+            if (discharged) {
+                this.bephax$clearPendingLocked();
+            } else if (this.bephax$pending && !this.bephax$pendingApplyNow && this.bephax$transaction.pingOverdue(tick)) {
+                this.bephax$pendingApplyNow = true;
+                overdue = true;
+            }
+        }
+
+        if (discharged) {
+            this.bephax$skipLog(
+                afterSilentTick
+                    ? "Position dispatched after a silent tick; local velocity window closed (server result unknown)"
+                    : "Position dispatched on consecutive ticks; local velocity window closed without a silent predecessor"
+            );
+            this.bephax$releaseFreeze("velocity resolved");
+        } else if (overdue) {
+            this.bephax$skipLog("Position dispatched with no ping a full tick after the eat; applying the held velocity");
+        }
+    }
+
+    @Unique
+    private String bephax$pendingApplyReason() {
+        synchronized (this.bephax$pendingLock) {
+            if (!this.bephax$pending) {
+                return null;
+            } else if (this.bephax$pendingApplyNow) {
+                return "taken velocity";
+            } else if (!this.bephax$skipHold) {
+                return "a position-less tick is no longer available";
+            } else {
+                return !this.bephax$skipExempt ? "exemption lost" : null;
+            }
+        }
+    }
+
+    @Unique
+    private void bephax$applyPending(String reason) {
+        Vec3d set;
+        Vec3d add;
+        synchronized (this.bephax$pendingLock) {
+            if (!this.bephax$pending) {
+                return;
+            }
+
+            set = this.bephax$pendingSet;
+            add = this.bephax$pendingAdd;
+            this.bephax$clearPendingLocked();
+        }
+
+        this.bephax$releaseFreeze(reason);
+        if (this.mc.player != null && this.mc.player == this.bephax$trackedPlayer && this.mc.world == this.bephax$trackedWorld) {
+            Vec3d base = set != null ? set : this.mc.player.getVelocity();
+            this.mc.player.setVelocity(base.add(add));
+            this.bephax$skipLog("Applied held velocity: " + reason);
+        }
+    }
+
+    @Unique
+    private void bephax$releaseFreeze(String reason) {
+        VelocityFreeze.set(false);
+        if (this.bephax$freezeTicksLeft.getAndSet(0) > 0) {
+            this.bephax$skipLog("Freeze released (" + reason + ")");
+        }
+    }
+
+    @Unique
+    private void bephax$tickFreeze() {
+        if (this.bephax$awaitingBreadPong()) {
+            int ticks = (Integer)this.bephax$skipFreezeTicks.get();
+            this.bephax$freezeTicksLeft.updateAndGet(left -> Math.max(left, ticks));
+        }
+
+        if (this.bephax$freezeTicksLeft.get() > 0 && this.bephax$frozenTicks >= 10) {
+            this.bephax$frozenTicks = 0;
+            this.bephax$applyPending("freeze capped");
+            this.bephax$releaseFreeze("freeze capped");
+        } else if (this.bephax$freezeTicksLeft.getAndUpdate(left -> Math.max(0, left - 1)) <= 0) {
+            this.bephax$frozenTicks = 0;
+            VelocityFreeze.set(false);
+        } else {
+            this.bephax$frozenTicks++;
+            VelocityFreeze.set(true);
+            Vec3d delta = this.mc.player.getVelocity();
+            this.mc.player.setVelocity(0.0, this.mc.player.isOnGround() ? Math.min(delta.y, 0.0) : delta.y, 0.0);
+        }
+    }
+
+    @Unique
+    private boolean bephax$isWallsTrapped() {
+        if (this.mc.player != null && this.mc.world != null) {
+            BlockPos headPos = this.mc.player.getBlockPos().up(this.mc.player.isCrawling() ? 1 : 2);
+            if (this.mc.world.getBlockState(headPos).isReplaceable()) {
+                return false;
+            } else {
+                List<BlockPos> surroundPos = this.bephax$getSurroundNoDown(this.mc.player.getBlockPos());
+                return surroundPos.stream()
+                    .noneMatch(
+                        blockPos -> this.mc.world.getBlockState(this.mc.player.isCrawling() ? blockPos : blockPos.up()).isReplaceable()
+                    );
+            }
+        } else {
+            return false;
+        }
+    }
+
     @Unique
     private List<BlockPos> bephax$getSurroundNoDown(BlockPos center) {
         List<BlockPos> positions = new ArrayList<>();
@@ -413,10 +931,13 @@ public abstract class VelocityMixin extends Module {
         positions.add(center.west());
         return positions;
     }
+
     @Unique
     private boolean bephax$isPhased() {
-        if (mc.player == null || mc.world == null) return false;
-        return bep.hax.util.PositionUtil.getAllInBox(mc.player.getBoundingBox()).stream()
-            .anyMatch(blockPos -> !mc.world.getBlockState(blockPos).isReplaceable());
+        return this.mc.player != null && this.mc.world != null
+            ? PositionUtil.getAllInBox(this.mc.player.getBoundingBox())
+                .stream()
+                .anyMatch(blockPos -> !this.mc.world.getBlockState(blockPos).isReplaceable())
+            : false;
     }
 }

@@ -1,67 +1,102 @@
 package bep.hax.commands;
-import java.time.ZoneId;
-import java.util.Locale;
-import java.time.Instant;
-import net.minecraft.text.Text;
-import java.time.ZonedDateTime;
+
+import bep.hax.util.Lang;
 import bep.hax.util.LogUtil;
-import com.google.gson.JsonParser;
-import com.google.gson.JsonElement;
-import bep.hax.util.StardustUtil;
-import java.time.format.DateTimeFormatter;
-import net.minecraft.command.CommandSource;
-import net.minecraft.client.MinecraftClient;
 import bep.hax.util.commands.ApiHandler;
-import net.minecraft.client.network.ClientPlayerEntity;
-import meteordevelopment.meteorclient.commands.Command;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.Locale;
+import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
+import net.minecraft.command.CommandSource;
+
 public class LastSeen2b2t extends Command {
-    private final String API_ENDPOINT = "/seen?playerName=";
-    public LastSeen2b2t() { super("lastseen2b2t", "Check the last-seen status of a 2b2t player.", "ls", "seen"); }
-    @Override
+    private static final String API_ENDPOINT = "/seen?playerName=";
+
+    public LastSeen2b2t() {
+        super("lastseen2b2t", "Check when a player was last seen on 2b2t.", new String[]{"ls", "seen", "lastseen"});
+    }
+
     public void build(LiteralArgumentBuilder<CommandSource> builder) {
         builder.then(
-            argument("player", StringArgumentType.word()).executes(ctx -> {
-                MeteorExecutor.execute(() -> {
-                    ClientPlayerEntity player = MinecraftClient.getInstance().player;
-                    String playerString = ctx.getArgument("player", String.class);
-                    String requestString = ApiHandler.API_2B2T_URL + API_ENDPOINT + playerString.trim();
-                    String response = new ApiHandler().fetchResponse(requestString);
-                    if (response == null) return;
-                    if (response.equals("204 Undocumented") || response.contains("\"lastSeen\":null")) {
-                        if (player == null) return;
-                        player.sendMessage(
-                            Text.of(
-                                "§8<"+StardustUtil.rCC()+"§o✨"+"§r§8> §4§oThat player has not been seen§7..."
-                            ), false
-                        );
-                    }else {
-                        JsonElement seenJson = JsonParser.parseString(response);
-                        if (seenJson.getAsJsonObject().has("lastSeen")) {
-                            String lastSeen = seenJson.getAsJsonObject().get("lastSeen").getAsString();
-                            Instant instant = Instant.parse(lastSeen);
-                            ZonedDateTime zonedTime = instant.atZone(ZoneId.systemDefault());
-                            DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MMMM dd yyyy, HH:mm", Locale.US);
-                            String cc = StardustUtil.rCC();
-                            String formattedTimestamp = String.join(" §r§7at "+cc+"§o", zonedTime.format(fmt).split(", "));
-                            if (player != null) {
-                                player.sendMessage(
-                                    Text.of(
-                                        "§8<" + StardustUtil.rCC() + "§o✨" + "§r§8> "+cc+"§o"
-                                            + playerString + "§r§7 was last seen on "+cc+"§o" + formattedTimestamp + "§7."
-                                    ),false
-                                );
-                            }
-                        } else {
-                            ApiHandler.sendErrorResponse();
-                            LogUtil.warn("Received unexpected output from api.2b2t.vc: \"" + seenJson + "\"", this.getName());
-                        }
-                    }
-                });
-                return SINGLE_SUCCESS;
-            })
+            argument("player", StringArgumentType.word())
+                .suggests(
+                    (ctx, suggestionsBuilder) -> mc.getNetworkHandler() != null
+                        ? CommandSource.suggestMatching(mc.getNetworkHandler().getPlayerList().stream().map(entry -> entry.getProfile().name()), suggestionsBuilder)
+                        : suggestionsBuilder.buildFuture()
+                )
+                .executes(ctx -> {
+                    this.executeLastSeen((String)ctx.getArgument("player", String.class));
+                    return 1;
+                })
         );
+        builder.executes(ctx -> {
+            ApiHandler.sendResponse(Lang.tr("\u00a73Usage: \u00a7b/lastseen <player>"));
+            return 1;
+        });
+    }
+
+    private void executeLastSeen(String playerName) {
+        MeteorExecutor.execute(() -> {
+            String response = new ApiHandler().fetchResponse("https://api.2b2t.vc/seen?playerName=" + playerName.trim());
+            if (response != null) {
+                if (!response.equals("204 Undocumented") && !response.contains("\"lastSeen\":null")) {
+                    try {
+                        JsonElement json = JsonParser.parseString(response);
+                        if (!json.getAsJsonObject().has("lastSeen") || json.getAsJsonObject().get("lastSeen").isJsonNull()) {
+                            ApiHandler.sendResponse(Lang.f("\u00a73%s \u00a77has never been seen on 2b2t", playerName));
+                            return;
+                        }
+
+                        String lastSeen = json.getAsJsonObject().get("lastSeen").getAsString();
+                        Instant instant = Instant.parse(lastSeen);
+                        ZonedDateTime zonedTime = instant.atZone(ZoneId.systemDefault());
+                        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US);
+                        String dateStr = zonedTime.format(fmt);
+                        String timeAgo = this.formatTimeAgo(instant);
+                        ApiHandler.sendResponse(Lang.f("\u00a73%s \u00a77last seen \u00a7b%s \u00a78(%s ago)", playerName, dateStr, timeAgo), playerName);
+                    } catch (Exception var10) {
+                        ApiHandler.sendErrorResponse();
+                        LogUtil.error("Parse error: " + var10.getMessage(), "LastSeen2b2t");
+                    }
+                } else {
+                    ApiHandler.sendResponse(Lang.f("\u00a73%s \u00a77has never been seen on 2b2t", playerName));
+                }
+            }
+        });
+    }
+
+    private String formatTimeAgo(Instant instant) {
+        long totalMinutes = ChronoUnit.MINUTES.between(instant, Instant.now());
+        if (totalMinutes < 1L) {
+            return Lang.tr("now");
+        } else if (totalMinutes < 60L) {
+            return totalMinutes + "m";
+        } else {
+            long hours = totalMinutes / 60L;
+            if (hours < 24L) {
+                return hours + "h";
+            } else {
+                long days = hours / 24L;
+                if (days < 30L) {
+                    return days + "d";
+                } else {
+                    long months = days / 30L;
+                    if (months < 12L) {
+                        return months + "mo";
+                    } else {
+                        long years = months / 12L;
+                        return years + "y " + months % 12L + "mo";
+                    }
+                }
+            }
+        }
     }
 }

@@ -5,47 +5,42 @@ OpenBep is an unofficial fork of BepHax ("BepHax Meteor Addon") by dekrom and
 contributors.
 
 Upstream:  https://github.com/dekrom/BepHaxAddon
-Tag:       vFinal
-Commit:    3ce3077f329127a3e07fa3057e6bb809a53f72a9
 License:   GNU General Public License v3.0 (LICENSE, unmodified)
 
-The whole of src/, the Gradle build and the resources in this repository come
-from that GPL-3.0 source tree. The upstream license text and every upstream
+The whole of src/ — Java sources, mixin configurations, access widener,
+assets, sounds, translations and profiles — comes from the upstream GPL-3.0
+source tree and is kept as it is. The upstream license text and every upstream
 copyright notice are kept as they are. This fork as a whole is distributed
 under GPL-3.0; see LICENSE.
 
 Modifications in this fork (2026-12-05)
 ---------------------------------------
-* fabric.mod.json: display name changed from "Bep Hax" to "OpenBep", the
-  description now says it is an unofficial fork, and the upstream "contact"
-  block was removed (add your own repository URL). The mod id remains
-  "bephax" on purpose: changing it would break existing configs, keybinds and
-  the mixin configuration names.
-* gradle/libs.versions.toml: mod-version changed from "Final" to "1.0.0".
-* gradle.properties: archives_base_name changed from "BepHax" to "OpenBep", so
-  the built file is OpenBep-1.0.0.jar.
-* settings.gradle.kts: rootProject.name changed from "BepHax" to "OpenBep".
-* src/main/java/bep/hax/Bep.java: getWebsite() and getRepo() no longer return
-  the upstream addresses (https://github.com/dekrom/BephaxAddon and
-  GithubRepo("BepHaxAddon", "bephaxaddon")); both return null until this fork
-  has a public repository of its own. Meteor then simply shows no "Website"
-  or "GitHub" link for this addon. Checked against the Meteor Client sources:
-  the addon commits screen is only opened when getRepo() and getCommit() are
-  both non-null, so returning null here cannot cause a null pointer there.
-* README.md: a fork notice was prepended. In the upstream README below it, the
-  upstream badges (release, license, issues, Discord), the Discord invite
-  link, the "download the latest JAR from upstream Releases" install step, the
-  upstream issue link and the "Community" section holding the upstream
-  repository link were removed or replaced with fork-neutral text, because
-  they sent readers to another project's release channel and issue tracker.
-  The module documentation, the requirements table, the credits and the
-  upstream author credits are unchanged and kept as attribution.
-* .github/workflows/release.yml: removed. The inherited workflow ran on every
-  push to the main branch and on v* tags, declared contents: write, and
-  created a GitHub Release with softprops/action-gh-release using the upstream
-  jar name and an upstream Discord invite. This fork has no release target and
-  no credentials, so nothing in this repository publishes anything; add your
-  own workflow when you have a repository and a release target.
+* Version: the fork is released as 1.1.0; the mod version lives in
+  gradle.properties (mod_version) and is injected into fabric.mod.json.
+* fabric.mod.json: display name is "OpenBep", the description says it is an
+  unofficial fork, and the contact block points at this repository. The mod id
+  remains "bephax" on purpose: changing it would break existing configs,
+  keybinds and the mixin configuration names.
+* gradle.properties: archives_base_name changed to "OpenBep", so the built file
+  is OpenBep-1.1.0.jar.
+* settings.gradle.kts: rootProject.name changed to "OpenBep".
+* build.gradle.kts: Loom 1.19.7 and Gradle 9.8, with LambdaEvents, caffeine and
+  oshi-core nested into the output jar; the XaeroPlus, XaeroMinimap,
+  XaeroWorldMap, Litematica and MaLiLib jars are vendored in libs/ for
+  compilation only.
+* Removed the paid-licence subsystem (bep/hax/license: credentials file,
+  HWID generation, remote validation against the upstream licence server,
+  and the start-up abort it triggered) together with the cape service it
+  unlocked (bep/hax/capes and its mixin); IRC now defaults to a
+  user-configured server and does not read licence credentials.
+* Removed LICENSE_BepHax-1.21.11 from the resources: it is a proprietary
+  end-user licence that contradicts the GPL-3.0 licence of this source tree.
+* README.md: rewritten for this fork. The upstream badges, Discord invite,
+  release download link and issue link were not carried over because they
+  point at another project's channels. Module documentation, the requirements
+  and the credits are kept as attribution.
+* .github/workflows/release.yml: not carried over. Nothing in this repository
+  publishes anything; add your own workflow if you need one.
 
 Not affiliated
 --------------
@@ -55,5 +50,5 @@ BepHax project. Please do not report problems with this fork upstream.
 Corresponding source
 --------------------
 This repository is the complete corresponding source of the fork, as required
-by GPL-3.0. Build it with: ./gradlew build (JDK 21+, Minecraft 1.21.11,
+by GPL-3.0. Build it with: ./gradlew build (JDK 25, Minecraft 1.21.11,
 Meteor Client and Baritone snapshots are fetched by Loom).

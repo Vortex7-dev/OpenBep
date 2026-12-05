@@ -1,134 +1,130 @@
 package bep.hax.modules.livemessage.gui;
+
+import bep.hax.emoji.EmojiData;
+import bep.hax.modules.ChatInteraction;
+import bep.hax.modules.livemessage.LiveMessage;
 import bep.hax.modules.livemessage.util.LiveProfileCache;
-import bep.hax.modules.livemessage.util.LiveProfileCache.LiveProfile;
-import bep.hax.modules.livemessage.util.LiveSkinUtil;
 import bep.hax.modules.livemessage.util.LivemessageUtil;
+import bep.hax.util.EnemyManager;
+import bep.hax.util.Lang;
+import bep.hax.util.WordFilter;
 import com.google.gson.Gson;
-import meteordevelopment.meteorclient.systems.friends.Friends;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
-import org.lwjgl.glfw.GLFW;
 import java.io.BufferedReader;
 import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.Deque;
+import java.util.List;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import static bep.hax.modules.livemessage.gui.GuiUtil.*;
+import meteordevelopment.meteorclient.systems.friends.Friend;
+import meteordevelopment.meteorclient.systems.friends.Friends;
+import meteordevelopment.meteorclient.utils.player.ChatUtils;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Util;
+import net.minecraft.text.Text;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.gui.PlayerSkinDrawer;
+import org.lwjgl.glfw.GLFW;
+
 public class ChatWindow extends LiveWindow {
     boolean valid;
-    LiveProfile liveProfile;
+    LiveProfileCache.LiveProfile liveProfile;
     String msgString;
     final int scrollBarWidth = 10;
     int scrollBarHeight = 50;
     int chatScrollPosition = 0;
     boolean scrolling = false;
-    public boolean chatScrolledToBottom = true;
     public TextFieldWidget inputField;
     public LivemessageUtil.ChatSettings chatSettings;
     final int chatBoxY = titlebarHeight + 44;
     final int chatBoxX = 5;
     final int chatBoxSize = 13;
-    List<ChatMessage> chatHistory = new ArrayList<>();
-    List<ClickableLink> clickableLinks = new ArrayList<>();
-    LiveSkinUtil liveSkinUtil;
-    QuintAnimation hatFade = new QuintAnimation(300, 1f);
-    QuintAnimation fullSkinAnim = new QuintAnimation(600, 0f);
-    public static class ChatMessage {
-        public String message;
-        public boolean sentByMe;
-        public long timestamp;
-        public UUID myUUID;
-        ChatMessage(String message, boolean sentByMe, long timestamp) {
-            this.message = message;
-            this.sentByMe = sentByMe;
-            this.timestamp = timestamp;
-        }
-        ChatMessage(String message, boolean sentByMe, long timestamp, UUID myUUID) {
-            this(message, sentByMe, timestamp);
-            this.myUUID = myUUID;
-        }
-    }
-    public static class ClickableLink {
-        public String url;
-        public int x, y, width, height;
-        ClickableLink(String url, int x, int y, int width, int height) {
-            this.url = url;
-            this.x = x;
-            this.y = y;
-            this.width = width;
-            this.height = height;
-        }
-        public boolean contains(int mouseX, int mouseY) {
-            return mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
-        }
-    }
-    private static final Pattern URL_PATTERN = Pattern.compile(
-        "(https?://[^\\s]+|www\\.[^\\s]+)",
-        Pattern.CASE_INSENSITIVE
-    );
+    List<ChatWindow.ChatMessage> chatHistory = new ArrayList<>();
+    List<ChatWindow.ClickableLink> clickableLinks = new ArrayList<>();
+    GuiUtil.QuintAnimation fullSkinAnim = new GuiUtil.QuintAnimation(600, 0.0F);
+    private static final DateFormat DATE_FORMAT = new SimpleDateFormat("MMMM dd, yyyy");
+    private static final DateFormat TIME_FORMAT = new SimpleDateFormat("<HH:mm> ");
+    private static final Pattern URL_PATTERN = Pattern.compile("(https?://[^\\s]+|www\\.[^\\s]+)", 2);
+    private static final Formatting[] MINECRAFT_COLORS = new Formatting[]{
+        Formatting.BLACK,
+        Formatting.DARK_BLUE,
+        Formatting.DARK_GREEN,
+        Formatting.DARK_AQUA,
+        Formatting.DARK_RED,
+        Formatting.DARK_PURPLE,
+        Formatting.GOLD,
+        Formatting.GRAY,
+        Formatting.DARK_GRAY,
+        Formatting.BLUE,
+        Formatting.GREEN,
+        Formatting.AQUA,
+        Formatting.RED,
+        Formatting.LIGHT_PURPLE,
+        Formatting.YELLOW,
+        Formatting.WHITE
+    };
+
     ChatWindow(UUID uuid) {
         this(LiveProfileCache.getLiveprofileFromUUID(uuid, false));
     }
-    ChatWindow(String username) {
-        this(LiveProfileCache.getLiveprofileFromName(username));
-    }
-    public ChatWindow(LiveProfile liveProfile) {
+
+    public ChatWindow(LiveProfileCache.LiveProfile liveProfile) {
         if (liveProfile == null) {
-            bep.hax.modules.livemessage.LiveMessage.LOG.warn("Tried to open an invalid chat window - offline mode?");
-            valid = false;
-            return;
+            LiveMessage.LOG.warn("Tried to open an invalid chat window - offline mode?");
+            this.valid = false;
+        } else {
+            this.valid = true;
+            this.minw = 280;
+            this.w = (Integer)LiveMessage.INSTANCE.defaultChatWidth.get();
+            this.h = (Integer)LiveMessage.INSTANCE.defaultChatHeight.get();
+            this.x = Math.min(this.x, Math.max(0, LivemessageGui.screenWidth - this.w));
+            this.y = Math.min(this.y, Math.max(0, LivemessageGui.screenHeight - this.h));
+            this.liveProfile = liveProfile;
+            this.chatSettings = LivemessageUtil.getChatSettings(liveProfile.uuid);
+            this.loadWindowColor();
+            this.loadChatHistory();
+            this.initButtons();
+            this.msgString = "/msg " + liveProfile.username + " ";
+            this.inputField = new TextFieldWidget(this.mc.textRenderer, 9, this.h - 16, this.w - 18, 12, Text.literal(""));
+            this.inputField.setMaxLength(256 - this.msgString.length());
+            this.inputField.setDrawsBackground(false);
+            this.inputField.setFocused(true);
+            this.inputField.setText("");
+            this.inputField.setEditableColor(-1);
+            this.inputField.setUneditableColor(-8355712);
+            this.chatScrollPosition = Math.max(0, this.chatHistory.size() - 1);
         }
-        valid = true;
-        minw = 280;
-        this.w = bep.hax.modules.livemessage.LiveMessage.INSTANCE.defaultChatWidth.get();
-        this.h = bep.hax.modules.livemessage.LiveMessage.INSTANCE.defaultChatHeight.get();
-        x = Math.min(x, Math.max(0, LivemessageGui.screenWidth - w));
-        y = Math.min(y, Math.max(0, LivemessageGui.screenHeight - h));
-        this.liveProfile = liveProfile;
-        chatSettings = LivemessageUtil.getChatSettings(liveProfile.uuid);
-        loadWindowColor();
-        loadChatHistory();
-        initButtons();
-        liveSkinUtil = LiveSkinUtil.get(liveProfile.uuid);
-        msgString = "/msg " + liveProfile.username + " ";
-        this.inputField = new TextFieldWidget(mc.textRenderer, 9, this.h - 16, this.w - 18, 12, Text.literal(""));
-        this.inputField.setMaxLength(256 - msgString.length());
-        this.inputField.setDrawsBackground(false);
-        this.inputField.setFocused(true);
-        this.inputField.setText("");
-        this.inputField.setEditableColor(0xFFFFFFFF);
-        this.inputField.setUneditableColor(0xFF808080);
-        chatScrollPosition = 0;
-        chatScrolledToBottom = true;
-        animateInStart = System.currentTimeMillis();
     }
+
     public void initButtons() {
-        liveButtons.add(new LiveButton(0, 14, titlebarHeight + 3, 11, 11, true, 0, "Toggle friend/enemy", () -> {
-            toggleFriend();
-            updateButtonStates();
+        this.liveButtons.add(new LiveWindow.LiveButton(0, 14, titlebarHeight + 3, 11, 11, true, 0, "Toggle friend/enemy", () -> {
+            this.toggleFriend();
+            this.updateButtonStates();
         }));
-        liveButtons.add(new LiveButton(2, 14, titlebarHeight + 3 + 13, 11, 11, true, 2, "Custom color", () -> {
-            toggleColor();
-            updateButtonStates();
+        this.liveButtons.add(new LiveWindow.LiveButton(2, 14, titlebarHeight + 3 + 13, 11, 11, true, 2, "Custom color", () -> {
+            this.toggleColor();
+            this.updateButtonStates();
         }));
-        liveButtons.add(new LiveButton(3, 14, titlebarHeight + 3 + 26, 11, 11, true, 1, "Ignore player", () -> {
-            ignorePlayer();
-        }));
-        updateButtonStates();
+        this.liveButtons.add(new LiveWindow.LiveButton(3, 14, titlebarHeight + 3 + 26, 11, 11, true, 1, "Ignore player", () -> this.ignorePlayer()));
+        this.updateButtonStates();
     }
+
     private void updateButtonStates() {
         Friends friends = Friends.get();
-        bep.hax.util.EnemyManager enemyManager = bep.hax.util.EnemyManager.getInstance();
-        boolean isFriend = friends.get(liveProfile.username) != null;
-        boolean isEnemy = enemyManager.isEnemy(liveProfile.uuid) || enemyManager.isEnemy(liveProfile.username);
-        for (LiveButton btn : liveButtons) {
+        EnemyManager enemyManager = EnemyManager.get();
+        boolean isFriend = friends.get(this.liveProfile.username) != null;
+        boolean isEnemy = enemyManager.isEnemy(this.liveProfile.username);
+
+        for (LiveWindow.LiveButton btn : this.liveButtons) {
             if (btn.id == 0) {
                 btn.iconActive = isFriend || isEnemy;
                 if (isFriend) {
@@ -139,401 +135,528 @@ public class ChatWindow extends LiveWindow {
                     btn.iconColor = -1;
                 }
             } else if (btn.id == 2) {
-                btn.iconActive = chatSettings.customColor > 0;
+                btn.iconActive = this.chatSettings.customColor != 0;
             }
         }
     }
-    private void ignorePlayer() {
-        if (mc.player != null) {
-            mc.player.networkHandler.sendChatCommand("ignorehard " + liveProfile.username);
-        }
-        LivemessageGui.liveWindows.remove(this);
-        if (!LivemessageGui.liveWindows.isEmpty()) {
-            LivemessageGui.liveWindows.get(LivemessageGui.liveWindows.size() - 1).activateWindow();
+
+    private boolean sendGuardedCommand(String command) {
+        String restriction = ChatInteraction.get().restriction(true);
+        if (restriction != null) {
+            ChatUtils.error(restriction, new Object[0]);
+            return false;
+        } else {
+            this.mc.player.networkHandler.sendChatCommand(command);
+            return true;
         }
     }
+
+    private void ignorePlayer() {
+        if (this.sendGuardedCommand("ignorehard " + this.liveProfile.username)) {
+            LivemessageGui.liveWindows.remove(this);
+            if (!LivemessageGui.liveWindows.isEmpty()) {
+                LivemessageGui.liveWindows.get(LivemessageGui.liveWindows.size() - 1).activateWindow();
+            }
+        }
+    }
+
     public void toggleFriend() {
         Friends friends = Friends.get();
-        if (friends.get(liveProfile.username) != null) {
-            friends.remove(friends.get(liveProfile.username));
+        if (friends.get(this.liveProfile.username) != null) {
+            friends.remove(friends.get(this.liveProfile.username));
         } else {
-            friends.add(new meteordevelopment.meteorclient.systems.friends.Friend(liveProfile.username));
+            friends.add(new Friend(this.liveProfile.username));
         }
     }
-    private static final int[] PRESET_COLORS = {
-        0,
-        getRGB(255, 100, 100),
-        getRGB(100, 255, 100),
-        getRGB(100, 100, 255),
-        getRGB(255, 255, 100),
-        getRGB(255, 100, 255),
-        getRGB(100, 255, 255),
-        getRGB(255, 150, 100),
-        getRGB(200, 100, 255),
-        getRGB(100, 255, 150),
-        getRGB(255, 200, 150)
-    };
+
     public void toggleColor() {
-        int currentIndex = 0;
-        for (int i = 0; i < PRESET_COLORS.length; i++) {
-            if (chatSettings.customColor == PRESET_COLORS[i]) {
-                currentIndex = i;
-                break;
+        int currentIndex = -1;
+        if (this.chatSettings.customColor == 0) {
+            currentIndex = -1;
+        } else {
+            for (int i = 0; i < MINECRAFT_COLORS.length; i++) {
+                if (MINECRAFT_COLORS[i].isColor() && MINECRAFT_COLORS[i].getColorValue() != null) {
+                    int colorValue = MINECRAFT_COLORS[i].getColorValue() | 0xFF000000;
+                    if (this.chatSettings.customColor == colorValue) {
+                        currentIndex = i;
+                        break;
+                    }
+                }
             }
         }
-        currentIndex = (currentIndex + 1) % PRESET_COLORS.length;
-        chatSettings.customColor = PRESET_COLORS[currentIndex];
-        if (chatSettings.customColor > 0) {
-            primaryColor = chatSettings.customColor;
-        } else {
-            primaryColor = GuiUtil.getWindowColor(liveProfile.uuid);
+
+        currentIndex = (currentIndex + 1) % (MINECRAFT_COLORS.length + 1);
+        if (currentIndex == MINECRAFT_COLORS.length) {
+            this.chatSettings.customColor = 0;
+            this.primaryColor = GuiUtil.getWindowColor(this.liveProfile.uuid);
+            LiveMessage.LOG
+                .info("Reset window color for {} to default (0x{})", this.liveProfile.username, Integer.toHexString(this.primaryColor).toUpperCase());
+        } else if (MINECRAFT_COLORS[currentIndex].isColor() && MINECRAFT_COLORS[currentIndex].getColorValue() != null) {
+            this.chatSettings.customColor = MINECRAFT_COLORS[currentIndex].getColorValue() | 0xFF000000;
+            this.primaryColor = this.chatSettings.customColor;
+            LiveMessage.LOG
+                .info(
+                    "Changed window color for {} to custom 0x{} (index {})",
+                    new Object[]{this.liveProfile.username, Integer.toHexString(this.chatSettings.customColor).toUpperCase(), currentIndex}
+                );
         }
-        LivemessageUtil.saveChatSettings(liveProfile.uuid, chatSettings);
-        bep.hax.modules.livemessage.LiveMessage.LOG.info("Changed window color for {} to {}", liveProfile.username, chatSettings.customColor);
+
+        LivemessageUtil.saveChatSettings(this.liveProfile.uuid, this.chatSettings);
     }
+
     public void loadWindowColor() {
-        primaryColor = GuiUtil.getWindowColor(liveProfile.uuid);
-        bep.hax.modules.livemessage.LiveMessage.LOG.info("Loaded window color for {} = {}", liveProfile.username, primaryColor);
+        if (this.chatSettings.customColor != 0) {
+            this.primaryColor = this.chatSettings.customColor;
+            LiveMessage.LOG.info("Loaded custom window color for {} = 0x{}", this.liveProfile.username, Integer.toHexString(this.primaryColor).toUpperCase());
+        } else {
+            this.primaryColor = GuiUtil.getWindowColor(this.liveProfile.uuid);
+            LiveMessage.LOG.info("Loaded default window color for {} = 0x{}", this.liveProfile.username, Integer.toHexString(this.primaryColor).toUpperCase());
+        }
     }
+
+    public void reloadWindowColor() {
+        if (this.chatSettings.customColor == 0) {
+            this.primaryColor = GuiUtil.getWindowColor(this.liveProfile.uuid);
+            LiveMessage.LOG
+                .info("Reloaded default window color for {} = 0x{}", this.liveProfile.username, Integer.toHexString(this.primaryColor).toUpperCase());
+        }
+    }
+
     public void loadChatHistory() {
         Gson gson = new Gson();
-        try (BufferedReader reader = new BufferedReader(new FileReader(
-            LivemessageUtil.MESSAGES_FOLDER.resolve(liveProfile.uuid.toString() + ".jsonl").toFile()))) {
-            String line;
+        Deque<String> allLines = new ArrayDeque<>();
+
+        String line;
+        try (BufferedReader reader = new BufferedReader(
+                new FileReader(LivemessageUtil.MESSAGES_FOLDER.resolve(this.liveProfile.uuid.toString() + ".jsonl").toFile())
+            )) {
             while ((line = reader.readLine()) != null) {
-                try {
-                    chatHistory.add(gson.fromJson(line, ChatMessage.class));
-                } catch (Exception e) {
-                    bep.hax.modules.livemessage.LiveMessage.LOG.error("Failed to parse chat message from history file for UUID: {}", liveProfile.uuid, e);
+                if (allLines.size() == 100) {
+                    allLines.removeFirst();
                 }
+
+                allLines.addLast(line);
             }
-        } catch (IOException e) {
+        } catch (IOException var9) {
+        }
+
+        this.chatHistory.clear();
+        this.chatScrollPosition = 0;
+
+        for (String linex : allLines) {
+            try {
+                this.chatHistory.add((ChatWindow.ChatMessage)gson.fromJson(linex, ChatWindow.ChatMessage.class));
+            } catch (Exception var6) {
+                LiveMessage.LOG.error("Failed to parse chat message from history file for UUID: {}", this.liveProfile.uuid, var6);
+            }
         }
     }
-    public void saveChatMessage(ChatMessage message) {
-        Gson gson = new Gson();
-        try (FileWriter writer = new FileWriter(
-            LivemessageUtil.MESSAGES_FOLDER.resolve(liveProfile.uuid.toString() + ".jsonl").toFile(), true)) {
-            writer.write(gson.toJson(message) + "\n");
-        } catch (IOException e) {
-            bep.hax.modules.livemessage.LiveMessage.LOG.error("Failed to save chat message to history file for UUID: {}", liveProfile.uuid, e);
-        }
-    }
-    public void addMessage(String message, boolean sentByMe) {
-        ChatMessage chatMessage = new ChatMessage(message, sentByMe, System.currentTimeMillis(), mc.player.getUuid());
-        chatHistory.add(chatMessage);
-        saveChatMessage(chatMessage);
-        if (!sentByMe && !active) {
-            int unreads = LivemessageGui.unreadMessages.getOrDefault(liveProfile.uuid, 0);
-            LivemessageGui.unreadMessages.put(liveProfile.uuid, unreads + 1);
-        }
-    }
+
     @Override
     public void keyTyped(char typedChar, int keyCode) {
-        markAsRead();
-        if (keyCode != GLFW.GLFW_KEY_ENTER && keyCode != GLFW.GLFW_KEY_KP_ENTER) {
-            if (keyCode == GLFW.GLFW_KEY_PAGE_UP) {
-                chatScrollPosition = MathHelper.clamp(chatScrollPosition - 10, 0, Math.max(chatHistory.size() - 1, 0));
-            } else if (keyCode == GLFW.GLFW_KEY_PAGE_DOWN) {
-                chatScrollPosition = MathHelper.clamp(chatScrollPosition + 10, 0, Math.max(chatHistory.size() - 1, 0));
-            } else {
-                if (keyCode != 0 && lastKeyInput != null) {
-                    this.inputField.keyPressed(lastKeyInput);
-                }
-                if (typedChar != 0 && lastCharInput != null) {
-                    this.inputField.charTyped(lastCharInput);
-                }
-            }
-        } else {
+        this.markAsRead();
+        if (keyCode == 257 || keyCode == 335) {
             String s = this.inputField.getText().trim();
             if (!s.isEmpty()) {
-                mc.player.networkHandler.sendChatCommand("msg " + liveProfile.username + " " + s);
-                this.inputField.setText("");
+                if (EmojiData.enabled()) {
+                    s = EmojiData.expand(s);
+                }
+
+                if (this.sendGuardedCommand("msg " + this.liveProfile.username + " " + s)) {
+                    this.inputField.setText("");
+                }
+            }
+        } else if (keyCode == 266) {
+            this.chatScrollPosition = MathHelper.clamp(this.chatScrollPosition - 10, 0, Math.max(this.chatHistory.size() - 1, 0));
+        } else if (keyCode == 267) {
+            this.chatScrollPosition = MathHelper.clamp(this.chatScrollPosition + 10, 0, Math.max(this.chatHistory.size() - 1, 0));
+        } else {
+            if (keyCode != 0 && this.lastKeyInput != null) {
+                this.inputField.keyPressed(this.lastKeyInput);
+            }
+
+            if (typedChar != 0 && this.lastCharInput != null) {
+                this.inputField.charTyped(this.lastCharInput);
             }
         }
+
         super.keyTyped(typedChar, keyCode);
     }
+
     @Override
     public void mouseWheel(int mWheelState) {
-        markAsRead();
-        boolean shift = GLFW.glfwGetKey(mc.getWindow().getHandle(), GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS;
-        int scrollAmount = (shift ? 10 : 1);
+        this.markAsRead();
+        boolean shift = GLFW.glfwGetKey(this.mc.getWindow().getHandle(), 340) == 1;
+        int scrollAmount = shift ? 10 : 1;
         if (mWheelState < 0) {
-            chatScrollPosition = Math.min(chatScrollPosition + scrollAmount, Math.max(chatHistory.size() - 1, 0));
+            this.chatScrollPosition = Math.min(this.chatScrollPosition + scrollAmount, Math.max(this.chatHistory.size() - 1, 0));
         } else {
-            chatScrollPosition = Math.max(chatScrollPosition - scrollAmount, 0);
+            this.chatScrollPosition = Math.max(this.chatScrollPosition - scrollAmount, 0);
         }
+
         super.mouseWheel(mWheelState);
     }
+
     @Override
     public void mouseReleased(int mouseX, int mouseY, int state) {
-        scrolling = false;
+        this.scrolling = false;
         super.mouseReleased(mouseX, mouseY, state);
     }
+
     @Override
     public void handleMouseDrag(double mouseX, double mouseY) {
-        if (scrolling && chatHistory.size() > 1) {
-            int totalPixels = (h - (chatBoxY + 10 + chatBoxSize + scrollBarHeight));
-            int maxScroll = chatHistory.size() - 1;
-            int relativeMouseY = (int)mouseY - (dragY + chatBoxY + this.y);
-            chatScrollPosition = (int) MathHelper.clamp((relativeMouseY * maxScroll) / (float) totalPixels, 0, maxScroll);
+        if (this.scrolling && this.chatHistory.size() > 1) {
+            int totalPixels = this.h - (this.chatBoxY + 10 + 13 + this.scrollBarHeight);
+            int maxScroll = this.chatHistory.size() - 1;
+            int relativeMouseY = (int)mouseY - (this.dragY + this.chatBoxY + this.y);
+            this.chatScrollPosition = (int)MathHelper.clamp((float)(relativeMouseY * maxScroll) / totalPixels, 0.0F, maxScroll);
         } else {
             super.handleMouseDrag(mouseX, mouseY);
         }
     }
-    @Override
-    public void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
-        if (scrolling && chatHistory.size() > 1) {
-            int totalPixels = (h - (chatBoxY + 10 + chatBoxSize + scrollBarHeight));
-            int maxScroll = chatHistory.size() - 1;
-            int relativeMouseY = mouseY - (dragY + chatBoxY + this.y);
-            chatScrollPosition = (int) MathHelper.clamp((relativeMouseY * maxScroll) / (float) totalPixels, 0, maxScroll);
-        }
-        super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
-    }
+
     @Override
     public void mouseClicked(int mouseX, int mouseY, int mouseButton) {
-        lastMouseX = mouseX;
-        lastMouseY = mouseY;
-        if (mouseInRect(0, 0, w, h, mouseX, mouseY))
-            markAsRead();
+        this.lastMouseX = mouseX;
+        this.lastMouseY = mouseY;
+        if (this.mouseInRect(0, 0, this.w, this.h, mouseX, mouseY)) {
+            this.markAsRead();
+        }
+
         if (mouseButton == 0) {
-            for (ClickableLink link : clickableLinks) {
-                if (link.contains(mouseX - x, mouseY - y)) {
-                    openUrl(link.url);
+            for (ChatWindow.ClickableLink link : this.clickableLinks) {
+                if (link.contains(mouseX - this.x, mouseY - this.y)) {
+                    this.openUrl(link.url);
                     return;
                 }
             }
         }
+
         boolean buttonClicked = false;
-        for (LiveButton btn : liveButtons) {
+
+        for (LiveWindow.LiveButton btn : this.liveButtons) {
             if (btn.isMouseOver()) {
-                bep.hax.modules.livemessage.LiveMessage.LOG.info("Button {} clicked at ({}, {}) - btn pos: ({}, {}) window pos: ({}, {})",
-                    btn.id, mouseX, mouseY, btn.gx(), btn.by, x, y);
+                LiveMessage.LOG
+                    .info(
+                        "Button {} clicked at ({}, {}) - btn pos: ({}, {}) window pos: ({}, {})",
+                        new Object[]{btn.id, mouseX, mouseY, btn.gx(), btn.by, this.x, this.y}
+                    );
+
                 try {
                     btn.action.run();
                     buttonClicked = true;
-                } catch (Exception e) {
-                    bep.hax.modules.livemessage.LiveMessage.LOG.error("Error executing button action for button {}", btn.id, e);
+                } catch (Exception var9) {
+                    LiveMessage.LOG.error("Error executing button action for button {}", btn.id, var9);
                 }
                 break;
             }
         }
-        if (buttonClicked) {
-            return;
-        }
-        int inputFieldY = h - chatBoxSize - 2;
-        if (mouseInRect(chatBoxX, inputFieldY, w - 10, chatBoxSize, mouseX, mouseY)) {
-            inputField.setFocused(true);
-        } else {
-            inputField.setFocused(false);
-        }
-        if (chatHistory.size() > 1 && mouseInRect(chatBoxX + w - 10 - scrollBarWidth, chatBoxY, scrollBarWidth, h - (chatBoxY + 10 + chatBoxSize), mouseX, mouseY)) {
-            scrolling = true;
-            int maxScroll = Math.max(0, chatHistory.size() - 1);
-            if (maxScroll > 0) {
-                int availableScrollArea = h - (chatBoxY + 10 + chatBoxSize) - scrollBarHeight;
-                int scrollY = chatBoxY + (availableScrollArea * chatScrollPosition / maxScroll);
-                dragY = mouseY - (this.y + scrollY);
+
+        if (!buttonClicked) {
+            int inputFieldY = this.h - 13 - 2;
+            if (this.mouseInRect(5, inputFieldY, this.w - 10, 13, mouseX, mouseY)) {
+                this.inputField.setFocused(true);
+            } else {
+                this.inputField.setFocused(false);
             }
+
+            if (this.chatHistory.size() > 1 && this.mouseInRect(5 + this.w - 10 - 10, this.chatBoxY, 10, this.h - (this.chatBoxY + 10 + 13), mouseX, mouseY)) {
+                this.scrolling = true;
+                int maxScroll = Math.max(0, this.chatHistory.size() - 1);
+                if (maxScroll > 0) {
+                    int availableScrollArea = this.h - (this.chatBoxY + 10 + 13) - this.scrollBarHeight;
+                    int scrollY = this.chatBoxY + availableScrollArea * this.chatScrollPosition / maxScroll;
+                    this.dragY = mouseY - (this.y + scrollY);
+                }
+            }
+
+            super.mouseClicked(mouseX, mouseY, mouseButton);
         }
-        super.mouseClicked(mouseX, mouseY, mouseButton);
     }
+
     private void openUrl(String url) {
         try {
             if (!url.startsWith("http://") && !url.startsWith("https://")) {
                 url = "https://" + url;
             }
-            net.minecraft.util.Util.getOperatingSystem().open(url);
-            bep.hax.modules.livemessage.LiveMessage.LOG.info("Opening URL: {}", url);
-        } catch (Exception e) {
-            bep.hax.modules.livemessage.LiveMessage.LOG.error("Failed to open URL: {}", url, e);
+
+            Util.getOperatingSystem().open(url);
+            LiveMessage.LOG.info("Opening URL: {}", url);
+        } catch (Exception var3) {
+            LiveMessage.LOG.error("Failed to open URL: {}", url, var3);
         }
     }
+
     @Override
     public void activateWindow() {
-        markAsRead();
+        this.markAsRead();
         super.activateWindow();
     }
+
     public void markAsRead() {
-        LivemessageGui.unreadMessages.put(liveProfile.uuid, 0);
+        LivemessageGui.unreadMessages.put(this.liveProfile.uuid, 0);
     }
+
     private void drawChatHistory(DrawContext context, int chatBoxX, int chatBoxY, int chatColorMe, int chatColorOther) {
-        clickableLinks.clear();
-        if (chatHistory.size() == 0) {
-            context.drawText(fontRenderer, "You're chatting with " + liveProfile.username, chatBoxX + 4, chatBoxY + 5, getSingleRGB(96), false);
-            chatScrolledToBottom = false;
-            return;
-        }
-        int drawHeight = 0;
-        chatScrolledToBottom = true;
-        DateFormat dateFormat = new SimpleDateFormat("MMMM dd, yyyy");
-        DateFormat timeFormat = new SimpleDateFormat("<HH:mm> ");
-        String lastDay = dateFormat.format(new Date(System.currentTimeMillis()));
-        for (int i = chatScrollPosition; i < chatHistory.size(); i++) {
-            ChatMessage chatMessage = chatHistory.get(i);
-            boolean isTrimmed = false;
-            String message = chatMessage.message;
-            Date timestamp = new Date(chatMessage.timestamp);
-            while (true) {
-                if (chatBoxY + 5 + 12 * drawHeight > h - 34) {
-                    chatScrolledToBottom = false;
-                    break;
+        this.clickableLinks.clear();
+        if (this.chatHistory.size() == 0) {
+            this.drawText(context, Lang.f("You're chatting with %s", this.liveProfile.username), chatBoxX + 4, chatBoxY + 5, GuiUtil.getSingleRGB(96), false);
+        } else {
+            int drawHeight = 0;
+            boolean chatScrolledToBottom = true;
+            String lastDay = DATE_FORMAT.format(new Date(System.currentTimeMillis()));
+
+            for (int i = this.chatScrollPosition; i < this.chatHistory.size(); i++) {
+                ChatWindow.ChatMessage chatMessage = this.chatHistory.get(i);
+                boolean isTrimmed = false;
+                if (!WordFilter.drops(WordFilter.Surface.DIRECT_MESSAGES, chatMessage.message)) {
+                    String message = WordFilter.apply(WordFilter.Surface.DIRECT_MESSAGES, chatMessage.message);
+                    Date timestamp = new Date(chatMessage.timestamp);
+                    String thisDay = DATE_FORMAT.format(timestamp);
+
+                    while (true) {
+                        if (chatBoxY + 5 + 12 * drawHeight > this.h - 34) {
+                            chatScrolledToBottom = false;
+                            break;
+                        }
+
+                        if (!thisDay.equals(lastDay)) {
+                            lastDay = thisDay;
+                            this.drawText(context, thisDay, chatBoxX + 4, chatBoxY + 5 + 12 * drawHeight, GuiUtil.getSingleRGB(64), false);
+                            drawHeight++;
+                        } else {
+                            if (!isTrimmed) {
+                                message = TIME_FORMAT.format(timestamp) + message;
+                            }
+
+                            int maxWidth = this.w - (chatBoxX * 2 + 8 + (isTrimmed ? this.getTextWidth("<00:00> ") : 0) + 10 - 5);
+                            String trimmed = this.fontRenderer.trimToWidth(message, maxWidth);
+                            int baseX = chatBoxX + 4 + (isTrimmed ? this.getTextWidth("<00:00> ") : 0);
+                            int baseY = chatBoxY + 5 + 12 * drawHeight;
+                            int baseColor = chatMessage.sentByMe ? chatColorMe : chatColorOther;
+                            this.drawTextWithUrls(context, trimmed, baseX, baseY, baseColor);
+                            drawHeight++;
+                            if (message.equals(trimmed)) {
+                                break;
+                            }
+
+                            message = message.substring(trimmed.length());
+                            isTrimmed = true;
+                        }
+                    }
+
+                    if (!chatScrolledToBottom) {
+                        break;
+                    }
                 }
-                String thisDay = dateFormat.format(timestamp);
-                if (!thisDay.equals(lastDay)) {
-                    lastDay = thisDay;
-                    context.drawText(fontRenderer, lastDay, chatBoxX + 4, chatBoxY + 5 + 12 * drawHeight, getSingleRGB(64), false);
-                    drawHeight++;
-                    continue;
-                }
-                if (!isTrimmed)
-                    message = timeFormat.format(timestamp) + message;
-                int maxWidth = w - (chatBoxX * 2 + 8 + (isTrimmed ? fontRenderer.getWidth("<00:00> ") : 0) + scrollBarWidth - 5);
-                String trimmed = fontRenderer.trimToWidth(message, maxWidth);
-                int baseX = chatBoxX + 4 + (isTrimmed ? fontRenderer.getWidth("<00:00> ") : 0);
-                int baseY = chatBoxY + 5 + 12 * drawHeight;
-                int baseColor = chatMessage.sentByMe ? chatColorMe : chatColorOther;
-                drawTextWithUrls(context, trimmed, baseX, baseY, baseColor);
-                drawHeight++;
-                if (message.equals(trimmed))
-                    break;
-                message = message.substring(trimmed.length());
-                isTrimmed = true;
             }
-            if (!chatScrolledToBottom)
-                break;
         }
-        if (chatScrolledToBottom && chatBoxY + 5 + 12 * (drawHeight + 2) <= h - 34)
-            chatScrolledToBottom = false;
     }
+
     private void drawTextWithUrls(DrawContext context, String text, int x, int y, int baseColor) {
         Matcher matcher = URL_PATTERN.matcher(text);
         int lastEnd = 0;
-        int currentX = x;
-        while (matcher.find()) {
+
+        int currentX;
+        for (currentX = x; matcher.find(); lastEnd = matcher.end()) {
             if (matcher.start() > lastEnd) {
                 String beforeUrl = text.substring(lastEnd, matcher.start());
-                context.drawText(fontRenderer, beforeUrl, currentX, y, baseColor, false);
-                currentX += fontRenderer.getWidth(beforeUrl);
+                this.drawText(context, beforeUrl, currentX, y, baseColor, false);
+                currentX += this.getTextWidth(beforeUrl);
             }
+
             String url = matcher.group();
-            int urlWidth = fontRenderer.getWidth(url);
-            boolean hovering = lastMouseX >= (x + currentX - x) && lastMouseX <= (x + currentX - x + urlWidth) &&
-                               lastMouseY >= y && lastMouseY <= y + fontRenderer.fontHeight;
-            int urlColor = hovering ? getRGB(100, 200, 255) : getRGB(85, 170, 255);
-            context.drawText(fontRenderer, url, currentX, y, urlColor, true);
-            drawRect(context, currentX - x, y + fontRenderer.fontHeight - 1 - (chatBoxY + 5), urlWidth, 1, urlColor);
-            clickableLinks.add(new ClickableLink(url, currentX, y, urlWidth, fontRenderer.fontHeight));
+            int urlWidth = this.getTextWidth(url);
+            boolean hovering = this.lastMouseX >= this.x + currentX
+                && this.lastMouseX <= this.x + currentX + urlWidth
+                && this.lastMouseY >= this.y + y
+                && this.lastMouseY <= this.y + y + this.getTextHeight();
+            int urlColor = hovering ? GuiUtil.getRGB(100, 200, 255) : GuiUtil.getRGB(85, 170, 255);
+            this.drawText(context, url, currentX, y, urlColor, true);
+            GuiUtil.drawRect(context, currentX, y + this.getTextHeight() - 1, urlWidth, 1, urlColor);
+            this.clickableLinks.add(new ChatWindow.ClickableLink(url, currentX, y, urlWidth, this.getTextHeight()));
             currentX += urlWidth;
-            lastEnd = matcher.end();
         }
-        if (lastEnd < text.length()) {
-            String afterUrl = text.substring(lastEnd);
-            context.drawText(fontRenderer, afterUrl, currentX, y, baseColor, false);
-        }
+
         if (lastEnd == 0) {
-            context.drawText(fontRenderer, text, x, y, baseColor, false);
+            this.drawText(context, text, x, y, baseColor, false);
+        } else if (lastEnd < text.length()) {
+            String afterUrl = text.substring(lastEnd);
+            this.drawText(context, afterUrl, currentX, y, baseColor, false);
         }
     }
+
     public boolean shouldDrawBlur() {
-        boolean removeHat = (lastMouseX > this.x + 5 && lastMouseX < this.x + 37 && lastMouseY > this.y + titlebarHeight + 5 && lastMouseY < this.y + titlebarHeight + 37);
-        float progress = fullSkinAnim.animate(removeHat && clicked && !dragging && !resizing && !scrolling ? 1F : 0F);
-        return progress > 0;
+        boolean removeHat = this.lastMouseX > this.x + 5
+            && this.lastMouseX < this.x + 37
+            && this.lastMouseY > this.y + titlebarHeight + 5
+            && this.lastMouseY < this.y + titlebarHeight + 37;
+        float progress = this.fullSkinAnim.animate(removeHat && this.clicked && !this.dragging && !this.resizing && !this.scrolling ? 1.0F : 0.0F);
+        return progress > 0.0F;
     }
+
     public int getBlurAlpha() {
-        boolean removeHat = (lastMouseX > this.x + 5 && lastMouseX < this.x + 37 && lastMouseY > this.y + titlebarHeight + 5 && lastMouseY < this.y + titlebarHeight + 37);
-        float progress = fullSkinAnim.animate(removeHat && clicked && !dragging && !resizing && !scrolling ? 1F : 0F);
-        return (int) (progress * 128f);
+        boolean removeHat = this.lastMouseX > this.x + 5
+            && this.lastMouseX < this.x + 37
+            && this.lastMouseY > this.y + titlebarHeight + 5
+            && this.lastMouseY < this.y + titlebarHeight + 37;
+        float progress = this.fullSkinAnim.animate(removeHat && this.clicked && !this.dragging && !this.resizing && !this.scrolling ? 1.0F : 0.0F);
+        return (int)(progress * 128.0F);
     }
+
     private void drawProfilePic(DrawContext context, int x, int y) {
-        boolean removeHat = (lastMouseX > this.x + x && lastMouseX < this.x + x + 32 && lastMouseY > this.y + y && lastMouseY < this.y + y + 32);
-        float progress = fullSkinAnim.animate(removeHat && clicked && !dragging && !resizing && !scrolling ? 1F : 0F);
-        int displaySize = Math.round(32 + (progress * 224));
-        int displayX = Math.round(x - (progress * 32));
-        int displayY = Math.round(y - (progress * 32));
-        net.minecraft.client.network.PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(liveProfile.uuid);
+        boolean removeHat = this.lastMouseX > this.x + x
+            && this.lastMouseX < this.x + x + 32
+            && this.lastMouseY > this.y + y
+            && this.lastMouseY < this.y + y + 32;
+        float progress = this.fullSkinAnim.animate(removeHat && this.clicked && !this.dragging && !this.resizing && !this.scrolling ? 1.0F : 0.0F);
+        int displaySize = Math.round(32.0F + progress * 224.0F);
+        int displayX = Math.round(x - progress * 32.0F);
+        int displayY = Math.round(y - progress * 32.0F);
+        PlayerListEntry entry = this.mc.getNetworkHandler().getPlayerListEntry(this.liveProfile.uuid);
         if (entry != null) {
-            net.minecraft.client.gui.PlayerSkinDrawer.draw(context, entry.getSkinTextures(), displayX, displayY, displaySize);
+            PlayerSkinDrawer.draw(context, entry.getSkinTextures(), displayX, displayY, displaySize, GuiUtil.fade(-1));
         }
     }
+
     @Override
     public void drawWindow(DrawContext context, int bgColor, int fgColor) {
-        boolean online = LivemessageUtil.checkOnlineStatus(liveProfile.uuid);
-        title = "[DM] " + liveProfile.username;
-        int unreads = LivemessageGui.unreadMessages.getOrDefault(liveProfile.uuid, 0);
-        if (unreads > 0)
-            title += " §l(" + unreads + ")";
-        scrollBarHeight = (chatHistory.size() < 2) ? 0 : (int) MathHelper.clamp(
-            Math.floor((h - (chatBoxY + 10 + chatBoxSize)) / Math.max((chatHistory.size() - 1) / 10, 1)),
-            10, (h - (chatBoxY + 10 + chatBoxSize)) / 2);
-        super.drawWindow(context, bgColor, fgColor);
-        drawRect(context, 3, titlebarHeight + 3, 36, 36, (online) ? getRGB(60, 148, 100) : getSingleRGB(128));
-        if (lastMouseX > x + 40 && lastMouseX < x + 40 + fontRenderer.getWidth(liveProfile.username) + 4 &&
-            lastMouseY > y + titlebarHeight + 3 && lastMouseY < y + titlebarHeight + 4 + 12)
-            drawRect(context, 40, titlebarHeight + 3, fontRenderer.getWidth(liveProfile.username) + 4, 12, getSingleRGB(64));
-        String displayUsername = liveProfile.username;
-        int usernameColor = getSingleRGB(255);
-        boolean isFriend = Friends.get().get(liveProfile.username) != null;
-        bep.hax.util.EnemyManager enemyManager = bep.hax.util.EnemyManager.getInstance();
-        boolean isEnemy = enemyManager.isEnemy(liveProfile.uuid) || enemyManager.isEnemy(liveProfile.username);
-        if (isFriend) {
-            displayUsername += " (friend)";
-            usernameColor = getRGB(85, 255, 85);
-        } else if (isEnemy) {
-            displayUsername += " (enemy)";
-            usernameColor = getRGB(255, 85, 85);
+        boolean online = LivemessageUtil.checkOnlineStatus(this.liveProfile.uuid);
+        this.title = Lang.f("[DM] %s", this.liveProfile.username);
+        int unreads = LivemessageGui.unreadMessages.getOrDefault(this.liveProfile.uuid, 0);
+        if (unreads > 0) {
+            this.title = this.title + " \u00a7l(" + unreads + ")";
         }
-        context.drawText(fontRenderer, displayUsername, 42, titlebarHeight + 5, usernameColor, false);
-        context.drawText(fontRenderer, liveProfile.uuid.toString(), 42, titlebarHeight + 5 + 11, getSingleRGB(128), false);
-        context.drawText(fontRenderer, (online) ? "online" : "offline", 42, titlebarHeight + 5 + 21, getSingleRGB(128), false);
-        liveButtons.forEach(btn -> btn.draw(context));
+
+        this.scrollBarHeight = this.chatHistory.size() < 2
+            ? 0
+            : (int)MathHelper.clamp(
+                Math.floor((this.h - (this.chatBoxY + 10 + 13)) / Math.max((this.chatHistory.size() - 1) / 10, 1)),
+                10.0,
+                (this.h - (this.chatBoxY + 10 + 13)) / 2
+            );
+        super.drawWindow(context, bgColor, fgColor);
+        GuiUtil.drawRect(context, 3, titlebarHeight + 3, 36, 36, online ? GuiUtil.getRGB(60, 148, 100) : GuiUtil.getSingleRGB(128));
+        if (this.lastMouseX > this.x + 40
+            && this.lastMouseX < this.x + 40 + this.getTextWidth(this.liveProfile.username) + 4
+            && this.lastMouseY > this.y + titlebarHeight + 3
+            && this.lastMouseY < this.y + titlebarHeight + 4 + 12) {
+            GuiUtil.drawRect(context, 40, titlebarHeight + 3, this.getTextWidth(this.liveProfile.username) + 4, 12, GuiUtil.getSingleRGB(64));
+        }
+
+        String displayUsername = this.liveProfile.username;
+        int usernameColor = GuiUtil.getSingleRGB(255);
+        boolean isFriend = Friends.get().get(this.liveProfile.username) != null;
+        EnemyManager enemyManager = EnemyManager.get();
+        boolean isEnemy = enemyManager.isEnemy(this.liveProfile.username);
+        if (isFriend) {
+            displayUsername = displayUsername + Lang.tr(" (friend)");
+            usernameColor = GuiUtil.getRGB(85, 255, 85);
+        } else if (isEnemy) {
+            displayUsername = displayUsername + Lang.tr(" (enemy)");
+            usernameColor = GuiUtil.getRGB(255, 85, 85);
+        }
+
+        this.drawText(context, displayUsername, 42, titlebarHeight + 5, usernameColor, false);
+        this.drawText(context, this.liveProfile.uuid.toString(), 42, titlebarHeight + 5 + 11, GuiUtil.getSingleRGB(128), false);
+        this.drawText(context, online ? Lang.tr("online") : Lang.tr("offline"), 42, titlebarHeight + 5 + 21, GuiUtil.getSingleRGB(128), false);
+        this.liveButtons.forEach(btn -> btn.draw(context));
         int chatbg = 36;
         int textbg = 24;
-        drawRect(context, chatBoxX - 1, chatBoxY - 1, w - 10 + 2, h - (chatBoxY + 10 + chatBoxSize) + 2, getSingleRGB(64));
-        drawRect(context, chatBoxX, chatBoxY, w - 10, h - (chatBoxY + 10 + chatBoxSize), getSingleRGB(chatbg));
-        int inputBorderColor = online ? getSingleRGB(64) : getRGB(200, 50, 50);
-        int inputBgColor = online ? getSingleRGB(textbg) : getRGB(40, 20, 20);
-        drawRect(context, chatBoxX - 1, chatBoxY - 1 + h - (chatBoxY + 5 + chatBoxSize), w - 10 + 2, chatBoxSize + 2, inputBorderColor);
-        drawRect(context, chatBoxX, chatBoxY + h - (chatBoxY + 5 + chatBoxSize), w - 10, chatBoxSize, inputBgColor);
+        GuiUtil.drawRect(context, 4, this.chatBoxY - 1, this.w - 10 + 2, this.h - (this.chatBoxY + 10 + 13) + 2, GuiUtil.getSingleRGB(64));
+        GuiUtil.drawRect(context, 5, this.chatBoxY, this.w - 10, this.h - (this.chatBoxY + 10 + 13), GuiUtil.getSingleRGB(chatbg));
+        int inputBorderColor = online ? GuiUtil.getSingleRGB(64) : GuiUtil.getRGB(200, 50, 50);
+        int inputBgColor = online ? GuiUtil.getSingleRGB(textbg) : GuiUtil.getRGB(40, 20, 20);
+        GuiUtil.drawRect(context, 4, this.chatBoxY - 1 + this.h - (this.chatBoxY + 5 + 13), this.w - 10 + 2, 15, inputBorderColor);
+        GuiUtil.drawRect(context, 5, this.chatBoxY + this.h - (this.chatBoxY + 5 + 13), this.w - 10, 13, inputBgColor);
         if (!online) {
-            String warningIcon = "§l!";
-            int iconX = chatBoxX + w - 10 - fontRenderer.getWidth(warningIcon) - 3;
-            int iconY = chatBoxY + h - (chatBoxY + 5 + chatBoxSize) + 2;
-            context.drawText(fontRenderer, warningIcon, iconX + 1, iconY, getRGB(100, 20, 20), false);
-            context.drawText(fontRenderer, warningIcon, iconX, iconY, getRGB(255, 85, 85), false);
+            String warningIcon = "\u00a7l!";
+            int iconX = 5 + this.w - 10 - this.getTextWidth(warningIcon) - 3;
+            int iconY = this.chatBoxY + this.h - (this.chatBoxY + 5 + 13) + 2;
+            this.drawText(context, warningIcon, iconX + 1, iconY, GuiUtil.getRGB(100, 20, 20), false);
+            this.drawText(context, warningIcon, iconX, iconY, GuiUtil.getRGB(255, 85, 85), false);
         }
-        if (chatHistory.size() > 1) {
-            int maxScroll = Math.max(0, chatHistory.size() - 1);
-            int availableScrollArea = h - (chatBoxY + 10 + chatBoxSize) - scrollBarHeight;
-            int scrollY = chatBoxY + (maxScroll > 0 ? (availableScrollArea * chatScrollPosition / maxScroll) : 0);
-            drawRect(context, chatBoxX + w - 10 - scrollBarWidth,
+
+        if (this.chatHistory.size() > 1) {
+            int maxScroll = Math.max(0, this.chatHistory.size() - 1);
+            int availableScrollArea = this.h - (this.chatBoxY + 10 + 13) - this.scrollBarHeight;
+            int scrollY = this.chatBoxY + (maxScroll > 0 ? availableScrollArea * this.chatScrollPosition / maxScroll : 0);
+            GuiUtil.drawRect(
+                context,
+                5 + this.w - 10 - 10,
                 scrollY,
-                scrollBarWidth, scrollBarHeight,
-                (scrolling) ? getSingleRGB(128) :
-                    (mouseInRect(chatBoxX + w - 10 - scrollBarWidth, chatBoxY, scrollBarWidth, h - (chatBoxY + 10 + chatBoxSize), lastMouseX, lastMouseY)) ?
-                        getSingleRGB(96) : getSingleRGB(64));
+                10,
+                this.scrollBarHeight,
+                this.scrolling
+                    ? GuiUtil.getSingleRGB(128)
+                    : (
+                        this.mouseInRect(5 + this.w - 10 - 10, this.chatBoxY, 10, this.h - (this.chatBoxY + 10 + 13), this.lastMouseX, this.lastMouseY)
+                            ? GuiUtil.getSingleRGB(96)
+                            : GuiUtil.getSingleRGB(64)
+                    )
+            );
         }
+
         int otherPlayerColor;
         if (isFriend) {
-            otherPlayerColor = getRGB(85, 255, 85);
+            otherPlayerColor = GuiUtil.getRGB(85, 255, 85);
         } else if (isEnemy) {
-            otherPlayerColor = getRGB(255, 85, 85);
+            otherPlayerColor = GuiUtil.getRGB(255, 85, 85);
         } else {
             otherPlayerColor = fgColor;
         }
-        drawChatHistory(context, chatBoxX, chatBoxY, getSingleRGB(255), otherPlayerColor);
-        drawProfilePic(context, 5, titlebarHeight + 5);
-        liveButtons.forEach(btn -> btn.drawTooltips(context));
+
+        this.drawChatHistory(context, 5, this.chatBoxY, GuiUtil.getSingleRGB(255), otherPlayerColor);
+        this.drawProfilePic(context, 5, titlebarHeight + 5);
+        this.liveButtons.forEach(btn -> btn.drawTooltips(context));
     }
+
     @Override
     public void drawTextFields(DrawContext context) {
-        context.getMatrices().translate((float)x, (float)y);
-        this.inputField.setEditableColor(active ? 0xFFFFFFFF : 0xFF808080);
+        context.getMatrices().translate(this.x, this.y);
+        this.inputField.setEditableColor(this.active ? -1 : -8355712);
         this.inputField.setX(8);
-        this.inputField.setY(this.h - chatBoxSize - 2);
+        this.inputField.setY(this.h - 13 - 2);
         this.inputField.setWidth(this.w - 18);
-        this.inputField.render(context, lastMouseX - x, lastMouseY - y, 0);
-        context.getMatrices().translate((float)-x, (float)-y);
+        this.inputField.render(context, this.lastMouseX - this.x, this.lastMouseY - this.y, 0.0F);
+        context.getMatrices().translate(-this.x, -this.y);
+    }
+
+    public static class ChatMessage {
+        public String message;
+        public boolean sentByMe;
+        public long timestamp;
+        public UUID myUUID;
+
+        ChatMessage(String message, boolean sentByMe, long timestamp) {
+            this.message = message;
+            this.sentByMe = sentByMe;
+            this.timestamp = timestamp;
+        }
+
+        ChatMessage(String message, boolean sentByMe, long timestamp, UUID myUUID) {
+            this(message, sentByMe, timestamp);
+            this.myUUID = myUUID;
+        }
+    }
+
+    public static class ClickableLink {
+        public String url;
+        public int x;
+        public int y;
+        public int width;
+        public int height;
+
+        ClickableLink(String url, int x, int y, int width, int height) {
+            this.url = url;
+            this.x = x;
+            this.y = y;
+            this.width = width;
+            this.height = height;
+        }
+
+        public boolean contains(int mouseX, int mouseY) {
+            return mouseX >= this.x && mouseX <= this.x + this.width && mouseY >= this.y && mouseY <= this.y + this.height;
+        }
     }
 }

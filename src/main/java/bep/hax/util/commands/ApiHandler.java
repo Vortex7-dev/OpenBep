@@ -1,64 +1,197 @@
 package bep.hax.util.commands;
-import java.net.URI;
-import java.net.http.*;
-import java.time.Duration;
-import net.minecraft.text.Text;
+
+import bep.hax.modules.Api2b2t;
+import bep.hax.util.Lang;
 import bep.hax.util.LogUtil;
-import org.jetbrains.annotations.Nullable;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
 import java.net.URISyntaxException;
-import bep.hax.util.StardustUtil;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.http.HttpResponse.BodyHandlers;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
+import org.jetbrains.annotations.Nullable;
+
 public class ApiHandler {
     public static final String API_2B2T_URL = "https://api.2b2t.vc";
-    public static void sendErrorResponse() {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
-        if (player != null) {
-            player.sendMessage(
-                Text.of(
-                    "§8<"+StardustUtil.rCC()
-                        +"§o✨"+"§r§8> §4An error occurred§7, §4please try again later or check §7latest.log §4for more info§7.."
-                ), false
-            );
-        }
+    private static final String USER_AGENT = "Bephax/1.0";
+    private static final long MIN_REQUEST_DELAY_MS = 1000L;
+    private static long lastRequestTime = 0L;
+    private static final ReentrantLock rateLimitLock = new ReentrantLock();
+    private static final long CACHE_DURATION_MS = 30000L;
+    private static final Cache<String, String> responseCache = Caffeine.newBuilder().expireAfterWrite(Duration.ofMillis(30000L)).maximumSize(256L).build();
+    private static final int MAX_RETRIES = 3;
+    private static final int MAX_RESPONSE_BYTES = 1048576;
+    private static final HttpClient CLIENT = HttpClient.newHttpClient();
+    private static final long INITIAL_RETRY_DELAY_MS = 2000L;
+
+    public ApiHandler() {
     }
+
+    public static void sendResponse(String message) {
+        Api2b2t.sendMessage(message);
+    }
+
+    public static void sendResponse(String message, String playerName) {
+        Api2b2t.sendMessage(message, playerName);
+    }
+
+    public static void sendErrorResponse() {
+        Api2b2t.sendError(Lang.tr("An error occurred, please try again later or check latest.log for more info."));
+    }
+
+    public static void sendRateLimitError() {
+        Api2b2t.sendError(Lang.tr("\u00a7cAPI rate limit reached. Please wait a moment before trying again."));
+    }
+
+    public static void sendNotFoundResponse(String playerName) {
+        Api2b2t.sendError(Lang.f("Player \u00a7c%s \u00a74not found.", playerName));
+    }
+
     @Nullable
     public String fetchResponse(String requestString) {
-        HttpClient client = HttpClient.newHttpClient();
+        String cached = (String)responseCache.getIfPresent(requestString);
+        if (cached != null) {
+            LogUtil.info("Using cached response for: " + requestString, "ApiHandler");
+            return cached;
+        } else {
+            rateLimitLock.lock();
+
+            try {
+                long now = System.currentTimeMillis();
+                long timeSinceLastRequest = now - lastRequestTime;
+                if (timeSinceLastRequest < 1000L) {
+                    long sleepTime = 1000L - timeSinceLastRequest;
+                    LogUtil.info("Rate limiting: waiting " + sleepTime + "ms", "ApiHandler");
+                    Thread.sleep(sleepTime);
+                }
+
+                lastRequestTime = System.currentTimeMillis();
+            } catch (InterruptedException var12) {
+                Thread.currentThread().interrupt();
+            } finally {
+                rateLimitLock.unlock();
+            }
+
+            String response = this.fetchWithRetry(requestString);
+            if (response != null && !response.equals("204 Undocumented")) {
+                responseCache.put(requestString, response);
+            }
+
+            return response;
+        }
+    }
+
+    @Nullable
+    private String fetchWithRetry(String requestString) {
+        HttpClient client = CLIENT;
+
         HttpRequest req;
         try {
-            req = HttpRequest.newBuilder().uri(new URI(requestString))
-                .header("Accept", "*/*")
-                .method("GET", HttpRequest.BodyPublishers.noBody())
-                .timeout(Duration.ofSeconds(30))
+            req = HttpRequest.newBuilder()
+                .uri(new URI(requestString))
+                .header("Accept", "application/json")
+                .header("User-Agent", "Bephax/1.0")
+                .GET()
+                .timeout(Duration.ofSeconds(30L))
                 .build();
-        } catch (URISyntaxException err) {
+        } catch (URISyntaxException var20) {
             sendErrorResponse();
-            LogUtil.error(err.toString(), "ApiHandler");
+            LogUtil.error(var20.toString(), "ApiHandler");
             return null;
         }
+
         if (req == null) {
             sendErrorResponse();
             return null;
-        }
-        HttpResponse<String> res = null;
-        try {
-            res = client.sendAsync(req, HttpResponse.BodyHandlers.ofString()).get();
-        } catch (Exception err) {
-            LogUtil.error(err.toString(), "ApiHandler");
-        }
-        if (res == null) {
-            sendErrorResponse();
+        } else {
+            for (int attempt = 0; attempt < 3; attempt++) {
+                try {
+                    HttpResponse<InputStream> res = client.sendAsync(req, BodyHandlers.ofInputStream()).get();
+                    if (res == null) {
+                        sendErrorResponse();
+                        return null;
+                    }
+
+                    String responseBody = "";
+
+                    label182: {
+                        Object var10;
+                        try (InputStream in = res.body()) {
+                            if (res.statusCode() == 204 || res.statusCode() == 429) {
+                                break label182;
+                            }
+
+                            CompletableFuture<Void> deadline = CompletableFuture.runAsync(() -> {
+                                try {
+                                    in.close();
+                                } catch (IOException var2x) {
+                                }
+                            }, CompletableFuture.delayedExecutor(30L, TimeUnit.SECONDS));
+
+                            try {
+                                byte[] data = in.readNBytes(1048577);
+                                if (data.length <= 1048576) {
+                                    responseBody = new String(data, StandardCharsets.UTF_8);
+                                    break label182;
+                                }
+
+                                LogUtil.warn("api.2b2t.vc response exceeds 1048576 bytes, dropped", "ApiHandler");
+                                sendErrorResponse();
+                                var10 = null;
+                            } finally {
+                                deadline.cancel(false);
+                            }
+                        }
+
+                        return (String)var10;
+                    }
+
+                    if (res.statusCode() == 200) {
+                        return responseBody;
+                    }
+
+                    if (res.statusCode() == 204) {
+                        return "204 Undocumented";
+                    }
+
+                    if (res.statusCode() == 429) {
+                        sendRateLimitError();
+                        LogUtil.warn("Rate limited (429). Not retrying to avoid making it worse.", "ApiHandler");
+                        return null;
+                    }
+
+                    sendErrorResponse();
+                    LogUtil.warn("Received unexpected response from api.2b2t.vc: \"" + res.statusCode() + " - " + responseBody + "\"", "ApiHandler");
+                    return null;
+                } catch (Exception var23) {
+                    if (attempt >= 2) {
+                        sendErrorResponse();
+                        LogUtil.error(var23.toString(), "ApiHandler");
+                        return null;
+                    }
+
+                    LogUtil.warn("Request failed, retrying... (" + (attempt + 1) + "/3): " + var23.getMessage(), "ApiHandler");
+
+                    try {
+                        Thread.sleep(2000L);
+                    } catch (InterruptedException var18) {
+                        Thread.currentThread().interrupt();
+                        sendErrorResponse();
+                        return null;
+                    }
+                }
+            }
+
             return null;
         }
-        if (res.statusCode() == 200) {
-            return res.body();
-        } else if (res.statusCode() == 204) {
-            return "204 Undocumented";
-        } else {
-            sendErrorResponse();
-            LogUtil.warn("Received unexpected response from api.2b2t.vc: \"" + res + "\"", "ApiHandler");
-        }
-        return null;
     }
 }

@@ -1,0 +1,187 @@
+package bep.hax.emoji;
+
+import bep.hax.Bep;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.minecraft.text.Text;
+import net.minecraft.text.TranslatableTextContent;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.TextContent;
+import net.minecraft.text.PlainTextContent;
+
+public final class EmojiData {
+    private static final Pattern SHORTCODE = Pattern.compile(":([A-Za-z0-9_+\\-]+):");
+    private static final Map<String, String> MAP = load();
+    private static final IntSet CODEPOINTS = loadCodepoints();
+
+    public static boolean enabled() {
+        return true;
+    }
+
+    private EmojiData() {
+    }
+
+    public static boolean isEmoji(int codePoint) {
+        return CODEPOINTS.contains(codePoint);
+    }
+
+    private static IntSet loadCodepoints() {
+        try {
+            IntOpenHashSet var10;
+            try (InputStream in = EmojiData.class.getResourceAsStream("/assets/bephax/emoji/codepoints.json")) {
+                if (in == null) {
+                    Bep.LOG.warn("[Emoji] codepoints.json not found");
+                    return new IntOpenHashSet();
+                }
+
+                Type type = (new TypeToken<List<Integer>>() {}).getType();
+                List<Integer> list = (List<Integer>)new Gson().fromJson(new InputStreamReader(in, StandardCharsets.UTF_8), type);
+                IntOpenHashSet set = new IntOpenHashSet();
+                if (list != null) {
+                    for (Integer cp : list) {
+                        set.add(cp);
+                    }
+                }
+
+                var10 = set;
+            }
+
+            return var10;
+        } catch (Exception var8) {
+            Bep.LOG.error("[Emoji] failed to load codepoints.json", var8);
+            return new IntOpenHashSet();
+        }
+    }
+
+    private static Map<String, String> load() {
+        try {
+            Map var3;
+            try (InputStream in = EmojiData.class.getResourceAsStream("/assets/bephax/emoji/shortcodes.json")) {
+                if (in == null) {
+                    Bep.LOG.warn("[Emoji] shortcodes.json not found");
+                    return Collections.emptyMap();
+                }
+
+                Type type = (new TypeToken<Map<String, String>>() {}).getType();
+                Map<String, String> map = (Map<String, String>)new Gson().fromJson(new InputStreamReader(in, StandardCharsets.UTF_8), type);
+                var3 = map != null ? map : Collections.emptyMap();
+            }
+
+            return var3;
+        } catch (Exception var6) {
+            Bep.LOG.error("[Emoji] failed to load shortcodes.json", var6);
+            return Collections.emptyMap();
+        }
+    }
+
+    public static String expand(String text) {
+        if (text != null && !text.isEmpty()) {
+            if (text.indexOf(58) >= 0 && !MAP.isEmpty()) {
+                Matcher m = SHORTCODE.matcher(text);
+                StringBuilder out = new StringBuilder();
+
+                while (m.find()) {
+                    String emoji = MAP.get(m.group(1).toLowerCase(Locale.ROOT));
+                    m.appendReplacement(out, Matcher.quoteReplacement(emoji != null ? emoji : m.group()));
+                }
+
+                m.appendTail(out);
+                text = out.toString();
+            }
+
+            return stripUnrenderable(text);
+        } else {
+            return text;
+        }
+    }
+
+    public static String stripUnrenderable(String text) {
+        if (text != null && !text.isEmpty()) {
+            StringBuilder out = null;
+            int i = 0;
+            int n = text.length();
+
+            while (i < n) {
+                int cp = text.codePointAt(i);
+                int len = Character.charCount(cp);
+                boolean drop = cp == 65038 || cp == 65039 || cp == 8205 || cp >= 127995 && cp <= 127999;
+                boolean regional = cp >= 127462 && cp <= 127487;
+                if ((drop || regional) && out == null) {
+                    out = new StringBuilder(n);
+                    out.append(text, 0, i);
+                }
+
+                if (out != null) {
+                    if (regional) {
+                        out.append((char)(65 + cp - 127462));
+                    } else if (!drop) {
+                        out.appendCodePoint(cp);
+                    }
+                }
+
+                i += len;
+            }
+
+            return out == null ? text : out.toString();
+        } else {
+            return text;
+        }
+    }
+
+    public static Text expandText(Text text) {
+        if (text == null) {
+            return text;
+        } else {
+            String flat = text.getString();
+            boolean hasShortcodes = !MAP.isEmpty() && flat.indexOf(58) >= 0;
+            return (Text)(!hasShortcodes && stripUnrenderable(flat) == flat ? text : mapStrings(text, EmojiData::expand));
+        }
+    }
+
+    public static MutableText mapStrings(Text text, UnaryOperator<String> map) {
+        TextContent content = text.getContent();
+        MutableText out;
+        if (content instanceof PlainTextContent plain) {
+            out = MutableText.of(PlainTextContent.of(map.apply(plain.string())));
+        } else if (content instanceof TranslatableTextContent tr) {
+            Object[] args = tr.getArgs();
+            Object[] newArgs = new Object[args.length];
+
+            for (int i = 0; i < args.length; i++) {
+                Object a = args[i];
+                if (a instanceof Text t) {
+                    newArgs[i] = mapStrings(t, map);
+                } else if (a instanceof String s) {
+                    newArgs[i] = map.apply(s);
+                } else {
+                    newArgs[i] = a;
+                }
+            }
+
+            out = MutableText.of(new TranslatableTextContent(tr.getKey(), tr.getFallback(), newArgs));
+        } else {
+            out = MutableText.of(content);
+        }
+
+        out.setStyle(text.getStyle());
+
+        for (Text sibling : text.getSiblings()) {
+            out.append(mapStrings(sibling, map));
+        }
+
+        return out;
+    }
+}

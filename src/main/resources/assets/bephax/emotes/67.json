@@ -1,0 +1,23 @@
+{
+    "name": "67",
+    "author": "BepHax",
+    "description": "Six, seven. Palms up, hands weighing the beat. Loops until stopped.",
+    "uuid": "2b462045-291f-4681-aaab-5891e51d8367",
+    "version": 3,
+    "comment": "Arms are held palm-up in front of the chest and swap height every 10 ticks like a scale. Each arm's pitch/yaw/roll is the ZYX Euler solve of (elevation +10deg high / -35deg low, 10deg inward) with the inner arm face turned up - re-solve all three together if the elevation changes, they are not independent. Arm channels key on the beats only so the swap eases beat to beat. torso y moves only the chest box, so head/arm y follow every dip to stay attached; the raised side's shoulder rides 0.6 higher.",
+    "emote": {
+        "beginTick": 4,
+        "endTick": 24,
+        "isLoop": true,
+        "returnTick": 4,
+        "degrees": true,
+        "moves": [
+            { "tick": 0, "easing": "InOutSine", "rightArm": { "pitch": 0, "yaw": 0, "roll": 0, "y": 2 }, "leftArm": { "pitch": 0, "yaw": 0, "roll": 0, "y": 2 }, "torso": { "roll": 0, "yaw": 0, "y": 0 }, "head": { "pitch": 0, "yaw": 0, "roll": 0, "y": 0 }, "rightLeg": { "pitch": 0 }, "leftLeg": { "pitch": 0 } },
+            { "tick": 4, "easing": "InOutCubic", "rightArm": { "pitch": -79.9, "yaw": -9.9, "roll": -91.8, "y": 2.6 }, "leftArm": { "pitch": -77.9, "yaw": -34.4, "roll": 83.1, "y": 3.5 }, "torso": { "roll": 3, "yaw": -4, "y": 1.2 }, "head": { "pitch": 5, "yaw": 6, "roll": -3, "y": 1.2 }, "rightLeg": { "pitch": -10 }, "leftLeg": { "pitch": -6 } },
+            { "tick": 9, "easing": "InOutSine", "rightArm": { "y": 2.2 }, "leftArm": { "y": 2.2 }, "torso": { "roll": 0, "yaw": 0, "y": 0.2 }, "head": { "pitch": -1, "yaw": 0, "roll": 0, "y": 0.2 }, "rightLeg": { "pitch": 0 }, "leftLeg": { "pitch": 0 } },
+            { "tick": 14, "easing": "InOutCubic", "rightArm": { "pitch": -77.9, "yaw": 34.4, "roll": -83.1, "y": 3.5 }, "leftArm": { "pitch": -79.9, "yaw": 9.9, "roll": 91.8, "y": 2.6 }, "torso": { "roll": -3, "yaw": 4, "y": 1.2 }, "head": { "pitch": 5, "yaw": -6, "roll": 3, "y": 1.2 }, "rightLeg": { "pitch": -6 }, "leftLeg": { "pitch": -10 } },
+            { "tick": 19, "easing": "InOutSine", "rightArm": { "y": 2.2 }, "leftArm": { "y": 2.2 }, "torso": { "roll": 0, "yaw": 0, "y": 0.2 }, "head": { "pitch": -1, "yaw": 0, "roll": 0, "y": 0.2 }, "rightLeg": { "pitch": 0 }, "leftLeg": { "pitch": 0 } },
+            { "tick": 24, "easing": "InOutCubic", "rightArm": { "pitch": -79.9, "yaw": -9.9, "roll": -91.8, "y": 2.6 }, "leftArm": { "pitch": -77.9, "yaw": -34.4, "roll": 83.1, "y": 3.5 }, "torso": { "roll": 3, "yaw": -4, "y": 1.2 }, "head": { "pitch": 5, "yaw": 6, "roll": -3, "y": 1.2 }, "rightLeg": { "pitch": -10 }, "leftLeg": { "pitch": -6 } }
+        ]
+    }
+}

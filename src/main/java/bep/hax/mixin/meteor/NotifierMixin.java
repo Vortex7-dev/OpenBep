@@ -1,52 +1,53 @@
 package bep.hax.mixin.meteor;
+
+import bep.hax.util.Utils;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import meteordevelopment.meteorclient.settings.Setting;
+import meteordevelopment.meteorclient.settings.SettingGroup;
+import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
+import meteordevelopment.meteorclient.systems.modules.Category;
+import meteordevelopment.meteorclient.systems.modules.Module;
+import meteordevelopment.meteorclient.systems.modules.misc.Notifier;
 import net.minecraft.text.Text;
-import net.minecraft.text.Style;
-import net.minecraft.text.MutableText;
-import net.minecraft.util.Formatting;
-import bep.hax.util.StardustUtil;
+import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket;
+import net.minecraft.client.network.ClientPlayNetworkHandler;
+import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.network.packet.s2c.play.PlayerRemoveS2CPacket;
+import net.minecraft.util.collection.ArrayListDeque;
+import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket.Entry;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import org.jetbrains.annotations.Nullable;
-import java.util.concurrent.ThreadLocalRandom;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import net.minecraft.util.collection.ArrayListDeque;
-import net.minecraft.client.network.PlayerListEntry;
-import meteordevelopment.meteorclient.settings.Setting;
-import meteordevelopment.meteorclient.settings.EnumSetting;
-import meteordevelopment.meteorclient.settings.BoolSetting;
-import meteordevelopment.meteorclient.settings.DoubleSetting;
-import meteordevelopment.meteorclient.settings.SettingGroup;
-import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.meteorclient.systems.modules.Category;
-import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerRemoveS2CPacket;
+import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import meteordevelopment.meteorclient.systems.modules.misc.Notifier;
-import net.minecraft.sound.SoundEvents;
-import static meteordevelopment.meteorclient.MeteorClient.mc;
-@Mixin(value = Notifier.class, remap = false)
+
+@Mixin(
+    value = {Notifier.class},
+    remap = false
+)
 public abstract class NotifierMixin extends Module {
-    public NotifierMixin(Category category, String name, String desc) {
-        super(category, name, desc);
-    }
     @Shadow
     @Final
     private SettingGroup sgJoinsLeaves;
     @Shadow
     @Final
     private ArrayListDeque<Text> messageQueue;
+    @Shadow
+    @Final
+    private Setting<Boolean> simpleNotifications;
+    @Unique
+    private volatile int bephax$generation;
     @Unique
     @Nullable
     private Setting<Boolean> greeterNotifications = null;
     @Unique
     @Nullable
-    private Setting<StardustUtil.TextFormat> notificationFormatting = null;
+    private Setting<Utils.TextFormat> notificationFormatting = null;
     @Unique
     @Nullable
     private Setting<Boolean> highlightMentions = null;
@@ -57,102 +58,213 @@ public abstract class NotifierMixin extends Module {
     @Nullable
     private Setting<Double> mentionVolume = null;
     @Unique
-    private final String[] prefixGreetings = {
-        "Hello", "Hi", "Welcome", "Howdy", "Yo", "Sup", "Greetings", "Hey", "Hola", "Hiya"
+    private final String[] prefixGreetings = new String[]{"Hello", "Hi", "Welcome", "Howdy", "Yo", "Sup", "Greetings", "Hey", "Hola", "Hiya"};
+    @Unique
+    private final String[] suffixGreetings = new String[]{
+        "joined", "arrived", "showed up", "connected", "appeared", "is here", "came through", "made it", "logged in", "logged on", "pulled up"
     };
     @Unique
-    private final String[] suffixGreetings = {
-        "joined", "arrived", "showed up", "connected", "appeared", "is here", "came through", "made it", "logged in",
-        "logged on", "pulled up"
+    private final String[] prefixFarewells = new String[]{
+        "Goodbye", "Bye", "Sayonara", "Later", "Cya", "Farewell", "Adios", "Catch you later", "So long", "Take care", "Toodles", "See ya", "See you later"
     };
     @Unique
-    private final String[] prefixFarewells = {
-        "Goodbye", "Bye", "Sayonara", "Later", "Cya", "Farewell", "Adios", "Catch you later", "So long",
-        "Take care", "Toodles", "See ya", "See you later"
-    };
-    @Unique
-    private final String[] suffixFarewells = {
-        "left", "disconnected", "peaced out", "logged out", "departed", "signed off", "split", "logged off"
-    };
-    @Inject(method = "<init>", at = @At(value = "FIELD", target = "Lmeteordevelopment/meteorclient/systems/modules/misc/Notifier;simpleNotifications:Lmeteordevelopment/meteorclient/settings/Setting;", shift = At.Shift.AFTER))
-    private void addGreeterSettings(CallbackInfo ci) {
-        greeterNotifications = sgJoinsLeaves.add(
-            new BoolSetting.Builder()
-                .name("greeter-style-notifications")
-                .description("Use greeter-style messages for join/leave notifications.")
-                .defaultValue(false)
-                .build()
-        );
-        notificationFormatting = sgJoinsLeaves.add(
-            new EnumSetting.Builder<StardustUtil.TextFormat>()
-                .name("greeter-notification-formatting")
-                .description("Which text formatting to apply to greeter-style notifications.")
-                .defaultValue(StardustUtil.TextFormat.Italic)
-                .visible(() -> greeterNotifications != null && greeterNotifications.get())
-                .build()
-        );
-        highlightMentions = sgJoinsLeaves.add(
-            new BoolSetting.Builder()
-                .name("highlight-mentions")
-                .description("Highlights messages containing your name in bold.")
-                .defaultValue(true)
-                .build()
-        );
-        mentionSound = sgJoinsLeaves.add(
-            new BoolSetting.Builder()
-                .name("mention-sound")
-                .description("Play a sound when your name is mentioned.")
-                .defaultValue(false)
-                .visible(() -> highlightMentions != null && highlightMentions.get())
-                .build()
-        );
-        mentionVolume = sgJoinsLeaves.add(
-            new DoubleSetting.Builder()
-                .name("mention-volume")
-                .description("Volume of the mention sound.")
-                .defaultValue(1.0)
-                .min(0.0)
-                .max(2.0)
-                .sliderMin(0.0)
-                .sliderMax(2.0)
-                .visible(() -> highlightMentions != null && highlightMentions.get() && mentionSound != null && mentionSound.get())
-                .build()
-        );
+    private final String[] suffixFarewells = new String[]{"left", "disconnected", "peaced out", "logged out", "departed", "signed off", "split", "logged off"};
+
+    public NotifierMixin(Category category, String name, String desc) {
+        super(category, name, desc);
     }
-    @Inject(method = "createJoinNotifications", at = @At("HEAD"), cancellable = true)
+
+    @Inject(
+        method = {"<init>"},
+        at = {@At(
+            value = "FIELD",
+            target = "Lmeteordevelopment/meteorclient/systems/modules/misc/Notifier;simpleNotifications:Lmeteordevelopment/meteorclient/settings/Setting;",
+            shift = Shift.AFTER
+        )}
+    )
+    private void addGreeterSettings(CallbackInfo ci) {
+        this.greeterNotifications = this.sgJoinsLeaves
+            .add(
+                ((Builder)((Builder)((Builder)new Builder().name("greeter-style-notifications"))
+                            .description("Use greeter-style messages for join/leave notifications."))
+                        .defaultValue(true))
+                    .build()
+            );
+        this.notificationFormatting = this.sgJoinsLeaves
+            .add(
+                ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+                                    .name("greeter-notification-formatting"))
+                                .description("Which text formatting to apply to greeter-style notifications."))
+                            .defaultValue(Utils.TextFormat.Italic))
+                        .visible(() -> this.greeterNotifications != null && (Boolean)this.greeterNotifications.get()))
+                    .build()
+            );
+        this.highlightMentions = this.sgJoinsLeaves
+            .add(
+                ((Builder)((Builder)((Builder)new Builder().name("highlight-mentions")).description("Highlights messages containing your name in bold."))
+                        .defaultValue(true))
+                    .build()
+            );
+        this.mentionSound = this.sgJoinsLeaves
+            .add(
+                ((Builder)((Builder)((Builder)((Builder)new Builder().name("mention-sound")).description("Play a sound when your name is mentioned."))
+                            .defaultValue(false))
+                        .visible(() -> this.highlightMentions != null && (Boolean)this.highlightMentions.get()))
+                    .build()
+            );
+        this.mentionVolume = this.sgJoinsLeaves
+            .add(
+                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                                .name("mention-volume"))
+                            .description("Volume of the mention sound."))
+                        .defaultValue(1.0)
+                        .min(0.0)
+                        .max(2.0)
+                        .sliderMin(0.0)
+                        .sliderMax(2.0)
+                        .visible(
+                            () -> this.highlightMentions != null
+                                && (Boolean)this.highlightMentions.get()
+                                && this.mentionSound != null
+                                && (Boolean)this.mentionSound.get()
+                        ))
+                    .build()
+            );
+    }
+
+    @Inject(
+        method = {"onDeactivate"},
+        at = {@At("HEAD")}
+    )
+    private void onDeactivateBepHax(CallbackInfo ci) {
+        this.bephax$generation++;
+    }
+
+    @Unique
+    private void bephax$enqueue(Text c) {
+        ClientPlayNetworkHandler connection = this.mc.getNetworkHandler();
+        int generation = this.bephax$generation;
+        this.mc.execute(() -> {
+            if (this.isActive() && this.mc.getNetworkHandler() == connection && generation == this.bephax$generation) {
+                this.messageQueue.addLast(c);
+            }
+        });
+    }
+
+    @Inject(
+        method = {"createJoinNotifications"},
+        at = {@At("HEAD")},
+        cancellable = true
+    )
     private void greetPlayers(PlayerListS2CPacket packet, CallbackInfo ci) {
-        if (greeterNotifications == null || !greeterNotifications.get()) return;
         ci.cancel();
-        for (PlayerListS2CPacket.Entry entry : packet.getPlayerAdditionEntries()) {
-            if (entry.profile() == null) continue;
-            String name = entry.profile().name();
-            String format = notificationFormatting == null ? "§o" : notificationFormatting.get().label;
-            int luckyInt = ThreadLocalRandom.current().nextInt(3);
-            if (luckyInt == 0) {
-                String greeting = suffixGreetings[ThreadLocalRandom.current().nextInt(suffixGreetings.length)];
-                messageQueue.addLast(Text.of("§8<"+ StardustUtil.rCC()+"§o✨§r§8> §a" + format + name + " §7" + format + greeting + "§a" + format + "."));
-            } else {
-                String greeting = prefixGreetings[ThreadLocalRandom.current().nextInt(prefixGreetings.length)];
-                messageQueue.addLast(Text.of("§8<"+ StardustUtil.rCC()+"§o✨§r§8> §7" + format + greeting + ", §a" + format + name + "§7" + format + "."));
+
+        for (Entry entry : packet.getPlayerAdditionEntries()) {
+            if (entry.profile() != null) {
+                String name = entry.profile().name();
+                if (this.greeterNotifications != null && (Boolean)this.greeterNotifications.get()) {
+                    String format = this.notificationFormatting == null ? "\u00a7o" : ((Utils.TextFormat)this.notificationFormatting.get()).label;
+                    int luckyInt = ThreadLocalRandom.current().nextInt(3);
+                    if (luckyInt == 0) {
+                        String greeting = this.suffixGreetings[ThreadLocalRandom.current().nextInt(this.suffixGreetings.length)];
+                        this.bephax$enqueue(
+                            Text.of(
+                                "\u00a78<"
+                                    + Utils.rCC()
+                                    + "\u00a7o\u2728\u00a7r\u00a78> \u00a7a"
+                                    + format
+                                    + name
+                                    + " \u00a77"
+                                    + format
+                                    + greeting
+                                    + "\u00a7a"
+                                    + format
+                                    + "."
+                            )
+                        );
+                    } else {
+                        String greeting = this.prefixGreetings[ThreadLocalRandom.current().nextInt(this.prefixGreetings.length)];
+                        this.bephax$enqueue(
+                            Text.of(
+                                "\u00a78<"
+                                    + Utils.rCC()
+                                    + "\u00a7o\u2728\u00a7r\u00a78> \u00a77"
+                                    + format
+                                    + greeting
+                                    + ", \u00a7a"
+                                    + format
+                                    + name
+                                    + "\u00a77"
+                                    + format
+                                    + "."
+                            )
+                        );
+                    }
+                } else {
+                    this.bephax$enqueue(
+                        Text.of(this.simpleNotifications.get() ? "\u00a77[\u00a7a+\u00a77] " + name : "\u00a7f" + name + "\u00a77 joined.")
+                    );
+                }
             }
         }
     }
-    @Inject(method = "createLeaveNotification", at = @At("HEAD"), cancellable = true)
+
+    @Inject(
+        method = {"createLeaveNotification"},
+        at = {@At("HEAD")},
+        cancellable = true
+    )
     private void bidFarewell(PlayerRemoveS2CPacket packet, CallbackInfo ci) {
-        if (mc.getNetworkHandler() == null || greeterNotifications == null || !greeterNotifications.get()) return;
         ci.cancel();
-        for (UUID id : packet.profileIds()) {
-            PlayerListEntry player = mc.getNetworkHandler().getPlayerListEntry(id);
-            if (player == null) continue;
-            String name = player.getProfile().name();
-            String format = notificationFormatting == null ? "§o" : notificationFormatting.get().label;
-            int luckyInt = ThreadLocalRandom.current().nextInt(3);
-            if (luckyInt == 0) {
-                String farewell = suffixFarewells[ThreadLocalRandom.current().nextInt(suffixFarewells.length)];
-                messageQueue.addLast(Text.of("§8<"+ StardustUtil.rCC()+"§o✨§r§8> §c" + format + name + " §7" + format + farewell + "§c" + format + "."));
-            } else {
-                String farewell = prefixFarewells[ThreadLocalRandom.current().nextInt(prefixFarewells.length)];
-                messageQueue.addLast(Text.of("§8<"+ StardustUtil.rCC()+"§o✨§r§8> §7" + format + farewell + ", §c" + format + name + "§7" + format + "."));
+        if (this.mc.getNetworkHandler() != null) {
+            for (UUID id : packet.profileIds()) {
+                PlayerListEntry player = this.mc.getNetworkHandler().getPlayerListEntry(id);
+                if (player != null) {
+                    String name = player.getProfile().name();
+                    if (this.greeterNotifications != null && (Boolean)this.greeterNotifications.get()) {
+                        String format = this.notificationFormatting == null ? "\u00a7o" : ((Utils.TextFormat)this.notificationFormatting.get()).label;
+                        int luckyInt = ThreadLocalRandom.current().nextInt(3);
+                        if (luckyInt == 0) {
+                            String farewell = this.suffixFarewells[ThreadLocalRandom.current().nextInt(this.suffixFarewells.length)];
+                            this.bephax$enqueue(
+                                Text.of(
+                                    "\u00a78<"
+                                        + Utils.rCC()
+                                        + "\u00a7o\u2728\u00a7r\u00a78> \u00a7c"
+                                        + format
+                                        + name
+                                        + " \u00a77"
+                                        + format
+                                        + farewell
+                                        + "\u00a7c"
+                                        + format
+                                        + "."
+                                )
+                            );
+                        } else {
+                            String farewell = this.prefixFarewells[ThreadLocalRandom.current().nextInt(this.prefixFarewells.length)];
+                            this.bephax$enqueue(
+                                Text.of(
+                                    "\u00a78<"
+                                        + Utils.rCC()
+                                        + "\u00a7o\u2728\u00a7r\u00a78> \u00a77"
+                                        + format
+                                        + farewell
+                                        + ", \u00a7c"
+                                        + format
+                                        + name
+                                        + "\u00a77"
+                                        + format
+                                        + "."
+                                )
+                            );
+                        }
+                    } else {
+                        this.bephax$enqueue(
+                            Text.of(this.simpleNotifications.get() ? "\u00a77[\u00a7c-\u00a77] " + name : "\u00a7f" + name + "\u00a77 left.")
+                        );
+                    }
+                }
             }
         }
     }

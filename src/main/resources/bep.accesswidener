@@ -1,25 +1,22 @@
-accessWidener	v1	named
-
-accessible   method  net/minecraft/client/network/ClientPlayerInteractionManager syncSelectedSlot ()V
-# Removed: accessible field net/minecraft/client/gui/DrawContext vertexConsumers - field no longer exists in 1.21.10
-accessible method net/minecraft/client/network/ClientPlayerInteractionManager sendSequencedPacket (Lnet/minecraft/client/world/ClientWorld;Lnet/minecraft/client/network/SequencedPacketCreator;)V
-accessible method net/minecraft/client/world/ClientWorld getPendingUpdateManager ()Lnet/minecraft/client/network/PendingUpdateManager;
-accessible method net/minecraft/client/texture/NativeImage setColor (III)V
-
-accessible class net/minecraft/network/packet/c2s/play/PlayerInteractEntityC2SPacket$InteractType
-accessible class net/minecraft/network/packet/c2s/play/PlayerInteractEntityC2SPacket$InteractTypeHandler
-accessible method net/minecraft/network/packet/c2s/play/PlayerInteractEntityC2SPacket$InteractTypeHandler getType ()Lnet/minecraft/network/packet/c2s/play/PlayerInteractEntityC2SPacket$InteractType;
-
-# Access widener for ItemSearchBar GUI functionality
-accessible method net/minecraft/client/gui/screen/Screen addDrawableChild (Lnet/minecraft/client/gui/Element;)Lnet/minecraft/client/gui/Element;
-accessible class net/minecraft/network/packet/c2s/play/PlayerInteractEntityC2SPacket$InteractType
-accessible field net/minecraft/entity/TrackedPosition pos Lnet/minecraft/util/math/Vec3d;
-# Removed: HeldItemRenderer equip progress fields - may have been renamed or removed in 1.21.10
-# accessible field net/minecraft/client/render/item/HeldItemRenderer prevEquipProgressMainHand F
-# accessible field net/minecraft/client/render/item/HeldItemRenderer equipProgressMainHand F
-# accessible field net/minecraft/client/render/item/HeldItemRenderer prevEquipProgressOffHand F
-# accessible field net/minecraft/client/render/item/HeldItemRenderer equipProgressOffHand F
-# Removed: accessible field net/minecraft/entity/LimbAnimator pos F - field no longer exists in 1.21.10
-accessible field net/minecraft/entity/LivingEntity leaningPitch F
-accessible field net/minecraft/entity/LivingEntity lastLeaningPitch F
-accessible method net/minecraft/client/MinecraftClient doAttack ()Z
+accessWidener	v1	intermediary
+accessible	method	net/minecraft/class_636	method_2911	()V
+accessible	method	net/minecraft/class_636	method_41931	(Lnet/minecraft/class_638;Lnet/minecraft/class_7204;)V
+accessible	method	net/minecraft/class_638	method_41925	()Lnet/minecraft/class_7202;
+accessible	method	net/minecraft/class_1011	method_4305	(III)V
+accessible	class	net/minecraft/class_2824$class_5907
+accessible	class	net/minecraft/class_2824$class_5906
+accessible	method	net/minecraft/class_2824$class_5906	method_34211	()Lnet/minecraft/class_2824$class_5907;
+accessible	method	net/minecraft/class_437	method_37063	(Lnet/minecraft/class_364;)Lnet/minecraft/class_364;
+accessible	class	net/minecraft/class_2824$class_5907
+accessible	field	net/minecraft/class_7422	field_39016	Lnet/minecraft/class_243;
+accessible	field	net/minecraft/class_1309	field_6243	F
+accessible	field	net/minecraft/class_1309	field_6264	F
+accessible	method	net/minecraft/class_310	method_1536	()Z
+extendable	method	net/minecraft/class_4267$class_504	method_73436	(Lnet/minecraft/class_4267$class_504;)Z
+accessible	class	net/minecraft/class_677$class_680
+accessible	class	net/minecraft/class_677$class_678
+accessible	method	net/minecraft/class_638	method_74919	(Lnet/minecraft/class_2394;ZZDDDDDD)V
+accessible	method	net/minecraft/class_8153	method_49138	()Lnet/minecraft/class_8153$class_8154;
+accessible	method	net/minecraft/class_3701	method_16099	()Z
+accessible	method	net/minecraft/class_1747	method_7707	(Lnet/minecraft/class_1750;)Lnet/minecraft/class_2680;
+accessible	method	net/minecraft/class_922	method_4046	(Lnet/minecraft/class_3887;)Z

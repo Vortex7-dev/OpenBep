@@ -1,324 +1,512 @@
 package bep.hax.modules.chesttracker;
-import com.google.gson.*;
-import meteordevelopment.meteorclient.MeteorClient;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import java.io.*;
+
+import bep.hax.util.ContainerGeometry;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.stream.Collectors;
+import meteordevelopment.meteorclient.MeteorClient;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+import net.minecraft.block.ChestBlock;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.enums.ChestType;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.Registries;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class ChestTrackerDataV2 {
     private static final Logger LOGGER = LoggerFactory.getLogger("ChestTracker");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final int CURRENT_VERSION = 2;
+    private static final ExecutorService SAVE_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "ChestTracker-Save");
+        t.setDaemon(true);
+        return t;
+    });
+    private static volatile Future<?> inFlight;
+    private static final Map<File, ChestTrackerDataV2.PendingSave> PENDING_SAVES = new ConcurrentHashMap<>();
+    static {
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> awaitSave(inFlight), "ChestTracker-Flush"));
+    }
+
     private final Map<String, Map<BlockPos, TrackedContainer>> containers;
     private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
     private final MinecraftClient mc;
     private File dataFile;
     private File backupFile;
     private File tempFile;
-    private long lastSaveTime = 0;
     private int saveFailures = 0;
+    private volatile boolean dirty = false;
+
     public ChestTrackerDataV2() {
         this.containers = new ConcurrentHashMap<>();
         this.mc = MinecraftClient.getInstance();
-        initializeFiles();
+        this.initializeFiles();
     }
+
     private void initializeFiles() {
         try {
-            File folder = new File(MeteorClient.FOLDER, "ChestTracker");
-            if (!folder.exists() && !folder.mkdirs()) {
+            String serverIdentifier = this.getServerIdentifier();
+            File baseFolder = new File(MeteorClient.FOLDER, "ChestTracker");
+            if (!baseFolder.exists() && !baseFolder.mkdirs()) {
                 LOGGER.error("Failed to create ChestTracker folder");
             }
-            dataFile = new File(folder, "tracked_containers.json");
-            backupFile = new File(folder, "tracked_containers.backup.json");
-            tempFile = new File(folder, "tracked_containers.tmp");
-        } catch (Exception e) {
-            LOGGER.error("Failed to initialize files", e);
+
+            File folder = new File(baseFolder, serverIdentifier);
+            if (!folder.exists() && !folder.mkdirs()) {
+                LOGGER.error("Failed to create server-specific ChestTracker folder: {}", serverIdentifier);
+            }
+
+            this.dataFile = new File(folder, "tracked_containers.json");
+            this.backupFile = new File(folder, "tracked_containers.backup.json");
+            this.tempFile = new File(folder, "tracked_containers.tmp");
+        } catch (Exception var4) {
+            LOGGER.error("Failed to initialize files", var4);
         }
     }
+
+    private String getServerIdentifier() {
+        if (this.mc == null) {
+            return "unknown";
+        } else if (this.mc.getCurrentServerEntry() != null) {
+            String address = this.mc.getCurrentServerEntry().address;
+            return this.sanitizeFileName(address);
+        } else if (this.mc.isInSingleplayer() && this.mc.getServer() != null) {
+            String worldName = this.mc.getServer().getSaveProperties().getLevelName();
+            return "singleplayer_" + this.sanitizeFileName(worldName);
+        } else {
+            return "unknown";
+        }
+    }
+
+    private String sanitizeFileName(String name) {
+        return name != null && !name.isEmpty() ? name.replaceAll("[<>:\"/\\\\|?*]", "_").replaceAll("\\s+", "_").toLowerCase() : "unknown";
+    }
+
+    public void reinitializeForNewServer() {
+        this.initializeFiles();
+    }
+
     public void trackContainer(BlockPos pos, String dimension, String containerType, List<ItemStack> contents) {
-        lock.writeLock().lock();
+        BlockPos other = this.mc != null && this.mc.world != null && dimension.equals(this.getCurrentDimension())
+            ? otherHalf(this.mc.world, pos)
+            : null;
+        this.trackContainer(pos, dimension, containerType, contents, other);
+    }
+
+    public void trackContainer(BlockPos pos, String dimension, String containerType, List<ItemStack> contents, BlockPos otherHalf) {
+        BlockPos canonical = otherHalf != null && otherHalf.compareTo(pos) < 0 ? otherHalf : pos;
+        BlockPos alias = otherHalf == null ? null : (canonical.equals(pos) ? otherHalf : pos);
+        this.lock.writeLock().lock();
+
         try {
-            Map<BlockPos, TrackedContainer> dimContainers = containers.computeIfAbsent(dimension, k -> new ConcurrentHashMap<>());
-            TrackedContainer container = dimContainers.get(pos);
+            Map<BlockPos, TrackedContainer> dimContainers = this.containers.computeIfAbsent(dimension, k -> new ConcurrentHashMap<>());
+            TrackedContainer container = dimContainers.get(canonical);
             if (container == null) {
-                container = new TrackedContainer(pos, dimension, containerType);
-                dimContainers.put(pos, container);
+                container = new TrackedContainer(canonical, dimension, containerType);
+                dimContainers.put(canonical, container);
             }
+
             container.updateContents(contents);
+            if (alias != null) {
+                dimContainers.remove(alias);
+            }
+
+            this.dirty = true;
         } finally {
-            lock.writeLock().unlock();
+            this.lock.writeLock().unlock();
         }
     }
+
+    static BlockPos otherHalf(World level, BlockPos pos) {
+        if (level != null && level.isPosLoaded(pos)) {
+            BlockPos other = ContainerGeometry.otherHalf(level, pos);
+            if (other != null && level.isPosLoaded(other)) {
+                BlockState state = level.getBlockState(pos);
+                BlockState otherState = level.getBlockState(other);
+                return otherState.contains(ChestBlock.CHEST_TYPE)
+                        && otherState.contains(ChestBlock.FACING)
+                        && otherState.get(ChestBlock.CHEST_TYPE) != ChestType.SINGLE
+                        && otherState.get(ChestBlock.CHEST_TYPE) != state.get(ChestBlock.CHEST_TYPE)
+                        && otherState.get(ChestBlock.FACING) == state.get(ChestBlock.FACING)
+                        && other.offset(ChestBlock.getFacing(otherState)).equals(pos)
+                    ? other
+                    : null;
+            } else {
+                return null;
+            }
+        } else {
+            return null;
+        }
+    }
+
+    public void removeContainer(BlockPos pos, String dimension) {
+        this.lock.writeLock().lock();
+
+        try {
+            Map<BlockPos, TrackedContainer> dimContainers = this.containers.get(dimension);
+            if (dimContainers != null && dimContainers.remove(pos) != null) {
+                this.dirty = true;
+            }
+        } finally {
+            this.lock.writeLock().unlock();
+        }
+    }
+
+    public boolean isDirty() {
+        return this.dirty;
+    }
+
     public TrackedContainer getContainer(BlockPos pos, String dimension) {
-        lock.readLock().lock();
+        this.lock.readLock().lock();
+
+        TrackedContainer var4;
         try {
-            Map<BlockPos, TrackedContainer> dimContainers = containers.get(dimension);
-            return dimContainers != null ? dimContainers.get(pos) : null;
+            Map<BlockPos, TrackedContainer> dimContainers = this.containers.get(dimension);
+            var4 = dimContainers != null ? dimContainers.get(pos) : null;
         } finally {
-            lock.readLock().unlock();
+            this.lock.readLock().unlock();
         }
+
+        return var4;
     }
+
     public List<TrackedContainer> searchItem(Item item) {
-        String currentDim = getCurrentDimension();
-        return searchItem(item, currentDim);
+        String currentDim = this.getCurrentDimension();
+        return this.searchItem(item, currentDim);
     }
+
     public List<TrackedContainer> searchItem(Item item, String dimension) {
-        lock.readLock().lock();
+        this.lock.readLock().lock();
+
+        ArrayList var4;
         try {
-            Map<BlockPos, TrackedContainer> dimContainers = containers.get(dimension);
-            if (dimContainers == null) {
-                return new ArrayList<>();
-            }
-            return dimContainers.values().stream()
-                .filter(c -> c.containsItem(item))
-                .sorted((a, b) -> {
-                    String itemId = net.minecraft.registry.Registries.ITEM.getId(item).toString();
+            Map<BlockPos, TrackedContainer> dimContainers = this.containers.get(dimension);
+            if (dimContainers != null) {
+                return dimContainers.values().stream().filter(c -> c.containsItem(item)).sorted((a, b) -> {
+                    String itemId = Registries.ITEM.getId(item).toString();
                     return Integer.compare(b.getItemCount(itemId), a.getItemCount(itemId));
-                })
-                .collect(Collectors.toList());
+                }).collect(Collectors.toList());
+            }
+
+            var4 = new ArrayList();
         } finally {
-            lock.readLock().unlock();
+            this.lock.readLock().unlock();
         }
+
+        return var4;
     }
+
+    public List<TrackedContainer> searchSignature(String sig) {
+        return this.searchSignature(sig, this.getCurrentDimension());
+    }
+
+    public List<TrackedContainer> searchSignature(String sig, String dimension) {
+        this.lock.readLock().lock();
+
+        ArrayList var4;
+        try {
+            Map<BlockPos, TrackedContainer> dimContainers = this.containers.get(dimension);
+            if (dimContainers != null) {
+                return dimContainers.values()
+                    .stream()
+                    .filter(c -> c.containsSignature(sig))
+                    .sorted((a, b) -> Integer.compare(b.getSignatureCount(sig), a.getSignatureCount(sig)))
+                    .collect(Collectors.toList());
+            }
+
+            var4 = new ArrayList();
+        } finally {
+            this.lock.readLock().unlock();
+        }
+
+        return var4;
+    }
+
     public List<TrackedContainer> getAllContainers() {
-        return getAllContainers(getCurrentDimension());
+        return this.getAllContainers(this.getCurrentDimension());
     }
+
     public List<TrackedContainer> getAllContainers(String dimension) {
-        lock.readLock().lock();
+        this.lock.readLock().lock();
+
+        ArrayList var3;
         try {
-            Map<BlockPos, TrackedContainer> dimContainers = containers.get(dimension);
-            return dimContainers != null ? new ArrayList<>(dimContainers.values()) : new ArrayList<>();
+            Map<BlockPos, TrackedContainer> dimContainers = this.containers.get(dimension);
+            var3 = dimContainers != null ? new ArrayList<>(dimContainers.values()) : new ArrayList();
         } finally {
-            lock.readLock().unlock();
+            this.lock.readLock().unlock();
         }
+
+        return var3;
     }
+
     public int getTotalContainerCount() {
-        lock.readLock().lock();
+        this.lock.readLock().lock();
+
+        int var1;
         try {
-            return containers.values().stream()
-                .mapToInt(Map::size)
-                .sum();
+            var1 = this.containers.values().stream().mapToInt(Map::size).sum();
         } finally {
-            lock.readLock().unlock();
+            this.lock.readLock().unlock();
         }
+
+        return var1;
     }
-    public int getCurrentDimensionContainerCount() {
-        String dimension = getCurrentDimension();
-        lock.readLock().lock();
-        try {
-            Map<BlockPos, TrackedContainer> dimContainers = containers.get(dimension);
-            return dimContainers != null ? dimContainers.size() : 0;
-        } finally {
-            lock.readLock().unlock();
-        }
-    }
-    public int removeEmptyContainers() {
-        lock.writeLock().lock();
-        try {
-            int removed = 0;
-            for (Map<BlockPos, TrackedContainer> dimContainers : containers.values()) {
-                Iterator<Map.Entry<BlockPos, TrackedContainer>> it = dimContainers.entrySet().iterator();
-                while (it.hasNext()) {
-                    if (it.next().getValue().isEmpty()) {
-                        it.remove();
-                        removed++;
-                    }
-                }
-            }
-            return removed;
-        } finally {
-            lock.writeLock().unlock();
-        }
-    }
-    public int removeOldContainers(int days) {
-        lock.writeLock().lock();
-        try {
-            long cutoff = System.currentTimeMillis() - (days * 24L * 60 * 60 * 1000);
-            int removed = 0;
-            for (Map<BlockPos, TrackedContainer> dimContainers : containers.values()) {
-                Iterator<Map.Entry<BlockPos, TrackedContainer>> it = dimContainers.entrySet().iterator();
-                while (it.hasNext()) {
-                    if (it.next().getValue().getLastUpdated() < cutoff) {
-                        it.remove();
-                        removed++;
-                    }
-                }
-            }
-            return removed;
-        } finally {
-            lock.writeLock().unlock();
-        }
-    }
+
     public void clearAll() {
-        lock.writeLock().lock();
+        this.lock.writeLock().lock();
+
         try {
-            containers.clear();
+            this.containers.clear();
+            this.dirty = true;
         } finally {
-            lock.writeLock().unlock();
+            this.lock.writeLock().unlock();
         }
     }
+
     public void clearCurrentDimension() {
-        String dimension = getCurrentDimension();
-        lock.writeLock().lock();
+        String dimension = this.getCurrentDimension();
+        this.lock.writeLock().lock();
+
         try {
-            containers.remove(dimension);
+            this.containers.remove(dimension);
+            this.dirty = true;
         } finally {
-            lock.writeLock().unlock();
+            this.lock.writeLock().unlock();
         }
     }
+
     public void saveData() {
-        lock.readLock().lock();
+        this.lock.readLock().lock();
+
+        JsonObject root;
+        File data;
+        File backup;
+        File temp;
         try {
-            JsonObject root = new JsonObject();
-            root.addProperty("version", CURRENT_VERSION);
-            root.addProperty("saveTime", System.currentTimeMillis());
-            JsonObject dimensions = new JsonObject();
-            for (Map.Entry<String, Map<BlockPos, TrackedContainer>> dimEntry : containers.entrySet()) {
-                JsonArray dimArray = new JsonArray();
-                for (TrackedContainer container : dimEntry.getValue().values()) {
-                    dimArray.add(container.toJson());
-                }
-                dimensions.add(dimEntry.getKey(), dimArray);
+            root = this.snapshot();
+            data = this.dataFile;
+            backup = this.backupFile;
+            temp = this.tempFile;
+            this.dirty = false;
+        } finally {
+            this.lock.readLock().unlock();
+        }
+
+        PENDING_SAVES.put(data, new ChestTrackerDataV2.PendingSave(this, root, data, backup, temp));
+        inFlight = SAVE_EXECUTOR.submit(() -> drainSave(data));
+    }
+
+    private static void drainSave(File data) {
+        ChestTrackerDataV2.PendingSave next = PENDING_SAVES.remove(data);
+        if (next != null) {
+            next.owner().write(next.root(), next.data(), next.backup(), next.temp());
+        }
+    }
+
+    private JsonObject snapshot() {
+        JsonObject root = new JsonObject();
+        root.addProperty("version", 2);
+        root.addProperty("saveTime", System.currentTimeMillis());
+        JsonObject dimensions = new JsonObject();
+
+        for (Entry<String, Map<BlockPos, TrackedContainer>> dimEntry : this.containers.entrySet()) {
+            JsonArray dimArray = new JsonArray();
+
+            for (TrackedContainer container : dimEntry.getValue().values()) {
+                dimArray.add(container.toJson());
             }
-            root.add("dimensions", dimensions);
-            try (Writer writer = new OutputStreamWriter(new FileOutputStream(tempFile), StandardCharsets.UTF_8)) {
+
+            dimensions.add(dimEntry.getKey(), dimArray);
+        }
+
+        root.add("dimensions", dimensions);
+        return root;
+    }
+
+    private void write(JsonObject root, File data, File backup, File temp) {
+        try {
+            Writer writer = new OutputStreamWriter(new FileOutputStream(temp), StandardCharsets.UTF_8);
+
+            try {
                 GSON.toJson(root, writer);
+            } catch (Throwable var9) {
+                try {
+                    writer.close();
+                } catch (Throwable var8) {
+                    var9.addSuppressed(var8);
+                }
+
+                throw var9;
             }
-            if (dataFile.exists() && dataFile.length() > 0) {
-                Files.copy(dataFile.toPath(), backupFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+
+            writer.close();
+            if (data.exists() && data.length() > 0L) {
+                Files.move(data.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
-            Files.move(tempFile.toPath(), dataFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            lastSaveTime = System.currentTimeMillis();
-            saveFailures = 0;
-        } catch (Exception e) {
-            saveFailures++;
-            LOGGER.error("Failed to save data (attempt {})", saveFailures, e);
-            if (saveFailures > 3) {
+
+            Files.move(temp.toPath(), data.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            this.saveFailures = 0;
+        } catch (Exception var10) {
+            this.saveFailures++;
+            this.dirty = true;
+            LOGGER.error("Failed to save data (attempt {})", this.saveFailures, var10);
+            if (this.saveFailures > 3) {
                 LOGGER.error("Multiple save failures, data may be lost!");
             }
-        } finally {
-            lock.readLock().unlock();
         }
     }
-    public void saveBackup() throws IOException {
-        lock.readLock().lock();
-        try {
-            JsonObject root = new JsonObject();
-            root.addProperty("version", CURRENT_VERSION);
-            root.addProperty("backupTime", System.currentTimeMillis());
-            JsonObject dimensions = new JsonObject();
-            for (Map.Entry<String, Map<BlockPos, TrackedContainer>> dimEntry : containers.entrySet()) {
-                JsonArray dimArray = new JsonArray();
-                for (TrackedContainer container : dimEntry.getValue().values()) {
-                    dimArray.add(container.toJson());
-                }
-                dimensions.add(dimEntry.getKey(), dimArray);
+
+    private static void awaitPendingSave() {
+        awaitSave(inFlight);
+    }
+
+    private static void awaitSave(Future<?> save) {
+        if (save != null) {
+            try {
+                save.get(30L, TimeUnit.SECONDS);
+            } catch (Exception var2) {
+                LOGGER.error("Pending save did not finish", var2);
             }
-            root.add("dimensions", dimensions);
-            try (Writer writer = new OutputStreamWriter(new FileOutputStream(backupFile), StandardCharsets.UTF_8)) {
-                GSON.toJson(root, writer);
-            }
-        } finally {
-            lock.readLock().unlock();
         }
     }
+
     public void loadData() {
-        lock.writeLock().lock();
+        awaitPendingSave();
+        this.lock.writeLock().lock();
+
         try {
-            containers.clear();
-            if (loadFromFile(dataFile)) {
+            this.containers.clear();
+            this.dirty = false;
+            if (this.loadFromFile(this.dataFile)) {
                 LOGGER.info("Loaded data from main file");
                 return;
             }
-            if (loadFromFile(backupFile)) {
+
+            if (this.loadFromFile(this.backupFile)) {
                 LOGGER.warn("Main file corrupted, loaded from backup");
-                saveData();
+                this.saveData();
                 return;
             }
+
             File oldFile = new File(MeteorClient.FOLDER, "ChestTracker/tracked_containers.json");
-            if (oldFile.exists() && loadFromFile(oldFile)) {
-                LOGGER.info("Migrated data from old format");
-                saveData();
+            if (!oldFile.exists() || !this.loadFromFile(oldFile)) {
+                LOGGER.info("No existing data found, starting fresh");
                 return;
             }
-            LOGGER.info("No existing data found, starting fresh");
+
+            LOGGER.info("Migrated data from old format");
+            this.saveData();
         } finally {
-            lock.writeLock().unlock();
+            this.lock.writeLock().unlock();
         }
     }
+
     private boolean loadFromFile(File file) {
-        if (!file.exists() || file.length() == 0) {
-            return false;
-        }
-        try {
-            String json = Files.readString(file.toPath(), StandardCharsets.UTF_8);
-            JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-            int version = root.has("version") ? root.get("version").getAsInt() : 1;
-            if (root.has("dimensions")) {
-                JsonObject dimensions = root.getAsJsonObject("dimensions");
-                for (Map.Entry<String, JsonElement> dimEntry : dimensions.entrySet()) {
-                    String dimension = dimEntry.getKey();
-                    JsonArray dimArray = dimEntry.getValue().getAsJsonArray();
-                    Map<BlockPos, TrackedContainer> dimContainers = new ConcurrentHashMap<>();
-                    for (JsonElement element : dimArray) {
-                        try {
-                            TrackedContainer container = TrackedContainer.fromJson(element.getAsJsonObject());
-                            dimContainers.put(container.getPosition(), container);
-                        } catch (Exception e) {
-                            LOGGER.warn("Skipped corrupted container entry", e);
+        if (file.exists() && file.length() != 0L) {
+            try {
+                String json = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+                JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+                if (root.has("dimensions")) {
+                    JsonObject dimensions = root.getAsJsonObject("dimensions");
+
+                    for (Entry<String, JsonElement> dimEntry : dimensions.entrySet()) {
+                        String dimension = dimEntry.getKey();
+                        JsonArray dimArray = dimEntry.getValue().getAsJsonArray();
+                        Map<BlockPos, TrackedContainer> dimContainers = new ConcurrentHashMap<>();
+
+                        for (JsonElement element : dimArray) {
+                            try {
+                                TrackedContainer container = TrackedContainer.fromJson(element.getAsJsonObject());
+                                dimContainers.put(container.getPosition(), container);
+                            } catch (Exception var13) {
+                                LOGGER.warn("Skipped corrupted container entry", var13);
+                            }
+                        }
+
+                        if (!dimContainers.isEmpty()) {
+                            this.containers.put(dimension, dimContainers);
                         }
                     }
-                    if (!dimContainers.isEmpty()) {
-                        containers.put(dimension, dimContainers);
-                    }
                 }
+
+                return true;
+            } catch (Exception var14) {
+                LOGGER.error("Failed to load from file: {}", file.getName(), var14);
+                return false;
             }
-            return true;
-        } catch (Exception e) {
-            LOGGER.error("Failed to load from file: {}", file.getName(), e);
+        } else {
             return false;
         }
     }
+
     public void exportData(String filename) throws IOException {
-        lock.readLock().lock();
+        this.lock.readLock().lock();
+
         try {
             File exportFile = new File(new File(MeteorClient.FOLDER, "ChestTracker"), filename);
             JsonObject export = new JsonObject();
-            export.addProperty("version", CURRENT_VERSION);
+            export.addProperty("version", 2);
             export.addProperty("exportTime", System.currentTimeMillis());
-            export.addProperty("totalContainers", getTotalContainerCount());
+            export.addProperty("totalContainers", this.getTotalContainerCount());
             JsonObject dimensions = new JsonObject();
-            for (Map.Entry<String, Map<BlockPos, TrackedContainer>> dimEntry : containers.entrySet()) {
+
+            for (Entry<String, Map<BlockPos, TrackedContainer>> dimEntry : this.containers.entrySet()) {
                 JsonArray dimArray = new JsonArray();
+
                 for (TrackedContainer container : dimEntry.getValue().values()) {
                     dimArray.add(container.toJson());
                 }
+
                 dimensions.add(dimEntry.getKey(), dimArray);
             }
+
             export.add("dimensions", dimensions);
+
             try (Writer writer = new OutputStreamWriter(new FileOutputStream(exportFile), StandardCharsets.UTF_8)) {
                 GSON.toJson(export, writer);
             }
         } finally {
-            lock.readLock().unlock();
+            this.lock.readLock().unlock();
         }
     }
+
     private String getCurrentDimension() {
-        if (mc.world == null) return "unknown";
-        RegistryKey<World> key = mc.world.getRegistryKey();
-        return key.getValue().toString();
+        if (this.mc.world == null) {
+            return "unknown";
+        } else {
+            RegistryKey<World> key = this.mc.world.getRegistryKey();
+            return key.getValue().toString();
+        }
+    }
+
+    private record PendingSave(ChestTrackerDataV2 owner, JsonObject root, File data, File backup, File temp) {
     }
 }

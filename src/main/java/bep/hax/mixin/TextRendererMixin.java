@@ -1,0 +1,27 @@
+package bep.hax.mixin;
+
+import bep.hax.emoji.ColoredGlyphAccess;
+import bep.hax.emoji.EmojiData;
+import net.minecraft.client.font.BakedGlyph;
+import net.minecraft.text.Style;
+import net.minecraft.client.font.TextRenderer;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin({TextRenderer.class})
+public class TextRendererMixin {
+    public TextRendererMixin() {
+    }
+
+    @Inject(
+        method = {"getGlyph"},
+        at = {@At("RETURN")}
+    )
+    private void bephax$tagEmojiGlyph(int codePoint, Style style, CallbackInfoReturnable<BakedGlyph> cir) {
+        if (cir.getReturnValue() instanceof ColoredGlyphAccess glyph) {
+            glyph.bephax$setEmoji(EmojiData.enabled() && EmojiData.isEmoji(codePoint));
+        }
+    }
+}

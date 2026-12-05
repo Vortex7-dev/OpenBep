@@ -1,0 +1,814 @@
+package bep.hax.modules;
+
+import bep.hax.Bep;
+import bep.hax.util.Lang;
+import bep.hax.util.MsgUtil;
+import bep.hax.util.prox.EmoteManager;
+import bep.hax.util.prox.ProxTransport;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.Map.Entry;
+import java.util.concurrent.atomic.AtomicInteger;
+import meteordevelopment.meteorclient.events.game.GameLeftEvent;
+import meteordevelopment.meteorclient.events.game.SendMessageEvent;
+import meteordevelopment.meteorclient.events.render.Render2DEvent;
+import meteordevelopment.meteorclient.events.world.TickEvent.Post;
+import meteordevelopment.meteorclient.renderer.Renderer2D;
+import meteordevelopment.meteorclient.settings.Setting;
+import meteordevelopment.meteorclient.settings.SettingGroup;
+import meteordevelopment.meteorclient.settings.StringSetting.Builder;
+import meteordevelopment.meteorclient.systems.config.Config;
+import meteordevelopment.meteorclient.systems.modules.Module;
+import meteordevelopment.meteorclient.utils.Utils;
+import meteordevelopment.meteorclient.utils.misc.Keybind;
+import meteordevelopment.meteorclient.utils.render.NametagUtils;
+import meteordevelopment.meteorclient.utils.render.color.Color;
+import meteordevelopment.orbit.EventHandler;
+import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.util.Hand;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.util.math.MathHelper;
+import org.joml.Vector3d;
+import org.joml.Vector3fc;
+
+public class Proximity extends Module {
+    private static final String CHAT_PREFIX = "\u00a78[\u00a7aProxChat\u00a78] \u00a7f";
+    private static final int VENDOR_ID = 0;
+    private static final int PACKET_ID_CHAT = 1;
+    private static final int PACKET_ID_LEGACY_PAT = 2;
+    private static final int PACKET_ID_EMOTE = 3;
+    private static final int PATPAT_VENDOR_ID = 2;
+    private static final int PATPAT_PACKET_ID = 0;
+    private static final int MAX_SEND_LENGTH = 256;
+    private static final int MAX_PATS_SENT_PER_SECOND = 5;
+    private static final int MAX_ACTIVE_ANIMATIONS = 64;
+    private static final double MAX_PAT_DISTANCE = 8.0;
+    private static final int HAND_FRAMES = 5;
+    private static final double HAND_SIZE = 0.85;
+    private static final double HAND_Y_OFFSET = 0.11;
+    private static final Identifier HAND_TEXTURE = Identifier.of("bephax", "textures/patpat/hand.png");
+    private static final SoundEvent PAT_SOUND = SoundEvent.of(Identifier.of("bephax", "patpat"));
+    public static final int EMOTE_START = 0;
+    public static final int EMOTE_REPEAT = 1;
+    public static final int EMOTE_STOP = 2;
+    private static final int EMOTE_HEARTBEAT_TICKS = 100;
+    private static final long EMOTE_TIMEOUT_MS = 15000L;
+    private static final Map<Integer, Long> ANIMATIONS = new HashMap<>();
+    private static Proximity instance;
+    private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
+    private final SettingGroup sgChat = this.settings.createGroup("Chat");
+    private final SettingGroup sgPats = this.settings.createGroup("Pats");
+    private final SettingGroup sgEmotes = this.settings.createGroup("Emotes");
+    private final Setting<String> prefix = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("prefix"))
+                        .description("Messages typed in chat starting with this are sent as proximity chat instead."))
+                    .defaultValue("%"))
+                .build()
+        );
+    private final Setting<Boolean> showOwn = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                            .name("show-own-messages"))
+                        .description("Echo your sent proximity messages in your chat."))
+                    .defaultValue(true))
+                .build()
+        );
+    private final Setting<Boolean> advanced = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                            .name("advanced"))
+                        .description("Show advanced tuning settings (spam limits, sizes, timings, compatibility)."))
+                    .defaultValue(false))
+                .build()
+        );
+    private final Setting<Boolean> showReceived = this.sgChat
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                            .name("show-messages"))
+                        .description("Display proximity messages received from nearby players."))
+                    .defaultValue(true))
+                .build()
+        );
+    private final Setting<Boolean> allowColorCodes = this.sgChat
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                .name("allow-color-codes"))
+                            .description("Keep \u00a7 formatting codes in received messages. Off strips them to prevent chat spoofing."))
+                        .defaultValue(false))
+                    .visible(this.advanced::get))
+                .build()
+        );
+    private final Setting<Integer> maxDisplayLength = this.sgChat
+        .add(
+            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                                .name("max-length"))
+                            .description("Received messages longer than this are truncated."))
+                        .defaultValue(256))
+                    .min(32)
+                    .sliderRange(32, 1024)
+                    .visible(this.advanced::get))
+                .build()
+        );
+    private final Setting<Integer> chatSpamLimit = this.sgChat
+        .add(
+            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                                .name("spam-limit"))
+                            .description("Max messages shown per sender per 5 seconds; the rest are dropped."))
+                        .defaultValue(4))
+                    .min(1)
+                    .sliderRange(1, 20)
+                    .visible(this.advanced::get))
+                .build()
+        );
+    private final Setting<Proximity.PatTrigger> patTrigger = this.sgPats
+        .add(
+            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+                            .name("pat-trigger"))
+                        .description("Hold while looking at an entity to pat it. Sneak + Use is PatPat's default (shift + right click)."))
+                    .defaultValue(Proximity.PatTrigger.SneakUse))
+                .build()
+        );
+    private final Setting<Keybind> patKey = this.sgPats
+        .add(
+            ((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)new meteordevelopment.meteorclient.settings.KeybindSetting.Builder()
+                                .name("pat-key"))
+                            .description("Custom key to hold while looking at an entity to pat it."))
+                        .defaultValue(Keybind.none()))
+                    .visible(() -> this.patTrigger.get() == Proximity.PatTrigger.Custom))
+                .build()
+        );
+    private final Setting<Integer> patCooldown = this.sgPats
+        .add(
+            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                                .name("pat-cooldown"))
+                            .description("Ticks between pats while holding the key."))
+                        .defaultValue(4))
+                    .min(1)
+                    .sliderRange(1, 20)
+                    .visible(this.advanced::get))
+                .build()
+        );
+    private final Setting<Boolean> swingHand = this.sgPats
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                            .name("swing-hand"))
+                        .description("Swing your hand when patting."))
+                    .defaultValue(true))
+                .build()
+        );
+    private final Setting<Boolean> showHand = this.sgPats
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                            .name("show-hand"))
+                        .description("Render the patting hand above the patted entity."))
+                    .defaultValue(true))
+                .build()
+        );
+    private final Setting<Double> handScale = this.sgPats
+        .add(
+            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                            .name("hand-scale"))
+                        .description("Size of the patting hand, 1 being PatPat's original size."))
+                    .defaultValue(1.0)
+                    .min(0.25)
+                    .sliderRange(0.25, 3.0)
+                    .visible(this.advanced::get))
+                .build()
+        );
+    private final Setting<Boolean> squish = this.sgPats
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                            .name("squish"))
+                        .description("Squish the patted entity's model."))
+                    .defaultValue(true))
+                .build()
+        );
+    private final Setting<Double> squishStrength = this.sgPats
+        .add(
+            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                            .name("squish-strength"))
+                        .description("How far the pat presses the entity down, in blocks."))
+                    .defaultValue(0.7)
+                    .min(0.1)
+                    .sliderRange(0.1, 1.5)
+                    .visible(this.advanced::get))
+                .build()
+        );
+    private final Setting<Integer> patDurationMs = this.sgPats
+        .add(
+            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                                .name("pat-duration"))
+                            .description("Pat animation length in milliseconds."))
+                        .defaultValue(240))
+                    .min(100)
+                    .sliderRange(100, 1000)
+                    .visible(this.advanced::get))
+                .build()
+        );
+    private final Setting<Boolean> patSound = this.sgPats
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                            .name("pat-sound"))
+                        .description("Play the PatPat pat sound."))
+                    .defaultValue(true))
+                .build()
+        );
+    private final Setting<Double> patVolume = this.sgPats
+        .add(
+            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                            .name("pat-volume"))
+                        .description("Pat sound volume."))
+                    .defaultValue(1.0)
+                    .min(0.0)
+                    .sliderRange(0.0, 2.0)
+                    .visible(() -> (Boolean)this.patSound.get() && (Boolean)this.advanced.get()))
+                .build()
+        );
+    private final Setting<Boolean> acceptPats = this.sgPats
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                            .name("show-received-pats"))
+                        .description("Display pats from nearby PatPat/ProxChat users."))
+                    .defaultValue(true))
+                .build()
+        );
+    private final Setting<Boolean> legacyPats = this.sgPats
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                .name("legacy-pats"))
+                            .description("Also accept old ProxChat-style pat packets (deduplicated against native ones)."))
+                        .defaultValue(true))
+                    .visible(this.advanced::get))
+                .build()
+        );
+    private final Setting<Integer> patSpamLimit = this.sgPats
+        .add(
+            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                                .name("pat-spam-limit"))
+                            .description("Max pats shown per sender per second; the rest are dropped."))
+                        .defaultValue(6))
+                    .min(1)
+                    .sliderRange(1, 20)
+                    .visible(this.advanced::get))
+                .build()
+        );
+    private final Setting<Boolean> sendEmotes = this.sgEmotes
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                            .name("send-emotes"))
+                        .description("Broadcast your emotes to nearby ProxChat users."))
+                    .defaultValue(true))
+                .build()
+        );
+    private final Setting<Boolean> showEmotes = this.sgEmotes
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                            .name("show-emotes"))
+                        .description("Play emotes received from nearby players."))
+                    .defaultValue(true))
+                .build()
+        );
+    private final Setting<Integer> emoteSpamLimit = this.sgEmotes
+        .add(
+            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                                .name("emote-spam-limit"))
+                            .description("Max emote actions per sender per second; the rest are dropped."))
+                        .defaultValue(4))
+                    .min(1)
+                    .sliderRange(1, 20)
+                    .visible(this.advanced::get))
+                .build()
+        );
+    private final Cache<UUID, AtomicInteger> chatRate = Caffeine.newBuilder().expireAfterWrite(Duration.ofSeconds(5L)).maximumSize(256L).build();
+    private final Cache<UUID, AtomicInteger> patRate = Caffeine.newBuilder().expireAfterWrite(Duration.ofSeconds(1L)).maximumSize(256L).build();
+    private final Cache<UUID, AtomicInteger> emoteRate = Caffeine.newBuilder().expireAfterWrite(Duration.ofSeconds(1L)).maximumSize(256L).build();
+    private final Set<UUID> nativePatSenders = new HashSet<>();
+    private final Set<UUID> emoteViewers = new HashSet<>();
+    private UUID announcedEmote;
+    private int emoteHeartbeat;
+    private final ProxTransport.Handler chatHandler = this::onProxMessage;
+    private final ProxTransport.Handler nativePatHandler = this::onNativePat;
+    private final ProxTransport.Handler legacyPatHandler = this::onLegacyPat;
+    private final ProxTransport.Handler emoteHandler = this::onEmotePacket;
+    private final Vector3d pos = new Vector3d();
+    private final Vector3d probe = new Vector3d();
+    private int cooldownTicks = 0;
+    private int patSendWindowSecond = 0;
+    private int patSendCount = 0;
+    private boolean toggling;
+
+    public Proximity() {
+        super(Bep.CATEGORY, "proximity", "Proximity chat, head pats and emotes with nearby ProxChat/PatPat users.");
+        instance = this;
+    }
+
+    public void toggle() {
+        this.toggling = true;
+
+        try {
+            super.toggle();
+        } finally {
+            this.toggling = false;
+        }
+    }
+
+    public void onActivate() {
+        ProxTransport transport = ProxTransport.getInstance();
+        transport.register(0, 1, this.chatHandler);
+        transport.register(2, 0, this.nativePatHandler);
+        transport.register(0, 2, this.legacyPatHandler);
+        transport.register(0, 3, this.emoteHandler);
+        if (this.toggling) {
+            this.info("Chat: type (highlight)%s<message>(default) to talk to nearby players.", new Object[]{this.prefix.get()});
+            String cmd = (String)Config.get().prefix.get() + "emote";
+            int emoteCount = EmoteManager.getInstance().count();
+            if (emoteCount == 0) {
+                this.info("No emotes loaded \u2014 emotes won't be sent or shown.", new Object[0]);
+            } else {
+                this.info(
+                    "Emotes: (highlight)%d(default) loaded \u2014 play with (highlight)%s <name>(default) or the Emote Wheel module.",
+                    new Object[]{emoteCount, cmd}
+                );
+            }
+        }
+    }
+
+    public void onDeactivate() {
+        UUID localEmote = EmoteManager.getInstance().stopLocal();
+        if (localEmote != null && (Boolean)this.sendEmotes.get()) {
+            byte[] data = encodeEmote(2, localEmote, 0);
+            if (data != null) {
+                ProxTransport.getInstance().send(0, 3, data);
+            }
+        }
+
+        ProxTransport transport = ProxTransport.getInstance();
+        transport.unregister(0, 1, this.chatHandler);
+        transport.unregister(2, 0, this.nativePatHandler);
+        transport.unregister(0, 2, this.legacyPatHandler);
+        transport.unregister(0, 3, this.emoteHandler);
+        this.clearSessionState();
+    }
+
+    @EventHandler
+    private void onGameLeft(GameLeftEvent event) {
+        this.clearSessionState();
+    }
+
+    private void clearSessionState() {
+        ANIMATIONS.clear();
+        EmoteManager.getInstance().clearSession();
+        this.nativePatSenders.clear();
+        this.emoteViewers.clear();
+        this.announcedEmote = null;
+        this.chatRate.invalidateAll();
+        this.patRate.invalidateAll();
+        this.emoteRate.invalidateAll();
+        this.cooldownTicks = 0;
+    }
+
+    @EventHandler
+    private void onSendMessage(SendMessageEvent event) {
+        String trigger = (String)this.prefix.get();
+        if (!trigger.isEmpty() && event.message != null && event.message.startsWith(trigger)) {
+            event.cancel();
+            String message = event.message.substring(trigger.length()).trim();
+            if (message.isEmpty()) {
+                MsgUtil.sendModuleMsg(Lang.tr("Nothing to send."), this.name);
+            } else {
+                if (message.length() > 256) {
+                    message = message.substring(0, 256);
+                }
+
+                byte[] data = encodeChat(message);
+                if (data != null) {
+                    int sent = ProxTransport.getInstance().send(0, 1, data);
+                    if (sent < 0) {
+                        MsgUtil.sendModuleMsg(Lang.tr("Could not send proximity message."), this.name);
+                    } else {
+                        if ((Boolean)this.showOwn.get() && this.mc.player != null) {
+                            this.displayMessage(this.mc.player.getGameProfile().name(), message);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private void onProxMessage(PlayerEntity sender, byte[] data) {
+        if (this.isActive() && (Boolean)this.showReceived.get()) {
+            String message = decodeChat(data);
+            if (message != null) {
+                message = this.sanitize(message);
+                if (!message.isEmpty()) {
+                    AtomicInteger count = (AtomicInteger)this.chatRate.get(sender.getUuid(), k -> new AtomicInteger());
+                    if (count.incrementAndGet() <= (Integer)this.chatSpamLimit.get()) {
+                        this.displayMessage(sender.getGameProfile().name(), message);
+                    }
+                }
+            }
+        }
+    }
+
+    private void displayMessage(String name, String message) {
+        if (this.mc.player != null) {
+            this.mc.player.sendMessage(Text.literal("\u00a78[\u00a7aProxChat\u00a78] \u00a7f\u00a72" + name + ": \u00a7a" + message), false);
+        }
+    }
+
+    private String sanitize(String message) {
+        int max = (Integer)this.maxDisplayLength.get();
+        StringBuilder sb = new StringBuilder(Math.min(message.length(), max));
+
+        for (int i = 0; i < message.length() && sb.length() < max; i++) {
+            char c = message.charAt(i);
+            if (c >= ' ' && c != 127) {
+                if (c == 167 && !(Boolean)this.allowColorCodes.get()) {
+                    i++;
+                } else {
+                    sb.append(c);
+                }
+            }
+        }
+
+        return sb.toString().trim();
+    }
+
+    private static byte[] encodeChat(String message) {
+        try {
+            ByteArrayOutputStream bout = new ByteArrayOutputStream();
+            DataOutputStream dout = new DataOutputStream(bout);
+            dout.writeUTF(message);
+            dout.close();
+            return bout.toByteArray();
+        } catch (Exception var3) {
+            return null;
+        }
+    }
+
+    private static String decodeChat(byte[] data) {
+        try {
+            return new DataInputStream(new ByteArrayInputStream(data)).readUTF();
+        } catch (Exception var2) {
+            return null;
+        }
+    }
+
+    public static float getSquish(int entityId, float bbHeight) {
+        Proximity m = instance;
+        if (m != null && !ANIMATIONS.isEmpty() && m.isActive() && (Boolean)m.squish.get()) {
+            Long start = ANIMATIONS.get(entityId);
+            if (start == null) {
+                return 1.0F;
+            } else {
+                long elapsed = System.currentTimeMillis() - start;
+                int duration = (Integer)m.patDurationMs.get();
+                if (elapsed >= 0L && elapsed < duration) {
+                    float eased = eased((float)elapsed / duration);
+                    float range = Math.min(((Double)m.squishStrength.get()).floatValue() / Math.max(bbHeight, 0.1F), 0.9F);
+                    return 1.0F - range * (float)Math.sin(eased * Math.PI);
+                } else {
+                    return 1.0F;
+                }
+            }
+        } else {
+            return 1.0F;
+        }
+    }
+
+    private static float eased(float t) {
+        return 1.0F - (1.0F - t) * (1.0F - t);
+    }
+
+    @EventHandler
+    private void onTick(Post event) {
+        if (this.mc.player != null && this.mc.world != null) {
+            long now = System.currentTimeMillis();
+            int duration = (Integer)this.patDurationMs.get();
+            Iterator<Long> it = ANIMATIONS.values().iterator();
+
+            while (it.hasNext()) {
+                if (now - it.next() >= duration) {
+                    it.remove();
+                }
+            }
+
+            this.tickEmoteReannounce();
+            EmoteManager.getInstance().stopStale(15000L);
+            if (this.cooldownTicks > 0) {
+                this.cooldownTicks--;
+            }
+
+            if (!this.patKeyPressed()) {
+                this.cooldownTicks = 0;
+            } else if (this.mc.currentScreen == null && this.cooldownTicks <= 0) {
+                if (this.mc.targetedEntity instanceof LivingEntity living && living.isAlive() && !living.isInvisible()) {
+                    if (living != this.mc.player) {
+                        if (this.allowPatSend()) {
+                            int sent = ProxTransport.getInstance().send(2, 0, writeVarInt(living.getId()));
+                            if (sent >= 0) {
+                                this.cooldownTicks = (Integer)this.patCooldown.get();
+                                this.startPatAnimation(living);
+                                if ((Boolean)this.swingHand.get()) {
+                                    this.mc.player.swingHand(Hand.MAIN_HAND);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private boolean patKeyPressed() {
+        return switch ((Proximity.PatTrigger)this.patTrigger.get()) {
+            case SneakUse -> this.mc.options.sneakKey.isPressed() && this.mc.options.useKey.isPressed();
+            case Use -> this.mc.options.useKey.isPressed();
+            case Custom -> ((Keybind)this.patKey.get()).isPressed();
+        };
+    }
+
+    private boolean allowPatSend() {
+        int second = (int)(System.currentTimeMillis() / 1000L);
+        if (second != this.patSendWindowSecond) {
+            this.patSendWindowSecond = second;
+            this.patSendCount = 0;
+        }
+
+        return ++this.patSendCount <= 5;
+    }
+
+    private void onNativePat(PlayerEntity sender, byte[] data) {
+        this.nativePatSenders.add(sender.getUuid());
+        if (data.length <= 5) {
+            this.handleIncomingPat(sender, readVarInt(data));
+        }
+    }
+
+    private void onLegacyPat(PlayerEntity sender, byte[] data) {
+        if ((Boolean)this.legacyPats.get() && !this.nativePatSenders.contains(sender.getUuid())) {
+            if (data.length == 4) {
+                int id = (data[0] & 255) << 24 | (data[1] & 255) << 16 | (data[2] & 255) << 8 | data[3] & 255;
+                this.handleIncomingPat(sender, id);
+            }
+        }
+    }
+
+    private void handleIncomingPat(PlayerEntity sender, int pattedId) {
+        if ((Boolean)this.acceptPats.get() && pattedId >= 0 && this.mc.world != null) {
+            if (this.mc.world.getEntityById(pattedId) instanceof LivingEntity patted && patted.isAlive()) {
+                if (patted.getId() != sender.getId()) {
+                    if (!(sender.distanceTo(patted) > 8.0)) {
+                        AtomicInteger count = (AtomicInteger)this.patRate.get(sender.getUuid(), k -> new AtomicInteger());
+                        if (count.incrementAndGet() <= (Integer)this.patSpamLimit.get()) {
+                            this.startPatAnimation(patted);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private void startPatAnimation(LivingEntity patted) {
+        if (ANIMATIONS.size() < 64 || ANIMATIONS.containsKey(patted.getId())) {
+            ANIMATIONS.put(patted.getId(), System.currentTimeMillis());
+            if ((Boolean)this.patSound.get() && this.mc.world != null) {
+                this.mc
+                    .world
+                    .playSoundClient(
+                        patted.getX(),
+                        patted.getY(),
+                        patted.getZ(),
+                        PAT_SOUND,
+                        SoundCategory.PLAYERS,
+                        ((Double)this.patVolume.get()).floatValue(),
+                        1.0F,
+                        false
+                    );
+            }
+        }
+    }
+
+    @EventHandler
+    private void onRender2D(Render2DEvent event) {
+        if ((Boolean)this.showHand.get() && !ANIMATIONS.isEmpty() && this.mc.world != null) {
+            AbstractTexture texture = this.mc.getTextureManager().getTexture(HAND_TEXTURE);
+            long now = System.currentTimeMillis();
+            int duration = (Integer)this.patDurationMs.get();
+
+            for (Entry<Integer, Long> entry : ANIMATIONS.entrySet()) {
+                long elapsed = now - entry.getValue();
+                if (elapsed >= 0L
+                    && elapsed < duration
+                    && this.mc.world.getEntityById(entry.getKey()) instanceof LivingEntity living
+                    && !living.isInvisible()
+                    && (living != this.mc.getCameraEntity() || !this.mc.options.getPerspective().isFirstPerson())) {
+                    float eased = eased((float)elapsed / duration);
+                    int frame = MathHelper.clamp((int)(5.0F * eased), 0, 4);
+                    float squishNow = getSquish(living.getId(), living.getHeight());
+                    Utils.set(this.pos, living, event.tickDelta);
+                    this.pos.add(0.0, living.getHeight() * squishNow + 0.11, 0.0);
+                    Vector3fc left = this.mc.gameRenderer.getCamera().getDiagonalPlane();
+                    this.probe.set(this.pos.x + left.x() * 0.85, this.pos.y + left.y() * 0.85, this.pos.z + left.z() * 0.85);
+                    if (NametagUtils.to2D(this.pos, 1.0, false) && NametagUtils.to2D(this.probe, 1.0, false)) {
+                        double u1 = frame / 5.0;
+                        double u2 = u1 + 0.2;
+                        double size = Math.hypot(this.probe.x - this.pos.x, this.probe.y - this.pos.y) * (Double)this.handScale.get();
+                        if (!(size < 1.0)) {
+                            NametagUtils.scale = 1.0;
+                            NametagUtils.begin(this.pos);
+                            Renderer2D.TEXTURE.begin();
+                            Renderer2D.TEXTURE.texQuad(-size / 2.0, -size / 2.0, size, size, 0.0, u1, 0.0, u2, 1.0, Color.WHITE);
+                            Renderer2D.TEXTURE.render(texture.getGlTextureView(), texture.getSampler());
+                            NametagUtils.end();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static byte[] writeVarInt(int value) {
+        byte[] buf = new byte[5];
+        int i = 0;
+
+        while ((value & -128) != 0) {
+            buf[i++] = (byte)(value & 127 | 128);
+            value >>>= 7;
+        }
+
+        buf[i++] = (byte)value;
+        return Arrays.copyOf(buf, i);
+    }
+
+    private static int readVarInt(byte[] data) {
+        int value = 0;
+        int shift = 0;
+
+        for (int i = 0; i < data.length && i < 5; i++) {
+            value |= (data[i] & 127) << shift;
+            if ((data[i] & 128) == 0) {
+                return value;
+            }
+
+            shift += 7;
+        }
+
+        return -1;
+    }
+
+    public static void onLocalEmote(int action, UUID emoteUuid, int tick) {
+        Proximity m = instance;
+        if (m != null && m.isActive() && (Boolean)m.sendEmotes.get()) {
+            byte[] data = encodeEmote(action, emoteUuid, tick);
+            if (data != null) {
+                ProxTransport.getInstance().send(0, 3, data);
+            }
+        }
+    }
+
+    private void onEmotePacket(PlayerEntity sender, byte[] data) {
+        if (this.isActive() && (Boolean)this.showEmotes.get()) {
+            if (data.length <= 32) {
+                Proximity.EmoteData emote = decodeEmote(data);
+                if (emote != null) {
+                    AtomicInteger count = (AtomicInteger)this.emoteRate.get(sender.getUuid(), k -> new AtomicInteger());
+                    if (count.incrementAndGet() <= (Integer)this.emoteSpamLimit.get()) {
+                        EmoteManager emotes = EmoteManager.getInstance();
+                        switch (emote.action) {
+                            case 0:
+                                emotes.play(sender, emote.emoteUuid, emote.tick);
+                                break;
+                            case 1:
+                                if (emotes.isPlaying(sender, emote.emoteUuid)) {
+                                    emotes.touch(sender.getUuid());
+                                } else {
+                                    emotes.play(sender, emote.emoteUuid, emote.tick);
+                                }
+                                break;
+                            case 2:
+                                emotes.stop(sender, emote.emoteUuid);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private void tickEmoteReannounce() {
+        Set<UUID> present = new HashSet<>();
+
+        for (PlayerEntity player : this.mc.world.getPlayers()) {
+            present.add(player.getUuid());
+        }
+
+        this.nativePatSenders.retainAll(present);
+        EmoteManager emotes = EmoteManager.getInstance();
+        UUID current = this.sendEmotes.get() ? emotes.localPlaying() : null;
+        if (current == null) {
+            this.announcedEmote = null;
+            this.emoteViewers.clear();
+            this.emoteHeartbeat = 0;
+        } else if (!current.equals(this.announcedEmote)) {
+            this.announcedEmote = current;
+            this.emoteViewers.clear();
+            this.emoteViewers.addAll(present);
+            this.emoteHeartbeat = 0;
+        } else {
+            boolean resend = false;
+
+            for (UUID uuid : present) {
+                if (this.emoteViewers.add(uuid)) {
+                    resend = true;
+                }
+            }
+
+            this.emoteViewers.retainAll(present);
+            if (emotes.loops(current) && ++this.emoteHeartbeat >= 100) {
+                resend = true;
+            }
+
+            if (resend) {
+                this.emoteHeartbeat = 0;
+                onLocalEmote(1, current, (int)emotes.localTicks());
+            }
+        }
+    }
+
+    private static byte[] encodeEmote(int action, UUID emoteUuid, int tick) {
+        try {
+            ByteArrayOutputStream bout = new ByteArrayOutputStream();
+            DataOutputStream dout = new DataOutputStream(bout);
+            dout.writeByte(action);
+            dout.writeBoolean(emoteUuid != null);
+            if (emoteUuid != null) {
+                dout.writeLong(emoteUuid.getMostSignificantBits());
+                dout.writeLong(emoteUuid.getLeastSignificantBits());
+            }
+
+            dout.writeInt(tick);
+            dout.close();
+            return bout.toByteArray();
+        } catch (Exception var5) {
+            return null;
+        }
+    }
+
+    private static Proximity.EmoteData decodeEmote(byte[] data) {
+        try {
+            DataInputStream din = new DataInputStream(new ByteArrayInputStream(data));
+            int action = din.readByte();
+            if (action >= 0 && action <= 2) {
+                UUID emoteUuid = null;
+                if (din.readBoolean()) {
+                    emoteUuid = new UUID(din.readLong(), din.readLong());
+                }
+
+                int tick = din.readInt();
+                return new Proximity.EmoteData(action, emoteUuid, tick);
+            } else {
+                return null;
+            }
+        } catch (Exception var5) {
+            return null;
+        }
+    }
+
+    private record EmoteData(int action, UUID emoteUuid, int tick) {
+    }
+
+    public static enum PatTrigger {
+        SneakUse("Sneak + Use"),
+        Use("Use"),
+        Custom("Custom Key");
+
+        private final String title;
+
+        private PatTrigger(String title) {
+            this.title = title;
+        }
+
+        @Override
+        public String toString() {
+            return this.title;
+        }
+    }
+}

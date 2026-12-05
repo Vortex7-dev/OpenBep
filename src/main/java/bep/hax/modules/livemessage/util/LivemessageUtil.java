@@ -1,16 +1,26 @@
 package bep.hax.modules.livemessage.util;
+
+import bep.hax.modules.livemessage.LiveMessage;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.stream.JsonReader;
-import com.google.gson.stream.JsonWriter;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+import java.util.regex.Pattern;
 import meteordevelopment.meteorclient.MeteorClient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
-import java.io.*;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.*;
-import java.util.regex.Pattern;
+
 public class LivemessageUtil {
     public static final Path LIVEMESSAGE_FOLDER = MeteorClient.FOLDER.toPath().resolve("livemessage");
     public static final Path MESSAGES_FOLDER = LIVEMESSAGE_FOLDER.resolve("messages");
@@ -33,10 +43,12 @@ public class LivemessageUtil {
             Pattern.compile("^You whisper to (\\w{3,16}): (.*)")
         )
     );
-    public static class ChatSettings {
-        public int customColor = 0;
-        public String lastName;
+    private static final int DEFAULT_FROM_COUNT = FROM_PATTERNS.size();
+    private static final int DEFAULT_TO_COUNT = TO_PATTERNS.size();
+
+    public LivemessageUtil() {
     }
+
     public static void initDirs() {
         try {
             Files.createDirectories(LIVEMESSAGE_FOLDER);
@@ -44,79 +56,123 @@ public class LivemessageUtil {
             Files.createDirectories(SETTINGS_FOLDER);
             Files.createDirectories(PATTERNS_FOLDER);
             File toPatterns = PATTERNS_FOLDER.resolve("toPatterns.txt").toFile();
-            if (!toPatterns.exists()) toPatterns.createNewFile();
+            if (!toPatterns.exists()) {
+                toPatterns.createNewFile();
+            }
+
             File fromPatterns = PATTERNS_FOLDER.resolve("fromPatterns.txt").toFile();
-            if (!fromPatterns.exists()) fromPatterns.createNewFile();
-        } catch (IOException e) {
-            bep.hax.modules.livemessage.LiveMessage.LOG.error("Failed to initialize Livemessage directories", e);
+            if (!fromPatterns.exists()) {
+                fromPatterns.createNewFile();
+            }
+        } catch (IOException var2) {
+            LiveMessage.LOG.error("Failed to initialize Livemessage directories", var2);
         }
     }
+
     public static void initFolders() {
         initDirs();
         loadPatterns();
     }
+
     public static void loadPatterns() {
+        FROM_PATTERNS.subList(DEFAULT_FROM_COUNT, FROM_PATTERNS.size()).clear();
+        TO_PATTERNS.subList(DEFAULT_TO_COUNT, TO_PATTERNS.size()).clear();
         int toPatternCount = 0;
+
         try (BufferedReader reader = new BufferedReader(new FileReader(PATTERNS_FOLDER.resolve("toPatterns.txt").toFile()))) {
-            String line;
             int lineNum = 0;
+
+            String line;
             while ((line = reader.readLine()) != null) {
                 lineNum++;
-                if (line.trim().isEmpty()) continue;
-                try {
-                    TO_PATTERNS.add(Pattern.compile(line));
-                    toPatternCount++;
-                } catch (Exception e) {
-                    bep.hax.modules.livemessage.LiveMessage.LOG.error("Invalid TO pattern on line {}: '{}' - {}", lineNum, line, e.getMessage());
+                if (!line.trim().isEmpty()) {
+                    try {
+                        TO_PATTERNS.add(Pattern.compile(line));
+                        toPatternCount++;
+                    } catch (Exception var9) {
+                        LiveMessage.LOG.error("Invalid TO pattern on line {}: '{}' - {}", new Object[]{lineNum, line, var9.getMessage()});
+                    }
                 }
             }
-        } catch (IOException e) {
-            bep.hax.modules.livemessage.LiveMessage.LOG.error("Failed to load TO patterns file", e);
+        } catch (IOException var13) {
+            LiveMessage.LOG.error("Failed to load TO patterns file", var13);
         }
+
         int fromPatternCount = 0;
+
         try (BufferedReader reader = new BufferedReader(new FileReader(PATTERNS_FOLDER.resolve("fromPatterns.txt").toFile()))) {
-            String line;
             int lineNum = 0;
+
+            String line;
             while ((line = reader.readLine()) != null) {
                 lineNum++;
-                if (line.trim().isEmpty()) continue;
-                try {
-                    FROM_PATTERNS.add(Pattern.compile(line));
-                    fromPatternCount++;
-                } catch (Exception e) {
-                    bep.hax.modules.livemessage.LiveMessage.LOG.error("Invalid FROM pattern on line {}: '{}' - {}", lineNum, line, e.getMessage());
+                if (!line.trim().isEmpty()) {
+                    try {
+                        FROM_PATTERNS.add(Pattern.compile(line));
+                        fromPatternCount++;
+                    } catch (Exception var7) {
+                        LiveMessage.LOG.error("Invalid FROM pattern on line {}: '{}' - {}", new Object[]{lineNum, line, var7.getMessage()});
+                    }
                 }
             }
-        } catch (IOException e) {
-            bep.hax.modules.livemessage.LiveMessage.LOG.error("Failed to load FROM patterns file", e);
+        } catch (IOException var11) {
+            LiveMessage.LOG.error("Failed to load FROM patterns file", var11);
         }
+
         if (toPatternCount > 0 || fromPatternCount > 0) {
-            bep.hax.modules.livemessage.LiveMessage.LOG.info("Loaded {} custom TO patterns and {} custom FROM patterns", toPatternCount, fromPatternCount);
+            LiveMessage.LOG.info("Loaded {} custom TO patterns and {} custom FROM patterns", toPatternCount, fromPatternCount);
         }
     }
-    public static ChatSettings getChatSettings(UUID uuid) {
+
+    public static LivemessageUtil.ChatSettings getChatSettings(UUID uuid) {
         try {
             Gson gson = new Gson();
-            JsonReader reader = new JsonReader(
-                new FileReader(SETTINGS_FOLDER.resolve(uuid.toString() + ".json").toFile())
-            );
-            return gson.fromJson(reader, ChatSettings.class);
-        } catch (Exception e) {
+            JsonReader reader = new JsonReader(new FileReader(SETTINGS_FOLDER.resolve(uuid.toString() + ".json").toFile()));
+
+            LivemessageUtil.ChatSettings var3;
+            try {
+                var3 = (LivemessageUtil.ChatSettings)gson.fromJson(reader, LivemessageUtil.ChatSettings.class);
+            } catch (Throwable var6) {
+                try {
+                    reader.close();
+                } catch (Throwable var5) {
+                    var6.addSuppressed(var5);
+                }
+
+                throw var6;
+            }
+
+            reader.close();
+            return var3;
+        } catch (Exception var7) {
+            return new LivemessageUtil.ChatSettings();
         }
-        return new ChatSettings();
     }
-    public static void saveChatSettings(UUID uuid, ChatSettings chatSettings) {
+
+    public static void saveChatSettings(UUID uuid, LivemessageUtil.ChatSettings chatSettings) {
         try (Writer writer = new FileWriter(SETTINGS_FOLDER.resolve(uuid.toString() + ".json").toFile())) {
             Gson gson = new GsonBuilder().setPrettyPrinting().create();
             gson.toJson(chatSettings, writer);
-        } catch (IOException e) {
-            bep.hax.modules.livemessage.LiveMessage.LOG.error("Failed to save chat settings for UUID: {}", uuid, e);
+        } catch (IOException var7) {
+            LiveMessage.LOG.error("Failed to save chat settings for UUID: {}", uuid, var7);
         }
     }
+
     public static boolean checkOnlineStatus(UUID uuid) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.getNetworkHandler() == null) return false;
-        PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(uuid);
-        return entry != null;
+        if (mc.getNetworkHandler() == null) {
+            return false;
+        } else {
+            PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(uuid);
+            return entry != null;
+        }
+    }
+
+    public static class ChatSettings {
+        public int customColor = 0;
+        public String lastName;
+
+        public ChatSettings() {
+        }
     }
 }

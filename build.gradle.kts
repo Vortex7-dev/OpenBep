@@ -1,96 +1,89 @@
 plugins {
-    alias(libs.plugins.fabric.loom)
+    id("fabric-loom") version "1.19.7"
 }
 
+version = property("mod_version") as String
+group = property("maven_group") as String
+
 base {
-    archivesName = properties["archives_base_name"] as String
-    version = libs.versions.mod.version.get()
-    group = properties["maven_group"] as String
+    archivesName.set(property("archives_base_name") as String)
+}
+
+// bep.accesswidener is the mod's runtime widener (intermediary namespace, kept byte-identical
+// to the released artifact). Loom needs the widener in the project mapping namespace, so
+// bep.build.accesswidener carries the same directives translated to Yarn names.
+loom {
+    accessWidenerPath.set(file("bep.build.accesswidener"))
 }
 
 repositories {
     mavenCentral()
     maven {
-        name = "meteor-maven"
-        url = uri("https://maven.meteordev.org/releases")
-    }
-    maven {
-        name = "meteor-maven-snapshots"
+        name = "meteor-snapshots"
         url = uri("https://maven.meteordev.org/snapshots")
     }
-    exclusiveContent {
-        forRepository {
-            maven {
-                name = "Modrinth"
-                url = uri("https://api.modrinth.com/maven")
-            }
-        }
-        filter {
-            includeGroup("maven.modrinth")
-        }
+    maven {
+        name = "meteor-releases"
+        url = uri("https://maven.meteordev.org/releases")
     }
 }
+
 dependencies {
-    // Fabric
-    minecraft(libs.minecraft)
-    mappings(variantOf(libs.yarn) { classifier("v2") })
-    modImplementation(libs.fabric.loader)
-    modImplementation(libs.fabric.api)
+    minecraft("com.mojang:minecraft:${property("minecraft_version")}")
+    mappings("net.fabricmc:yarn:${property("yarn_mappings")}:v2")
 
-    // Meteor
-    modImplementation(libs.meteor.client)
-    modApi(libs.baritone)
+    modImplementation("net.fabricmc:fabric-loader:${property("loader_version")}")
+    modImplementation("net.fabricmc.fabric-api:fabric-networking-api-v1:${property("fabric_networking_version")}")
+    modImplementation("net.fabricmc.fabric-api:fabric-api-base:${property("fabric_api_base_version")}")
+    modImplementation("meteordevelopment:meteor-client:${property("meteor_version")}")
+    modImplementation("meteordevelopment:baritone:${property("baritone_version")}")
 
-    // XaeroPlus
-    modImplementation(libs.xaeroplus)
-    // XaeroWorldMap
-    modImplementation(libs.xaeros.worldmap)
-    // XaeroMinimap
-    modImplementation(libs.xaeros.minimap)
-
-    // Include these libraries in the jar
-    modImplementation(libs.lambdaevents)
-    include(libs.lambdaevents)
-    modImplementation(libs.caffeine)
-    include(libs.caffeine)
-}
-
-tasks {
-    processResources {
-        val propertyMap = mapOf(
-            "version" to project.version,
-            "mc_version" to libs.versions.minecraft.get()
+    // Optional/soft integrations referenced at compile time. These mods are not
+    // published to a public maven, so the artifacts are kept in libs/.
+    modCompileOnly(
+        files(
+            "libs/xaerominimap.jar",
+            "libs/xaeroworldmap.jar",
+            "libs/xaeroplus.jar",
+            "libs/litematica.jar",
+            "libs/malilib.jar"
         )
+    )
 
-        inputs.properties(propertyMap)
-
-        filteringCharset = "UTF-8"
-
-        filesMatching("fabric.mod.json") {
-            expand(propertyMap)
-        }
-    }
-
-    jar {
-        inputs.property("archivesName", project.base.archivesName.get())
-
-        from("LICENSE") {
-            rename { "${it}_${inputs.properties["archivesName"]}" }
-        }
-    }
-
-    java {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
-    }
-
-    withType<JavaCompile> {
-        options.encoding = "UTF-8"
-        options.release = 21
-        options.compilerArgs.add("-Xlint:deprecation")
-        options.compilerArgs.add("-Xlint:unchecked")
-    }
+    // Libraries nested into the release jar (fabric.mod.json "jars").
+    modImplementation("net.lenni0451:LambdaEvents:2.4.2")
+    include("net.lenni0451:LambdaEvents:2.4.2")
+    modImplementation("com.github.ben-manes.caffeine:caffeine:3.2.0")
+    include("com.github.ben-manes.caffeine:caffeine:3.2.0")
+    implementation("com.github.oshi:oshi-core:6.8.3")
+    include("com.github.oshi:oshi-core:6.8.3")
 }
-loom {
-    accessWidenerPath = file("src/main/resources/bep.accesswidener")
+
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(21))
+    }
+    withSourcesJar()
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+    options.release.set(21)
+}
+
+// src/main/resources/bep.accesswidener is the widener shipped in the released artifact
+// (intermediary namespace). remapJar re-reads the widener from the processed resources while
+// it runs in the project namespace, so the build output gets the Yarn version; Loom translates
+// it back to intermediary in the remapped jar.
+tasks.processResources {
+    val propertyMap = mapOf("version" to project.version)
+    inputs.properties(propertyMap)
+    filteringCharset = "UTF-8"
+    filesMatching("fabric.mod.json") {
+        expand(propertyMap)
+    }
+    exclude("bep.accesswidener")
+    from("bep.build.accesswidener") {
+        rename { "bep.accesswidener" }
+    }
 }

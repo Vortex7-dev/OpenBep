@@ -1,516 +1,545 @@
 package bep.hax.mixin.meteor;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
-import bep.hax.util.InventoryManager;
-import bep.hax.util.RenderUtils.RenderMode;
+
+import bep.hax.config.BepSettings;
+import bep.hax.managers.DeepSwapManager;
+import bep.hax.managers.SwapManager;
+import bep.hax.mixin.meteor.accessor.SettingAccessor;
+import bep.hax.util.AttackCooldownTracker;
+import bep.hax.util.ChestSwapGlide;
+import bep.hax.util.GrimUtils;
 import bep.hax.util.RotationUtils;
-import bep.hax.util.InventoryManager.SwapMode;
-import meteordevelopment.meteorclient.events.packets.PacketEvent;
-import meteordevelopment.meteorclient.events.render.Render3DEvent;
-import meteordevelopment.meteorclient.events.world.TickEvent;
-import meteordevelopment.meteorclient.renderer.ShapeMode;
-import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.systems.modules.combat.CrystalAura;
-import meteordevelopment.meteorclient.utils.render.color.Color;
-import meteordevelopment.meteorclient.utils.render.color.SettingColor;
-import meteordevelopment.meteorclient.settings.*;
+import bep.hax.util.combat.TickTargetLatch;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
+import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
+import meteordevelopment.meteorclient.settings.Setting;
+import meteordevelopment.meteorclient.settings.SettingGroup;
+import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
+import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.combat.KillAura;
-import meteordevelopment.meteorclient.utils.player.FindItemResult;
-import meteordevelopment.meteorclient.utils.player.InvUtils;
+import meteordevelopment.meteorclient.systems.modules.combat.KillAura.AttackItems;
+import meteordevelopment.meteorclient.systems.modules.combat.KillAura.RotationMode;
+import meteordevelopment.meteorclient.systems.modules.combat.KillAura.ShieldMode;
+import meteordevelopment.meteorclient.utils.entity.SortPriority;
+import meteordevelopment.meteorclient.utils.world.TickRate;
 import meteordevelopment.orbit.EventHandler;
-import meteordevelopment.orbit.EventPriority;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.AttributeModifiersComponent;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.item.*;
-import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
 import net.minecraft.util.Hand;
-import org.apache.commons.lang3.mutable.MutableDouble;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.AxeItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.item.TridentItem;
 import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.registry.tag.ItemTags;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.component.type.AttributeModifiersComponent;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.item.MaceItem;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import java.util.List;
-@Mixin(value = KillAura.class, remap = false)
+
+@Mixin(
+    value = {KillAura.class},
+    remap = false
+)
 public abstract class KillAuraMixin extends Module {
+    @Shadow
+    @Final
+    private Setting<RotationMode> rotation;
+    @Shadow
+    @Final
+    private Setting<AttackItems> attackWhenHolding;
+    @Shadow
+    @Final
+    private Setting<List<Item>> weapons;
+    @Shadow
+    @Final
+    private Setting<ShieldMode> shieldMode;
+    @Shadow
+    @Final
+    private Setting<Boolean> autoSwitch;
+    @Shadow
+    @Final
+    private Setting<Set<EntityType<?>>> entities;
+    @Shadow
+    @Final
+    private Setting<Double> range;
+    @Shadow
+    @Final
+    private Setting<SortPriority> priority;
+    @Shadow
+    @Final
+    private Setting<Boolean> pauseOnUse;
+    @Shadow
+    @Final
+    private Setting<Boolean> tpsSync;
+    @Shadow
+    @Final
+    private List<Entity> targets;
+    @Shadow
+    public boolean attacking;
+    @Unique
+    private static final int BEPHAX$RELEASE_TICKS = 4;
+    @Unique
+    private static final int BEPHAX$STAGE_TICKS = 20;
+    @Unique
+    private Setting<Boolean> bephax$predictMovement;
+    @Unique
+    private Setting<Boolean> bephax$requireRaytrace;
+    @Unique
+    private Setting<Boolean> bephax$grimReach;
+    @Unique
+    private Setting<Boolean> bephax$preCharge;
+    @Unique
+    private Setting<Double> bephax$preChargeRange;
+    @Unique
+    private final TickTargetLatch bephax$targetLatch = new TickTargetLatch();
+
     public KillAuraMixin(Category category, String name, String description) {
         super(category, name, description);
     }
-    @Shadow @Final private SettingGroup sgGeneral;
-    @Shadow @Final private Setting<Boolean> autoSwitch;
-    @Shadow @Final private Setting<KillAura.RotationMode> rotation;
-    @Shadow @Final private Setting<Double> range;
-    @Shadow @Final private Setting<Boolean> tpsSync;
-    @Shadow @Final private Setting<Boolean> customDelay;
-    @Shadow @Final private Setting<Integer> hitDelay;
-    @Shadow @Final private Setting<Integer> switchDelay;
-    @Shadow private List<Entity> targets;
-    @Shadow public boolean attacking;
-    @Shadow private int hitTimer;
-    @Shadow private int switchTimer;
-    @Unique private SettingGroup bephax$sgRotation;
-    @Unique private Setting<Boolean> bephax$grimRotate;
-    @Unique private Setting<Boolean> bephax$silentRotate;
-    @Unique private Setting<Boolean> bephax$yawStep;
-    @Unique private Setting<Integer> bephax$yawStepLimit;
-    @Unique private Setting<RotationUtils.HitVector> bephax$hitVector;
-    @Unique private SettingGroup bephax$sgSwap;
-    @Unique private Setting<SwapMode> bephax$swapMode;
-    @Unique private SettingGroup bephax$sgRender;
-    @Unique private Setting<Boolean> bephax$render;
-    @Unique private Setting<RenderMode> bephax$renderMode;
-    @Unique private Setting<ShapeMode> bephax$shapeMode;
-    @Unique private Setting<SettingColor> bephax$sideColor;
-    @Unique private Setting<SettingColor> bephax$lineColor;
-    @Unique private RotationUtils bephax$rotationManager;
-    @Unique private InventoryManager bephax$inventoryManager;
-    @Unique private long bephax$lastAttackTime = 0;
-    @Unique private boolean bephax$rotated = false;
-    @Unique private float[] bephax$silentRotations = null;
-    @Unique private long bephax$switchTimer = 0;
-    @Unique private long bephax$autoSwapTimer = 0;
-    @Unique private boolean bephax$silentSwapped = false;
-    @Inject(method = "<init>", at = @At("TAIL"))
-    private void onInit(CallbackInfo ci) {
-        bephax$rotationManager = RotationUtils.getInstance();
-        bephax$inventoryManager = InventoryManager.getInstance();
-        bephax$sgRotation = settings.createGroup("Grim Rotations");
-        bephax$grimRotate = bephax$sgRotation.add(new BoolSetting.Builder()
-            .name("grim-rotate")
-            .description("Use PVP rotation system")
-            .defaultValue(false)
-            .build()
+
+    @Inject(
+        method = {"<init>"},
+        at = {@At("TAIL")}
+    )
+    private void bephax$init(CallbackInfo ci) {
+        AttackCooldownTracker.getInstance();
+        bephax$overrideDefault(this.pauseOnUse, true);
+        bephax$overrideDefault(this.priority, SortPriority.LowestDistance);
+        ((SettingAccessor)this.rotation).setVisible(() -> !BepSettings.grimRotations());
+        ((SettingAccessor)this.autoSwitch).setVisible(() -> !BepSettings.swapEnabled());
+        ((SettingAccessor)this.attackWhenHolding)
+            .setDescription(
+                "Weapons: only attacks with one of the selected weapon types, swapping to one when the hand has none. All: prefers a selected weapon the same way (swap mode on), but attacks with whatever is held when there is none."
+            );
+        ((SettingAccessor)this.weapons)
+            .setDescription(
+                "Which types of weapons to attack with (if you select the diamond sword, any type of sword may be used to attack). In All mode these are the weapons preferred over whatever is held. Spears are never used: the server drops a plain attack while one is held, spears only hit through their own stab."
+            );
+        ((SettingAccessor)this.weapons).setVisible(() -> this.attackWhenHolding.get() == AttackItems.Weapons || BepSettings.swapEnabled());
+        SettingGroup sg = this.settings.createGroup("Grim Rotations");
+        this.bephax$predictMovement = sg.add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("predict-movement"))
+                            .description("Biases the aim towards where the target moved last tick, without ever leaving the hitbox they are actually in."))
+                        .defaultValue(true))
+                    .visible(BepSettings::grimRotations))
+                .build()
         );
-        bephax$hitVector = bephax$sgRotation.add(new EnumSetting.Builder<RotationUtils.HitVector>()
-            .name("hit-vector")
-            .description("Which part of the entity to aim for")
-            .defaultValue(RotationUtils.HitVector.TORSO)
-            .visible(bephax$grimRotate::get)
-            .build()
+        this.bephax$requireRaytrace = sg.add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("require-raytrace"))
+                            .description("Only attacks when the rotation the server last saw actually intersects the target's hitbox within legal reach."))
+                        .defaultValue(true))
+                    .visible(BepSettings::grimRotations))
+                .build()
         );
-        bephax$silentRotate = bephax$sgRotation.add(new BoolSetting.Builder()
-            .name("silent-rotate")
-            .description("Rotates silently server-side")
-            .defaultValue(false)
-            .visible(bephax$grimRotate::get)
-            .build()
+        this.bephax$grimReach = sg.add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("grim-reach"))
+                            .description(
+                                "Ignore targets past the reach the server accepts (3 blocks eye-to-hitbox). Meteor's ranges measure from your feet, so hits in the gap are cancelled."
+                            ))
+                        .defaultValue(true))
+                    .visible(BepSettings::grimRotations))
+                .build()
         );
-        bephax$yawStep = bephax$sgRotation.add(new BoolSetting.Builder()
-            .name("yaw-step")
-            .description("Limits rotation speed to avoid flags")
-            .defaultValue(false)
-            .visible(bephax$grimRotate::get)
-            .build()
+        SettingGroup sgSwap = this.settings.createGroup("Silent Swap");
+        this.bephax$preCharge = sgSwap.add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("pre-charge"))
+                            .description(
+                                "Hold the weapon server-side while a target is still closing in, so the attack charge has recovered when they come into reach."
+                            ))
+                        .defaultValue(true))
+                    .visible(BepSettings::swapEnabled))
+                .build()
         );
-        bephax$yawStepLimit = bephax$sgRotation.add(new IntSetting.Builder()
-            .name("yaw-step-limit")
-            .description("Maximum yaw rotation per tick")
-            .defaultValue(180)
-            .min(1)
-            .max(180)
-            .sliderRange(1, 180)
-            .visible(() -> bephax$grimRotate.get() && bephax$yawStep.get())
-            .build()
-        );
-        bephax$sgSwap = settings.createGroup("Grim Swap");
-        bephax$swapMode = bephax$sgSwap.add(new EnumSetting.Builder<SwapMode>()
-            .name("swap-mode")
-            .description("How to swap to weapon")
-            .defaultValue(SwapMode.Normal)
-            .build()
-        );
-        bephax$sgRender = settings.createGroup("Grim Render");
-        bephax$render = bephax$sgRender.add(new BoolSetting.Builder()
-            .name("render")
-            .description("Renders a box over the target entity")
-            .defaultValue(true)
-            .build()
-        );
-        bephax$renderMode = bephax$sgRender.add(new EnumSetting.Builder<RenderMode>()
-            .name("render-mode")
-            .description("How the target box is rendered")
-            .defaultValue(RenderMode.Fade)
-            .visible(bephax$render::get)
-            .build()
-        );
-        bephax$shapeMode = bephax$sgRender.add(new EnumSetting.Builder<ShapeMode>()
-            .name("shape-mode")
-            .description("How the shapes are rendered")
-            .defaultValue(ShapeMode.Both)
-            .visible(bephax$render::get)
-            .build()
-        );
-        bephax$sideColor = bephax$sgRender.add(new ColorSetting.Builder()
-            .name("side-color")
-            .description("The side color of the target box")
-            .defaultValue(new SettingColor(255, 0, 0, 50))
-            .visible(bephax$render::get)
-            .build()
-        );
-        bephax$lineColor = bephax$sgRender.add(new ColorSetting.Builder()
-            .name("line-color")
-            .description("The line color of the target box")
-            .defaultValue(new SettingColor(255, 0, 0, 255))
-            .visible(bephax$render::get)
-            .build()
+        this.bephax$preChargeRange = sgSwap.add(
+            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                            .name("pre-charge-range"))
+                        .description("Extra blocks beyond attack range at which the weapon hold starts."))
+                    .defaultValue(10.0)
+                    .min(0.0)
+                    .max(32.0)
+                    .sliderRange(0.0, 16.0)
+                    .visible(() -> BepSettings.swapEnabled() && (Boolean)this.bephax$preCharge.get()))
+                .build()
         );
     }
-    @Inject(method = "onActivate", at = @At("TAIL"))
-    private void onActivateInject(CallbackInfo ci) {
-        bephax$lastAttackTime = 0;
-        bephax$rotated = false;
-        bephax$silentRotations = null;
-        bephax$switchTimer = System.currentTimeMillis();
-        bephax$autoSwapTimer = System.currentTimeMillis();
-        bephax$silentSwapped = false;
-    }
-    @Inject(method = "onDeactivate", at = @At("TAIL"))
-    private void onDeactivateInject(CallbackInfo ci) {
-        bephax$silentRotations = null;
-        bephax$rotated = false;
-        if (bephax$silentSwapped && bephax$swapMode.get() == SwapMode.Silent) {
-            bephax$inventoryManager.syncToClient();
-            bephax$silentSwapped = false;
-        }
-    }
+
     @Unique
-    @EventHandler(priority = EventPriority.HIGHEST)
-    private void onPreTickHighest(TickEvent.Pre event) {
-        if (!isActive() || mc.player == null) return;
-        if (!bephax$grimRotate.get()) return;
-        if (rotation.get() != KillAura.RotationMode.None) {
-            rotation.set(KillAura.RotationMode.None);
+    private static void bephax$overrideDefault(Setting<?> setting, Object value) {
+        if (setting != null) {
+            ((SettingAccessor)setting).setDefaultValue(value);
+            setting.reset();
         }
-        if (bephax$swapMode.get() == SwapMode.Silent) {
-            if (autoSwitch.get()) {
-                autoSwitch.set(false);
-            }
-        }
-        if (targets == null || targets.isEmpty() || !attacking) {
-            bephax$silentRotations = null;
-            return;
-        }
-        Entity target = targets.get(0);
-        if (target == null) return;
-        if (!bephax$switchTimerPassed()) {
-            bephax$silentRotations = null;
-            return;
-        }
-        if ((mc.player.isUsingItem() && mc.player.getActiveHand() == Hand.MAIN_HAND) ||
-            mc.options.attackKey.isPressed() || bephax$isHotbarKeysPressed()) {
-            bephax$autoSwapTimer = System.currentTimeMillis();
-        }
-        int slot = bephax$getBestWeaponSlot();
-        if (slot != -1) {
-            switch (bephax$swapMode.get()) {
-                case Normal -> {
-                    if (!bephax$isHoldingWeapon() && bephax$autoSwapTimerPassed()) {
-                        ((PlayerInventoryAccessor) mc.player.getInventory()).setSelectedSlot(slot);
-                    }
+    }
+
+    @Unique
+    @EventHandler(
+        priority = 100
+    )
+    private void bephax$onSwapTick(Pre event) {
+        if (this.mc.player != null && this.mc.world != null) {
+            this.bephax$targetLatch.reset();
+            if (this.isActive() && BepSettings.swapEnabled()) {
+                if ((Boolean)this.autoSwitch.get()) {
+                    this.autoSwitch.set(false);
                 }
-                case Silent -> {
-                    int currentServerSlot = bephax$inventoryManager.getServerSlot();
-                    if (currentServerSlot != slot) {
-                        bephax$inventoryManager.setSlot(slot);
-                        bephax$silentSwapped = true;
+
+                if (this.attacking || (Boolean)this.bephax$preCharge.get() && !ChestSwapGlide.ownsChestSlot() && this.bephax$preChargeTargetNearby()) {
+                    int slot = this.bephax$weaponSlot();
+                    int priority = this.attacking ? 20 : 3;
+                    if (slot != -1 && !this.bephax$useBlocksSwap(slot)) {
+                        SwapManager.getInstance().hold(this, slot, priority, BepSettings.silentSwap(), 4);
                     }
                 }
             }
         }
-        if (!bephax$isHoldingWeapon() && bephax$swapMode.get() != SwapMode.Silent) {
-            return;
-        }
-        if (slot == -1 && bephax$swapMode.get() == SwapMode.Silent) {
-            return;
-        }
-        bephax$handlePVPRotation(target);
-        if (!bephax$rotated) {
-            if (bephax$silentSwapped) {
-                bephax$inventoryManager.syncToClient();
-                bephax$silentSwapped = false;
+    }
+
+    @Unique
+    private boolean bephax$useBlocksSwap(int slot) {
+        return this.mc.player.isUsingItem()
+            && this.mc.player.getActiveHand() == Hand.MAIN_HAND
+            && SwapManager.getInstance().getServerSlot() != slot;
+    }
+
+    @Inject(
+        method = {"entityCheck"},
+        at = {@At("RETURN")},
+        cancellable = true,
+        remap = true
+    )
+    private void bephax$grimReachFilter(Entity entity, CallbackInfoReturnable<Boolean> cir) {
+        if (cir.getReturnValueZ() && (Boolean)this.bephax$grimReach.get() && BepSettings.grimRotations()) {
+            if (this.mc.player != null) {
+                double reach = this.mc.player.getEntityInteractionRange();
+                if (GrimUtils.closestEyeDistanceSqTo(this.mc.player, entity.getBoundingBox()) > reach * reach) {
+                    cir.setReturnValue(false);
+                }
             }
-            return;
-        }
-        Vec3d eyepos = mc.player.getEyePos();
-        if (!bephax$isInAttackRange(target, eyepos)) {
-            if (bephax$silentSwapped) {
-                bephax$inventoryManager.syncToClient();
-                bephax$silentSwapped = false;
-            }
-            return;
         }
     }
-    @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
-    private void onAttack(Entity target, CallbackInfo ci) {
-        if (!bephax$grimRotate.get()) return;
-        ci.cancel();
-        bephax$handleAttackDelay(target);
-    }
+
     @Unique
-    @EventHandler(priority = EventPriority.LOWEST)
-    private void onPostTickLowest(TickEvent.Post event) {
-        if (!isActive() || mc.player == null) return;
-        if (bephax$silentSwapped && !attacking) {
-            bephax$inventoryManager.syncToClient();
-            bephax$silentSwapped = false;
-        }
-    }
-    @Unique
-    @EventHandler(priority = EventPriority.HIGHEST)
-    private void onSendPacketHighest(PacketEvent.Send event) {
-        if (!isActive() || mc.player == null) return;
-        if (event.packet instanceof UpdateSelectedSlotC2SPacket) {
-            bephax$switchTimer = System.currentTimeMillis();
-        }
-    }
-    @Unique
-    private boolean bephax$switchTimerPassed() {
-        return System.currentTimeMillis() - bephax$switchTimer >= 0;
-    }
-    @Unique
-    private boolean bephax$autoSwapTimerPassed() {
-        return System.currentTimeMillis() - bephax$autoSwapTimer >= 500;
-    }
-    @Unique
-    private boolean bephax$isHotbarKeysPressed() {
-        for (int i = 0; i < 9; i++) {
-            if (mc.options.hotbarKeys[i].isPressed()) {
+    private boolean bephax$preChargeTargetNearby() {
+        double r = (Double)this.range.get() + (Double)this.bephax$preChargeRange.get();
+        double rSq = r * r;
+
+        for (Entity entity : this.mc.world.getEntities()) {
+            if (entity != this.mc.player
+                && entity.isAlive()
+                && ((Set)this.entities.get()).contains(entity.getType())
+                && !(entity instanceof PlayerEntity player && (player.isCreative() || !Friends.get().shouldAttack(player)))
+                && this.mc.player.squaredDistanceTo(entity) <= rSq) {
                 return true;
             }
         }
+
         return false;
     }
+
     @Unique
-    private void bephax$handlePVPRotation(Entity target) {
-        float[] rotation = RotationUtils.getRotationsTo(mc.player.getEyePos(),
-            bephax$getAttackRotateVec(target));
-        if (!bephax$silentRotate.get() && bephax$yawStep.get()) {
-            float serverYaw = bephax$rotationManager.getWrappedYaw();
-            float diff = serverYaw - rotation[0];
-            float diff1 = Math.abs(diff);
-            if (diff1 > 180.0f) {
-                diff += diff > 0.0f ? -360.0f : 360.0f;
+    @EventHandler(
+        priority = -200
+    )
+    private void bephax$onTick(Pre event) {
+        if (this.isActive() && BepSettings.grimRotations()) {
+            if (this.mc.player != null && this.mc.world != null) {
+                if (this.rotation.get() != RotationMode.None) {
+                    this.rotation.set(RotationMode.None);
+                }
+
+                if (this.attacking && !this.targets.isEmpty()) {
+                    this.bephax$aimAt(this.targets.getFirst(), false);
+                }
             }
-            int dir = diff > 0.0f ? -1 : 1;
-            float deltaYaw = dir * bephax$yawStepLimit.get();
-            float yaw;
-            if (diff1 > bephax$yawStepLimit.get()) {
-                yaw = serverYaw + deltaYaw;
-                bephax$rotated = false;
+        }
+    }
+
+    @Unique
+    private boolean bephax$canSpoofAim() {
+        if (this.mc.player == null || this.mc.world == null) {
+            return false;
+        } else {
+            return !this.mc.player.isGliding() && !this.mc.player.isSwimming() && !this.mc.player.hasVehicle()
+                ? !BepSettings.swapEnabled() || this.bephax$weaponSlot() == -1 || !SwapManager.getInstance().isForeignSession(this, 20)
+                : false;
+        }
+    }
+
+    @Unique
+    private void bephax$aimAt(Entity target, boolean instant) {
+        if (this.bephax$canSpoofAim()) {
+            Vec3d aim = this.bephax$aimPoint(target);
+            float[] rot = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), aim);
+            RotationUtils rm = RotationUtils.getInstance();
+            double speed = BepSettings.aimTurnSpeed();
+            if (!instant) {
+                rm.setRotationSilentDirect(this, 20, rot[0], rot[1], speed);
+            } else if (!(Math.abs(MathHelper.wrapDegrees(rot[0] - rm.getServerYaw())) > speed) && !(Math.abs(rot[1] - rm.getServerPitch()) > speed)) {
+                rm.setRotationSilentInstant(this, 20, rot[0], rot[1]);
+            }
+        }
+    }
+
+    @Redirect(
+        method = {"onTick"},
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/network/ClientPlayerEntity;getMainHandStack()Lnet/minecraft/item/ItemStack;"
+        ),
+        remap = true
+    )
+    private ItemStack bephax$effectiveWeaponCheck(ClientPlayerEntity player) {
+        if (!BepSettings.swapEnabled()) {
+            return player.getMainHandStack();
+        } else {
+            int slot = this.bephax$weaponSlot();
+            if (slot == -1) {
+                slot = DeepSwapManager.getInstance().reach(this, this::bephax$preferredWeapon, 20, 20, true);
+            } else if (slot == DeepSwapManager.getInstance().stagedSlot(this)) {
+                DeepSwapManager.getInstance().scheduleRestore(this, 20);
+            }
+
+            return slot == -1 ? player.getMainHandStack() : player.getInventory().getStack(slot);
+        }
+    }
+
+    @Inject(
+        method = {"attack"},
+        at = {@At("HEAD")},
+        cancellable = true,
+        remap = true
+    )
+    private void bephax$gateAttack(Entity target, CallbackInfo ci) {
+        if (this.mc.player != null) {
+            if (this.bephax$targetLatch.admits(target.getId()) && !this.bephax$attackRefused(target)) {
+                this.bephax$targetLatch.record(target.getId());
             } else {
-                yaw = rotation[0];
-                bephax$rotated = true;
+                ci.cancel();
             }
-            rotation[0] = yaw;
-        } else {
-            bephax$rotated = true;
-        }
-        if (bephax$silentRotate.get()) {
-            bephax$silentRotations = rotation;
-        } else {
-            mc.player.setYaw(rotation[0]);
-            mc.player.setPitch(MathHelper.clamp(rotation[1], -90.0f, 90.0f));
         }
     }
+
     @Unique
-    private Vec3d bephax$getAttackRotateVec(Entity entity) {
-        Vec3d feetPos = entity.getEntityPos();
-        return switch (bephax$hitVector.get()) {
-            case FEET -> feetPos;
-            case TORSO -> feetPos.add(0.0, entity.getHeight() / 2.0f, 0.0);
-            case EYES -> entity.getEyePos();
-            case CLOSEST -> {
-                Vec3d eyePos = mc.player.getEyePos();
-                Vec3d torsoPos = feetPos.add(0.0, entity.getHeight() / 2.0f, 0.0);
-                Vec3d eyesPos = entity.getEyePos();
-                double feetDist = eyePos.squaredDistanceTo(feetPos);
-                double torsoDist = eyePos.squaredDistanceTo(torsoPos);
-                double eyesDist = eyePos.squaredDistanceTo(eyesPos);
-                if (feetDist <= torsoDist && feetDist <= eyesDist) {
-                    yield feetPos;
-                } else if (torsoDist <= eyesDist) {
-                    yield torsoPos;
-                } else {
-                    yield eyesPos;
+    private boolean bephax$attackRefused(Entity target) {
+        if (BepSettings.grimRotations()) {
+            if (!this.targets.isEmpty() && target == this.targets.getFirst()) {
+                this.bephax$aimAt(target, true);
+            }
+
+            if ((Boolean)this.bephax$requireRaytrace.get() && !this.bephax$serverAimIntersects(target)) {
+                return true;
+            }
+        }
+
+        if (SwapManager.getInstance().isAttackBlockedTick()) {
+            return true;
+        } else if (!BepSettings.swapEnabled()) {
+            return false;
+        } else {
+            int slot = this.bephax$weaponSlot();
+            if (slot != -1 && this.bephax$useBlocksSwap(slot)) {
+                return true;
+            } else {
+                return slot != -1 && !SwapManager.getInstance().hold(this, slot, 20, BepSettings.silentSwap(), 4)
+                    ? true
+                    : AttackCooldownTracker.getInstance().serverCharge() < this.bephax$chargeNeeded(this.bephax$serverStack());
+            }
+        }
+    }
+
+    @Redirect(
+        method = {"delayCheck"},
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/network/ClientPlayerEntity;getAttackCooldownProgress(F)F"
+        ),
+        remap = true
+    )
+    private float bephax$serverAttackStrengthScale(ClientPlayerEntity player, float a) {
+        double ticks = AttackCooldownTracker.getInstance().serverCharge();
+        if ((Boolean)this.tpsSync.get()) {
+            float tps = TickRate.INSTANCE.getTickRate();
+            if (tps > 0.0F && tps < 19.5F) {
+                ticks *= Math.max(tps, 10.0F) / 20.0;
+            }
+        }
+
+        return MathHelper.clamp((float)((ticks + 0.5) / this.bephax$chargeDelay(this.bephax$serverStack())), 0.0F, 1.0F);
+    }
+
+    @Unique
+    private ItemStack bephax$serverStack() {
+        int slot = SwapManager.getInstance().getServerSlot();
+        return slot >= 0 && slot <= 8 ? this.mc.player.getInventory().getStack(slot) : this.mc.player.getMainHandStack();
+    }
+
+    @Unique
+    private double bephax$chargeDelay(ItemStack stack) {
+        double[] add = new double[]{0.0};
+        double[] mulBase = new double[]{0.0};
+        double[] mulTotal = new double[]{1.0};
+        AttributeModifiersComponent mods = (AttributeModifiersComponent)stack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
+        mods.applyModifiers(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+            if (attribute.value() == EntityAttributes.ATTACK_SPEED.value()) {
+                switch (modifier.operation()) {
+                    case ADD_VALUE:
+                        add[0] += modifier.value();
+                        break;
+                    case ADD_MULTIPLIED_BASE:
+                        mulBase[0] += modifier.value();
+                        break;
+                    case ADD_MULTIPLIED_TOTAL:
+                        mulTotal[0] *= 1.0 + modifier.value();
                 }
             }
-        };
+        });
+        double base = 4.0 + add[0];
+        double speed = base * (1.0 + mulBase[0]) * mulTotal[0];
+        return 1.0 / Math.max(speed, 0.05) * 20.0;
     }
+
     @Unique
-    private boolean bephax$isInAttackRange(Entity target, Vec3d eyepos) {
-        Vec3d targetPos = bephax$getAttackRotateVec(target);
-        return eyepos.distanceTo(targetPos) <= range.get();
+    private int bephax$chargeNeeded(ItemStack stack) {
+        return Math.max(0, MathHelper.ceil(this.bephax$chargeDelay(stack) - 0.5));
     }
+
     @Unique
-    private boolean bephax$isHoldingWeapon() {
-        ItemStack stack = mc.player.getMainHandStack();
-        String itemName = stack.getItem().toString().toLowerCase();
-        return itemName.contains("sword") ||
-            stack.getItem() instanceof AxeItem ||
-            stack.getItem() instanceof TridentItem ||
-            stack.getItem() instanceof MaceItem;
-    }
-    @Unique
-    private int bephax$getBestWeaponSlot() {
-        float bestDamage = 0.0f;
-        int bestSlot = -1;
+    private int bephax$weaponSlot() {
         for (int i = 0; i < 9; i++) {
-            ItemStack stack = mc.player.getInventory().getStack(i);
-            if (stack.isEmpty()) continue;
-            MutableDouble damageMutable = new MutableDouble(0.0);
-            AttributeModifiersComponent attributeModifiers = stack.get(DataComponentTypes.ATTRIBUTE_MODIFIERS);
-            if (attributeModifiers != null) {
-                attributeModifiers.applyModifiers(EquipmentSlot.MAINHAND, (entry, modifier) -> {
-                    if (entry == EntityAttributes.ATTACK_DAMAGE) {
-                        damageMutable.add(modifier.value());
-                    }
-                });
-            }
-            float damage = (float) damageMutable.doubleValue();
-            if (damage > bestDamage) {
-                bestDamage = damage;
-                bestSlot = i;
+            if (this.bephax$preferredWeapon(this.mc.player.getInventory().getStack(i))) {
+                return i;
             }
         }
-        return bestSlot;
+
+        return -1;
     }
+
+    @Inject(
+        method = {"onDeactivate"},
+        at = {@At("TAIL")}
+    )
+    private void bephax$restoreStage(CallbackInfo ci) {
+        DeepSwapManager.getInstance().restoreNow(this);
+    }
+
     @Unique
-    private void bephax$handleAttackDelay(Entity target) {
-        if (!bephax$rotated) {
-            return;
-        }
-        if (bephax$lastAttackTime == 0) {
-            if (bephax$attackTarget(target)) {
-                bephax$lastAttackTime = System.currentTimeMillis();
-            }
-            return;
-        }
-        int weaponSlot = bephax$getBestWeaponSlot();
-        int slotToUse = weaponSlot == -1 ? ((PlayerInventoryAccessor) mc.player.getInventory()).getSelectedSlot() : weaponSlot;
-        ItemStack weapon = mc.player.getInventory().getStack(slotToUse);
-        MutableDouble attackSpeedAttr = new MutableDouble(
-            mc.player.getAttributeBaseValue(EntityAttributes.ATTACK_SPEED));
-        AttributeModifiersComponent attributeModifiers = weapon.get(DataComponentTypes.ATTRIBUTE_MODIFIERS);
-        if (attributeModifiers != null) {
-            attributeModifiers.applyModifiers(EquipmentSlot.MAINHAND, (entry, modifier) -> {
-                if (entry.equals(EntityAttributes.ATTACK_SPEED)) {
-                    attackSpeedAttr.add(modifier.value());
+    private boolean bephax$shouldShieldBreak() {
+        if (this.shieldMode.get() != ShieldMode.Break) {
+            return false;
+        } else {
+            for (Entity target : this.targets) {
+                if (target instanceof PlayerEntity player && player.isBlocking()) {
+                    return true;
                 }
-            });
-        }
-        double attackCooldownTicks = 1.0 / attackSpeedAttr.getValue() * 20.0;
-        float ticks = 0.0f;
-        float currentTime = (System.currentTimeMillis() - bephax$lastAttackTime) + (ticks * 50.0f);
-        if ((currentTime / 50.0f) >= attackCooldownTicks && bephax$attackTarget(target)) {
-            bephax$lastAttackTime = System.currentTimeMillis();
+            }
+
+            return false;
         }
     }
-    @Unique
-    private boolean bephax$attackTarget(Entity entity) {
-        int weaponSlot = bephax$getBestWeaponSlot();
-        if (bephax$swapMode.get() == SwapMode.Silent && weaponSlot != -1) {
-            int currentServerSlot = bephax$inventoryManager.getServerSlot();
-            if (currentServerSlot != weaponSlot) {
-                bephax$inventoryManager.setSlot(weaponSlot);
-                bephax$silentSwapped = true;
-            }
+
+    @Inject(
+        method = {"acceptableWeapon"},
+        at = {@At("RETURN")},
+        cancellable = true,
+        remap = true
+    )
+    private void bephax$refusePiercing(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
+        if (cir.getReturnValueZ() && stack.contains(DataComponentTypes.PIERCING_WEAPON)) {
+            cir.setReturnValue(false);
         }
-        if (bephax$silentRotate.get() && bephax$silentRotations != null) {
-            bephax$rotationManager.setRotationSilent(bephax$silentRotations[0], bephax$silentRotations[1]);
-        }
-        PlayerInteractEntityC2SPacket packet = PlayerInteractEntityC2SPacket.attack(entity, mc.player.isSneaking());
-        mc.getNetworkHandler().sendPacket(packet);
-        mc.player.swingHand(Hand.MAIN_HAND);
-        if (bephax$silentRotate.get()) {
-            bephax$rotationManager.setRotationSilentSync();
-        }
-        if (bephax$silentSwapped && bephax$swapMode.get() == SwapMode.Silent) {
-            bephax$inventoryManager.syncToClient();
-            bephax$silentSwapped = false;
-        }
-        return true;
     }
+
     @Unique
-    @EventHandler
-    private void onRender3D(Render3DEvent event) {
-        if (!isActive() || mc.player == null || !bephax$render.get() || !bephax$grimRotate.get()) return;
-        CrystalAura crystalAura = Modules.get().get(CrystalAura.class);
-        if (crystalAura != null && crystalAura.isActive() && crystalAura.kaTimer > 0) return;
-        if (targets == null || targets.isEmpty() || !attacking) return;
-        Entity target = targets.get(0);
-        if (target == null || !target.isAlive()) return;
-        if (!(bephax$isHoldingWeapon() || bephax$swapMode.get() == SwapMode.Silent)) return;
-        double x = MathHelper.lerp(event.tickDelta, target.lastX, target.getX());
-        double y = MathHelper.lerp(event.tickDelta, target.lastY, target.getY());
-        double z = MathHelper.lerp(event.tickDelta, target.lastZ, target.getZ());
-        Box box = target.getBoundingBox().offset(-target.getX(), -target.getY(), -target.getZ()).offset(x, y, z);
-        Color sideColor;
-        Color lineColor;
-        switch (bephax$renderMode.get()) {
-            case Solid -> {
-                sideColor = bephax$sideColor.get();
-                lineColor = bephax$lineColor.get();
-            }
-            case Fade -> {
-                long timeSinceAttack = System.currentTimeMillis() - bephax$lastAttackTime;
-                float fade = 1.0f - MathHelper.clamp(timeSinceAttack / 1000.0f, 0.0f, 1.0f);
-                int sideAlpha = (int) (bephax$sideColor.get().a * fade);
-                int lineAlpha = (int) (bephax$lineColor.get().a * fade);
-                sideColor = new Color(
-                    bephax$sideColor.get().r,
-                    bephax$sideColor.get().g,
-                    bephax$sideColor.get().b,
-                    Math.max(sideAlpha, 0)
-                );
-                lineColor = new Color(
-                    bephax$lineColor.get().r,
-                    bephax$lineColor.get().g,
-                    bephax$lineColor.get().b,
-                    Math.max(lineAlpha, 0)
-                );
-            }
-            case Pulse -> {
-                double pulse = Math.sin(System.currentTimeMillis() / 200.0) * 0.5 + 0.5;
-                int sideAlpha = (int) (bephax$sideColor.get().a * pulse);
-                int lineAlpha = (int) (bephax$lineColor.get().a * pulse);
-                sideColor = new Color(
-                    bephax$sideColor.get().r,
-                    bephax$sideColor.get().g,
-                    bephax$sideColor.get().b,
-                    Math.max(sideAlpha, 10)
-                );
-                lineColor = new Color(
-                    bephax$lineColor.get().r,
-                    bephax$lineColor.get().g,
-                    bephax$lineColor.get().b,
-                    Math.max(lineAlpha, 10)
-                );
-            }
-            case Shrink -> {
-                long timeSinceAttack = System.currentTimeMillis() - bephax$lastAttackTime;
-                float shrink = MathHelper.clamp(timeSinceAttack / 500.0f, 0.0f, 1.0f);
-                double expansion = 0.1 * (1.0 - shrink);
-                box = box.expand(expansion);
-                sideColor = bephax$sideColor.get();
-                lineColor = bephax$lineColor.get();
-            }
-            default -> {
-                sideColor = bephax$sideColor.get();
-                lineColor = bephax$lineColor.get();
+    private boolean bephax$preferredWeapon(ItemStack stack) {
+        if (stack.contains(DataComponentTypes.PIERCING_WEAPON)) {
+            return false;
+        } else if (this.bephax$shouldShieldBreak()) {
+            return stack.getItem() instanceof AxeItem;
+        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_SWORD) && stack.isIn(ItemTags.SWORDS)) {
+            return true;
+        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_AXE) && stack.isIn(ItemTags.AXES)) {
+            return true;
+        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_PICKAXE) && stack.isIn(ItemTags.PICKAXES)) {
+            return true;
+        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_SHOVEL) && stack.isIn(ItemTags.SHOVELS)) {
+            return true;
+        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_HOE) && stack.isIn(ItemTags.HOES)) {
+            return true;
+        } else if (((List)this.weapons.get()).contains(Items.MACE) && stack.getItem() instanceof MaceItem) {
+            return true;
+        } else {
+            return ((List)this.weapons.get()).contains(Items.DIAMOND_SPEAR) && stack.isIn(ItemTags.SPEARS)
+                ? true
+                : ((List)this.weapons.get()).contains(Items.TRIDENT) && stack.getItem() instanceof TridentItem;
+        }
+    }
+
+    @Unique
+    private Vec3d bephax$aimPoint(Entity target) {
+        Box box = target.getBoundingBox();
+        Vec3d lead = target.getEntityPos().subtract(target.lastX, target.lastY, target.lastZ);
+        Box aimBox = this.bephax$predictMovement.get() ? box.offset(lead) : box;
+        Vec3d eye = this.mc.player.getEyePos();
+        Vec3d closest = new Vec3d(
+            MathHelper.clamp(eye.x, aimBox.minX, aimBox.maxX),
+            MathHelper.clamp(eye.y, aimBox.minY, aimBox.maxY),
+            MathHelper.clamp(eye.z, aimBox.minZ, aimBox.maxZ)
+        );
+        closest = closest.lerp(aimBox.getCenter(), 0.1 + 0.15 * ThreadLocalRandom.current().nextDouble());
+        return new Vec3d(
+            this.bephax$clampInside(closest.x, box.minX, box.maxX),
+            this.bephax$clampInside(closest.y, box.minY, box.maxY),
+            this.bephax$clampInside(closest.z, box.minZ, box.maxZ)
+        );
+    }
+
+    @Unique
+    private double bephax$clampInside(double v, double lo, double hi) {
+        double inset = Math.min(0.05, (hi - lo) * 0.25);
+        return MathHelper.clamp(v, lo + inset, hi - inset);
+    }
+
+    @Unique
+    private boolean bephax$serverAimIntersects(Entity target) {
+        Box box = target.getBoundingBox();
+        RotationUtils rm = RotationUtils.getInstance();
+        double reach = this.mc.player.getEntityInteractionRange();
+        return this.bephax$rayHits(box, reach, rm.getServerYaw(), rm.getServerPitch())
+            ? true
+            : rm.isRotating() && this.bephax$rayHits(box, reach, rm.getSentYaw(), rm.getSentPitch());
+    }
+
+    @Unique
+    private boolean bephax$rayHits(Box box, double reach, float yaw, float pitch) {
+        Vec3d dir = RotationUtils.getRotationVector(pitch, yaw);
+        Vec3d base = this.mc.player.getEntityPos();
+
+        for (double h : GrimUtils.getPossibleEyeHeights(this.mc.player)) {
+            Vec3d eye = base.add(0.0, h, 0.0);
+            if (box.contains(eye) || box.raycast(eye, eye.add(dir.multiply(reach))).isPresent()) {
+                return true;
             }
         }
-        event.renderer.box(box, sideColor, lineColor, bephax$shapeMode.get(), 0);
+
+        return false;
     }
 }

@@ -1,196 +1,272 @@
 package bep.hax.modules;
+
 import bep.hax.Bep;
-import meteordevelopment.meteorclient.events.world.TickEvent;
-import meteordevelopment.meteorclient.settings.*;
+import bep.hax.util.LogUtil;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
+import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
+import meteordevelopment.meteorclient.settings.Setting;
+import meteordevelopment.meteorclient.settings.SettingGroup;
+import meteordevelopment.meteorclient.settings.EnumSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.LightningEntity;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
-import net.minecraft.particle.ParticleTypes;
+import net.minecraft.entity.LightningEntity;
+import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleType;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
 import net.minecraft.sound.SoundEvent;
-import java.util.List;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.client.world.ClientWorld;
+
 public class KillEffects extends Module {
-    private final SettingGroup sgGeneral = settings.getDefaultGroup();
-    public final Setting<EffectType> effectType = sgGeneral.add(new EnumSetting.Builder<EffectType>()
-        .name("effect-type")
-        .description("The type of kill effect to display.")
-        .defaultValue(EffectType.ENTITY)
-        .build()
-    );
-    public final Setting<EntityEffectType> entityEffect = sgGeneral.add(new EnumSetting.Builder<EntityEffectType>()
-        .name("entity-effect")
-        .description("The entity effect to spawn.")
-        .defaultValue(EntityEffectType.LIGHTNING_BOLT)
-        .visible(() -> effectType.get() == EffectType.ENTITY)
-        .build()
-    );
-    public final Setting<Integer> entityAmount = sgGeneral.add(new IntSetting.Builder()
-        .name("entity-amount")
-        .description("Number of entities to spawn.")
-        .defaultValue(1)
-        .range(1, 5)
-        .sliderRange(1, 5)
-        .visible(() -> effectType.get() == EffectType.ENTITY)
-        .build()
-    );
-    public final Setting<List<ParticleType<?>>> particleTypes = sgGeneral.add(new ParticleTypeListSetting.Builder()
-        .name("particle-types")
-        .description("Types of particles to spawn.")
-        .defaultValue(ParticleTypes.EXPLOSION)
-        .visible(() -> effectType.get() == EffectType.PARTICLE)
-        .build()
-    );
-    public final Setting<Integer> particleAmount = sgGeneral.add(new IntSetting.Builder()
-        .name("particle-amount")
-        .description("Number of particles to spawn.")
-        .defaultValue(50)
-        .range(10, 100)
-        .sliderRange(10, 100)
-        .visible(() -> effectType.get() == EffectType.PARTICLE)
-        .build()
-    );
-    public final Setting<List<SoundEvent>> soundEvents = sgGeneral.add(new SoundEventListSetting.Builder()
-        .name("sound-events")
-        .description("Types of sounds to play. Only the first sound in the list will be played.")
-        .defaultValue(SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER)
-        .visible(() -> effectType.get() == EffectType.PARTICLE)
-        .build()
-    );
-    public final Setting<Integer> soundVolume = sgGeneral.add(new IntSetting.Builder()
-        .name("sound-volume")
-        .description("Volume of the sound.")
-        .defaultValue(100)
-        .range(0, 200)
-        .sliderRange(0, 200)
-        .visible(() -> effectType.get() == EffectType.PARTICLE && !soundEvents.get().isEmpty())
-        .build()
-    );
-    private final SettingGroup sgEntityFilter = settings.createGroup("Entity Filter");
-    public final Setting<Boolean> players = sgEntityFilter.add(new BoolSetting.Builder()
-        .name("players")
-        .description("Trigger effects on player deaths.")
-        .defaultValue(true)
-        .build()
-    );
-    public final Setting<Boolean> hostileMobs = sgEntityFilter.add(new BoolSetting.Builder()
-        .name("hostile-mobs")
-        .description("Trigger effects on hostile mob deaths.")
-        .defaultValue(false)
-        .build()
-    );
-    public final Setting<Boolean> passiveMobs = sgEntityFilter.add(new BoolSetting.Builder()
-        .name("passive-mobs")
-        .description("Trigger effects on passive mob deaths.")
-        .defaultValue(false)
-        .build()
-    );
+    private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
+    private final Setting<KillEffects.EffectType> effectType = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("effect-type")).description("The type of kill effect to display."))
+                    .defaultValue(KillEffects.EffectType.PARTICLE))
+                .build()
+        );
+    private final Setting<KillEffects.EntityEffectType> entityEffect = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("entity-effect")).description("The entity effect to spawn."))
+                        .defaultValue(KillEffects.EntityEffectType.LIGHTNING_BOLT))
+                    .visible(() -> this.effectType.get() == KillEffects.EffectType.ENTITY))
+                .build()
+        );
+    private final Setting<Integer> entityAmount = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                                .name("entity-amount"))
+                            .description("Number of entities to spawn."))
+                        .defaultValue(1))
+                    .range(1, 5)
+                    .sliderRange(1, 5)
+                    .visible(() -> this.effectType.get() == KillEffects.EffectType.ENTITY))
+                .build()
+        );
+    private final Setting<List<ParticleType<?>>> particleTypes = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.ParticleTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.ParticleTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.ParticleTypeListSetting.Builder)new meteordevelopment.meteorclient.settings.ParticleTypeListSetting.Builder()
+                            .name("particle-types"))
+                        .description("Types of particles to spawn."))
+                    .defaultValue(new ParticleType[]{ParticleTypes.EXPLOSION})
+                    .visible(() -> this.effectType.get() == KillEffects.EffectType.PARTICLE))
+                .build()
+        );
+    private final Setting<Integer> particleAmount = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                                .name("particle-amount"))
+                            .description("Number of particles to spawn."))
+                        .defaultValue(50))
+                    .range(10, 100)
+                    .sliderRange(10, 100)
+                    .visible(() -> this.effectType.get() == KillEffects.EffectType.PARTICLE))
+                .build()
+        );
+    private final Setting<List<SoundEvent>> soundEvents = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder)((meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder)((meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder)new meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder()
+                            .name("sound-events"))
+                        .description("Sound to play on kill. Only the first sound in the list is used."))
+                    .defaultValue(new SoundEvent[]{SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER})
+                    .visible(() -> this.effectType.get() == KillEffects.EffectType.PARTICLE))
+                .build()
+        );
+    private final Setting<Integer> soundVolume = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                                .name("sound-volume"))
+                            .description("Volume of the sound."))
+                        .defaultValue(100))
+                    .range(0, 200)
+                    .sliderRange(0, 200)
+                    .visible(() -> this.effectType.get() == KillEffects.EffectType.PARTICLE))
+                .build()
+        );
+    private final Setting<Integer> maxDistance = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                            .name("max-distance"))
+                        .description("Maximum distance to trigger effects (blocks)."))
+                    .defaultValue(128))
+                .min(16)
+                .max(256)
+                .sliderRange(16, 256)
+                .build()
+        );
+    private final Setting<Integer> cooldown = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                            .name("cooldown"))
+                        .description("Minimum time between effects (milliseconds)."))
+                    .defaultValue(100))
+                .min(0)
+                .max(500)
+                .sliderRange(0, 500)
+                .build()
+        );
+    private final SettingGroup sgEntityFilter = this.settings.createGroup("Entity Filter");
+    private final Setting<Set<EntityType<?>>> entities = this.sgEntityFilter
+        .add(
+            ((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)new meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder()
+                        .name("entities"))
+                    .description("Entities whose deaths trigger the kill effect."))
+                .defaultValue(new EntityType[]{EntityType.PLAYER})
+                .build()
+        );
+    private long lastEffectTime = 0L;
+
     public KillEffects() {
         super(Bep.CATEGORY, "kill-effects", "Displays effects when entities die.");
     }
+
+    public void onActivate() {
+        this.lastEffectTime = 0L;
+    }
+
     @EventHandler
-    private void onPacketReceive(meteordevelopment.meteorclient.events.packets.PacketEvent.Receive event) {
-        if (!(event.packet instanceof EntityStatusS2CPacket packet)) return;
-        if (packet.getStatus() == 3) {
-            try {
-                Entity entity = packet.getEntity(mc.world);
-                if (entity != null && entity != mc.player && isValidEntity(entity)) {
-                    mc.execute(() -> triggerKillEffect(entity));
-                }
-            } catch (Exception e) {
+    private void onPacketReceive(Receive event) {
+        if (event.packet instanceof EntityStatusS2CPacket packet && packet.getStatus() == 3) {
+            ClientWorld level = this.mc.world;
+            if (level != null) {
+                this.mc.execute(() -> {
+                    if (this.isActive() && this.mc.player != null && this.mc.world == level) {
+                        try {
+                            Entity entity = packet.getEntity(level);
+                            if (entity == null || entity == this.mc.player || !this.isValidEntity(entity)) {
+                                return;
+                            }
+
+                            int maxDist = (Integer)this.maxDistance.get();
+                            if (this.mc.player.squaredDistanceTo(entity) > maxDist * maxDist) {
+                                return;
+                            }
+
+                            long now = System.currentTimeMillis();
+                            if (now - this.lastEffectTime < ((Integer)this.cooldown.get()).intValue()) {
+                                return;
+                            }
+
+                            this.lastEffectTime = now;
+                            this.triggerKillEffect(entity);
+                        } catch (Exception var7) {
+                            LogUtil.error("KillEffects packet error: " + var7.getMessage());
+                        }
+                    }
+                });
             }
         }
     }
+
     private void triggerKillEffect(Entity entity) {
         Vec3d pos = entity.getEntityPos();
-        switch (effectType.get()) {
-            case ENTITY -> spawnEntityEffect(pos);
-            case PARTICLE -> spawnParticleEffect(pos);
+        switch ((KillEffects.EffectType)this.effectType.get()) {
+            case ENTITY:
+                this.spawnEntityEffect(pos);
+                break;
+            case PARTICLE:
+                this.spawnParticleEffect(pos);
         }
     }
+
     private void spawnEntityEffect(Vec3d pos) {
-        if (mc.world == null) return;
-        switch (entityEffect.get()) {
-            case LIGHTNING_BOLT -> {
-                for (int i = 0; i < entityAmount.get(); i++) {
-                    spawnRealLightning(pos);
-                }
+        if (this.mc.world != null) {
+            switch ((KillEffects.EntityEffectType)this.entityEffect.get()) {
+                case LIGHTNING_BOLT:
+                    for (int i = 0; i < this.entityAmount.get(); i++) {
+                        this.spawnRealLightning(pos);
+                    }
             }
         }
     }
+
     private void spawnRealLightning(Vec3d pos) {
-        if (mc.world == null) return;
-        LightningEntity lightning = new LightningEntity(EntityType.LIGHTNING_BOLT, mc.world);
-        lightning.refreshPositionAfterTeleport(pos.x, pos.y, pos.z);
-        lightning.setCosmetic(true);
-        mc.world.addEntity(lightning);
+        if (this.mc.world != null) {
+            LightningEntity lightning = new LightningEntity(EntityType.LIGHTNING_BOLT, this.mc.world);
+            lightning.refreshPositionAfterTeleport(pos.x, pos.y - 0.5, pos.z);
+            lightning.setCosmetic(true);
+            this.mc.world.addEntity(lightning);
+        }
     }
+
     private void spawnParticleEffect(Vec3d pos) {
-        if (mc.world == null) return;
-        java.util.concurrent.ThreadLocalRandom random = java.util.concurrent.ThreadLocalRandom.current();
-        List<ParticleType<?>> selectedParticles = particleTypes.get();
-        if (!selectedParticles.isEmpty()) {
-            for (int i = 0; i < particleAmount.get(); i++) {
-                ParticleType<?> particleType = selectedParticles.get(i % selectedParticles.size());
-                double offsetX = (random.nextDouble() - 0.5) * 4.0;
-                double offsetY = random.nextDouble() * 2.0;
-                double offsetZ = (random.nextDouble() - 0.5) * 4.0;
-                if (particleType instanceof net.minecraft.particle.ParticleEffect particleEffect) {
+        if (this.mc.world != null) {
+            ThreadLocalRandom random = ThreadLocalRandom.current();
+            List<ParticleType<?>> selectedParticles = (List<ParticleType<?>>)this.particleTypes.get();
+            if (!selectedParticles.isEmpty()) {
+                for (int i = 0; i < this.particleAmount.get(); i++) {
+                    ParticleType<?> particleType = selectedParticles.get(i % selectedParticles.size());
+                    double offsetX = (random.nextDouble() - 0.5) * 4.0;
+                    double offsetY = random.nextDouble() * 2.0;
+                    double offsetZ = (random.nextDouble() - 0.5) * 4.0;
+                    if (particleType instanceof ParticleEffect particleEffect) {
+                        this.mc
+                            .world
+                            .addParticle(
+                                particleEffect,
+                                false,
+                                false,
+                                pos.x + offsetX,
+                                pos.y + offsetY,
+                                pos.z + offsetZ,
+                                (random.nextDouble() - 0.5) * 0.5,
+                                random.nextDouble() * 0.5,
+                                (random.nextDouble() - 0.5) * 0.5
+                            );
+                    }
                 }
             }
-        }
-        List<SoundEvent> selectedSounds = soundEvents.get();
-        if (!selectedSounds.isEmpty()) {
-            float volume = soundVolume.get() / 100.0f;
-            SoundEvent sound = selectedSounds.get(0);
-            mc.world.playSound(mc.player, pos.x, pos.y, pos.z,
-                sound,
-                net.minecraft.sound.SoundCategory.AMBIENT, volume, 1.0f);
-        }
-    }
-    private void spawnFallbackParticles(Vec3d pos) {
-        java.util.concurrent.ThreadLocalRandom random = java.util.concurrent.ThreadLocalRandom.current();
-        for (int j = 0; j < 20; j++) {
-            double offsetX = (random.nextDouble() - 0.5) * 4.0;
-            double offsetY = random.nextDouble() * 8.0;
-            double offsetZ = (random.nextDouble() - 0.5) * 4.0;
-        }
-    }
-    private boolean isValidEntity(Entity entity) {
-        if (entity == null) return false;
-        try {
-            if (entity instanceof PlayerEntity) {
-                return players.get();
-            } else if (entity instanceof net.minecraft.entity.mob.HostileEntity) {
-                return hostileMobs.get();
-            } else if (entity instanceof net.minecraft.entity.passive.PassiveEntity &&
-                       !(entity instanceof net.minecraft.entity.mob.HostileEntity)) {
-                return passiveMobs.get();
+
+            List<SoundEvent> selectedSounds = (List<SoundEvent>)this.soundEvents.get();
+            if (!selectedSounds.isEmpty()) {
+                float volume = ((Integer)this.soundVolume.get()).intValue() / 100.0F;
+                SoundEvent sound = selectedSounds.get(0);
+                this.mc
+                    .world
+                    .playSound(this.mc.player, pos.x, pos.y, pos.z, sound, SoundCategory.AMBIENT, volume, 1.0F);
             }
-            return false;
-        } catch (Exception e) {
-            return false;
         }
     }
-    public enum EffectType {
+
+    private boolean isValidEntity(Entity entity) {
+        return entity == null ? false : ((Set)this.entities.get()).contains(entity.getType());
+    }
+
+    public static enum EffectType {
         ENTITY("Entity"),
         PARTICLE("Particle");
+
         private final String title;
-        EffectType(String title) { this.title = title; }
-        @Override public String toString() { return title; }
+
+        private EffectType(String title) {
+            this.title = title;
+        }
+
+        @Override
+        public String toString() {
+            return this.title;
+        }
     }
-    public enum EntityEffectType {
+
+    public static enum EntityEffectType {
         LIGHTNING_BOLT("Lightning Bolt");
+
         private final String title;
-        EntityEffectType(String title) { this.title = title; }
-        @Override public String toString() { return title; }
+
+        private EntityEffectType(String title) {
+            this.title = title;
+        }
+
+        @Override
+        public String toString() {
+            return this.title;
+        }
     }
 }

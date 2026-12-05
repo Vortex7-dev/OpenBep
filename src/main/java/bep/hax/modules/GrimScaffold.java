@@ -1,343 +1,603 @@
 package bep.hax.modules;
-import bep.hax.accessor.InputAccessor;
+
 import bep.hax.Bep;
+import bep.hax.config.BepSettings;
+import bep.hax.managers.DeepSwapManager;
+import bep.hax.managers.SwapManager;
+import bep.hax.util.GrimUtils;
+import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
+import bep.hax.util.printer.AirPlaceExecutor;
+import bep.hax.util.printer.PlacementContextSim;
+import bep.hax.util.printer.PlacementSolver;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.function.Predicate;
 import meteordevelopment.meteorclient.events.render.Render3DEvent;
-import meteordevelopment.meteorclient.events.world.TickEvent;
+import meteordevelopment.meteorclient.events.world.TickEvent.Post;
+import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
 import meteordevelopment.meteorclient.renderer.ShapeMode;
-import meteordevelopment.meteorclient.settings.*;
+import meteordevelopment.meteorclient.settings.Setting;
+import meteordevelopment.meteorclient.settings.SettingGroup;
+import meteordevelopment.meteorclient.settings.BlockListSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
-import meteordevelopment.meteorclient.utils.player.Rotations;
+import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.block.Block;
-import net.minecraft.block.FallingBlock;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
 import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemPlacementContext;
+import net.minecraft.item.ItemStack;
+import net.minecraft.block.Block;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.block.FallingBlock;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
-import java.util.ArrayList;
-import java.util.List;
+import net.minecraft.block.BlockState;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.util.math.BlockPos.Mutable;
+
 public class GrimScaffold extends Module {
-    private final SettingGroup sgGeneral = settings.getDefaultGroup();
-    private final SettingGroup sgSpeed = settings.createGroup("Speed");
-    private final SettingGroup sgRender = settings.createGroup("Render");
-    private final Setting<List<Block>> blocks = sgGeneral.add(new BlockListSetting.Builder()
-        .name("blocks")
-        .description("Selected blocks.")
-        .build()
-    );
-    private final Setting<ListMode> blocksFilter = sgGeneral.add(new EnumSetting.Builder<ListMode>()
-        .name("blocks-filter")
-        .description("How to use the block list setting")
-        .defaultValue(ListMode.Blacklist)
-        .build()
-    );
-    private final Setting<Boolean> tower = sgGeneral.add(new BoolSetting.Builder()
-        .name("tower")
-        .description("Automatically towers up when holding jump.")
-        .defaultValue(false)
-        .build()
-    );
-    private final Setting<Double> towerSpeed = sgGeneral.add(new DoubleSetting.Builder()
-        .name("tower-speed")
-        .description("The speed at which to tower.")
-        .defaultValue(0.42)
-        .min(0)
-        .max(1)
-        .sliderMax(1)
-        .visible(tower::get)
-        .build()
-    );
-    private final Setting<Boolean> onlyOnClick = sgGeneral.add(new BoolSetting.Builder()
-        .name("only-on-click")
-        .description("Only places blocks when holding right click.")
-        .defaultValue(false)
-        .build()
-    );
-    private final Setting<Integer> placeDelay = sgGeneral.add(new IntSetting.Builder()
-        .name("place-delay")
-        .description("Delay in ticks between placements.")
-        .defaultValue(0)
-        .min(0)
-        .max(10)
-        .build()
-    );
-    private final Setting<Boolean> autoSwitch = sgGeneral.add(new BoolSetting.Builder()
-        .name("auto-switch")
-        .description("Automatically swaps to a block before placing.")
-        .defaultValue(true)
-        .build()
-    );
-    private final Setting<RotationMode> rotationMode = sgGeneral.add(new EnumSetting.Builder<RotationMode>()
-        .name("rotation-mode")
-        .description("How to handle rotations.")
-        .defaultValue(RotationMode.None)
-        .build()
-    );
-    private final Setting<Double> extendDistance = sgGeneral.add(new DoubleSetting.Builder()
-        .name("extend-distance")
-        .description("How far ahead to place blocks when moving.")
-        .defaultValue(0.3)
-        .min(0)
-        .max(2)
-        .sliderMax(2)
-        .build()
-    );
-    private final Setting<Boolean> velocityPredict = sgSpeed.add(new BoolSetting.Builder()
-        .name("velocity-predict")
-        .description("Predicts position based on velocity when falling fast.")
-        .defaultValue(true)
-        .build()
-    );
-    private final Setting<Double> velocityMultiplier = sgSpeed.add(new DoubleSetting.Builder()
-        .name("velocity-multiplier")
-        .description("Multiplier for velocity prediction.")
-        .defaultValue(1.0)
-        .min(0.5)
-        .max(5.0)
-        .sliderMax(5.0)
-        .visible(velocityPredict::get)
-        .build()
-    );
-    private final Setting<Boolean> adaptiveSpeed = sgSpeed.add(new BoolSetting.Builder()
-        .name("adaptive-speed")
-        .description("Places more blocks per tick when falling fast.")
-        .defaultValue(true)
-        .build()
-    );
-    private final Setting<Integer> maxBlocksPerTick = sgSpeed.add(new IntSetting.Builder()
-        .name("max-blocks-per-tick")
-        .description("Maximum blocks to place per tick when falling fast.")
-        .defaultValue(3)
-        .min(1)
-        .max(5)
-        .visible(adaptiveSpeed::get)
-        .build()
-    );
-    private final Setting<Boolean> safeWalk = sgGeneral.add(new BoolSetting.Builder()
-        .name("safewalk")
-        .description("Prevents you from walking off edges.")
-        .defaultValue(false)
-        .build()
-    );
-    private final Setting<Boolean> render = sgRender.add(new BoolSetting.Builder()
-        .name("render")
-        .description("Renders blocks being placed.")
-        .defaultValue(true)
-        .build()
-    );
-    private final Setting<ShapeMode> shapeMode = sgRender.add(new EnumSetting.Builder<ShapeMode>()
-        .name("shape-mode")
-        .description("How the shapes are rendered.")
-        .defaultValue(ShapeMode.Both)
-        .visible(render::get)
-        .build()
-    );
-    private final Setting<SettingColor> sideColor = sgRender.add(new ColorSetting.Builder()
-        .name("side-color")
-        .description("Side color of rendered blocks.")
-        .defaultValue(new SettingColor(197, 137, 232, 10))
-        .visible(render::get)
-        .build()
-    );
-    private final Setting<SettingColor> lineColor = sgRender.add(new ColorSetting.Builder()
-        .name("line-color")
-        .description("Line color of rendered blocks.")
-        .defaultValue(new SettingColor(197, 137, 232))
-        .visible(render::get)
-        .build()
-    );
-    private final BlockPos.Mutable targetPos = new BlockPos.Mutable();
-    private final List<BlockPos> renderedBlocks = new ArrayList<>();
+    private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
+    private final SettingGroup sgSpeed = this.settings.createGroup("Speed");
+    private final SettingGroup sgRender = this.settings.createGroup("Render");
+    private final Setting<List<Block>> blocks = this.sgGeneral
+        .add(((Builder)((Builder)new Builder().name("blocks")).description("Selected blocks.")).build());
+    private final Setting<GrimScaffold.ListMode> blocksFilter = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+                            .name("blocks-filter"))
+                        .description("How to use the block list setting"))
+                    .defaultValue(GrimScaffold.ListMode.Blacklist))
+                .build()
+        );
+    private final Setting<Boolean> tower = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                            .name("tower"))
+                        .description("Towers up while holding jump: vanilla jumps with the support placed at the apex. No velocity modification."))
+                    .defaultValue(false))
+                .build()
+        );
+    private final Setting<Boolean> onlyOnClick = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                            .name("only-on-click"))
+                        .description("Only places blocks when holding right click."))
+                    .defaultValue(false))
+                .build()
+        );
+    private final Setting<GrimScaffold.RotationMode> rotationMode = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+                            .name("rotation-mode"))
+                        .description(
+                            "None sends no rotation (2b2t accepts unaimed places). Simple snaps the silent aim in one tick; Precise eases in like a real mouse turn."
+                        ))
+                    .defaultValue(GrimScaffold.RotationMode.None))
+                .build()
+        );
+    private final Setting<Double> extendDistance = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                        .name("extend-distance"))
+                    .description("How far ahead to place blocks when moving."))
+                .defaultValue(0.1)
+                .min(0.0)
+                .max(2.0)
+                .sliderMax(2.0)
+                .build()
+        );
+    private final Setting<Boolean> velocityPredict = this.sgSpeed
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                            .name("velocity-predict"))
+                        .description("Predicts position based on velocity when falling fast."))
+                    .defaultValue(true))
+                .build()
+        );
+    private final Setting<Double> velocityMultiplier = this.sgSpeed
+        .add(
+            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                            .name("velocity-multiplier"))
+                        .description("Multiplier for velocity prediction."))
+                    .defaultValue(1.0)
+                    .min(0.5)
+                    .max(5.0)
+                    .sliderMax(5.0)
+                    .visible(this.velocityPredict::get))
+                .build()
+        );
+    private final Setting<Boolean> adaptiveSpeed = this.sgSpeed
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                            .name("adaptive-speed"))
+                        .description("Places more blocks per tick when falling fast."))
+                    .defaultValue(true))
+                .build()
+        );
+    private final Setting<Integer> maxBlocksPerTick = this.sgSpeed
+        .add(
+            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                                .name("max-blocks-per-tick"))
+                            .description("Maximum blocks to place per tick when falling fast."))
+                        .defaultValue(1))
+                    .min(1)
+                    .max(5)
+                    .visible(this.adaptiveSpeed::get))
+                .build()
+        );
+    private final Setting<Boolean> safeWalk = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                            .name("safewalk"))
+                        .description("Prevents you from walking off edges."))
+                    .defaultValue(false))
+                .build()
+        );
+    private final Setting<Boolean> render = this.sgRender
+        .add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                            .name("render"))
+                        .description("Renders blocks being placed."))
+                    .defaultValue(true))
+                .build()
+        );
+    private final Setting<ShapeMode> shapeMode = this.sgRender
+        .add(
+            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+                                .name("shape-mode"))
+                            .description("How the shapes are rendered."))
+                        .defaultValue(ShapeMode.Both))
+                    .visible(this.render::get))
+                .build()
+        );
+    private final Setting<SettingColor> sideColor = this.sgRender
+        .add(
+            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+                            .name("side-color"))
+                        .description("Side color of rendered blocks."))
+                    .defaultValue(new SettingColor(197, 137, 232, 10))
+                    .visible(this.render::get))
+                .build()
+        );
+    private final Setting<SettingColor> lineColor = this.sgRender
+        .add(
+            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+                            .name("line-color"))
+                        .description("Line color of rendered blocks."))
+                    .defaultValue(new SettingColor(0, 1, 255))
+                    .visible(this.render::get))
+                .build()
+        );
+    private static final double SCAFFOLD_ALIGN_EPS = 3.0;
+    private static final double REACH = 4.5;
+    private static final int ALIGN_TIMEOUT = 6;
+    private static final int PLACE_COOLDOWN = 6;
+    private static final int WINDOW_TICKS = 6;
+    private static final int WINDOW_MAX = 9;
+    private static final long RENDER_FADE_NANOS = 400000000L;
+    private final Mutable targetPos = new Mutable();
+    private final Map<BlockPos, Long> renderedBlocks = new HashMap<>();
+    private final Map<BlockPos, Integer> cooldown = new HashMap<>();
+    private final ArrayDeque<Integer> window = new ArrayDeque<>();
+    private int tick = 0;
     private int tickDelay = 0;
+    private BlockPos aimPos = null;
+    private BlockHitResult aimHit = null;
+    private int alignTicks = 0;
+    private ClientWorld placementLevel;
+    private final Color fadeSide = new Color();
+    private final Color fadeLine = new Color();
+
     public GrimScaffold() {
-        super(Bep.CATEGORY, "grim-scaffold", "Places blocks under you using GrimAC bypass.");
+        super(Bep.CATEGORY, "grim-scaffold", "Places blocks under you with Grim-compatible packets and rotations.");
     }
-    @Override
+
     public void onActivate() {
-        tickDelay = 0;
-        renderedBlocks.clear();
+        this.placementLevel = this.mc.world;
+        this.tick = 0;
+        this.tickDelay = 0;
+        this.renderedBlocks.clear();
+        this.cooldown.clear();
+        this.window.clear();
+        this.dropAim();
     }
+
+    public void onDeactivate() {
+        this.placementLevel = null;
+        this.renderedBlocks.clear();
+        this.cooldown.clear();
+        this.window.clear();
+        RotationUtils rot = RotationUtils.getInstance();
+        if (rot.isOwner(this)) {
+            rot.clearRotations(this);
+        }
+
+        this.dropAim();
+        SwapManager.getInstance().releaseNow(this);
+        DeepSwapManager.getInstance().restoreNow(this);
+    }
+
     @EventHandler
-    private void onTick(TickEvent.Pre event) {
-        if (mc.player == null || mc.world == null) return;
-        if (onlyOnClick.get() && !mc.options.useKey.isPressed()) return;
-        tickDelay++;
-        if (tickDelay < placeDelay.get()) return;
-        FindItemResult blockItem = findBlock();
-        if (!blockItem.found()) return;
-        if (!autoSwitch.get() && blockItem.getHand() == null) return;
-        List<BlockPos> placementPositions = getPlacementPositions();
-        if (placementPositions.isEmpty()) return;
-        if (autoSwitch.get() && blockItem.getHand() == null) {
-            InvUtils.swap(blockItem.slot(), true);
-        }
-        int blocksToPlace = getBlocksPerTick();
-        int placed = 0;
-        for (BlockPos pos : placementPositions) {
-            if (placed >= blocksToPlace) break;
-            if (rotationMode.get() == RotationMode.Precise) {
-                Vec3d hitVec = Vec3d.ofCenter(pos).add(0, 0.5, 0);
-                float[] rotations = RotationUtils.getRotationsTo(mc.player.getEyePos(), hitVec);
-                Rotations.rotate(rotations[0], rotations[1], () -> placeBlock(pos));
-            } else if (rotationMode.get() == RotationMode.Simple) {
-                Vec3d hitVec = Vec3d.ofCenter(pos).add(0, 0.5, 0);
-                float[] rotations = calculateSimpleRotations(hitVec);
-                Rotations.rotate(rotations[0], rotations[1], () -> placeBlock(pos));
-            } else {
-                placeBlock(pos);
+    private void onTick(Pre event) {
+        if (this.mc.player != null && this.mc.world != null && this.mc.player.isAlive()) {
+            if (this.placementLevel != this.mc.world) {
+                this.onDeactivate();
+                this.onActivate();
             }
-            placed++;
-        }
-        if (tower.get() && shouldTower()) {
-            mc.player.setVelocity(mc.player.getVelocity().x, towerSpeed.get(), mc.player.getVelocity().z);
+
+            this.tick++;
+            this.cooldown.values().removeIf(exp -> exp <= this.tick);
+            if (!this.renderedBlocks.isEmpty()) {
+                long now = System.nanoTime();
+                this.renderedBlocks.values().removeIf(placed -> now - placed >= 400000000L);
+            }
+
+            boolean towering = (Boolean)this.tower.get() && this.shouldTower();
+            if ((Boolean)this.onlyOnClick.get() && !this.mc.options.useKey.isPressed() && !towering) {
+                this.dropAim();
+            } else {
+                this.tickDelay++;
+                if (this.tickDelay >= BepSettings.placeDelay()) {
+                    List<BlockPos> candidates = this.getPlacementPositions();
+                    if (candidates.isEmpty()) {
+                        this.dropAim();
+                    } else {
+                        FindItemResult blockItem = this.findBlock(candidates.get(0));
+                        if (blockItem.found() && (BepSettings.swapEnabled() || blockItem.getHand() != null)) {
+                            if (this.rotationMode.get() != GrimScaffold.RotationMode.None) {
+                                BlockPos pos = candidates.get(0);
+                                if (!pos.equals(this.aimPos)) {
+                                    this.alignTicks = 0;
+                                }
+
+                                BlockHitResult hit = this.resolveHit(pos);
+                                if (hit == null || this.predictedState(pos, hit, blockItem) == null) {
+                                    this.cooldown.put(pos, this.tick + 6);
+                                    this.dropAim();
+                                } else if (this.windowBudget() > 0) {
+                                    RotationUtils rot = RotationUtils.getInstance();
+                                    if (this.rotationUnsafe()) {
+                                        if (rot.isOwner(this)) {
+                                            rot.clearRotations(this);
+                                        }
+
+                                        this.placeAt(pos, hit, blockItem);
+                                        this.dropAim();
+                                    } else {
+                                        double reach = Math.min(4.5, this.mc.player.getBlockInteractionRange());
+                                        if (!(this.mc.player.getEyePos().squaredDistanceTo(hit.getPos()) > reach * reach)
+                                            && PlacementSolver.faceVisible(this.mc.player.getEyePos(), hit.getPos(), hit.getSide())) {
+                                            float[] rotations = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), hit.getPos());
+                                            boolean claimed = this.rotationMode.get() == GrimScaffold.RotationMode.Simple
+                                                ? rot.setRotationSilentDirect(this, 35, rotations[0], rotations[1], BepSettings.aimTurnSpeed())
+                                                : rot.setRotationSilent(this, 35, rotations[0], rotations[1], BepSettings.aimTurnSpeed());
+                                            if (!claimed) {
+                                                this.placeAt(pos, hit, blockItem);
+                                                this.dropAim();
+                                            } else {
+                                                this.aimPos = pos.toImmutable();
+                                                this.aimHit = hit;
+                                            }
+                                        } else {
+                                            this.dropAim();
+                                        }
+                                    }
+                                }
+                            } else {
+                                this.dropAim();
+                                int budget = ScaffoldPlacementRules.tickBudget(this.getBlocksPerTick(), this.windowBudget());
+                                int placed = 0;
+
+                                for (BlockPos posx : candidates) {
+                                    if (placed >= budget) {
+                                        break;
+                                    }
+
+                                    BlockHitResult hit = this.resolveHit(posx);
+                                    if (hit == null) {
+                                        this.cooldown.put(posx, this.tick + 6);
+                                    } else {
+                                        if (!this.placeAt(posx, hit, blockItem)) {
+                                            break;
+                                        }
+
+                                        placed++;
+                                    }
+                                }
+                            }
+                        } else {
+                            this.dropAim();
+                        }
+                    }
+                }
+            }
+        } else {
+            this.onDeactivate();
         }
     }
+
+    @EventHandler
+    private void onTickPost(Post event) {
+        if (this.mc.player != null && this.mc.world != null) {
+            if (this.aimHit != null && this.aimPos != null) {
+                if (!this.canPlace(this.aimPos)) {
+                    this.dropAim();
+                } else {
+                    double reach = Math.min(4.5, this.mc.player.getBlockInteractionRange());
+                    if (!(GrimUtils.closestEyeDistanceSqTo(this.mc.player, new Box(this.aimHit.getBlockPos())) > reach * reach)
+                        && PlacementSolver.faceVisible(this.mc.player.getEyePos(), this.aimHit.getPos(), this.aimHit.getSide())) {
+                        RotationUtils rot = RotationUtils.getInstance();
+                        boolean aligned = rot.isRotating() && rot.isAlignedFor(this, 3.0);
+                        if (aligned && GrimUtils.sentAimHitsBlock(this.aimHit.getBlockPos(), reach) || ++this.alignTicks > 6) {
+                            FindItemResult blockItem = this.findBlock(this.aimPos);
+                            if (!blockItem.found()) {
+                                this.dropAim();
+                            } else {
+                                if (this.placeAt(this.aimPos, this.aimHit, blockItem)) {
+                                    this.dropAim();
+                                }
+                            }
+                        }
+                    } else {
+                        this.dropAim();
+                    }
+                }
+            }
+        }
+    }
+
+    private void dropAim() {
+        this.aimPos = null;
+        this.aimHit = null;
+        this.alignTicks = 0;
+        RotationUtils.getInstance().release(this);
+    }
+
+    private BlockHitResult resolveHit(BlockPos pos) {
+        double reach = Math.min(4.5, this.mc.player.getBlockInteractionRange());
+        BlockHitResult hit = PlacementUtils.getSupportHit(pos, reach);
+        return hit == null && BepSettings.allowAirPlace() ? PlacementUtils.getAirPlaceHit(pos, reach) : hit;
+    }
+
+    private boolean placeAt(BlockPos pos, BlockHitResult hit, FindItemResult blockItem) {
+        if (this.mc.getNetworkHandler() != null && this.canPlace(pos)) {
+            BlockState predicted = this.predictedState(pos, hit, blockItem);
+            if (predicted == null) {
+                this.cooldown.put(pos.toImmutable(), this.tick + 6);
+                return false;
+            } else {
+                Hand hand = blockItem.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND;
+                if (hand == Hand.MAIN_HAND && !SwapManager.getInstance().hold(this, blockItem.slot(), 35, BepSettings.silentSwap(), 2)) {
+                    return false;
+                } else if (!AirPlaceExecutor.place(hit, pos, hand, predicted)) {
+                    return false;
+                } else {
+                    this.cooldown.put(pos.toImmutable(), this.tick + 6);
+                    this.window.addLast(this.tick);
+                    if ((Boolean)this.render.get()) {
+                        this.renderedBlocks.put(pos.toImmutable(), System.nanoTime());
+                    }
+
+                    this.tickDelay = 0;
+                    return true;
+                }
+            }
+        } else {
+            return false;
+        }
+    }
+
+    private BlockState predictedState(BlockPos pos, BlockHitResult hit, FindItemResult blockItem) {
+        if (!this.mc.world.getWorldBorder().contains(hit.getBlockPos())) {
+            return null;
+        } else {
+            Hand hand = blockItem.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND;
+            ItemStack stack = blockItem.isOffhand() ? this.mc.player.getOffHandStack() : this.mc.player.getInventory().getStack(blockItem.slot());
+            if (stack.getItem() instanceof BlockItem item && !stack.isEmpty()) {
+                BlockHitResult wireHit = new BlockHitResult(hit.getPos(), hit.getSide(), hit.getBlockPos(), false);
+                RotationUtils rot = RotationUtils.getInstance();
+                ItemPlacementContext context = new PlacementContextSim(this.mc.player, hand, stack, wireHit, rot.getServerYaw(), rot.getServerPitch());
+                if (!context.canPlace()) {
+                    return null;
+                } else {
+                    context = item.getPlacementContext(context);
+                    if (context != null && context.getBlockPos().equals(pos)) {
+                        BlockState state = item.getPlacementState(context);
+                        return state != null && Block.isShapeFullCube(state.getCollisionShape(this.mc.world, pos)) ? state : null;
+                    } else {
+                        return null;
+                    }
+                }
+            } else {
+                return null;
+            }
+        }
+    }
+
+    private boolean rotationUnsafe() {
+        return !this.mc.player.isGliding() && !this.mc.player.isSwimming() && !this.mc.player.isUsingRiptide() && !this.mc.player.hasVehicle()
+            ? this.mc.player.isSprinting() && this.mc.player.isOnGround() && this.mc.options.jumpKey.isPressed()
+            : true;
+    }
+
+    private int windowBudget() {
+        while (!this.window.isEmpty() && this.window.peekFirst() <= this.tick - 6) {
+            this.window.pollFirst();
+        }
+
+        return 9 - this.window.size();
+    }
+
     private int getBlocksPerTick() {
-        if (!adaptiveSpeed.get()) return 1;
-        double velocity = Math.abs(mc.player.getVelocity().y);
-        if (velocity > 0.5) return maxBlocksPerTick.get();
-        if (velocity > 0.3) return Math.min(2, maxBlocksPerTick.get());
-        return 1;
+        if (!(Boolean)this.adaptiveSpeed.get()) {
+            return 1;
+        } else {
+            double velocity = Math.abs(this.mc.player.getVelocity().y);
+            if (velocity > 0.5) {
+                return (Integer)this.maxBlocksPerTick.get();
+            } else {
+                return velocity > 0.3 ? Math.min(2, (Integer)this.maxBlocksPerTick.get()) : 1;
+            }
+        }
     }
+
     private List<BlockPos> getPlacementPositions() {
         List<BlockPos> positions = new ArrayList<>();
-        Vec3d playerPos = mc.player.getEntityPos();
-        Vec3d velocity = mc.player.getVelocity();
+        Vec3d playerPos = this.mc.player.getEntityPos();
+        Vec3d velocity = this.mc.player.getVelocity();
         Vec3d predictedPos = playerPos;
-        if (velocityPredict.get() && Math.abs(velocity.y) > 0.1) {
-            double multiplier = velocityMultiplier.get();
+        if ((Boolean)this.velocityPredict.get() && Math.abs(velocity.y) > 0.1) {
+            double multiplier = (Double)this.velocityMultiplier.get();
             predictedPos = playerPos.add(velocity.x * multiplier, velocity.y * multiplier, velocity.z * multiplier);
         }
-        if (isMovingHorizontally() && extendDistance.get() > 0) {
-            Vec3d moveVec = getMovementVector();
-            predictedPos = predictedPos.add(moveVec.multiply(extendDistance.get()));
+
+        if (this.isMovingHorizontally() && (Double)this.extendDistance.get() > 0.0) {
+            Vec3d moveVec = this.getMovementVector();
+            predictedPos = predictedPos.add(moveVec.multiply((Double)this.extendDistance.get()));
         }
-        targetPos.set(predictedPos.x, playerPos.y - 1, predictedPos.z);
-        if (mc.world.getBlockState(targetPos).isReplaceable()) {
-            positions.add(targetPos.toImmutable());
+
+        this.targetPos.set(predictedPos.x, playerPos.y - 1.0, predictedPos.z);
+        if (this.canPlace(this.targetPos)) {
+            positions.add(this.targetPos.toImmutable());
         }
+
         if (Math.abs(velocity.y) > 0.4) {
-            BlockPos aboveTarget = targetPos.up().toImmutable();
-            if (mc.world.getBlockState(aboveTarget).isReplaceable()) {
-                positions.add(aboveTarget);
+            BlockPos belowTarget = this.targetPos.down().toImmutable();
+            if (this.canPlace(belowTarget)) {
+                positions.add(belowTarget);
             }
         }
+
         return positions;
     }
+
+    private boolean canPlace(BlockPos pos) {
+        if (this.cooldown.containsKey(pos)) {
+            return false;
+        } else if (this.mc.world.isOutOfHeightLimit(pos)) {
+            return false;
+        } else if (!this.mc.world.getWorldBorder().contains(pos)) {
+            return false;
+        } else {
+            return !this.mc.world.getBlockState(pos).isReplaceable() ? false : !this.mc.player.getBoundingBox().intersects(new Box(pos));
+        }
+    }
+
     private Vec3d getMovementVector() {
         Vec3d velocity = Vec3d.ZERO;
-        float yaw = mc.player.getYaw();
-        if (mc.options.forwardKey.isPressed()) {
-            velocity = velocity.add(Vec3d.fromPolar(0, yaw));
+        float yaw = this.mc.player.getYaw();
+        if (this.mc.options.forwardKey.isPressed()) {
+            velocity = velocity.add(Vec3d.fromPolar(0.0F, yaw));
         }
-        if (mc.options.backKey.isPressed()) {
-            velocity = velocity.add(Vec3d.fromPolar(0, yaw + 180));
+
+        if (this.mc.options.backKey.isPressed()) {
+            velocity = velocity.add(Vec3d.fromPolar(0.0F, yaw + 180.0F));
         }
-        if (mc.options.leftKey.isPressed()) {
-            velocity = velocity.add(Vec3d.fromPolar(0, yaw - 90));
+
+        if (this.mc.options.leftKey.isPressed()) {
+            velocity = velocity.add(Vec3d.fromPolar(0.0F, yaw - 90.0F));
         }
-        if (mc.options.rightKey.isPressed()) {
-            velocity = velocity.add(Vec3d.fromPolar(0, yaw + 90));
+
+        if (this.mc.options.rightKey.isPressed()) {
+            velocity = velocity.add(Vec3d.fromPolar(0.0F, yaw + 90.0F));
         }
-        if (velocity.lengthSquared() > 0) {
-            return velocity.normalize();
-        }
-        return velocity;
+
+        return velocity.lengthSquared() > 0.0 ? velocity.normalize() : velocity;
     }
+
     private boolean isMovingHorizontally() {
-        return mc.options.forwardKey.isPressed() ||
-               mc.options.backKey.isPressed() ||
-               mc.options.leftKey.isPressed() ||
-               mc.options.rightKey.isPressed();
+        return this.mc.options.forwardKey.isPressed()
+            || this.mc.options.backKey.isPressed()
+            || this.mc.options.leftKey.isPressed()
+            || this.mc.options.rightKey.isPressed();
     }
+
     private boolean shouldTower() {
-        return mc.options.jumpKey.isPressed() &&
-               !mc.options.sneakKey.isPressed() &&
-               !isMovingHorizontally();
+        return this.mc.options.jumpKey.isPressed() && !this.mc.options.sneakKey.isPressed() && !this.isMovingHorizontally();
     }
-    private void placeBlock(BlockPos pos) {
-        Direction side = Direction.UP;
-        BlockHitResult hitResult = new BlockHitResult(
-            Vec3d.ofCenter(pos),
-            side,
-            pos,
-            false
-        );
-        mc.player.networkHandler.sendPacket(
-            new PlayerActionC2SPacket(
-                PlayerActionC2SPacket.Action.SWAP_ITEM_WITH_OFFHAND,
-                BlockPos.ORIGIN,
-                Direction.DOWN
-            )
-        );
-        mc.player.networkHandler.sendPacket(
-            new PlayerInteractBlockC2SPacket(
-                Hand.OFF_HAND,
-                hitResult,
-                mc.player.currentScreenHandler.getRevision() + 2
-            )
-        );
-        mc.player.networkHandler.sendPacket(
-            new PlayerActionC2SPacket(
-                PlayerActionC2SPacket.Action.SWAP_ITEM_WITH_OFFHAND,
-                BlockPos.ORIGIN,
-                Direction.DOWN
-            )
-        );
-        mc.player.swingHand(Hand.MAIN_HAND);
-        renderedBlocks.add(pos.toImmutable());
-        tickDelay = 0;
+
+    private FindItemResult findBlock(BlockPos target) {
+        Predicate<ItemStack> isScaffoldBlock = itemStack -> {
+            if (itemStack.getItem() instanceof BlockItem blockItem) {
+                Block var5 = blockItem.getBlock();
+                if (this.blocksFilter.get() == GrimScaffold.ListMode.Blacklist && ((List)this.blocks.get()).contains(var5)) {
+                    return false;
+                } else if (this.blocksFilter.get() == GrimScaffold.ListMode.Whitelist && !((List)this.blocks.get()).contains(var5)) {
+                    return false;
+                } else {
+                    return !Block.isShapeFullCube(var5.getDefaultState().getCollisionShape(this.mc.world, target))
+                        ? false
+                        : !(var5 instanceof FallingBlock) || !FallingBlock.canFallThrough(this.mc.world.getBlockState(target.down()));
+                }
+            } else {
+                return false;
+            }
+        };
+        FindItemResult hotbar = InvUtils.findInHotbar(isScaffoldBlock);
+        if (hotbar.found()) {
+            if (hotbar.slot() == DeepSwapManager.getInstance().stagedSlot(this)) {
+                DeepSwapManager.getInstance().scheduleRestore(this, 2);
+            }
+
+            return hotbar;
+        } else if (!BepSettings.deepSwap()) {
+            return hotbar;
+        } else {
+            int slot = DeepSwapManager.getInstance().reach(this, isScaffoldBlock, 35, 2, true);
+            return slot == -1 ? hotbar : new FindItemResult(slot, this.mc.player.getInventory().getStack(slot).getCount());
+        }
     }
-    private float[] calculateSimpleRotations(Vec3d target) {
-        Vec3d eyePos = mc.player.getEyePos();
-        Vec3d diff = target.subtract(eyePos);
-        double diffX = diff.x;
-        double diffY = diff.y;
-        double diffZ = diff.z;
-        double diffXZ = Math.sqrt(diffX * diffX + diffZ * diffZ);
-        float yaw = (float) Math.toDegrees(Math.atan2(diffZ, diffX)) - 90.0f;
-        float pitch = (float) -Math.toDegrees(Math.atan2(diffY, diffXZ));
-        return new float[]{MathHelper.wrapDegrees(yaw), MathHelper.clamp(pitch, -90.0f, 90.0f)};
-    }
-    private FindItemResult findBlock() {
-        return InvUtils.findInHotbar(itemStack -> {
-            if (!(itemStack.getItem() instanceof BlockItem blockItem)) return false;
-            Block block = blockItem.getBlock();
-            if (blocksFilter.get() == ListMode.Blacklist && blocks.get().contains(block)) return false;
-            if (blocksFilter.get() == ListMode.Whitelist && !blocks.get().contains(block)) return false;
-            if (!Block.isShapeFullCube(block.getDefaultState().getCollisionShape(mc.world, targetPos))) return false;
-            if (block instanceof FallingBlock && FallingBlock.canFallThrough(mc.world.getBlockState(targetPos))) return false;
-            return true;
-        });
-    }
+
     @EventHandler
     private void onRender(Render3DEvent event) {
-        if (!render.get() || renderedBlocks.isEmpty()) return;
-        renderedBlocks.removeIf(pos -> !mc.world.getBlockState(pos).isReplaceable());
-        for (BlockPos pos : renderedBlocks) {
-            event.renderer.box(pos, sideColor.get(), lineColor.get(), shapeMode.get(), 0);
+        if ((Boolean)this.render.get() && !this.renderedBlocks.isEmpty()) {
+            long now = System.nanoTime();
+            this.renderedBlocks.values().removeIf(placed -> now - placed >= 400000000L);
+            SettingColor side = (SettingColor)this.sideColor.get();
+            SettingColor line = (SettingColor)this.lineColor.get();
+            ShapeMode mode = (ShapeMode)this.shapeMode.get();
+
+            for (Entry<BlockPos, Long> entry : this.renderedBlocks.entrySet()) {
+                float alpha = 1.0F - (float)(now - entry.getValue()) / 4.0E8F;
+                this.fadeSide.set(side.r, side.g, side.b, Math.round(side.a * alpha));
+                this.fadeLine.set(line.r, line.g, line.b, Math.round(line.a * alpha));
+                event.renderer.box(entry.getKey(), this.fadeSide, this.fadeLine, mode, 0);
+            }
         }
     }
+
     public boolean isSafeWalking() {
-        return isActive() && safeWalk.get();
+        return this.isActive()
+            && (Boolean)this.safeWalk.get()
+            && this.mc.player != null
+            && !this.mc.player.isGliding()
+            && !this.mc.player.isSwimming()
+            && !this.mc.player.hasVehicle();
     }
-    public enum ListMode {
+
+    public static enum ListMode {
         Whitelist,
-        Blacklist
+        Blacklist;
+
+        private ListMode() {
+        }
     }
-    public enum RotationMode {
+
+    public static enum RotationMode {
         None,
         Simple,
-        Precise
+        Precise;
+
+        private RotationMode() {
+        }
     }
 }

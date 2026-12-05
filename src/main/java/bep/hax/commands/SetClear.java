@@ -1,26 +1,30 @@
 package bep.hax.commands;
+
+import bep.hax.modules.StashMover;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.commands.Command;
+import meteordevelopment.meteorclient.systems.config.Config;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import bep.hax.modules.StashMover;
 import net.minecraft.command.CommandSource;
+
 public class SetClear extends Command {
     public SetClear() {
-        super("setclear", "Clear all StashMover area selections");
+        super("setclear", "Clear all StashMover area selections", new String[0]);
     }
-    @Override
+
     public void build(LiteralArgumentBuilder<CommandSource> builder) {
         builder.executes(context -> {
-            StashMover module = Modules.get().get(StashMover.class);
+            StashMover module = (StashMover)Modules.get().get(StashMover.class);
             if (module != null) {
                 module.clearAreas();
-                info("§cAll StashMover areas have been cleared");
-                String prefix = meteordevelopment.meteorclient.systems.config.Config.get().prefix.get();
-                info("§7Use §f" + prefix + "setinput §7and §f" + prefix + "setoutput §7to select new areas");
+                this.info("\u00a7cAll StashMover areas have been cleared", new Object[0]);
+                String prefix = (String)Config.get().prefix.get();
+                this.info("\u00a77Use \u00a7f%ssetinput \u00a77and \u00a7f%ssetoutput \u00a77to select new areas", new Object[]{prefix, prefix});
             } else {
-                error("StashMover module not found!");
+                this.error("StashMover module not found!", new Object[0]);
             }
-            return SINGLE_SUCCESS;
+
+            return 1;
         });
     }
 }

@@ -1,24 +1,34 @@
 package bep.hax.mixin.meteor;
+
+import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.InventoryManager;
-import meteordevelopment.meteorclient.events.packets.PacketEvent;
-import meteordevelopment.meteorclient.events.world.TickEvent;
-import meteordevelopment.meteorclient.settings.*;
+import bep.hax.util.NoSlowConfigHolder;
+import bep.hax.util.NoSlowItemPolicy;
+import bep.hax.util.RotationUtils;
+import meteordevelopment.meteorclient.MeteorClient;
+import meteordevelopment.meteorclient.events.game.GameLeftEvent;
+import meteordevelopment.meteorclient.events.packets.PacketEvent.Send;
+import meteordevelopment.meteorclient.events.world.TickEvent.Post;
+import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
+import meteordevelopment.meteorclient.settings.Setting;
+import meteordevelopment.meteorclient.settings.SettingGroup;
+import meteordevelopment.meteorclient.settings.EnumSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.movement.NoSlow;
+import meteordevelopment.meteorclient.utils.misc.input.Input;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.CobwebBlock;
-import net.minecraft.component.DataComponentTypes;
+import net.minecraft.util.Hand;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
+import net.minecraft.block.CobwebBlock;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.client.network.PendingUpdateManager;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.util.hit.HitResult.Type;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -26,97 +36,280 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import java.util.ArrayList;
-import java.util.List;
-import static meteordevelopment.meteorclient.MeteorClient.mc;
-@Mixin(value = NoSlow.class, remap = false)
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(
+    value = {NoSlow.class},
+    remap = false
+)
 public abstract class NoSlowMixin {
-    @Shadow @Final protected SettingGroup sgGeneral;
-    @Unique private Setting<Boolean> bephax$grimBypass;
-    @Unique private Setting<Boolean> bephax$grimV3Bypass;
-    @Unique private Setting<Boolean> bephax$grimWebBypass;
-    @Unique private Setting<Boolean> bephax$strictMode;
-    @Unique private Setting<Boolean> bephax$disableOnElytra;
-    @Unique private Setting<Double> bephax$inputMultiplier;
-    @Unique private Setting<Double> bephax$grimV3Multiplier;
-    @Unique private boolean bephax$sneaking = false;
-    @Unique private int bephax$sequenceId = 0;
-    @Inject(method = "<init>", at = @At("TAIL"))
+    @Shadow
+    @Final
+    protected SettingGroup sgGeneral;
+    @Shadow
+    @Final
+    private Setting<Boolean> items;
+    @Unique
+    private Setting<NoSlowConfigHolder.Mode> bephax$grimMode;
+    @Unique
+    private Setting<Boolean> bephax$grimWebBypass;
+    @Unique
+    private Setting<Boolean> bephax$strictMode;
+    @Unique
+    private Setting<Boolean> bephax$disableOnElytra;
+    @Unique
+    private Setting<Boolean> bephax$sprintWhileUsing;
+    @Unique
+    private Setting<Integer> bephax$unslowedTicks;
+    @Unique
+    private KeyBinding bephax$webAttackKey;
+    @Unique
+    private int bephax$dutyTick = 1;
+    @Unique
+    private boolean bephax$unslowed = false;
+
+    public NoSlowMixin() {
+    }
+
+    @Inject(
+        method = {"<init>"},
+        at = {@At("TAIL")}
+    )
     private void onInit(CallbackInfo ci) {
-        bephax$grimBypass = sgGeneral.add(new BoolSetting.Builder()
-            .name("grim-bypass")
-            .description("Bypasses GrimAC using opposite hand interaction packets")
-            .defaultValue(false)
-            .build()
+        this.bephax$grimMode = this.sgGeneral
+            .add(
+                new Builder<NoSlowConfigHolder.Mode>()
+                    .name("grim-mode")
+                    .description(
+                        "Which generation of Grim to bypass. HandSwap and V3 are resynced by current Grim, so only DutyCycle still works on an up-to-date server."
+                    )
+                    .defaultValue(NoSlowConfigHolder.Mode.DutyCycle)
+                    .onChanged(v -> NoSlowConfigHolder.setModeSetting(this.bephax$grimMode))
+                    .build()
+            );
+        NoSlowConfigHolder.setModeSetting(this.bephax$grimMode);
+        this.bephax$grimWebBypass = this.sgGeneral
+            .add(
+                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                .name("grim-web-bypass"))
+                            .description("Automatically mine the cobweb you are looking at while inside it, using normal mining progress."))
+                        .defaultValue(false))
+                    .build()
+            );
+        this.bephax$strictMode = this.sgGeneral
+            .add(
+                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                    .name("strict-mode"))
+                                .description("Strict NCP bypass for ground slowdowns"))
+                            .defaultValue(true))
+                        .onChanged(v -> NoSlowConfigHolder.resetBedExperiment()))
+                    .build()
+            );
+        this.bephax$disableOnElytra = this.sgGeneral
+            .add(
+                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                .name("disable-on-elytra"))
+                            .description("Disables NoSlow while flying with an elytra"))
+                        .defaultValue(true))
+                    .build()
+            );
+        this.bephax$unslowedTicks = this.sgGeneral
+            .add(
+                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                                        .name("unslowed-ticks"))
+                                    .description(
+                                        "Unslowed ticks between each slowed one. 1 is the only value Grim cannot flag; above that you rely on violation decay."
+                                    ))
+                                .defaultValue(1))
+                            .range(1, 5)
+                            .sliderRange(1, 5)
+                            .onChanged(v -> NoSlowConfigHolder.resetBedExperiment()))
+                        .visible(() -> this.bephax$grimMode.get() == NoSlowConfigHolder.Mode.DutyCycle))
+                    .build()
+            );
+        this.bephax$sprintWhileUsing = this.sgGeneral
+            .add(
+                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                    .name("sprint-while-using"))
+                                .description(
+                                    "Allow starting a sprint while using an item. Exempt in the pinned Grim check on native 26.2; translated versions may differ."
+                                ))
+                            .defaultValue(true))
+                        .onChanged(v -> NoSlowConfigHolder.setSprintWhileUsingSetting(this.bephax$sprintWhileUsing)))
+                    .build()
+            );
+        NoSlowConfigHolder.setSprintWhileUsingSetting(this.bephax$sprintWhileUsing);
+        SettingGroup experimental = ((NoSlow)(Object)this).settings.createGroup("Experimental", false);
+        Setting<Boolean> bed = experimental.add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                .name("experimental-bed-noslow"))
+                            .description(
+                                "Bed-top NoSlow experiment, unverified live. Requires native 26.2 protocol, DutyCycle, unslowed-ticks 1, strict-mode off and NoSlow alone."
+                            ))
+                        .defaultValue(false))
+                    .onChanged(v -> NoSlowConfigHolder.resetBedExperiment()))
+                .build()
         );
-        bephax$grimV3Bypass = sgGeneral.add(new BoolSetting.Builder()
-            .name("grim-v3-bypass")
-            .description("Bypasses GrimAC V3 using item use timing checks")
-            .defaultValue(false)
-            .build()
+        Setting<Boolean> debug = experimental.add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                .name("experimental-bed-debug"))
+                            .description(
+                                "Log relative input, movement and eligibility, also with the experiment off. Rate limited; no coordinates or item identities."
+                            ))
+                        .defaultValue(false))
+                    .onChanged(NoSlowConfigHolder::setBedDebugEnabled))
+                .build()
         );
-        bephax$grimWebBypass = sgGeneral.add(new BoolSetting.Builder()
-            .name("grim-web-bypass")
-            .description("Bypasses GrimAC web slowdown using block break packets")
-            .defaultValue(false)
-            .build()
-        );
-        bephax$strictMode = sgGeneral.add(new BoolSetting.Builder()
-            .name("strict-mode")
-            .description("Strict NCP bypass for ground slowdowns")
-            .defaultValue(false)
-            .build()
-        );
-        bephax$disableOnElytra = sgGeneral.add(new BoolSetting.Builder()
-            .name("disable-on-elytra")
-            .description("Disables NoSlow while flying with an elytra")
-            .defaultValue(true)
-            .build()
-        );
-        bephax$inputMultiplier = sgGeneral.add(new DoubleSetting.Builder()
-            .name("input-multiplier")
-            .description("Multiplier for movement input (Grim bypass mode)")
-            .defaultValue(5.0)
-            .min(1.0)
-            .max(10.0)
-            .sliderMin(1.0)
-            .sliderMax(10.0)
-            .visible(() -> !bephax$grimV3Bypass.get())
-            .build()
-        );
-        bephax$grimV3Multiplier = sgGeneral.add(new DoubleSetting.Builder()
-            .name("grimv3-multiplier")
-            .description("Multiplier for GrimV3 bypass (try 3.0-5.0 if detected)")
-            .defaultValue(5.0)
-            .min(1.0)
-            .max(10.0)
-            .sliderRange(1.0, 10.0)
-            .decimalPlaces(1)
-            .visible(() -> bephax$grimV3Bypass.get())
-            .build()
-        );
+        NoSlowConfigHolder.configureBedExperiment(bed, debug, this.items, this.bephax$strictMode, this.bephax$unslowedTicks);
     }
+
+    @Inject(
+        method = {"onActivate"},
+        at = {@At("HEAD")},
+        require = 0
+    )
+    private void bephax$resetBedOnActivate(CallbackInfo ci) {
+        this.bephax$releaseWebAttack();
+        this.bephax$dutyTick = (Integer)this.bephax$unslowedTicks.get();
+        this.bephax$unslowed = false;
+        NoSlowConfigHolder.resetBedExperiment();
+    }
+
+    @Unique
     @EventHandler
-    @Inject(method = "onPreTick", at = @At("HEAD"), cancellable = true, require = 0)
-    private void bephax$onPreTick(TickEvent.Pre event, CallbackInfo ci) {
-        if (mc.player == null || mc.world == null) return;
-        NoSlow noSlow = (NoSlow) (Object) this;
-        if (!noSlow.isActive()) return;
-        if (bephax$disableOnElytra.get() && mc.player.isGliding()) return;
-        if (bephax$grimBypass.get() && mc.player.isUsingItem() && !mc.player.isSneaking()) {
-            if (mc.player.getActiveHand() == Hand.OFF_HAND && bephax$checkStack(mc.player.getMainHandStack())) {
-                mc.getNetworkHandler().sendPacket(new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, bephax$sequenceId++, mc.player.getYaw(), mc.player.getPitch()));
-            } else if (bephax$checkStack(mc.player.getOffHandStack())) {
-                mc.getNetworkHandler().sendPacket(new PlayerInteractItemC2SPacket(Hand.OFF_HAND, bephax$sequenceId++, mc.player.getYaw(), mc.player.getPitch()));
-            }
+    private void bephax$onDutyTick(Pre event) {
+        NoSlow noSlow = (NoSlow)(Object)this;
+        int span = (Integer)this.bephax$unslowedTicks.get();
+        if (MeteorClient.mc.player != null
+            && noSlow.isActive()
+            && this.bephax$grimMode.get() == NoSlowConfigHolder.Mode.DutyCycle
+            && MeteorClient.mc.player.isUsingItem()) {
+            this.bephax$unslowed = this.bephax$dutyTick < span;
+            this.bephax$dutyTick = this.bephax$dutyTick >= span ? 0 : this.bephax$dutyTick + 1;
+        } else {
+            this.bephax$dutyTick = span;
+            this.bephax$unslowed = false;
         }
-        if ((bephax$grimBypass.get() || bephax$grimV3Bypass.get()) && bephax$grimWebBypass.get()) {
-            Box bb = bephax$grimBypass.get() ? mc.player.getBoundingBox().expand(1.0) : mc.player.getBoundingBox();
-            for (BlockPos pos : bephax$getIntersectingWebs(bb)) {
-                mc.getNetworkHandler().sendPacket(new PlayerActionC2SPacket(PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK, pos, Direction.DOWN));
+    }
+
+    @Inject(
+        method = {"items"},
+        at = {@At("HEAD")},
+        cancellable = true,
+        require = 1
+    )
+    private void bephax$items(CallbackInfoReturnable<Boolean> cir) {
+        int bedDecision = NoSlowConfigHolder.bedInputDecision();
+        if (bedDecision < 0) {
+            this.bephax$dutyTick = 0;
+            this.bephax$unslowed = false;
+        }
+
+        if (!NoSlowItemPolicy.permitsOverride(
+            MeteorClient.mc.player != null && MeteorClient.mc.player.isGliding(),
+            (Boolean)this.bephax$disableOnElytra.get(),
+            this.bephax$grimMode.get() == NoSlowConfigHolder.Mode.DutyCycle,
+            MeteorClient.mc.player != null && MeteorClient.mc.player.isUsingItem(),
+            this.bephax$unslowed,
+            bedDecision
+        )) {
+            cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(
+        method = {"onPreTick"},
+        at = {@At("HEAD")},
+        require = 1
+    )
+    private void bephax$onPreTick(Pre event, CallbackInfo ci) {
+        this.bephax$releaseWebAttack();
+        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null && MeteorClient.mc.interactionManager != null) {
+            NoSlow noSlow = (NoSlow)(Object)this;
+            if (noSlow.isActive()) {
+                if (!(Boolean)this.bephax$disableOnElytra.get() || !MeteorClient.mc.player.isGliding()) {
+                    NoSlowConfigHolder.Mode mode = (NoSlowConfigHolder.Mode)this.bephax$grimMode.get();
+                    if (mode == NoSlowConfigHolder.Mode.HandSwap && MeteorClient.mc.player.isUsingItem() && !MeteorClient.mc.player.isSneaking()) {
+                        if (MeteorClient.mc.player.getActiveHand() == Hand.OFF_HAND
+                            && this.bephax$checkStack(MeteorClient.mc.player.getMainHandStack())) {
+                            this.bephax$claimHand(Hand.MAIN_HAND);
+                        } else if (this.bephax$checkStack(MeteorClient.mc.player.getOffHandStack())) {
+                            this.bephax$claimHand(Hand.OFF_HAND);
+                        }
+                    }
+
+                    if (mode == NoSlowConfigHolder.Mode.V3
+                        && MeteorClient.mc.player.isUsingItem()
+                        && !MeteorClient.mc.player.isSneaking()
+                        && MeteorClient.mc.player.getActiveHand() == Hand.OFF_HAND) {
+                        this.bephax$claimHand(Hand.MAIN_HAND);
+                    }
+
+                    if (mode != NoSlowConfigHolder.Mode.None
+                        && (Boolean)this.bephax$grimWebBypass.get()
+                        && MeteorClient.mc.player.isAlive()
+                        && !MeteorClient.mc.player.isUsingItem()
+                        && MeteorClient.mc.currentScreen == null
+                        && !MeteorClient.mc.options.useKey.isPressed()
+                        && !MeteorClient.mc.options.attackKey.isPressed()
+                        && MeteorClient.mc.getCameraEntity() == MeteorClient.mc.player) {
+                        if (MeteorClient.mc.player.getCrosshairTarget(1.0F, MeteorClient.mc.player) instanceof BlockHitResult hit
+                            && hit.getType() == Type.BLOCK) {
+                            if (MeteorClient.mc.world.getBlockState(hit.getBlockPos()).getBlock() instanceof CobwebBlock) {
+                                if (MeteorClient.mc.player.getBoundingBox().intersects(new Box(hit.getBlockPos()))) {
+                                    this.bephax$webAttackKey = MeteorClient.mc.options.attackKey;
+                                    this.bephax$webAttackKey.setPressed(true);
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
+
+    @Unique
+    @EventHandler
+    private void bephax$afterWebTick(Post event) {
+        this.bephax$releaseWebAttack();
+    }
+
+    @Unique
+    @EventHandler
+    private void bephax$leaveWebWorld(GameLeftEvent event) {
+        this.bephax$releaseWebAttack();
+    }
+
+    public void onDeactivate() {
+        this.bephax$releaseWebAttack();
+        NoSlowConfigHolder.resetBedExperiment();
+    }
+
+    @Unique
+    private void bephax$claimHand(Hand hand) {
+        float sentYaw = RotationUtils.getInstance().getSentYaw();
+        float sentPitch = RotationUtils.getInstance().getSentPitch();
+        PendingUpdateManager prediction = MeteorClient.mc.world.getPendingUpdateManager().incrementSequence();
+
+        try {
+            MeteorClient.mc.getNetworkHandler().sendPacket(new PlayerInteractItemC2SPacket(hand, prediction.getSequence(), sentYaw, sentPitch));
+        } catch (Throwable var8) {
+            if (prediction != null) {
+                try {
+                    prediction.close();
+                } catch (Throwable var7) {
+                    var8.addSuppressed(var7);
+                }
+            }
+
+            throw var8;
+        }
+
+        if (prediction != null) {
+            prediction.close();
+        }
+    }
+
     @Unique
     private boolean bephax$checkStack(ItemStack stack) {
         return !stack.getComponents().contains(DataComponentTypes.FOOD)
@@ -124,58 +317,69 @@ public abstract class NoSlowMixin {
             && stack.getItem() != Items.CROSSBOW
             && stack.getItem() != Items.SHIELD;
     }
+
+    @Unique
+    private void bephax$releaseWebAttack() {
+        if (this.bephax$webAttackKey != null) {
+            this.bephax$webAttackKey.setPressed(Input.isPressed(this.bephax$webAttackKey));
+            this.bephax$webAttackKey = null;
+        }
+    }
+
     @Unique
     private boolean bephax$checkSlowed() {
-        if (mc.player == null) return false;
-        if (bephax$grimV3Bypass.get() && !bephax$checkGrimNew()) {
+        if (MeteorClient.mc.player == null) {
             return false;
+        } else {
+            NoSlowConfigHolder.Mode mode = (NoSlowConfigHolder.Mode)this.bephax$grimMode.get();
+            return mode == NoSlowConfigHolder.Mode.V3 && !this.bephax$checkGrimNew()
+                ? false
+                : !MeteorClient.mc.player.isRiding()
+                    && !MeteorClient.mc.player.isSneaking()
+                    && (
+                        MeteorClient.mc.player.isUsingItem()
+                            || MeteorClient.mc.player.isBlocking() && mode != NoSlowConfigHolder.Mode.V3 && mode != NoSlowConfigHolder.Mode.HandSwap
+                    );
         }
-        return !mc.player.isRiding()
-            && !mc.player.isSneaking()
-            && (mc.player.isUsingItem() || (mc.player.isBlocking() && !bephax$grimV3Bypass.get() && !bephax$grimBypass.get()));
     }
+
     @Unique
     private boolean bephax$checkGrimNew() {
-        if (mc.player == null) return true;
-        return !mc.player.isSneaking()
-            && !mc.player.isCrawling()
-            && !mc.player.isRiding()
-            && (mc.player.getItemUseTimeLeft() < 5 || ((mc.player.getItemUseTime() > 1) && mc.player.getItemUseTime() % 2 != 0));
+        return MeteorClient.mc.player == null
+            ? true
+            : !MeteorClient.mc.player.isSneaking()
+                && !MeteorClient.mc.player.isCrawling()
+                && !MeteorClient.mc.player.isRiding()
+                && (
+                    MeteorClient.mc.player.getItemUseTimeLeft() < 5
+                        || MeteorClient.mc.player.getItemUseTime() > 1 && MeteorClient.mc.player.getItemUseTime() % 2 != 0
+                );
     }
+
     @Unique
-    private List<BlockPos> bephax$getIntersectingWebs(Box boundingBox) {
-        List<BlockPos> blocks = new ArrayList<>();
-        if (mc.world == null) return blocks;
-        int minX = (int) Math.floor(boundingBox.minX);
-        int minY = (int) Math.floor(boundingBox.minY);
-        int minZ = (int) Math.floor(boundingBox.minZ);
-        int maxX = (int) Math.ceil(boundingBox.maxX);
-        int maxY = (int) Math.ceil(boundingBox.maxY);
-        int maxZ = (int) Math.ceil(boundingBox.maxZ);
-        for (int x = minX; x < maxX; x++) {
-            for (int y = minY; y < maxY; y++) {
-                for (int z = minZ; z < maxZ; z++) {
-                    BlockPos pos = new BlockPos(x, y, z);
-                    BlockState state = mc.world.getBlockState(pos);
-                    if (state.getBlock() instanceof CobwebBlock) {
-                        blocks.add(pos);
+    @EventHandler
+    private void onPacketSend(Send event) {
+        if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
+            NoSlow noSlow = (NoSlow)(Object)this;
+            if (noSlow.isActive()) {
+                if (!(Boolean)this.bephax$disableOnElytra.get() || !MeteorClient.mc.player.isGliding()) {
+                    if ((Boolean)this.bephax$strictMode.get() && event.packet instanceof PlayerMoveC2SPacket packet) {
+                        if (!packet.changesPosition()) {
+                            return;
+                        }
+
+                        if (!this.bephax$checkSlowed()) {
+                            return;
+                        }
+
+                        if (SwapManager.getInstance().isForeignSession(this, Integer.MIN_VALUE)) {
+                            return;
+                        }
+
+                        InventoryManager.getInstance().setSlotForced(((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot());
                     }
                 }
             }
-        }
-        return blocks;
-    }
-    @Unique
-    @EventHandler
-    private void onPacketSend(PacketEvent.Send event) {
-        if (mc.player == null || mc.world == null) return;
-        NoSlow noSlow = (NoSlow) (Object) this;
-        if (!noSlow.isActive()) return;
-        if (bephax$disableOnElytra.get() && mc.player.isGliding()) return;
-        if (bephax$strictMode.get() && event.packet instanceof PlayerMoveC2SPacket packet) {
-            if (!packet.changesPosition()) return;
-            if (!bephax$checkSlowed()) return;
-            InventoryManager.getInstance().setSlotForced(((PlayerInventoryAccessor) mc.player.getInventory()).getSelectedSlot());
         }
     }
 }

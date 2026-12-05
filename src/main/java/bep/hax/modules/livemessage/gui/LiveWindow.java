@@ -1,15 +1,18 @@
 package bep.hax.modules.livemessage.gui;
-import bep.hax.modules.livemessage.LiveMessage;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
-import org.lwjgl.glfw.GLFW;
+
+import bep.hax.util.Lang;
 import java.util.ArrayList;
 import java.util.List;
-import static bep.hax.modules.livemessage.gui.GuiUtil.*;
+import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.input.CharInput;
+import net.minecraft.client.input.KeyInput;
+import net.minecraft.util.Identifier;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.util.math.MathHelper;
+import org.lwjgl.glfw.GLFW;
+
 public class LiveWindow {
     private static final Identifier ICONS_TEXTURE = Identifier.of("livemessage", "icons.png");
     public static int titlebarHeight = 17;
@@ -33,21 +36,207 @@ public class LiveWindow {
     public boolean closeButton = true;
     public int primaryColor = 0;
     public TextRenderer fontRenderer;
-    boolean animateIn = true;
-    long animateInStart;
     protected MinecraftClient mc;
-    LiveWindow() {
-        mc = MinecraftClient.getInstance();
-        x = (int) (Math.random() * (LivemessageGui.screenWidth - w));
-        y = (int) (Math.random() * (LivemessageGui.screenHeight - h));
-        fontRenderer = mc.textRenderer;
-        primaryColor = GuiUtil.getWindowColor(mc.player.getUuid());
-        if (LivemessageGui.liveWindows.size() > 0)
+    protected List<LiveWindow.LiveButton> liveButtons = new ArrayList<>();
+    protected KeyInput lastKeyInput;
+    protected CharInput lastCharInput;
+
+    public LiveWindow() {
+        this.mc = MinecraftClient.getInstance();
+        this.x = (int)(Math.random() * (LivemessageGui.screenWidth - this.w));
+        this.y = (int)(Math.random() * (LivemessageGui.screenHeight - this.h));
+        this.fontRenderer = this.mc.textRenderer;
+        this.primaryColor = GuiUtil.getWindowColor(this.mc.player.getUuid());
+        if (LivemessageGui.liveWindows.size() > 0) {
             LivemessageGui.liveWindows.get(LivemessageGui.liveWindows.size() - 1).deactivateWindow();
-        animateInStart = System.currentTimeMillis();
+        }
     }
-    List<LiveButton> liveButtons = new ArrayList<>();
-    class LiveButton {
+
+    protected void drawText(DrawContext context, String text, int x, int y, int color, boolean shadow) {
+        context.drawText(this.fontRenderer, text, x, y, GuiUtil.fade(color), shadow);
+    }
+
+    protected int getTextWidth(String text) {
+        return this.fontRenderer.getWidth(text);
+    }
+
+    protected int getTextHeight() {
+        return 9;
+    }
+
+    public void mouseReleased(int mouseX, int mouseY, int state) {
+        this.dragging = false;
+        this.resizing = false;
+        this.clicked = false;
+    }
+
+    public void mouseMove(int mouseX, int mouseY) {
+        this.lastMouseX = mouseX;
+        this.lastMouseY = mouseY;
+    }
+
+    public boolean mouseInRect(int x, int y, int w, int h, int mouseX, int mouseY) {
+        return mouseX > this.x + x && mouseX < this.x + x + w && mouseY > this.y + y && mouseY < this.y + y + h;
+    }
+
+    public void keyTyped(char typedChar, int keyCode) {
+        if (keyCode == 258 && LivemessageGui.liveWindows.size() > 1) {
+            if (GLFW.glfwGetKey(this.mc.getWindow().getHandle(), 340) == 1) {
+                LiveWindow tempWindow = LivemessageGui.liveWindows.get(0);
+                LivemessageGui.liveWindows.remove(0);
+                tempWindow.activateWindow();
+                LivemessageGui.liveWindows.add(tempWindow);
+            } else {
+                LivemessageGui.liveWindows.removeIf(it -> it == this);
+                LivemessageGui.liveWindows.add(0, this);
+                LivemessageGui.liveWindows.get(LivemessageGui.liveWindows.size() - 1).activateWindow();
+            }
+
+            this.deactivateWindow();
+        }
+    }
+
+    public void handleKeyInput(KeyInput input) {
+        this.lastKeyInput = input;
+    }
+
+    public void handleCharInput(CharInput input) {
+        this.lastCharInput = input;
+    }
+
+    protected void onClose() {
+    }
+
+    public void mouseClicked(int mouseX, int mouseY, int mouseButton) {
+        this.clicked = true;
+        if (this.closeButton
+            && mouseX > this.x + this.w - 13
+            && mouseX < this.x + this.w - 2
+            && mouseY > this.y + 3
+            && mouseY < this.y + 14
+            && LivemessageGui.liveWindows.size() > 1) {
+            LivemessageGui.liveWindows.get(LivemessageGui.liveWindows.size() - 2).activateWindow();
+            this.onClose();
+            LivemessageGui.liveWindows.removeIf(it -> it == this);
+        }
+
+        if (mouseX > this.x && mouseX < this.x + this.w && mouseY > this.y && mouseY < this.y + 20) {
+            this.dragging = true;
+            this.resizing = false;
+            this.dragX = mouseX - this.x;
+            this.dragY = mouseY - this.y;
+        } else if (mouseX > this.x + this.w - 7 && mouseX < this.x + this.w + 3 && mouseY > this.y + this.h - 7 && mouseY < this.y + this.h + 3) {
+            this.dragging = false;
+            this.resizing = true;
+            this.dragX = mouseX - this.x - this.w;
+            this.dragY = mouseY - this.y - this.h;
+        }
+    }
+
+    public boolean mouseInWindow(int mouseX, int mouseY) {
+        return mouseX > this.x && mouseX < this.x + this.w && mouseY > this.y && mouseY < this.y + this.h;
+    }
+
+    public void handleMouseDrag(double mouseX, double mouseY) {
+        if (this.dragging || this.resizing) {
+            if (this.dragging) {
+                this.x = Math.max(0, (int)mouseX - this.dragX);
+                this.y = Math.max(0, (int)mouseY - this.dragY);
+            } else if (this.resizing) {
+                this.w = MathHelper.clamp((int)mouseX - this.dragX - this.x, this.minw, this.maxw);
+                this.h = MathHelper.clamp((int)mouseY - this.dragY - this.y, this.minh, this.maxh);
+            }
+        }
+    }
+
+    public void mouseWheel(int mWheelState) {
+    }
+
+    public void activateWindow() {
+        this.active = true;
+    }
+
+    public void deactivateWindow() {
+        this.active = false;
+        this.mouseReleased(this.lastMouseX, this.lastMouseY, 0);
+    }
+
+    public void preDrawWindow(DrawContext context) {
+        if (this.fontRenderer == null) {
+            this.fontRenderer = this.mc.textRenderer;
+        }
+
+        if (this.x + this.w > LivemessageGui.screenWidth) {
+            this.x = LivemessageGui.screenWidth - this.w;
+        }
+
+        if (this.y + this.h > LivemessageGui.screenHeight) {
+            this.y = LivemessageGui.screenHeight - this.h;
+        }
+
+        if (this.x < 0) {
+            this.x = 0;
+        }
+
+        if (this.y < 0) {
+            this.y = 0;
+        }
+
+        if (this.x + this.w > LivemessageGui.screenWidth) {
+            this.w = Math.max(LivemessageGui.screenWidth, this.minw);
+        }
+
+        if (this.y + this.h > LivemessageGui.screenHeight) {
+            this.h = Math.max(LivemessageGui.screenHeight, this.minh);
+        }
+
+        context.getMatrices().translate(this.x, this.y);
+        int bgColor = GuiUtil.getRGB(32, 32, 32);
+        int fgColor = this.active ? this.primaryColor : GuiUtil.getRGB(128, 128, 128);
+        this.drawWindow(context, bgColor, fgColor);
+        context.getMatrices().translate(-this.x, -this.y);
+    }
+
+    public void drawTextFields(DrawContext context) {
+    }
+
+    public void drawWindow(DrawContext context, int bgColor, int fgColor) {
+        GuiUtil.drawRect(context, 0, 0, this.w, this.h, bgColor);
+        this.drawRectOutline(context, 0, 0, this.w, this.h, fgColor);
+        GuiUtil.drawRect(context, 0, 0, this.w, titlebarHeight, fgColor);
+        this.drawText(context, this.title, 5, 5, -1, false);
+        if (this.closeButton) {
+            GuiUtil.drawRect(context, this.w - 13, 3, 11, 11, bgColor);
+            int closeX = this.w - 13;
+            int closeY = 3;
+            int xColor = GuiUtil.fade(GuiUtil.getRGB(255, 64, 64));
+            context.fill(closeX + 3, closeY + 3, closeX + 4, closeY + 9, xColor);
+            context.fill(closeX + 4, closeY + 4, closeX + 5, closeY + 8, xColor);
+            context.fill(closeX + 7, closeY + 3, closeX + 8, closeY + 9, xColor);
+            context.fill(closeX + 6, closeY + 4, closeX + 7, closeY + 8, xColor);
+        }
+
+        this.drawRectHalf(context, this.w - 6, this.h - 6, 6, 6, false, fgColor);
+    }
+
+    public void drawRectHalf(DrawContext context, int x, int y, int w, int h, boolean top, int color) {
+        color = GuiUtil.fade(color);
+        if (top) {
+            context.fill(x, y, x + w, y + h / 2, color);
+        } else {
+            context.fill(x + w / 2, y + h / 2, x + w, y + h, color);
+        }
+    }
+
+    public void drawRectOutline(DrawContext context, int x, int y, int w, int h, int color) {
+        color = GuiUtil.fade(color);
+        context.fill(x, y, x + w, y + 1, color);
+        context.fill(x, y + h - 1, x + w, y + h, color);
+        context.fill(x, y, x + 1, y + h, color);
+        context.fill(x + w - 1, y, x + w, y + h, color);
+    }
+
+    public class LiveButton {
         public int id;
         public int bx;
         public int by;
@@ -59,11 +248,14 @@ public class LiveWindow {
         public int iconIndex = -1;
         public boolean iconActive = false;
         public int iconColor = -1;
-        public int idleColor = getSingleRGB(64);
-        public int hoverColor = getSingleRGB(96);
-        public int textColor = getSingleRGB(255);
+        public int textColor = GuiUtil.getSingleRGB(255);
         public Runnable action;
-        LiveButton(int id, int x, int y, int w, int h, boolean negativeX, String btnText, String tooltipText, Runnable action) {
+        public Identifier customTexture = null;
+        public int customTextureWidth = 9;
+        public int customTextureHeight = 9;
+        public boolean visible = true;
+
+        public LiveButton(int id, int x, int y, int w, int h, boolean negativeX, String btnText, String tooltipText, Runnable action) {
             this.id = id;
             this.bx = x;
             this.by = y;
@@ -74,201 +266,150 @@ public class LiveWindow {
             this.action = action;
             this.negativeX = negativeX;
         }
-        LiveButton(int id, int x, int y, int w, int h, boolean negativeX, int iconIndex, String tooltipText, Runnable action) {
+
+        public LiveButton(int id, int x, int y, int w, int h, boolean negativeX, int iconIndex, String tooltipText, Runnable action) {
             this(id, x, y, w, h, negativeX, "", tooltipText, action);
             this.iconIndex = iconIndex;
         }
+
+        public LiveButton(int id, int x, int y, int w, int h, boolean negativeX, Identifier texture, String tooltipText, Runnable action) {
+            this(id, x, y, w, h, negativeX, "", tooltipText, action);
+            this.customTexture = texture;
+            this.iconIndex = 0;
+        }
+
         public int gx() {
-            return negativeX ? (w - bx) : bx;
+            return this.negativeX ? LiveWindow.this.w - this.bx : this.bx;
         }
-        public void runIfClicked() {
-            if (isMouseOver())
-                action.run();
-        }
+
         public boolean isMouseOver() {
-            return mouseInRect(gx(), by, bw, bh, lastMouseX, lastMouseY);
+            return this.visible && LiveWindow.this.mouseInRect(this.gx(), this.by, this.bw, this.bh, LiveWindow.this.lastMouseX, LiveWindow.this.lastMouseY);
         }
+
         public void draw(DrawContext context) {
-            int bgColor = isMouseOver() ? getSingleRGB(96) : getSingleRGB(64);
-            drawRect(context, gx(), by, bw, bh, bgColor);
-            int borderColor = isMouseOver() ? getSingleRGB(192) : getSingleRGB(96);
-            context.fill(gx(), by, gx() + bw, by + 1, borderColor);
-            context.fill(gx(), by + bh - 1, gx() + bw, by + bh, borderColor);
-            context.fill(gx(), by, gx() + 1, by + bh, borderColor);
-            context.fill(gx() + bw - 1, by, gx() + bw, by + bh, borderColor);
-            if (iconIndex >= 0) {
-                int iconX = gx() + 1;
-                int iconY = by + 1;
-                int texU = iconIndex * 9;
-                context.drawTexture(RenderPipelines.GUI_TEXTURED, ICONS_TEXTURE,
-                    iconX, iconY,
-                    texU, 0,
-                    9, 9,
-                    45, 9);
-                if (iconActive) {
-                    int color = (iconColor != -1) ? iconColor : LiveWindow.this.primaryColor;
-                    int argb = 0xFF000000 | (color & 0x00FFFFFF);
-                    context.drawTexture(RenderPipelines.GUI_TEXTURED, ICONS_TEXTURE,
-                        iconX, iconY,
-                        texU, 0,
-                        9, 9,
-                        45, 9,
-                        argb);
+            if (!this.visible) {
+                int bgColor = GuiUtil.getSingleRGB(32);
+                GuiUtil.drawRect(context, this.gx(), this.by, this.bw, this.bh, bgColor);
+                int borderColor = GuiUtil.fade(GuiUtil.getSingleRGB(48));
+                context.fill(this.gx(), this.by, this.gx() + this.bw, this.by + 1, borderColor);
+                context.fill(this.gx(), this.by + this.bh - 1, this.gx() + this.bw, this.by + this.bh, borderColor);
+                context.fill(this.gx(), this.by, this.gx() + 1, this.by + this.bh, borderColor);
+                context.fill(this.gx() + this.bw - 1, this.by, this.gx() + this.bw, this.by + this.bh, borderColor);
+                if (this.iconIndex >= 0) {
+                    int iconX = this.gx() + 1;
+                    int iconY = this.by + 1;
+                    int grayTint = GuiUtil.fade(-12566464);
+                    if (this.customTexture != null) {
+                        context.drawTexture(
+                            RenderPipelines.GUI_TEXTURED,
+                            this.customTexture,
+                            iconX,
+                            iconY,
+                            0.0F,
+                            0.0F,
+                            this.customTextureWidth,
+                            this.customTextureHeight,
+                            this.customTextureWidth,
+                            this.customTextureHeight,
+                            grayTint
+                        );
+                    } else {
+                        int texU = this.iconIndex * 9;
+                        context.drawTexture(RenderPipelines.GUI_TEXTURED, LiveWindow.ICONS_TEXTURE, iconX, iconY, texU, 0.0F, 9, 9, 45, 9, grayTint);
+                    }
                 }
-            } else if (!btnText.isEmpty()) {
-                context.drawText(fontRenderer, btnText, gx() + bw / 2 - fontRenderer.getWidth(btnText) / 2, by + 2, textColor, false);
-            }
-        }
-        public void drawTooltips(DrawContext context) {
-            if (!tooltipText.isEmpty() && isMouseOver() && active)
-                drawTooltip(context, tooltipText);
-        }
-        private void drawTooltip(DrawContext context, String text) {
-            if (!active) return;
-            int textWidth = fontRenderer.getWidth(text);
-            int textHeight = fontRenderer.fontHeight;
-            int padding = 3;
-            int tooltipWidth = textWidth + padding * 2;
-            int tooltipHeight = textHeight + padding * 2;
-            int x = lastMouseX - LiveWindow.this.x + 10;
-            int y = lastMouseY - LiveWindow.this.y - tooltipHeight - 5;
-            if (x + tooltipWidth > w) x = w - tooltipWidth;
-            if (x < 0) x = 0;
-            if (y < 0) y = lastMouseY - LiveWindow.this.y + 15;
-            drawRect(context, x - 1, y - 1, tooltipWidth + 2, tooltipHeight + 2, getSingleRGB(255));
-            drawRect(context, x, y, tooltipWidth, tooltipHeight, getRGB(32, 32, 32));
-            context.drawText(fontRenderer, text, x + padding, y + padding, getSingleRGB(255), false);
-        }
-    }
-    public void mouseReleased(int mouseX, int mouseY, int state) {
-        dragging = false;
-        resizing = false;
-        clicked = false;
-    }
-    public void mouseMove(int mouseX, int mouseY) {
-        lastMouseX = mouseX;
-        lastMouseY = mouseY;
-    }
-    public boolean mouseInRect(int x, int y, int w, int h, int mouseX, int mouseY) {
-        return (mouseX > this.x + x && mouseX < this.x + x + w && mouseY > this.y + y && mouseY < this.y + y + h);
-    }
-    public void keyTyped(char typedChar, int keyCode) {
-        if (keyCode == GLFW.GLFW_KEY_TAB && LivemessageGui.liveWindows.size() > 1) {
-            if (GLFW.glfwGetKey(mc.getWindow().getHandle(), GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS) {
-                LiveWindow tempWindow = LivemessageGui.liveWindows.get(0);
-                LivemessageGui.liveWindows.remove(0);
-                tempWindow.activateWindow();
-                LivemessageGui.liveWindows.add(tempWindow);
             } else {
-                LivemessageGui.liveWindows.removeIf(it -> it == this);
-                LivemessageGui.liveWindows.add(0, this);
-                LivemessageGui.liveWindows.get(LivemessageGui.liveWindows.size() - 1).activateWindow();
+                boolean hovered = LiveWindow.this.active && this.isMouseOver();
+                int bgColor = hovered ? GuiUtil.getSingleRGB(96) : GuiUtil.getSingleRGB(64);
+                GuiUtil.drawRect(context, this.gx(), this.by, this.bw, this.bh, bgColor);
+                int borderColor = GuiUtil.fade(hovered ? GuiUtil.getSingleRGB(192) : GuiUtil.getSingleRGB(96));
+                context.fill(this.gx(), this.by, this.gx() + this.bw, this.by + 1, borderColor);
+                context.fill(this.gx(), this.by + this.bh - 1, this.gx() + this.bw, this.by + this.bh, borderColor);
+                context.fill(this.gx(), this.by, this.gx() + 1, this.by + this.bh, borderColor);
+                context.fill(this.gx() + this.bw - 1, this.by, this.gx() + this.bw, this.by + this.bh, borderColor);
+                if (this.iconIndex >= 0) {
+                    int iconX = this.gx() + 1;
+                    int iconY = this.by + 1;
+                    if (this.customTexture != null) {
+                        context.drawTexture(
+                            RenderPipelines.GUI_TEXTURED,
+                            this.customTexture,
+                            iconX,
+                            iconY,
+                            0.0F,
+                            0.0F,
+                            this.customTextureWidth,
+                            this.customTextureHeight,
+                            this.customTextureWidth,
+                            this.customTextureHeight,
+                            GuiUtil.fade(-1)
+                        );
+                        if (this.iconActive) {
+                            int color = this.iconColor != -1 ? this.iconColor : LiveWindow.this.primaryColor;
+                            int argb = GuiUtil.fade(0xFF000000 | color & 16777215);
+                            context.drawTexture(
+                                RenderPipelines.GUI_TEXTURED,
+                                this.customTexture,
+                                iconX,
+                                iconY,
+                                0.0F,
+                                0.0F,
+                                this.customTextureWidth,
+                                this.customTextureHeight,
+                                this.customTextureWidth,
+                                this.customTextureHeight,
+                                argb
+                            );
+                        }
+                    } else {
+                        int texU = this.iconIndex * 9;
+                        context.drawTexture(RenderPipelines.GUI_TEXTURED, LiveWindow.ICONS_TEXTURE, iconX, iconY, texU, 0.0F, 9, 9, 45, 9, GuiUtil.fade(-8355712));
+                        if (this.iconActive) {
+                            int color = this.iconColor != -1 ? this.iconColor : LiveWindow.this.primaryColor;
+                            int argb = GuiUtil.fade(0xFF000000 | color & 16777215);
+                            context.drawTexture(RenderPipelines.GUI_TEXTURED, LiveWindow.ICONS_TEXTURE, iconX, iconY, texU, 0.0F, 9, 9, 45, 9, argb);
+                        }
+                    }
+                } else if (!this.btnText.isEmpty()) {
+                    String text = Lang.tr(this.btnText);
+                    LiveWindow.this.drawText(
+                        context, text, this.gx() + this.bw / 2 - LiveWindow.this.getTextWidth(text) / 2, this.by + 2, this.textColor, false
+                    );
+                }
             }
-            deactivateWindow();
         }
-    }
-    protected net.minecraft.client.input.KeyInput lastKeyInput;
-    protected net.minecraft.client.input.CharInput lastCharInput;
-    public void handleKeyInput(net.minecraft.client.input.KeyInput input) {
-        this.lastKeyInput = input;
-    }
-    public void handleCharInput(net.minecraft.client.input.CharInput input) {
-        this.lastCharInput = input;
-    }
-    public void mouseClicked(int mouseX, int mouseY, int mouseButton) {
-        clicked = true;
-        if (closeButton && mouseX > x + w - 13 && mouseX < x + w - 2 && mouseY > y + 3 && mouseY < y + 14) {
-            if (LivemessageGui.liveWindows.size() > 1) {
-                LivemessageGui.liveWindows.get(LivemessageGui.liveWindows.size() - 2).activateWindow();
-                LivemessageGui.liveWindows.removeIf(it -> it == this);
+
+        public void drawTooltips(DrawContext context) {
+            if (this.visible && !this.tooltipText.isEmpty() && this.isMouseOver() && LiveWindow.this.active) {
+                this.drawTooltip(context, Lang.tr(this.tooltipText));
             }
         }
-        if (mouseX > x && mouseX < x + w && mouseY > y && mouseY < y + 20) {
-            dragging = true;
-            resizing = false;
-            dragX = mouseX - x;
-            dragY = mouseY - y;
-        } else if (mouseX > x + w - 7 && mouseX < x + w + 3 && mouseY > y + h - 7 && mouseY < y + h + 3) {
-            dragging = false;
-            resizing = true;
-            dragX = mouseX - x - w;
-            dragY = mouseY - y - h;
-        }
-    }
-    public boolean mouseInWindow(int mouseX, int mouseY) {
-        return (mouseX > x && mouseX < x + w && mouseY > y && mouseY < y + h);
-    }
-    public void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
-    }
-    public void handleMouseDrag(double mouseX, double mouseY) {
-        if (dragging || resizing) {
-            if (dragging) {
-                x = Math.max(0, (int)mouseX - dragX);
-                y = Math.max(0, (int)mouseY - dragY);
-            } else if (resizing) {
-                w = MathHelper.clamp((int)mouseX - dragX - x, minw, maxw);
-                h = MathHelper.clamp((int)mouseY - dragY - y, minh, maxh);
+
+        private void drawTooltip(DrawContext context, String text) {
+            if (LiveWindow.this.active) {
+                int textWidth = LiveWindow.this.getTextWidth(text);
+                int textHeight = LiveWindow.this.getTextHeight();
+                int padding = 3;
+                int tooltipWidth = textWidth + padding * 2;
+                int tooltipHeight = textHeight + padding * 2;
+                int x = LiveWindow.this.lastMouseX - LiveWindow.this.x + 10;
+                int y = LiveWindow.this.lastMouseY - LiveWindow.this.y - tooltipHeight - 5;
+                if (x + tooltipWidth > LiveWindow.this.w) {
+                    x = LiveWindow.this.w - tooltipWidth;
+                }
+
+                if (x < 0) {
+                    x = 0;
+                }
+
+                if (y < 0) {
+                    y = LiveWindow.this.lastMouseY - LiveWindow.this.y + 15;
+                }
+
+                GuiUtil.drawRect(context, x - 1, y - 1, tooltipWidth + 2, tooltipHeight + 2, GuiUtil.getSingleRGB(255));
+                GuiUtil.drawRect(context, x, y, tooltipWidth, tooltipHeight, GuiUtil.getRGB(32, 32, 32));
+                LiveWindow.this.drawText(context, text, x + padding, y + padding, GuiUtil.getSingleRGB(255), false);
             }
         }
-    }
-    public void mouseWheel(int mWheelState) {
-    }
-    public void activateWindow() {
-        active = true;
-    }
-    public void deactivateWindow() {
-        active = false;
-        mouseReleased(lastMouseX, lastMouseY, 0);
-    }
-    public void preDrawWindow(DrawContext context) {
-        if (fontRenderer == null)
-            fontRenderer = mc.textRenderer;
-        if (x + w > LivemessageGui.screenWidth)
-            x = LivemessageGui.screenWidth - w;
-        if (y + h > LivemessageGui.screenHeight)
-            y = LivemessageGui.screenHeight - h;
-        if (x < 0) x = 0;
-        if (y < 0) y = 0;
-        if (x + w > LivemessageGui.screenWidth)
-            w = Math.max(LivemessageGui.screenWidth, minw);
-        if (y + h > LivemessageGui.screenHeight)
-            h = Math.max(LivemessageGui.screenHeight, minh);
-        context.getMatrices().translate((float)x, (float)y);
-        int bgColor = getRGB(32, 32, 32);
-        int fgColor = active ? primaryColor : getRGB(128, 128, 128);
-        drawWindow(context, bgColor, fgColor);
-        context.getMatrices().translate((float)-x, (float)-y);
-    }
-    public void drawTextFields(DrawContext context) {
-    }
-    public void drawWindow(DrawContext context, int bgColor, int fgColor) {
-        drawRect(context, 0, 0, w, h, bgColor);
-        drawRectOutline(context, 0, 0, w, h, fgColor);
-        drawRect(context, 0, 0, w, titlebarHeight, fgColor);
-        context.drawText(fontRenderer, title, 5, 5, 0xFFFFFF, false);
-        if (closeButton) {
-            drawRect(context, w - 13, 3, 11, 11, bgColor);
-            int closeX = w - 13;
-            int closeY = 3;
-            int xColor = getRGB(255, 64, 64);
-            context.fill(closeX + 3, closeY + 3, closeX + 4, closeY + 9, xColor);
-            context.fill(closeX + 4, closeY + 4, closeX + 5, closeY + 8, xColor);
-            context.fill(closeX + 7, closeY + 3, closeX + 8, closeY + 9, xColor);
-            context.fill(closeX + 6, closeY + 4, closeX + 7, closeY + 8, xColor);
-        }
-        drawRectHalf(context, w - 6, h - 6, 6, 6, false, fgColor);
-    }
-    public void drawRectHalf(DrawContext context, int x, int y, int w, int h, boolean top, int color) {
-        if (top) {
-            context.fill(x, y, x + w, y + h / 2, color);
-        } else {
-            context.fill(x + w / 2, y + h / 2, x + w, y + h, color);
-        }
-    }
-    public void drawRectOutline(DrawContext context, int x, int y, int w, int h, int color) {
-        context.fill(x, y, x + w, y + 1, color);
-        context.fill(x, y + h - 1, x + w, y + h, color);
-        context.fill(x, y, x + 1, y + h, color);
-        context.fill(x + w - 1, y, x + w, y + h, color);
     }
 }

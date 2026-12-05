@@ -1,0 +1,1827 @@
+package bep.hax.modules;
+
+import bep.hax.Bep;
+import bep.hax.config.BepSettings;
+import bep.hax.managers.DeepSwapManager;
+import bep.hax.mixin.accessor.FireworkRocketEntityAccessor;
+import bep.hax.util.ChestSwapGlide;
+import bep.hax.util.FlightPathClearance;
+import bep.hax.util.GrimFireworkCharge;
+import bep.hax.util.Lang;
+import bep.hax.util.PorpoiseSolver;
+import bep.hax.util.RideWindow;
+import bep.hax.util.RocketLaunchTracker;
+import bep.hax.util.RotationUtils;
+import bep.hax.util.TickPacer;
+import bep.hax.util.TravelForecast;
+import bep.hax.util.Utils;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.DoubleSupplier;
+import meteordevelopment.meteorclient.events.game.GameLeftEvent;
+import meteordevelopment.meteorclient.events.meteor.ActiveModulesChangedEvent;
+import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
+import meteordevelopment.meteorclient.events.packets.PacketEvent.Send;
+import meteordevelopment.meteorclient.events.world.ParticleEvent;
+import meteordevelopment.meteorclient.events.world.TickEvent.Post;
+import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
+import meteordevelopment.meteorclient.settings.Setting;
+import meteordevelopment.meteorclient.settings.SettingGroup;
+import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
+import meteordevelopment.meteorclient.systems.modules.Module;
+import meteordevelopment.meteorclient.systems.modules.Modules;
+import meteordevelopment.meteorclient.systems.modules.render.Freecam;
+import meteordevelopment.orbit.EventHandler;
+import net.minecraft.util.Hand;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.projectile.FireworkRocketEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.RaycastContext;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.component.type.FireworksComponent;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.util.hit.HitResult.Type;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround;
+import net.minecraft.world.RaycastContext.FluidHandling;
+import net.minecraft.world.RaycastContext.ShapeType;
+
+public class ControlFly extends Module {
+    public static ControlFly INSTANCE;
+    private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
+    private final SettingGroup sgFirework = this.settings.createGroup("Firework");
+    private final SettingGroup sgChestSwap = this.settings.createGroup("Chest Swap");
+    private final Setting<Boolean> autoFirework = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("auto-firework")).description("Automatically use fireworks to maintain flight."))
+                    .defaultValue(true))
+                .build()
+        );
+    private final Setting<ControlFly.HoverMode> hoverMode = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+                            .name("hover-mode"))
+                        .description(
+                            "FREEZE pins your position, with a manual-physics fallback. FLIP_FLOP alternates yaw while thrust is available. Neither guarantees acceptance."
+                        ))
+                    .defaultValue(ControlFly.HoverMode.FREEZE))
+                .build()
+        );
+    private final Setting<Double> hoverPitch = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                            .name("hover-pitch"))
+                        .description("Pitch angle when idle. Negative values angle upward to maintain altitude."))
+                    .defaultValue(-1.25)
+                    .min(-10.0)
+                    .max(10.0)
+                    .sliderRange(-10.0, 10.0)
+                    .visible(() -> this.hoverMode.get() == ControlFly.HoverMode.FLIP_FLOP))
+                .build()
+        );
+    private final Setting<Double> upAngle = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                        .name("up-angle"))
+                    .description(
+                        "Climb angle in degrees while holding jump with a direction key. 30-60 keeps the firework window saturated. Jump alone still climbs straight up."
+                    ))
+                .defaultValue(45.0)
+                .min(0.0)
+                .max(90.0)
+                .sliderRange(0.0, 90.0)
+                .build()
+        );
+    private final Setting<Double> downAngle = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                        .name("down-angle"))
+                    .description(
+                        "Dive angle in degrees while holding sneak with a direction key. Shallower than the climb by default. Sneak alone still drops straight down."
+                    ))
+                .defaultValue(20.0)
+                .min(0.0)
+                .max(90.0)
+                .sliderRange(0.0, 90.0)
+                .build()
+        );
+    private final Setting<Boolean> smoothCamera = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("smooth-camera")).description("Smooth out camera jitter when hovering idle.")).defaultValue(true))
+                .build()
+        );
+    private final Setting<Boolean> hideRocketParticles = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("hide-rocket-particles"))
+                        .description("Hide firework rocket particles including launch and trail effects."))
+                    .defaultValue(true))
+                .build()
+        );
+    private final Setting<ControlFly.Refire> refire = this.sgFirework
+        .add(
+            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+                                .name("refire"))
+                            .description(
+                                "When the next rocket is lit. CONTINUOUS: early refire estimated from rocket life and latency. TIMED: fixed delay. ON_DEATH: when the current one dies."
+                            ))
+                        .defaultValue(ControlFly.Refire.CONTINUOUS))
+                    .visible(this.autoFirework::get))
+                .build()
+        );
+    private final Setting<Double> fireworkDelay = this.sgFirework
+        .add(
+            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                            .name("firework-delay"))
+                        .description("Base delay in seconds between firework uses."))
+                    .defaultValue(1.5)
+                    .min(0.5)
+                    .sliderRange(0.5, 5.0)
+                    .visible(() -> (Boolean)this.autoFirework.get() && this.refire.get() == ControlFly.Refire.TIMED))
+                .build()
+        );
+    private final Setting<Boolean> durationScaling = this.sgFirework
+        .add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("duration-scaling"))
+                            .description("Scale firework delay based on firework flight duration."))
+                        .defaultValue(true))
+                    .visible(() -> (Boolean)this.autoFirework.get() && this.refire.get() == ControlFly.Refire.TIMED))
+                .build()
+        );
+    private final Setting<Double> safetyMargin = this.sgFirework
+        .add(
+            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                            .name("safety-margin"))
+                        .description("Seconds subtracted from the estimated refire time. Latency and server scheduling can still leave thrust gaps."))
+                    .defaultValue(0.2)
+                    .min(0.0)
+                    .max(1.0)
+                    .sliderRange(0.0, 0.5)
+                    .visible(
+                        () -> (Boolean)this.autoFirework.get()
+                            && (
+                                this.refire.get() == ControlFly.Refire.CONTINUOUS
+                                    || this.refire.get() == ControlFly.Refire.TIMED && (Boolean)this.durationScaling.get()
+                            )
+                    ))
+                .build()
+        );
+    private final Setting<Boolean> leanRefire = this.sgFirework
+        .add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("lean-refire"))
+                            .description(
+                                "CONTINUOUS only: time the next rocket from its true shortest life and the full round trip, so fewer rockets overlap. Off relights 6-10 ticks earlier."
+                            ))
+                        .defaultValue(false))
+                    .visible(() -> (Boolean)this.autoFirework.get() && this.refire.get() == ControlFly.Refire.CONTINUOUS))
+                .build()
+        );
+    private final Setting<ControlFly.FuelOut> fuelOut = this.sgFirework
+        .add(
+            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+                                .name("fuel-out"))
+                            .description(
+                                "What happens when the last rocket is gone. DISABLE turns the module off and hands the camera back. GLIDE keeps steering on the keys."
+                            ))
+                        .defaultValue(ControlFly.FuelOut.DISABLE))
+                    .visible(this.autoFirework::get))
+                .build()
+        );
+    private final Setting<Boolean> guardedTravel = this.sgFirework
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("guarded-travel"))
+                        .description(
+                            "Preview powered legs and rocket loss from measured movement. Requires RocketBoost guarded-flight. At fuel-out, keep steering an ordinary glide."
+                        ))
+                    .defaultValue(false))
+                .build()
+        );
+    private final Setting<Boolean> useBoost = this.sgFirework
+        .add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("firework-boost"))
+                            .description(
+                                "Enable RocketBoost while this module controls flight. Its amount and speed settings still apply; no speed or acceptance guarantee."
+                            ))
+                        .defaultValue(true))
+                    .onChanged(val -> {
+                        if (this.isActive()) {
+                            if (val) {
+                                this.enableBoost();
+                            } else {
+                                this.disableBoost();
+                            }
+                        }
+                    }))
+                .build()
+        );
+    private final Setting<Boolean> porpoise = this.sgFirework
+        .add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("porpoise"))
+                            .description(
+                                "Alternate climb and dive pitch around the starting altitude. Jump and sneak override the swing; a leg heading into terrain flips early."
+                            ))
+                        .defaultValue(true))
+                    .visible(this.useBoost::get))
+                .build()
+        );
+    private final Setting<Integer> porpoiseHeight = this.sgFirework
+        .add(
+            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                                .name("porpoise-height"))
+                            .description(
+                                "Total climb-and-dive range in blocks, or the cap on the measured swing with fill-corridor on. A larger range needs more clear space."
+                            ))
+                        .defaultValue(24))
+                    .min(4)
+                    .max(250)
+                    .sliderRange(8, 60)
+                    .visible(() -> (Boolean)this.useBoost.get() && (Boolean)this.porpoise.get()))
+                .build()
+        );
+    private final Setting<Boolean> asymmetricLegs = this.sgFirework
+        .add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("asymmetric-legs"))
+                            .description("Search separate climb and dive angles. A refinement replaces the seed only when its model score improves."))
+                        .defaultValue(true))
+                    .visible(() -> (Boolean)this.useBoost.get() && (Boolean)this.porpoise.get()))
+                .build()
+        );
+    private final Setting<Boolean> pumpLegs = this.sgFirework
+        .add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("pump-legs"))
+                            .description(
+                                "Refine turn-in, dive pattern and climbing pitch in the local model. A higher model score does not guarantee faster or accepted live flight."
+                            ))
+                        .defaultValue(true))
+                    .visible(() -> (Boolean)this.useBoost.get() && (Boolean)this.porpoise.get() && (Boolean)this.asymmetricLegs.get()))
+                .build()
+        );
+    private final Setting<Boolean> fillCorridor = this.sgFirework
+        .add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("fill-corridor"))
+                            .description(
+                                "Swing through all the clear air above and below, centred on the corridor, instead of porpoise-height around the start altitude."
+                            ))
+                        .defaultValue(false))
+                    .visible(() -> (Boolean)this.useBoost.get() && (Boolean)this.porpoise.get()))
+                .build()
+        );
+    private final Setting<Double> corridorMargin = this.sgFirework
+        .add(
+            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                            .name("corridor-margin"))
+                        .description("Blocks kept off the floor and ceiling of the measured corridor, covering a flip one tick late plus a block edge."))
+                    .defaultValue(3.0)
+                    .min(1.0)
+                    .max(16.0)
+                    .sliderRange(1.0, 8.0)
+                    .visible(() -> (Boolean)this.useBoost.get() && (Boolean)this.porpoise.get() && (Boolean)this.fillCorridor.get()))
+                .build()
+        );
+    private final Setting<ControlFly.Economy> rocketEconomy = this.sgFirework
+        .add(
+            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+                                .name("rocket-economy"))
+                            .description(
+                                "EVERY_WINDOW relights on the refire cadence whenever the swing flies. CLIMB_ONLY lights rockets only on climbs: about half the rockets at lower speed."
+                            ))
+                        .defaultValue(ControlFly.Economy.EVERY_WINDOW))
+                    .visible(() -> (Boolean)this.useBoost.get() && (Boolean)this.porpoise.get()))
+                .build()
+        );
+    private final Setting<Boolean> chestSwap = this.sgChestSwap
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("chest-swap"))
+                        .description(
+                            "No elytra durability loss: wear the elytra and carry a chestplate anywhere in the inventory - it is moved to the hotbar and swapped silently, any hotbar slot works. Interval: chest-swap-interval in the BepHax tab. Turn off to fly on manual rockets. While it runs with the pair in a hotbar slot, every swap resets the weapon's attack charge on the server: KillAura does not swing and melee hits land weak."
+                        ))
+                    .defaultValue(false))
+                .build()
+        );
+    private final ChestSwapGlide glideSwap = new ChestSwapGlide(this, BepSettings::chestSwapInterval, this::flightContext);
+    private int debugTicks = 0;
+    private ElytraBounce elytraBounce;
+    private boolean flipFlop = false;
+    private double nextFireworkDelay = 1.5;
+    private long lastFireworkNanos;
+    private int fireworkRetryTicks;
+    private final RocketLaunchTracker rocketLaunch = new RocketLaunchTracker();
+    private Set<Integer> attachedRocketIds = Set.of();
+    private int observedWindowRemaining = -1;
+    private Object flightPlayer;
+    private Object flightWorld;
+    private String controlBlocked;
+    private boolean fuelOutNotified;
+    private RocketBoost.MotionSample postMotion;
+    private Vec3d guardedPosition;
+    private Vec3d guardedVelocity;
+    private boolean guardedDecided;
+    private boolean guardedRocketAllowed;
+    private boolean guardedFlightWarned;
+    private boolean guardedSwing;
+    private String guardedStatus = "calibrating";
+    private boolean frozen = false;
+    private Vec3d wirePos = null;
+    private int pinArmTick = -1;
+    private int keepaliveTicks = 0;
+    private int lastWirePosTick = -1;
+    private int rotOnlyRun = 0;
+    private boolean stepDue = false;
+    private Vec3d pendingStep = null;
+    private boolean parkedWithRocket = false;
+    private String parkBlocked = null;
+    private final AtomicInteger passMovePackets = new AtomicInteger();
+    private volatile boolean reanchor = false;
+    private int recentSetbacks = 0;
+    private int ticksSinceSetback = 0;
+    private int reparkCooldown = 0;
+    private boolean boostToggledByUs = false;
+    private boolean boostFromPitch40 = false;
+    private static final double FIREWORK_TERMINAL_SPEED = 1.7;
+    private static final int POSITION_REMINDER_TICKS = 20;
+    private static final int ROT_ONLY_GUARD = 18;
+    private static final double DEFAULT_GRAVITY = 0.08;
+    private static final double GHOST_CLEARANCE = 4.0;
+    private boolean porpoising = false;
+    private boolean porpoiseDescending = false;
+    private int porpoiseFlipTicks = 0;
+    private int porpoiseLegTicks = 0;
+    private double porpoiseTarget = 0.0;
+    private static final int WINDOW_GRACE = 10;
+    private int windowGraceTicks = 0;
+    private int clickBlockedTicks = 0;
+    private int ticksSinceFirework = 0;
+    private double corridorFloor = Double.NaN;
+    private double corridorCeiling = Double.NaN;
+    private double porpoiseSwing = 0.0;
+    private int corridorMeasureTicks = 0;
+    private static final int CORRIDOR_REMEASURE = 10;
+    private static final int CLEARANCE_STEPS = 7;
+    private static final double SWING_STEP = 8.0;
+    private Vec3d porpoiseLastPos = null;
+    private boolean economyHoldRocket = false;
+    private PorpoiseSolver.Legs economyLegs = null;
+    private static final float ECONOMY_DIVE = 35.0F;
+    private static final float ECONOMY_CLIMB = 60.0F;
+    private static final float ECONOMY_TOP_TURN_IN = 79.0F;
+    private static final float ECONOMY_BOTTOM_TURN_IN = 68.0F;
+    private static final double ECONOMY_DIVE_SLOPE = 6.0;
+    private static final double ECONOMY_CLIMB_SLOPE = 3.0;
+    private static final int DEFAULT_PING_MS = 200;
+    private static final double LEG_OVERSHOOT = 3.0;
+    private static final double MIN_LEG_LOOKAHEAD = 12.0;
+    private static final double MAX_LEG_LOOKAHEAD = 128.0;
+    private boolean idleHovering = false;
+    private double prevActualX;
+    private double prevActualZ;
+    private double smoothX;
+    private double smoothZ;
+    private double prevSmoothX;
+    private double prevSmoothZ;
+
+    public ControlFly() {
+        super(Bep.HUNT_CATEGORY, "control-fly", "Elytra steering, rocket scheduling and optional modeled flight controls.");
+        INSTANCE = this;
+    }
+
+    public boolean shouldHideRocketParticles() {
+        return this.isActive() && (Boolean)this.hideRocketParticles.get();
+    }
+
+    public boolean isIdleHovering() {
+        return this.isActive() && this.idleHovering && (Boolean)this.smoothCamera.get() && this.hoverMode.get() == ControlFly.HoverMode.FLIP_FLOP;
+    }
+
+    public double getSmoothCamX(float tickDelta) {
+        return MathHelper.lerp(tickDelta, this.prevSmoothX, this.smoothX);
+    }
+
+    public double getSmoothCamZ(float tickDelta) {
+        return MathHelper.lerp(tickDelta, this.prevSmoothZ, this.smoothZ);
+    }
+
+    @EventHandler
+    private void onParticle(ParticleEvent event) {
+        if (this.shouldHideRocketParticles() && event.particle.getType() == ParticleTypes.FIREWORK) {
+            event.cancel();
+        }
+    }
+
+    public void onActivate() {
+        this.resetFlight();
+        this.flipFlop = false;
+        this.idleHovering = false;
+        this.nextFireworkDelay = (Double)this.fireworkDelay.get();
+        this.lastFireworkNanos = System.nanoTime();
+        this.clearPark();
+        this.recentSetbacks = 0;
+        this.reparkCooldown = 0;
+        this.parkBlocked = null;
+        this.porpoising = false;
+        this.porpoiseFlipTicks = 0;
+        this.porpoiseLegTicks = 0;
+        this.windowGraceTicks = 0;
+        this.clickBlockedTicks = 0;
+        this.ticksSinceFirework = 100;
+        if ((Boolean)this.useBoost.get()) {
+            this.enableBoost();
+        }
+    }
+
+    public void onDeactivate() {
+        this.resetFlight();
+        DeepSwapManager.getInstance().restoreNow(Utils.FIREWORK_SWAP_OWNER);
+        this.disableBoost();
+    }
+
+    @EventHandler
+    private void onGameLeft(GameLeftEvent event) {
+        this.resetFlight();
+    }
+
+    private void resetFlight() {
+        this.resetSteering();
+        this.glideSwap.reset();
+        this.recentSetbacks = this.ticksSinceSetback = this.reparkCooldown = 0;
+        this.fireworkRetryTicks = this.clickBlockedTicks = 0;
+        this.rocketLaunch.reset();
+        this.attachedRocketIds = Set.of();
+        this.observedWindowRemaining = -1;
+        this.flightPlayer = this.flightWorld = null;
+        this.controlBlocked = null;
+        this.postMotion = null;
+        this.fuelOutNotified = false;
+        this.guardedFlightWarned = false;
+    }
+
+    private void resetSteering() {
+        this.clearGuarded();
+        this.idleHovering = false;
+        this.clearPark();
+        this.porpoising = false;
+        this.porpoiseFlipTicks = this.porpoiseLegTicks = this.windowGraceTicks = 0;
+        this.porpoiseTarget = 0.0;
+        this.porpoiseLastPos = null;
+        this.economyHoldRocket = false;
+        this.guardedSwing = false;
+        this.clearOwnAim();
+    }
+
+    private void releaseSteeringOutputs() {
+        this.clearGuarded();
+        this.idleHovering = false;
+        this.clearPark();
+        this.porpoiseLastPos = null;
+        this.porpoiseFlipTicks = 0;
+        this.economyHoldRocket = false;
+        this.clearOwnAim();
+    }
+
+    private void clearGuarded() {
+        this.guardedPosition = this.guardedVelocity = null;
+        this.guardedDecided = this.guardedRocketAllowed = false;
+    }
+
+    private void clearOwnAim() {
+        RotationUtils aim = RotationUtils.getInstance();
+        if (aim.isOwner(this)) {
+            aim.clearRotations(this);
+        }
+    }
+
+    public static void beforeTeleportApplied() {
+        if (INSTANCE != null && INSTANCE.isActive()) {
+            if (INSTANCE.frozen && INSTANCE.reanchor) {
+                INSTANCE.flightPlayer = INSTANCE.mc.player;
+                INSTANCE.flightWorld = INSTANCE.mc.world;
+                INSTANCE.postMotion = null;
+            } else {
+                INSTANCE.releaseSteeringOutputs();
+                RotationUtils.getInstance().keepWireFresh();
+                INSTANCE.flightPlayer = INSTANCE.mc.player;
+                INSTANCE.flightWorld = INSTANCE.mc.world;
+                INSTANCE.reparkCooldown = 40;
+                INSTANCE.postMotion = null;
+            }
+        }
+    }
+
+    @EventHandler
+    private void onActiveModulesChanged(ActiveModulesChangedEvent event) {
+        RocketBoost boost = (RocketBoost)Modules.get().get(RocketBoost.class);
+        if (this.boostToggledByUs && (boost == null || !boost.isActive())) {
+            this.boostToggledByUs = false;
+        }
+    }
+
+    private boolean rocketlessCharged() {
+        return (Boolean)this.useBoost.get() && GrimFireworkCharge.get().isCharged();
+    }
+
+    private boolean bounceOwnsGlide() {
+        if (this.elytraBounce == null) {
+            this.elytraBounce = (ElytraBounce)Modules.get().get(ElytraBounce.class);
+        }
+
+        return this.elytraBounce != null && this.elytraBounce.isActive() && this.elytraBounce.enabled() && this.elytraBounce.shouldAutoJump();
+    }
+
+    private void enableBoost() {
+        RocketBoost boost = (RocketBoost)Modules.get().get(RocketBoost.class);
+        if (boost != null) {
+            if (boost.isActive()) {
+                Pitch40 pitch40 = (Pitch40)Modules.get().get(Pitch40.class);
+                if (pitch40 != null && pitch40.relinquishBoostOwnership(boost)) {
+                    this.boostToggledByUs = this.boostFromPitch40 = true;
+                }
+            } else {
+                boost.toggle();
+                this.boostToggledByUs = boost.isActive();
+                this.boostFromPitch40 = false;
+            }
+        }
+    }
+
+    private void disableBoost() {
+        if (this.boostToggledByUs) {
+            this.boostToggledByUs = false;
+            boolean fromPitch40 = this.boostFromPitch40;
+            this.boostFromPitch40 = false;
+            RocketBoost boost = (RocketBoost)Modules.get().get(RocketBoost.class);
+            if (boost != null && boost.isActive()) {
+                Pitch40 pitch40 = fromPitch40 ? (Pitch40)Modules.get().get(Pitch40.class) : null;
+                if (pitch40 == null || !pitch40.reclaimBoostOwnership(boost)) {
+                    boost.toggle();
+                }
+            }
+        }
+    }
+
+    @EventHandler
+    private void onTick(Pre event) {
+        if (this.isActive()) {
+            if (this.mc.player != null && this.mc.world != null && this.mc.interactionManager != null) {
+                if (this.flightPlayer != this.mc.player || this.flightWorld != this.mc.world) {
+                    this.resetFlight();
+                    this.flightPlayer = this.mc.player;
+                    this.flightWorld = this.mc.world;
+                    this.nextFireworkDelay = (Double)this.fireworkDelay.get();
+                    this.lastFireworkNanos = System.nanoTime();
+                    this.ticksSinceFirework = 100;
+                }
+
+                if (this.mc.player.isAlive() && !this.mc.player.hasVehicle() && this.mc.player.isGliding()) {
+                    this.ticksSinceFirework++;
+                    if (this.fireworkRetryTicks > 0) {
+                        this.fireworkRetryTicks--;
+                    }
+
+                    this.refreshRocketObservation();
+                    TickPacer.arm();
+                    if (this.diveOwnsFlight()) {
+                        this.clearGuarded();
+                        this.idleHovering = false;
+                        this.clearPark();
+                        this.porpoising = false;
+                        this.porpoiseFlipTicks = this.porpoiseLegTicks = this.windowGraceTicks = 0;
+                        this.clearOwnAim();
+                        this.glideSwap.tick(false, this.impulseApplied() && this.glideSwap.isEngaged() && ChestSwapGlide.holdsGlideClear());
+                        this.controlBlocked = "mace dive";
+                    } else {
+                        RotationUtils aim = RotationUtils.getInstance();
+                        ElytraRecast recast = (ElytraRecast)Modules.get().get(ElytraRecast.class);
+                        if (!this.bounceOwnsGlide() && (recast == null || !recast.isActive() || !recast.isRecovering())) {
+                            if ((Boolean)this.autoFirework.get()) {
+                                DeepSwapManager.getInstance().scheduleRestore(Utils.FIREWORK_SWAP_OWNER, 40);
+                            }
+
+                            if (this.postMotion != null && this.postMotion.changed(this.mc.player, this.mc.player.getVelocity())) {
+                                this.clearOwnAim();
+                                this.serviceUnsteered(this.glideSwap.isEngaged() && ChestSwapGlide.holdsGlideClear());
+                                this.releaseSteeringOutputs();
+                                this.reparkCooldown = 40;
+                                this.controlBlocked = "motion changed";
+                            } else if (!aim.isOwner(null) && !aim.isOwner(this)) {
+                                this.clearGuarded();
+                                this.idleHovering = false;
+                                this.clearPark();
+                                this.porpoising = false;
+                                this.windowGraceTicks = 0;
+                                this.clearOwnAim();
+                                this.serviceUnsteered(false);
+                                this.controlBlocked = "aim owner";
+                            } else {
+                                this.controlBlocked = null;
+                                this.guardedDecided = this.guardedRocketAllowed = false;
+                                if ((Boolean)this.guardedTravel.get()) {
+                                    Vec3d position = this.mc.player.getEntityPos();
+                                    this.guardedVelocity = this.guardedPosition == null ? null : position.subtract(this.guardedPosition);
+                                    this.guardedPosition = position;
+                                } else {
+                                    this.guardedPosition = this.guardedVelocity = null;
+                                }
+
+                                this.handleMovement();
+                                boolean rocketsGone = !this.rocketlessCharged()
+                                    && (Boolean)this.autoFirework.get()
+                                    && !this.hasAnyFirework()
+                                    && !this.fireworkAttached()
+                                    && !this.rocketLaunch.pending();
+                                if (rocketsGone && (!this.idleHovering || this.hoverMode.get() != ControlFly.HoverMode.FREEZE)) {
+                                    if (this.fuelOut.get() == ControlFly.FuelOut.DISABLE && !this.guardedControls()) {
+                                        this.info("Out of firework rockets, disabling.", new Object[0]);
+                                        this.toggle();
+                                        return;
+                                    }
+
+                                    if (!this.fuelOutNotified) {
+                                        this.fuelOutNotified = true;
+                                        this.info("Out of firework rockets, gliding on the keys.", new Object[0]);
+                                    }
+                                } else if (!rocketsGone) {
+                                    this.fuelOutNotified = false;
+                                }
+
+                                boolean freezeParking = this.idleHovering && this.hoverMode.get() == ControlFly.HoverMode.FREEZE;
+                                if (!freezeParking) {
+                                    this.clearPark();
+                                    this.recentSetbacks = 0;
+                                } else if (this.frozen) {
+                                    if (this.reanchor) {
+                                        this.reanchor = false;
+                                        this.wirePos = this.mc.player.getEntityPos();
+                                        this.pendingStep = null;
+                                        this.ticksSinceSetback = 0;
+                                        if (this.fireworkAttached() && ++this.recentSetbacks >= 3) {
+                                            this.clearPark();
+                                            this.recentSetbacks = 0;
+                                            this.reparkCooldown = 40;
+                                        }
+                                    } else if (this.recentSetbacks > 0 && ++this.ticksSinceSetback > 100) {
+                                        this.recentSetbacks = 0;
+                                    }
+
+                                    if (this.frozen) {
+                                        this.parkedWithRocket = this.fireworkAttached();
+                                        if (TickPacer.clientTick() > this.pinArmTick) {
+                                            this.parkBlocked = this.parkBlockedBy();
+                                            if (this.parkBlocked != null && TickPacer.clientTick() > this.lastWirePosTick + 1) {
+                                                this.clearPark();
+                                            } else {
+                                                this.mc.player.setVelocity(Vec3d.ZERO);
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (this.idleHovering) {
+                                    this.suppressBoost();
+                                }
+
+                                boolean freezeHolding = freezeParking && (this.frozen || this.parkBlocked == null);
+                                boolean rocketDue = !freezeHolding
+                                    && !rocketsGone
+                                    && !this.rocketlessCharged()
+                                    && (Boolean)this.autoFirework.get()
+                                    && this.fireworkDue()
+                                    && this.fireworkAtHand();
+                                this.glideSwap.tick((Boolean)this.chestSwap.get() && !this.mc.player.isOnGround() && !this.bounceOwnsGlide(), rocketDue);
+                                if (rocketDue && this.glideSwap.isServerGliding()) {
+                                    this.handleFirework(Utils.prepareFirework(this.mc));
+                                }
+
+                                this.debugLine();
+                            }
+                        } else {
+                            this.clearGuarded();
+                            this.idleHovering = false;
+                            this.clearPark();
+                            this.porpoising = false;
+                            this.windowGraceTicks = 0;
+                            this.clearOwnAim();
+                            this.glideSwap.tick(false);
+                            this.controlBlocked = "movement owner";
+                        }
+                    }
+                } else {
+                    this.clearGuarded();
+                    this.idleHovering = false;
+                    this.clearPark();
+                    this.porpoising = false;
+                    this.porpoiseFlipTicks = this.porpoiseLegTicks = this.windowGraceTicks = 0;
+                    this.rocketLaunch.clearPending();
+                    this.clearOwnAim();
+                    this.glideSwap.tick(false);
+                }
+            } else {
+                this.resetFlight();
+            }
+        }
+    }
+
+    @EventHandler(
+        priority = 200
+    )
+    private void onPacketSend(Send event) {
+        if (event.packet instanceof PlayerMoveC2SPacket packet) {
+            if (this.mc.player != null && this.mc.player.isGliding()) {
+                if (packet.changesPosition()) {
+                    this.keepaliveTicks = 0;
+                    if (this.passMovePackets.get() > 0) {
+                        this.passMovePackets.decrementAndGet();
+                        return;
+                    }
+                } else if (++this.rotOnlyRun >= 18) {
+                    this.stepDue = true;
+                }
+
+                if (this.parkPinned()) {
+                    if (packet.changesPosition()) {
+                        if (this.pendingStep == null && !this.parkedWithRocket) {
+                            if (packet.changesLook()) {
+                                this.mc
+                                    .getNetworkHandler()
+                                    .sendPacket(
+                                        new LookAndOnGround(
+                                            packet.getYaw(this.mc.player.getYaw()),
+                                            packet.getPitch(this.mc.player.getPitch()),
+                                            packet.isOnGround(),
+                                            packet.horizontalCollision()
+                                        )
+                                    );
+                            }
+
+                            event.cancel();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @EventHandler(
+        priority = -200
+    )
+    private void onMoveDispatched(Send event) {
+        if (event.packet instanceof PlayerMoveC2SPacket packet && this.mc.player != null) {
+            this.glideSwap.onPacketSend(event);
+            if (packet.changesPosition()) {
+                this.pendingStep = null;
+                this.wirePos = new Vec3d(
+                    packet.getX(this.mc.player.getX()),
+                    packet.getY(this.mc.player.getY()),
+                    packet.getZ(this.mc.player.getZ())
+                );
+                this.lastWirePosTick = TickPacer.clientTick();
+                this.rotOnlyRun = 0;
+                this.stepDue = false;
+            }
+        }
+    }
+
+    public static void beforeSendPosition() {
+        if (INSTANCE != null && INSTANCE.isActive()) {
+            INSTANCE.holdPark();
+        }
+    }
+
+    private void holdPark() {
+        if (this.mc.player != null && this.mc.world != null && this.mc.player.isGliding()) {
+            if (this.pendingStep != null) {
+                if (this.wirePos != null) {
+                    this.wirePos = this.wirePos.subtract(this.pendingStep);
+                }
+
+                this.pendingStep = null;
+            }
+
+            if (this.parkPinned()) {
+                if (this.mc.getCameraEntity() != this.mc.player) {
+                    this.mc.player.setPosition(this.wirePos);
+                    this.mc.player.setVelocity(Vec3d.ZERO);
+                } else {
+                    this.keepaliveTicks++;
+                    if ((this.keepaliveTicks >= 20 || this.stepDue) && TickPacer.clientTick() > this.lastWirePosTick + 1) {
+                        Vec3d step = this.restingGlideStep();
+                        this.wirePos = this.wirePos.add(step);
+                        this.pendingStep = step;
+                    }
+
+                    this.mc.player.setPosition(this.wirePos);
+                    this.mc.player.setVelocity(Vec3d.ZERO);
+                }
+            }
+        }
+    }
+
+    private boolean parkPinned() {
+        return this.frozen
+            && this.idleHovering
+            && this.hoverMode.get() == ControlFly.HoverMode.FREEZE
+            && this.wirePos != null
+            && TickPacer.clientTick() > this.pinArmTick
+            && !this.reanchor
+            && this.passMovePackets.get() == 0;
+    }
+
+    private Vec3d restingGlideStep() {
+        RotationUtils rotations = RotationUtils.getInstance();
+        float pitch = rotations.getSentPitch();
+        Vec3d look = Vec3d.fromPolar(pitch, rotations.getSentYaw());
+        return RideWindow.predictGliding(Vec3d.ZERO, look, pitch, this.mc.player.getAttributeValue(EntityAttributes.GRAVITY));
+    }
+
+    private String parkBlockedBy() {
+        if (this.wirePos == null) {
+            return "no wire position yet";
+        } else if (this.reanchor || this.passMovePackets.get() > 0) {
+            return "teleport in flight";
+        } else if (this.mc.player.hasVehicle()) {
+            return "riding";
+        } else if (this.mc.player.isOnGround() || this.mc.player.horizontalCollision) {
+            return "collided";
+        } else if (this.mc.player.isTouchingWater() || this.mc.player.isInLava()) {
+            return "in fluid";
+        } else if (this.mc.player.isClimbing()) {
+            return "on a climbable";
+        } else if (this.mc.player.hasStatusEffect(StatusEffects.LEVITATION)) {
+            return "levitating";
+        } else if (this.mc.player.hasStatusEffect(StatusEffects.SLOW_FALLING)) {
+            return "slow falling";
+        } else if (Math.abs(this.mc.player.getAttributeValue(EntityAttributes.GRAVITY) - 0.08) > 1.0E-9) {
+            return "gravity changed";
+        } else if (this.mc.player.hurtTime > 0) {
+            return "taking damage";
+        } else if (this.gliderNearlySpent()) {
+            return "elytra nearly spent";
+        } else {
+            BepMine bepMine = (BepMine)Modules.get().get(BepMine.class);
+            if (bepMine != null && bepMine.needsMiningTickPacket()) {
+                return "mining";
+            } else if (this.mc.world.getStatesInBox(this.mc.player.getBoundingBox().expand(0.05)).anyMatch(state -> !state.isAir())) {
+                return "in a block";
+            } else {
+                return !this.clearOfTerrain() ? "near terrain" : null;
+            }
+        }
+    }
+
+    private boolean clearOfTerrain() {
+        return this.mc.world.isBlockSpaceEmpty(this.mc.player, this.mc.player.getBoundingBox().expand(4.0));
+    }
+
+    private boolean gliderNearlySpent() {
+        ItemStack glider = ChestSwapGlide.gliderStack();
+        return glider.isDamageable() && glider.getMaxDamage() - glider.getDamage() <= 2;
+    }
+
+    private void clearPark() {
+        this.frozen = false;
+        this.wirePos = null;
+        this.pinArmTick = -1;
+        this.keepaliveTicks = 0;
+        this.lastWirePosTick = -1;
+        this.rotOnlyRun = 0;
+        this.stepDue = false;
+        this.pendingStep = null;
+        this.parkedWithRocket = false;
+        this.reanchor = false;
+        this.passMovePackets.set(0);
+    }
+
+    @EventHandler(
+        priority = 200
+    )
+    private void onPacketReceive(Receive event) {
+        this.glideSwap.onPacketReceive(event);
+        if (event.packet instanceof PlayerPositionLookS2CPacket) {
+            if (this.frozen) {
+                this.passMovePackets.incrementAndGet();
+                this.reanchor = true;
+            }
+        }
+    }
+
+    private RocketBoost activeBoost() {
+        if (!(Boolean)this.useBoost.get()) {
+            return null;
+        } else {
+            RocketBoost boost = (RocketBoost)Modules.get().get(RocketBoost.class);
+            return boost != null && boost.isActive() ? boost : null;
+        }
+    }
+
+    private void suppressBoost() {
+        RocketBoost boost = (RocketBoost)Modules.get().get(RocketBoost.class);
+        if (boost != null && boost.isActive()) {
+            boost.suppress();
+        }
+    }
+
+    private boolean fireworkAttached() {
+        return !this.attachedRocketIds.isEmpty();
+    }
+
+    private void refreshRocketObservation() {
+        Set<Integer> attached = new HashSet<>();
+        int remaining = -1;
+
+        for (Entity entity : this.mc.world.getEntities()) {
+            if (entity instanceof FireworkRocketEntity rocket
+                && rocket.isAlive()
+                && ((FireworkRocketEntityAccessor)rocket).getAttachedToEntity() == this.mc.player) {
+                attached.add(rocket.getId());
+                FireworksComponent fireworks = (FireworksComponent)rocket.getStack().get(DataComponentTypes.FIREWORKS);
+                int life = ((FireworkRocketEntityAccessor)rocket).getLife();
+                remaining = Math.max(remaining, this.leanRefire.get() ? RocketBoost.earliestDeath(fireworks, life) : flownEarliestDeath(fireworks, life));
+            }
+        }
+
+        this.attachedRocketIds = attached.isEmpty() ? Set.of() : Set.copyOf(attached);
+        this.observedWindowRemaining = remaining;
+        if (BepSettings.debug()
+            && this.refire.get() != ControlFly.Refire.ON_DEATH
+            && !flownCadence((ControlFly.Refire)this.refire.get(), (Boolean)this.leanRefire.get())
+            && this.rocketLaunch.pending()
+            && this.rocketLaunch.age() == 2 * this.pingTicks() + 2) {
+            this.info("Rocket attachment not observed after %d ticks; the next rocket may light.", new Object[]{this.rocketLaunch.age() + 1});
+        }
+
+        if (this.rocketLaunch.tick(this.attachedRocketIds) == RocketLaunchTracker.Observation.UNCONFIRMED && BepSettings.debug()) {
+            this.warning("Rocket attachment not observed after %d ticks; firing again.", new Object[]{40});
+        }
+    }
+
+    @EventHandler(
+        priority = -200
+    )
+    private void onTickPost(Post event) {
+        this.postMotion = this.mc.player == null ? null : new RocketBoost.MotionSample(this.mc.player, this.mc.player.getVelocity());
+        if (this.mc.player != null && this.mc.player.isGliding() && this.idleHovering) {
+            if (this.hoverMode.get() == ControlFly.HoverMode.FLIP_FLOP) {
+                this.prevSmoothX = this.smoothX;
+                this.prevSmoothZ = this.smoothZ;
+                double currentX = this.mc.player.getX();
+                double currentZ = this.mc.player.getZ();
+                this.smoothX = (currentX + this.prevActualX) * 0.5;
+                this.smoothZ = (currentZ + this.prevActualZ) * 0.5;
+                this.prevActualX = currentX;
+                this.prevActualZ = currentZ;
+            }
+        }
+    }
+
+    private boolean fireworkDue() {
+        if ((Boolean)this.guardedTravel.get() && this.guardedDecided && !this.guardedRocketAllowed) {
+            return false;
+        } else if (this.porpoising && this.economyHoldRocket) {
+            return false;
+        } else if (this.fireworkRetryTicks <= 0
+            && !this.mc.player.isUsingItem()
+            && !awaitingAttachment(
+                this.rocketLaunch.pending(),
+                this.rocketLaunch.age(),
+                this.pingTicks(),
+                this.refire.get() == ControlFly.Refire.ON_DEATH,
+                flownCadence((ControlFly.Refire)this.refire.get(), (Boolean)this.leanRefire.get())
+            )) {
+            if (this.refire.get() == ControlFly.Refire.TIMED) {
+                if (System.nanoTime() - this.lastFireworkNanos < this.nextFireworkDelay * 1.0E9) {
+                    return false;
+                }
+            } else if (this.refire.get() == ControlFly.Refire.ON_DEATH) {
+                if (this.fireworkAttached()) {
+                    return false;
+                }
+            } else {
+                int ms = this.latencyMs();
+                if (this.windowRemaining() > continuousLeadTicks(ms, (Double)this.safetyMargin.get(), (Boolean)this.leanRefire.get())) {
+                    return false;
+                }
+
+                if (this.ticksSinceFirework < chaseGuardTicks(ms, (Boolean)this.leanRefire.get())) {
+                    return false;
+                }
+            }
+
+            return !this.mc.options.useKey.isPressed();
+        } else {
+            return false;
+        }
+    }
+
+    static boolean awaitingAttachment(boolean pending, int age, int pingTicks, boolean onDeath, boolean flownCadence) {
+        return pending && !flownCadence && (onDeath || age <= 2 * pingTicks + 2);
+    }
+
+    static boolean flownCadence(ControlFly.Refire refire, boolean lean) {
+        return refire == ControlFly.Refire.CONTINUOUS && !lean;
+    }
+
+    static int continuousLeadTicks(int ms, double margin, boolean lean) {
+        return (lean ? roundTripTicks(ms) : oneWayTicks(ms)) + (int)Math.ceil(margin * 20.0);
+    }
+
+    static int chaseGuardTicks(int ms, boolean lean) {
+        return (lean ? roundTripTicks(ms) : oneWayTicks(ms)) + 2;
+    }
+
+    static int flownEarliestDeath(FireworksComponent fireworks, int life) {
+        return RocketBoost.earliestDeath(fireworks, life) - (fireworks != null ? 10 : 0);
+    }
+
+    private boolean fireworkAtHand() {
+        if (Utils.fireworkAtHand(this.mc)) {
+            this.clickBlockedTicks = 0;
+            return true;
+        } else {
+            if (this.findFireworkHotbar() == -1 && this.hasFireworkInInventory() && ++this.clickBlockedTicks == 40) {
+                this.warning(
+                    "Rockets are in the inventory but none has reached the hotbar for 2 seconds: an open container, an item on the cursor or another inventory action is in the way.",
+                    new Object[0]
+                );
+            }
+
+            return false;
+        }
+    }
+
+    private boolean diveOwnsFlight() {
+        ElytraMace mace = (ElytraMace)Modules.get().get(ElytraMace.class);
+        return mace != null && mace.isActive() && mace.isFlying();
+    }
+
+    private boolean impulseApplied() {
+        return this.postMotion != null && this.postMotion.changed(this.mc.player, this.mc.player.getVelocity());
+    }
+
+    private void serviceUnsteered(boolean flushHeld) {
+        boolean rocketDue = (this.hoverMode.get() != ControlFly.HoverMode.FREEZE || !this.noMovementInput())
+            && !(Boolean)this.guardedTravel.get()
+            && (Boolean)this.autoFirework.get()
+            && this.hasAnyFirework()
+            && this.fireworkDue()
+            && this.fireworkAtHand();
+        this.glideSwap.tick((Boolean)this.chestSwap.get() && !this.mc.player.isOnGround(), rocketDue || flushHeld);
+        if (rocketDue && this.glideSwap.isServerGliding()) {
+            this.handleFirework(Utils.prepareFirework(this.mc));
+        }
+    }
+
+    private void handleFirework(int rocket) {
+        if (rocket >= 0) {
+            ItemStack held = rocket == 40 ? this.mc.player.getOffHandStack() : this.mc.player.getInventory().getStack(rocket);
+            FireworksComponent component = (FireworksComponent)held.get(DataComponentTypes.FIREWORKS);
+            if (!Utils.usePreparedFirework(rocket, this::lightRocket)) {
+                this.fireworkRetryTicks = 5;
+            } else {
+                this.rocketLaunch.begin(this.attachedRocketIds);
+                this.nextFireworkDelay = timedFireworkDelay(
+                    component, (Boolean)this.durationScaling.get(), (Double)this.fireworkDelay.get(), (Double)this.safetyMargin.get()
+                );
+                this.lastFireworkNanos = System.nanoTime();
+                this.ticksSinceFirework = 0;
+            }
+        }
+    }
+
+    private boolean lightRocket(Hand hand) {
+        if (!this.mc.interactionManager.interactItem(this.mc.player, hand).isAccepted()) {
+            return false;
+        } else {
+            this.mc.getNetworkHandler().sendPacket(new HandSwingC2SPacket(hand));
+            return true;
+        }
+    }
+
+    static double timedFireworkDelay(FireworksComponent component, boolean scale, double base, double margin) {
+        return scale ? Math.max(0.3, (RocketBoost.earliestDeath(component, 0) - 1) / 20.0 - margin) : base;
+    }
+
+    private int windowRemaining() {
+        return this.observedWindowRemaining;
+    }
+
+    private int pingTicks() {
+        return roundTripTicks(this.latencyMs());
+    }
+
+    private int latencyMs() {
+        PlayerListEntry info = this.mc.getNetworkHandler() == null ? null : this.mc.getNetworkHandler().getPlayerListEntry(this.mc.player.getUuid());
+        return info != null && info.getLatency() > 0 ? info.getLatency() : 200;
+    }
+
+    static int roundTripTicks(int ms) {
+        return (int)Math.ceil((ms > 0 ? ms : 200) / 50.0) + 1;
+    }
+
+    static int oneWayTicks(int ms) {
+        return (int)Math.ceil((ms > 0 ? ms : 200) / 100.0) + 1;
+    }
+
+    private int findFireworkHotbar() {
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = this.mc.player.getInventory().getStack(i);
+            if (stack.isOf(Items.FIREWORK_ROCKET)) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private void handleMovement() {
+        Vec3d vec = Vec3d.ZERO;
+        float yaw = this.mc.player.getYaw();
+        boolean jumpHeld = false;
+        boolean sneakHeld = false;
+        if (!((Freecam)Modules.get().get(Freecam.class)).isActive()) {
+            vec = this.movementKeys(yaw);
+            jumpHeld = ChestSwapGlide.rawJumpDown();
+            sneakHeld = this.mc.options.sneakKey.isPressed();
+        }
+
+        boolean hasFirework = this.fireworkAttached() || (Boolean)this.autoFirework.get() && this.hasAnyFirework();
+        boolean horizontal = vec.lengthSquared() >= 1.0E-4;
+        if (this.noMovementInput()) {
+            this.porpoising = false;
+            boolean freeze = this.hoverMode.get() == ControlFly.HoverMode.FREEZE;
+            if (!freeze && !hasFirework) {
+                this.idleHovering = false;
+                this.clearOwnAim();
+            } else {
+                if (!this.idleHovering) {
+                    this.idleHovering = true;
+                    double x = this.mc.player.getX();
+                    double z = this.mc.player.getZ();
+                    this.prevActualX = x;
+                    this.prevActualZ = z;
+                    this.smoothX = x;
+                    this.smoothZ = z;
+                    this.prevSmoothX = x;
+                    this.prevSmoothZ = z;
+                }
+
+                if (freeze) {
+                    if (this.reparkCooldown > 0) {
+                        this.reparkCooldown--;
+                    }
+
+                    if (this.frozen) {
+                        return;
+                    }
+
+                    this.parkBlocked = this.parkBlockedBy();
+                    if (this.parkBlocked == null) {
+                        if (this.reparkCooldown <= 0 && !(this.mc.player.getVelocity().horizontalLengthSquared() > 0.25)) {
+                            this.frozen = true;
+                            this.pinArmTick = TickPacer.clientTick();
+                            this.keepaliveTicks = 0;
+                            this.rotOnlyRun = 0;
+                            this.stepDue = false;
+                            this.pendingStep = null;
+                            this.clearOwnAim();
+                            RotationUtils.getInstance().keepWireFresh();
+                        } else if (this.flipFlop) {
+                            this.flipFlop = false;
+                            RotationUtils.getInstance().setRotationFullInstant(this, 0, 0.0F, 0.0F);
+                        } else {
+                            this.flipFlop = true;
+                            RotationUtils.getInstance().setRotationFullInstant(this, 0, 180.0F, 0.0F);
+                        }
+
+                        return;
+                    }
+
+                    if (!hasFirework) {
+                        this.clearOwnAim();
+                        return;
+                    }
+                }
+
+                if (this.mc.options.useKey.isPressed()) {
+                    RotationUtils.getInstance().setRotationFullInstant(this, 0, this.mc.player.getYaw(), this.mc.player.getPitch());
+                } else {
+                    float idlePitch = ((Double)this.hoverPitch.get()).floatValue();
+                    if (this.flipFlop) {
+                        this.flipFlop = false;
+                        RotationUtils.getInstance().setRotationFullInstant(this, 0, 0.0F, idlePitch);
+                    } else {
+                        this.flipFlop = true;
+                        RotationUtils.getInstance().setRotationFullInstant(this, 0, 180.0F, idlePitch);
+                    }
+                }
+            }
+        } else if (!this.frozen || TickPacer.clientTick() > this.lastWirePosTick + 1) {
+            boolean wasIdle = this.idleHovering;
+            this.idleHovering = false;
+            RocketBoost driven = (RocketBoost)Modules.get().get(RocketBoost.class);
+            if (driven != null && driven.isActive()) {
+                driven.declarePitchFree();
+            }
+
+            float[] rot;
+            float pitch;
+            if (!horizontal) {
+                rot = new float[]{yaw, sneakHeld ? 90.0F : -90.0F};
+                this.porpoising = false;
+                pitch = rot[1];
+            } else {
+                rot = this.getYawPitch(vec);
+                if (sneakHeld) {
+                    rot[1] = ((Double)this.downAngle.get()).floatValue();
+                } else if (jumpHeld) {
+                    rot[1] = -((Double)this.upAngle.get()).floatValue();
+                }
+
+                pitch = this.porpoisePitch(rot[0], rot[1]);
+            }
+
+            if (!RotationUtils.getInstance().setRotationFullInstant(this, 0, rot[0], pitch)) {
+                this.porpoising = false;
+            } else {
+                if (wasIdle && this.fireworkAttached()) {
+                    this.mc.player.setVelocity(Vec3d.fromPolar(pitch, rot[0]).multiply(1.7));
+                    RocketBoost boost = (RocketBoost)Modules.get().get(RocketBoost.class);
+                    if (boost != null && boost.isActive()) {
+                        boost.clearSuppression();
+                    }
+                }
+            }
+        }
+    }
+
+    private float porpoisePitch(float yaw, float keyPitch) {
+        RocketBoost boost = this.activeBoost();
+        if ((Boolean)this.guardedTravel.get()) {
+            if (boost != null && boost.guardedFlight()) {
+                return this.guardedPitch(boost, yaw, keyPitch);
+            }
+
+            this.guardedStatus = "enable guarded-flight";
+            if (!this.guardedFlightWarned) {
+                this.guardedFlightWarned = true;
+                this.warning("guarded-travel needs RocketBoost on with guarded-flight; flying the normal swing until it is.", new Object[0]);
+            }
+        }
+
+        if (this.guardedSwing) {
+            this.guardedSwing = false;
+            this.porpoising = false;
+        }
+
+        if ((Boolean)this.porpoise.get() && boost != null) {
+            boolean climbRockets = this.rocketEconomy.get() == ControlFly.Economy.CLIMB_ONLY;
+            if (boost.hasWindow()) {
+                this.windowGraceTicks = 10;
+            } else if (this.windowGraceTicks > 0) {
+                this.windowGraceTicks--;
+            } else if (!climbRockets || !this.hasAnyFirework()) {
+                this.porpoising = false;
+                return keyPitch;
+            }
+
+            double y = this.mc.player.getY();
+            boolean measured = (Boolean)this.fillCorridor.get();
+            if (!this.porpoising) {
+                this.porpoising = true;
+                this.porpoiseTarget = y;
+                this.porpoiseDescending = true;
+                this.porpoiseFlipTicks = 0;
+                this.porpoiseLegTicks = 0;
+                this.porpoiseLastPos = null;
+                this.corridorMeasureTicks = 0;
+            }
+
+            if (this.porpoiseFlipTicks > 0) {
+                this.porpoiseFlipTicks--;
+            }
+
+            this.economyHoldRocket = false;
+            Vec3d pos = this.mc.player.getEntityPos();
+            boolean sampled = this.porpoiseLastPos != null;
+            Vec3d start = sampled ? pos.subtract(this.porpoiseLastPos) : this.mc.player.getVelocity();
+            this.porpoiseLastPos = pos;
+            boolean manualUp = ChestSwapGlide.rawJumpDown();
+            boolean manualDown = this.mc.options.sneakKey.isPressed();
+            if (!manualUp && !manualDown) {
+                double gravity = this.mc.player.getAttributeValue(EntityAttributes.GRAVITY);
+                if (Double.isFinite(gravity)
+                    && !(gravity < 0.0)
+                    && !this.mc.player.isClimbing()
+                    && !this.mc.player.hasStatusEffect(StatusEffects.LEVITATION)
+                    && !this.mc.player.noClip) {
+                    double height = ((Integer)this.porpoiseHeight.get()).intValue();
+                    if (measured) {
+                        if (this.corridorMeasureTicks-- <= 0) {
+                            this.corridorMeasureTicks = 10;
+                            this.corridorFloor = y - this.clearance(false);
+                            this.corridorCeiling = y + this.clearance(true);
+                        }
+
+                        height = corridorSwing(
+                            this.corridorCeiling - this.corridorFloor, (Double)this.corridorMargin.get(), ((Integer)this.porpoiseHeight.get()).intValue()
+                        );
+                        this.porpoiseTarget = (this.corridorFloor + this.corridorCeiling) / 2.0;
+                        this.porpoiseSwing = height;
+                        if (height <= 0.0) {
+                            this.porpoiseLegTicks = 0;
+                            return keyPitch;
+                        }
+                    }
+
+                    double half = height / 2.0;
+                    boolean slowFalling = this.mc.player.hasStatusEffect(StatusEffects.SLOW_FALLING);
+                    PorpoiseSolver.Legs legs = climbRockets
+                        ? this.economyLegs(height)
+                        : PorpoiseSolver.solve(
+                            height,
+                            yaw,
+                            boost.alignmentDegrees(),
+                            boost.pitchAlignmentDegrees(),
+                            boost.windowThreshold(),
+                            RocketBoost.antiTickSkipping(),
+                            (Boolean)this.asymmetricLegs.get(),
+                            (Boolean)this.pumpLegs.get(),
+                            gravity,
+                            slowFalling
+                        );
+                    if (this.porpoiseFlipTicks == 0) {
+                        float wanted = legs.pitch(this.porpoiseDescending, this.porpoiseLegTicks, y - this.porpoiseTarget, half);
+                        double bound = flipBound(measured, sampled, y, () -> this.predictedRise(boost, start, yaw, wanted, gravity, slowFalling));
+                        if (crossesBound(this.porpoiseDescending, bound, this.porpoiseTarget, half)) {
+                            this.porpoiseDescending = !this.porpoiseDescending;
+                            this.porpoiseLegTicks = 0;
+                            this.corridorMeasureTicks = 0;
+                        }
+                    }
+
+                    if (this.porpoiseFlipTicks == 0 && this.legObstructed(yaw, this.porpoiseDescending, y, half, legs)) {
+                        if (this.legObstructed(yaw, !this.porpoiseDescending, y, half, legs)
+                            || legPastEnd(!this.porpoiseDescending, y, this.porpoiseTarget, half)) {
+                            this.porpoiseTarget = y;
+                            this.porpoiseLegTicks = 0;
+                            return keyPitch;
+                        }
+
+                        this.porpoiseDescending = !this.porpoiseDescending;
+                        this.porpoiseLegTicks = 0;
+                        this.porpoiseFlipTicks = 10;
+                    }
+
+                    this.economyHoldRocket = climbRockets
+                        && this.porpoiseDescending
+                        && ticksToFloor(y - (this.porpoiseTarget - half), start.y) > this.pingTicks();
+                    float pitch = legs.pitch(this.porpoiseDescending, this.porpoiseLegTicks, y - this.porpoiseTarget, half);
+                    this.porpoiseLegTicks++;
+                    return pitch;
+                } else {
+                    this.porpoising = false;
+                    return keyPitch;
+                }
+            } else {
+                this.porpoiseDescending = manualDown;
+                this.porpoiseTarget = y;
+                this.porpoiseLegTicks = 0;
+                this.corridorMeasureTicks = 0;
+                return manualDown ? ((Double)this.downAngle.get()).floatValue() : -((Double)this.upAngle.get()).floatValue();
+            }
+        } else {
+            this.porpoising = false;
+            return keyPitch;
+        }
+    }
+
+    private float guardedPitch(RocketBoost boost, float yaw, float keyPitch) {
+        this.guardedDecided = true;
+        this.economyHoldRocket = false;
+        if (!this.guardedSwing) {
+            this.guardedSwing = true;
+            this.porpoising = false;
+        }
+
+        if (this.guardedVelocity != null && !(this.guardedVelocity.length() > 40.0)) {
+            double gravity = this.mc.player.getAttributeValue(EntityAttributes.GRAVITY);
+            if (Double.isFinite(gravity)
+                && !(gravity < 0.0)
+                && !this.mc.player.isTouchingWater()
+                && !this.mc.player.isInLava()
+                && !this.mc.player.isClimbing()
+                && !this.mc.player.hasStatusEffect(StatusEffects.LEVITATION)
+                && !this.mc.player.noClip) {
+                double y = this.mc.player.getY();
+                double half = ((Integer)this.porpoiseHeight.get()).intValue() / 2.0;
+                boolean manual = ChestSwapGlide.rawJumpDown() || this.mc.options.sneakKey.isPressed();
+                if (!this.porpoising || manual) {
+                    this.porpoiseTarget = y;
+                    this.porpoiseLegTicks = 0;
+                    this.porpoiseDescending = true;
+                    this.porpoising = true;
+                }
+
+                if (this.porpoiseDescending && y <= this.porpoiseTarget - half || !this.porpoiseDescending && y >= this.porpoiseTarget + half) {
+                    this.porpoiseDescending = !this.porpoiseDescending;
+                    this.porpoiseLegTicks = 0;
+                }
+
+                TravelForecast.Model model = new TravelForecast.Model(
+                    gravity,
+                    this.mc.player.hasStatusEffect(StatusEffects.SLOW_FALLING),
+                    boost.windowThreshold(),
+                    RocketBoost.antiTickSkipping(),
+                    boost.alignmentDegrees(),
+                    boost.pitchAlignmentDegrees(),
+                    boost.speedCap()
+                );
+                RotationUtils rotation = RotationUtils.getInstance();
+                Vec3d lastLook = Vec3d.fromPolar(rotation.getServerPitch(), rotation.getServerYaw());
+                boolean powered = boost.observedWindow();
+                boolean possible = powered || this.rocketLaunch.pending() || (Boolean)this.autoFirework.get() && this.hasAnyFirework();
+                float[] best = null;
+                double bestScore = Double.NEGATIVE_INFINITY;
+                int chosen = -1;
+                PorpoiseSolver.Legs legs = powered && this.porpoise.get() && !manual
+                    ? PorpoiseSolver.solve(
+                        ((Integer)this.porpoiseHeight.get()).intValue(),
+                        yaw,
+                        boost.alignmentDegrees(),
+                        boost.pitchAlignmentDegrees(),
+                        boost.windowThreshold(),
+                        RocketBoost.antiTickSkipping(),
+                        (Boolean)this.asymmetricLegs.get(),
+                        (Boolean)this.pumpLegs.get(),
+                        gravity,
+                        model.slowFalling()
+                    )
+                    : null;
+
+                for (int candidate = 0; candidate < (manual ? 1 : 6); candidate++) {
+                    float[] pitches;
+                    if (candidate < 2 && legs != null) {
+                        boolean descending = candidate == 0 ? this.porpoiseDescending : !this.porpoiseDescending;
+                        pitches = PorpoiseSolver.preview(
+                            legs,
+                            descending,
+                            candidate == 0 ? this.porpoiseLegTicks : 0,
+                            y - this.porpoiseTarget,
+                            half,
+                            this.guardedVelocity,
+                            lastLook,
+                            yaw,
+                            model
+                        );
+                    } else {
+                        pitches = TravelForecast.held(manual ? keyPitch : new float[]{0.0F, -10.0F, -30.0F, 0.0F, 10.0F, 30.0F}[candidate]);
+                    }
+
+                    double score = TravelForecast.score(
+                        this.guardedVelocity,
+                        lastLook,
+                        yaw,
+                        pitches,
+                        model,
+                        possible,
+                        Math.min(0.0, this.porpoiseTarget - half - 4.0 - y),
+                        Math.max(0.0, this.porpoiseTarget + half + 4.0 - y),
+                        (offset, step) -> FlightPathClearance.isClear(this.mc.player, this.mc.world, offset, step)
+                    );
+                    if (score > bestScore) {
+                        bestScore = score;
+                        best = pitches;
+                        chosen = candidate;
+                    }
+                }
+
+                if (best == null) {
+                    this.guardedStatus = "no clear preview: manual";
+                    boost.suppress();
+                    return keyPitch;
+                } else {
+                    this.guardedRocketAllowed = true;
+                    this.guardedStatus = powered ? "guarded cruise" : (possible ? "waiting for power" : "fuel-out glide");
+                    if (legs != null && chosen < 2) {
+                        if (chosen == 1) {
+                            this.porpoiseDescending = !this.porpoiseDescending;
+                            this.porpoiseLegTicks = 0;
+                        }
+
+                        this.porpoiseLegTicks++;
+                    } else {
+                        this.porpoiseLegTicks = 0;
+                    }
+
+                    return best[0];
+                }
+            } else {
+                this.guardedStatus = "unsupported movement";
+                this.porpoising = false;
+                return keyPitch;
+            }
+        } else {
+            this.guardedStatus = "calibrating";
+            this.porpoising = false;
+            return keyPitch;
+        }
+    }
+
+    private double clearance(boolean up) {
+        double lo = 0.0;
+        double hi = 128.0;
+        if (FlightPathClearance.isClear(this.mc.player, this.mc.world, new Vec3d(0.0, up ? hi : -hi, 0.0))) {
+            return hi;
+        } else {
+            for (int step = 0; step < 7; step++) {
+                double mid = (lo + hi) / 2.0;
+                if (FlightPathClearance.isClear(this.mc.player, this.mc.world, new Vec3d(0.0, up ? mid : -mid, 0.0))) {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+
+            return lo;
+        }
+    }
+
+    static double corridorSwing(double band, double margin, double cap) {
+        double room = Math.min(cap, band - 2.0 * margin);
+        return !(room >= 8.0) ? 0.0 : Math.floor(room / 8.0) * 8.0;
+    }
+
+    private boolean guardedControls() {
+        RocketBoost boost = this.activeBoost();
+        return (Boolean)this.guardedTravel.get() && boost != null && boost.guardedFlight();
+    }
+
+    static double flipBound(boolean measured, boolean sampled, double y, DoubleSupplier rise) {
+        return measured && sampled ? y + rise.getAsDouble() : y;
+    }
+
+    static boolean crossesBound(boolean descending, double y, double centre, double half) {
+        return descending ? y <= centre - half : y >= centre + half;
+    }
+
+    static int ticksToFloor(double drop, double vy) {
+        if (drop <= 0.0) {
+            return 0;
+        } else {
+            return vy >= -0.001 ? Integer.MAX_VALUE : (int)Math.ceil(drop / -vy);
+        }
+    }
+
+    private double predictedRise(RocketBoost boost, Vec3d start, float yaw, float pitch, double gravity, boolean slowFalling) {
+        RotationUtils rotations = RotationUtils.getInstance();
+        Vec3d lastLook = Vec3d.fromPolar(rotations.getServerPitch(), rotations.getServerYaw());
+        double g = slowFalling && start.y <= 0.0 ? Math.min(gravity, 0.01) : gravity;
+        boolean aligned = boost.guardedFlight();
+        return lookaheadRise(
+            start,
+            Vec3d.fromPolar(pitch, yaw),
+            lastLook,
+            pitch,
+            g,
+            aligned ? boost.observedWindow() : boost.hasWindow(),
+            aligned,
+            boost.windowThreshold(),
+            RocketBoost.antiTickSkipping(),
+            boost.alignmentDegrees(),
+            boost.pitchAlignmentDegrees(),
+            boost.speedCap()
+        );
+    }
+
+    static double lookaheadRise(
+        Vec3d start,
+        Vec3d look,
+        Vec3d lastLook,
+        float pitch,
+        double gravity,
+        boolean windowOpen,
+        boolean aligned,
+        double threshold,
+        double anti,
+        double yawAlign,
+        double pitchAlign,
+        double cap
+    ) {
+        if (!windowOpen) {
+            return RideWindow.predictGliding(start, look, pitch, gravity).y;
+        } else {
+            Vec3d vanilla = RideWindow.vanillaGlide(start, look, pitch, gravity);
+            Vec3d ride = aligned
+                ? RideWindow.rideAligned(start, look, lastLook, pitch, gravity, Math.min(threshold, 1.7), anti, yawAlign, pitchAlign, cap)
+                : RideWindow.ride(start, look, lastLook, pitch, gravity, threshold, anti, yawAlign, pitchAlign, cap);
+            return ride != null && !(ride.dotProduct(look) <= vanilla.dotProduct(look)) ? ride.y : vanilla.y;
+        }
+    }
+
+    private PorpoiseSolver.Legs economyLegs(double height) {
+        if (this.economyLegs == null || this.economyLegs.diveGround() != height * 6.0) {
+            this.economyLegs = new PorpoiseSolver.Legs(79.0F, new float[]{35.0F}, 68.0F, 60.0F, 60.0F, 1.0F, 0.0, height * 6.0, height * 3.0, true);
+        }
+
+        return this.economyLegs;
+    }
+
+    private static double legEnd(boolean descending, double target, double half) {
+        return descending ? target - half - 3.0 : target + half + 3.0;
+    }
+
+    static boolean legPastEnd(boolean descending, double y, double target, double half) {
+        double rise = legEnd(descending, target, half) - y;
+        return descending ? rise >= 0.0 : rise <= 0.0;
+    }
+
+    private boolean legObstructed(float yaw, boolean descending, double y, double half, PorpoiseSolver.Legs legs) {
+        if (legPastEnd(descending, y, this.porpoiseTarget, half)) {
+            return false;
+        } else {
+            double rise = legEnd(descending, this.porpoiseTarget, half) - y;
+            double ground = Math.abs(rise) / (2.0 * half) * legs.ground(descending);
+            ground = MathHelper.clamp(ground, 12.0, 128.0);
+            Vec3d eye = this.mc.player.getEyePos();
+            Vec3d along = Vec3d.fromPolar(0.0F, yaw).multiply(ground);
+            Vec3d end3 = eye.add(along.x, rise, along.z);
+            return this.mc.world.raycast(new RaycastContext(eye, end3, ShapeType.COLLIDER, FluidHandling.NONE, this.mc.player)).getType()
+                != Type.MISS;
+        }
+    }
+
+    private boolean hasFireworkInInventory() {
+        for (int i = 9; i < 36; i++) {
+            if (Replenish.flightRocket(this.mc.player.getInventory().getStack(i))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private boolean hasAnyFirework() {
+        return this.mc.player.getOffHandStack().isOf(Items.FIREWORK_ROCKET) || this.findFireworkHotbar() != -1 || this.hasFireworkInInventory();
+    }
+
+    private Vec3d movementKeys(float yaw) {
+        Vec3d vec = Vec3d.ZERO;
+        if (this.mc.options.forwardKey.isPressed()) {
+            vec = vec.add(Vec3d.fromPolar(0.0F, yaw));
+        }
+
+        if (this.mc.options.backKey.isPressed()) {
+            vec = vec.add(Vec3d.fromPolar(0.0F, yaw + 180.0F));
+        }
+
+        if (this.mc.options.leftKey.isPressed()) {
+            vec = vec.add(Vec3d.fromPolar(0.0F, yaw - 90.0F));
+        }
+
+        if (this.mc.options.rightKey.isPressed()) {
+            vec = vec.add(Vec3d.fromPolar(0.0F, yaw + 90.0F));
+        }
+
+        return vec;
+    }
+
+    private boolean noMovementInput() {
+        return ((Freecam)Modules.get().get(Freecam.class)).isActive()
+            || this.movementKeys(this.mc.player.getYaw()).lengthSquared() < 1.0E-4
+                && !ChestSwapGlide.rawJumpDown()
+                && !this.mc.options.sneakKey.isPressed();
+    }
+
+    private float[] getYawPitch(Vec3d vec) {
+        if (vec.lengthSquared() < 1.0E-8) {
+            return new float[]{this.mc.player.getYaw(), this.mc.player.getPitch()};
+        } else {
+            vec = vec.normalize();
+            float yaw = (float)Math.toDegrees(Math.atan2(-vec.x, vec.z));
+            double horizontalLength = Math.sqrt(vec.x * vec.x + vec.z * vec.z);
+            float pitch = (float)Math.toDegrees(-Math.atan2(vec.y, horizontalLength));
+            pitch = MathHelper.clamp(pitch, -90.0F, 90.0F);
+            return new float[]{yaw, pitch};
+        }
+    }
+
+    public String getInfoString() {
+        if (this.mc.player != null && this.mc.player.isGliding()) {
+            String state;
+            if (this.idleHovering && this.hoverMode.get() == ControlFly.HoverMode.FREEZE) {
+                if (this.frozen) {
+                    state = Lang.tr("Parked");
+                } else {
+                    state = this.parkBlocked != null ? Lang.f("Hover: %s", Lang.tr(this.parkBlocked)) : Lang.tr("Braking");
+                }
+            } else if ((Boolean)this.guardedTravel.get()) {
+                state = Lang.f("Flying | %s", Lang.tr(this.guardedControls() ? this.guardedStatus : "enable guarded-flight"));
+            } else {
+                state = this.porpoising && this.fillCorridor.get() ? Lang.f("Flying | swing %.0f", this.porpoiseSwing) : Lang.tr("Flying");
+            }
+
+            return infoLine(Lang.tr(this.controlBlocked), state, this.rocketLaunch.uncertain(), this.glideSwap.isEngaged(), this.glideSwap.bursts());
+        } else {
+            return null;
+        }
+    }
+
+    static String infoLine(String blocked, String state, boolean rocketUnconfirmed, boolean swapEngaged, int bursts) {
+        String info = blocked != null ? Lang.tr("Paused: ") + blocked : state;
+        if (rocketUnconfirmed) {
+            info = info + " | " + Lang.tr("rocket unconfirmed");
+        }
+
+        if (swapEngaged) {
+            info = info + " | " + Lang.tr("swap ") + bursts;
+        }
+
+        return info;
+    }
+
+    private String flightState() {
+        if (!this.idleHovering || this.hoverMode.get() != ControlFly.HoverMode.FREEZE) {
+            return this.idleHovering ? "flip-flop hover" : "flying";
+        } else if (this.frozen) {
+            return "parked";
+        } else {
+            return this.parkBlocked != null ? "hover (" + this.parkBlocked + ")" : "braking";
+        }
+    }
+
+    private String flightContext() {
+        if (this.mc.player != null && this.mc.world != null) {
+            Vec3d velocity = this.mc.player.getVelocity();
+            return String.format(
+                "%s at %.0f b/s (%.1f vertical), pitch %.0f, Y %.0f, %s, last rocket %d ticks ago",
+                this.flightState(),
+                velocity.horizontalLength() * 20.0,
+                velocity.y * 20.0,
+                this.mc.player.getPitch(),
+                this.mc.player.getY(),
+                this.fireworkAttached() ? "a rocket attached" : "no rocket",
+                this.ticksSinceFirework
+            );
+        } else {
+            return "no player";
+        }
+    }
+
+    private void debugLine() {
+        if (BepSettings.debug() && ++this.debugTicks >= 40) {
+            this.debugTicks = 0;
+            Vec3d velocity = this.mc.player.getVelocity();
+            this.info(
+                "%.1f b/s | %.1f b/s vertical | Y %.0f | pitch %.0f | %s%s | %s, %d catch-up ticks paced",
+                new Object[]{
+                    velocity.horizontalLength() * 20.0,
+                    velocity.y * 20.0,
+                    this.mc.player.getY(),
+                    this.mc.player.getPitch(),
+                    this.flightState(),
+                    this.chestSwap.get() && this.glideSwap.isEngaged() ? " | chest swap " + this.glideSwap.stats() : "",
+                    this.glideSwap.telemetry(),
+                    TickPacer.takeDeferred()
+                }
+            );
+        }
+    }
+
+    public static enum Economy {
+        EVERY_WINDOW,
+        CLIMB_ONLY;
+
+        private Economy() {
+        }
+    }
+
+    public static enum FuelOut {
+        DISABLE,
+        GLIDE;
+
+        private FuelOut() {
+        }
+    }
+
+    public static enum HoverMode {
+        FREEZE,
+        FLIP_FLOP;
+
+        private HoverMode() {
+        }
+    }
+
+    public static enum Refire {
+        CONTINUOUS,
+        TIMED,
+        ON_DEATH;
+
+        private Refire() {
+        }
+    }
+}

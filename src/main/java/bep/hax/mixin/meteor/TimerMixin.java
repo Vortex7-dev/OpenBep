@@ -1,7 +1,19 @@
 package bep.hax.mixin.meteor;
-import net.minecraft.client.world.ClientChunkManager;
+
+import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
+import meteordevelopment.meteorclient.settings.Setting;
+import meteordevelopment.meteorclient.settings.SettingGroup;
+import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
+import meteordevelopment.meteorclient.systems.modules.Category;
+import meteordevelopment.meteorclient.systems.modules.Module;
+import meteordevelopment.meteorclient.systems.modules.world.Timer;
+import meteordevelopment.meteorclient.utils.Utils;
+import meteordevelopment.orbit.EventHandler;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.client.world.ClientChunkManager;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -9,25 +21,23 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import meteordevelopment.orbit.EventHandler;
-import meteordevelopment.meteorclient.events.world.TickEvent;
-import meteordevelopment.meteorclient.settings.*;
-import meteordevelopment.meteorclient.systems.modules.Category;
-import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.meteorclient.systems.modules.world.Timer;
-import meteordevelopment.meteorclient.utils.Utils;
-import net.minecraft.util.math.ChunkPos;
-@Mixin(value = Timer.class, remap = false)
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(
+    value = {Timer.class},
+    remap = false
+)
 public abstract class TimerMixin extends Module {
-    public TimerMixin(Category category, String name, String description) {
-        super(category, name, description);
-    }
     @Shadow
     @Final
     private SettingGroup sgGeneral;
     @Shadow
     @Final
     private Setting<Double> multiplier;
+    @Shadow
+    private double override;
+    @Unique
+    private double bephax$autoMultiplier = Double.NaN;
     @Unique
     private Setting<Boolean> autoAdjust;
     @Unique
@@ -53,168 +63,193 @@ public abstract class TimerMixin extends Module {
     @Unique
     private int tickCounter = 0;
     @Unique
-    private int lastUnloadedCount = 0;
+    private Vec3d lastPlayerPos = null;
     @Unique
-    private net.minecraft.util.math.Vec3d lastPlayerPos = null;
-    @Unique
-    private int speedCheckTicks = 0;
-    @Unique
-    private double currentSpeed = 0;
-    @Inject(method = "<init>", at = @At("TAIL"))
+    private double currentSpeed = 0.0;
+
+    public TimerMixin(Category category, String name, String description) {
+        super(category, name, description);
+    }
+
+    @Inject(
+        method = {"<init>"},
+        at = {@At("TAIL")}
+    )
     private void onInit(CallbackInfo ci) {
-        autoAdjust = sgGeneral.add(new BoolSetting.Builder()
-            .name("auto-adjust")
-            .description("Automatically adjust timer speed based on chunk loading (for 2b2t).")
-            .defaultValue(false)
-            .build()
-        );
-        onlyWhenTraveling = sgGeneral.add(new BoolSetting.Builder()
-            .name("only-when-traveling")
-            .description("Only use auto-adjust when moving faster than threshold speed. Sets timer to 1.0 when slower.")
-            .defaultValue(true)
-            .visible(autoAdjust::get)
-            .build()
-        );
-        travelSpeedThreshold = sgGeneral.add(new DoubleSetting.Builder()
-            .name("travel-speed-threshold")
-            .description("Minimum speed (km/h) required for auto-adjust to activate.")
-            .defaultValue(10.0)
-            .min(1.0)
-            .sliderRange(1.0, 100.0)
-            .visible(() -> autoAdjust.get() && onlyWhenTraveling.get())
-            .build()
-        );
-        minSpeed = sgGeneral.add(new DoubleSetting.Builder()
-            .name("min-speed")
-            .description("Minimum timer speed when chunks aren't loading (slows down time).")
-            .defaultValue(0.4)
-            .min(0.1)
-            .sliderRange(0.1, 1.0)
-            .visible(autoAdjust::get)
-            .build()
-        );
-        maxSpeed = sgGeneral.add(new DoubleSetting.Builder()
-            .name("max-speed")
-            .description("Maximum timer speed when chunks load fine (1.0 = vanilla).")
-            .defaultValue(1.0)
-            .min(0.1)
-            .sliderRange(0.1, 2.0)
-            .visible(autoAdjust::get)
-            .build()
-        );
-        checkRadius = sgGeneral.add(new IntSetting.Builder()
-            .name("check-radius")
-            .description("Radius in chunks to check for loading (higher = more conservative).")
-            .defaultValue(3)
-            .min(1)
-            .sliderRange(1, 8)
-            .visible(autoAdjust::get)
-            .build()
-        );
-        unloadedThreshold = sgGeneral.add(new IntSetting.Builder()
-            .name("unloaded-threshold")
-            .description("Number of unloaded chunks before slowing down.")
-            .defaultValue(6)
-            .min(1)
-            .sliderRange(1, 20)
-            .visible(autoAdjust::get)
-            .build()
-        );
-        adjustSpeed = sgGeneral.add(new DoubleSetting.Builder()
-            .name("adjust-speed")
-            .description("How quickly timer adjusts to chunk loading (higher = faster).")
-            .defaultValue(0.15)
-            .min(0.01)
-            .sliderRange(0.01, 1.0)
-            .visible(autoAdjust::get)
-            .build()
-        );
-        checkInterval = sgGeneral.add(new IntSetting.Builder()
-            .name("check-interval")
-            .description("Ticks between chunk load checks (lower = more responsive).")
-            .defaultValue(5)
-            .min(1)
-            .sliderRange(1, 40)
-            .visible(autoAdjust::get)
-            .build()
-        );
+        this.autoAdjust = this.sgGeneral
+            .add(
+                ((Builder)((Builder)((Builder)new Builder().name("auto-adjust"))
+                            .description("Automatically adjust timer speed based on chunk loading (for 2b2t)."))
+                        .defaultValue(true))
+                    .build()
+            );
+        this.onlyWhenTraveling = this.sgGeneral
+            .add(
+                ((Builder)((Builder)((Builder)((Builder)new Builder().name("only-when-traveling"))
+                                .description("Only use auto-adjust when moving faster than threshold speed. Sets timer to 1.0 when slower."))
+                            .defaultValue(true))
+                        .visible(this.autoAdjust::get))
+                    .build()
+            );
+        this.travelSpeedThreshold = this.sgGeneral
+            .add(
+                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                                .name("travel-speed-threshold"))
+                            .description("Minimum speed (km/h) required for auto-adjust to activate."))
+                        .defaultValue(30.0)
+                        .min(1.0)
+                        .sliderRange(1.0, 100.0)
+                        .visible(() -> (Boolean)this.autoAdjust.get() && (Boolean)this.onlyWhenTraveling.get()))
+                    .build()
+            );
+        this.minSpeed = this.sgGeneral
+            .add(
+                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                                .name("min-speed"))
+                            .description("Minimum timer speed when chunks aren't loading (slows down time)."))
+                        .defaultValue(0.2)
+                        .min(0.1)
+                        .sliderRange(0.1, 1.0)
+                        .visible(this.autoAdjust::get))
+                    .build()
+            );
+        this.maxSpeed = this.sgGeneral
+            .add(
+                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                                .name("max-speed"))
+                            .description("Maximum timer speed when chunks load fine (1.0 = vanilla)."))
+                        .defaultValue(1.0)
+                        .min(0.1)
+                        .sliderRange(0.1, 2.0)
+                        .visible(this.autoAdjust::get))
+                    .build()
+            );
+        this.checkRadius = this.sgGeneral
+            .add(
+                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                                    .name("check-radius"))
+                                .description("Radius in chunks to check for loading (higher = more conservative)."))
+                            .defaultValue(4))
+                        .min(1)
+                        .sliderRange(1, 8)
+                        .visible(this.autoAdjust::get))
+                    .build()
+            );
+        this.unloadedThreshold = this.sgGeneral
+            .add(
+                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                                    .name("unloaded-threshold"))
+                                .description("Number of unloaded chunks before slowing down."))
+                            .defaultValue(6))
+                        .min(1)
+                        .sliderRange(1, 20)
+                        .visible(this.autoAdjust::get))
+                    .build()
+            );
+        this.adjustSpeed = this.sgGeneral
+            .add(
+                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                                .name("adjust-speed"))
+                            .description("How quickly timer adjusts to chunk loading (higher = faster)."))
+                        .defaultValue(0.15)
+                        .min(0.01)
+                        .sliderRange(0.01, 1.0)
+                        .visible(this.autoAdjust::get))
+                    .build()
+            );
+        this.checkInterval = this.sgGeneral
+            .add(
+                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                                    .name("check-interval"))
+                                .description("Ticks between chunk load checks (lower = more responsive)."))
+                            .defaultValue(5))
+                        .min(1)
+                        .sliderRange(1, 40)
+                        .visible(this.autoAdjust::get))
+                    .build()
+            );
     }
-    @Override
+
     public void onActivate() {
-        currentAutoSpeed = multiplier.get();
-        targetSpeed = multiplier.get();
-        tickCounter = 0;
-        lastUnloadedCount = 0;
-        lastPlayerPos = null;
-        speedCheckTicks = 0;
-        currentSpeed = 0;
+        this.currentAutoSpeed = (Double)this.multiplier.get();
+        this.targetSpeed = (Double)this.multiplier.get();
+        this.tickCounter = 0;
+        this.lastPlayerPos = null;
+        this.currentSpeed = 0.0;
+        this.bephax$autoMultiplier = Double.NaN;
     }
+
+    @Inject(
+        method = {"getMultiplier"},
+        at = {@At("HEAD")},
+        cancellable = true
+    )
+    private void bephax$applyAutoMultiplier(CallbackInfoReturnable<Double> cir) {
+        if (this.override == 1.0 && this.isActive() && this.autoAdjust != null && (Boolean)this.autoAdjust.get() && !Double.isNaN(this.bephax$autoMultiplier)) {
+            cir.setReturnValue(this.bephax$autoMultiplier);
+        }
+    }
+
     @Unique
     @EventHandler
-    private void onTick(TickEvent.Pre event) {
-        if (!Utils.canUpdate() || !autoAdjust.get() || mc.player == null) return;
-        if (lastPlayerPos != null) {
-            net.minecraft.util.math.Vec3d currentPos = mc.player.getEntityPos();
-            double distanceTraveled = currentPos.subtract(lastPlayerPos).multiply(1, 0, 1).length();
-            double speedBPS = distanceTraveled * 20.0;
-            currentSpeed = speedBPS * 3.6;
-        }
-        lastPlayerPos = mc.player.getEntityPos();
-        tickCounter++;
-        if (tickCounter < checkInterval.get()) return;
-        tickCounter = 0;
-        if (onlyWhenTraveling.get()) {
-            if (currentSpeed < travelSpeedThreshold.get()) {
-                targetSpeed = 1.0;
-                currentAutoSpeed = 1.0;
-                multiplier.set(1.0);
-                lastUnloadedCount = 0;
-                return;
+    private void onTick(Pre event) {
+        if (Utils.canUpdate() && (Boolean)this.autoAdjust.get() && this.mc.player != null) {
+            if (this.lastPlayerPos != null) {
+                Vec3d currentPos = this.mc.player.getEntityPos();
+                double distanceTraveled = currentPos.subtract(this.lastPlayerPos).multiply(1.0, 0.0, 1.0).length();
+                double speedBPS = distanceTraveled * 20.0;
+                this.currentSpeed = speedBPS * 3.6;
             }
-        }
-        int unloadedChunks = countUnloadedChunks();
-        if (unloadedChunks > unloadedThreshold.get()) {
-            double severity = Math.min(1.0, (double) unloadedChunks / (unloadedThreshold.get() * 2.0));
-            targetSpeed = minSpeed.get() + (maxSpeed.get() - minSpeed.get()) * (1.0 - severity);
-        } else {
-            targetSpeed = maxSpeed.get();
-        }
-        double diff = targetSpeed - currentAutoSpeed;
-        if (Math.abs(diff) > 0.01) {
-            currentAutoSpeed += diff * adjustSpeed.get();
-            multiplier.set(Math.max(minSpeed.get(), Math.min(maxSpeed.get(), currentAutoSpeed)));
-        }
-        lastUnloadedCount = unloadedChunks;
-    }
-    @Unique
-    private int countUnloadedChunks() {
-        if (mc.player == null || mc.world == null) return 0;
-        ClientChunkManager chunkManager = mc.world.getChunkManager();
-        ChunkPos playerChunkPos = mc.player.getChunkPos();
-        int radius = checkRadius.get();
-        int unloadedCount = 0;
-        for (int x = -radius; x <= radius; x++) {
-            for (int z = -radius; z <= radius; z++) {
-                int chunkX = playerChunkPos.x + x;
-                int chunkZ = playerChunkPos.z + z;
-                Chunk chunk = chunkManager.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
-                if (chunk == null) {
-                    unloadedCount++;
+
+            this.lastPlayerPos = this.mc.player.getEntityPos();
+            this.tickCounter++;
+            if (this.tickCounter >= (Integer)this.checkInterval.get()) {
+                this.tickCounter = 0;
+                if ((Boolean)this.onlyWhenTraveling.get() && this.currentSpeed < (Double)this.travelSpeedThreshold.get()) {
+                    this.targetSpeed = 1.0;
+                    this.currentAutoSpeed = 1.0;
+                    this.bephax$autoMultiplier = 1.0;
+                } else {
+                    int unloadedChunks = this.countUnloadedChunks();
+                    if (unloadedChunks > (Integer)this.unloadedThreshold.get()) {
+                        double severity = Math.min(1.0, unloadedChunks / (((Integer)this.unloadedThreshold.get()).intValue() * 2.0));
+                        this.targetSpeed = (Double)this.minSpeed.get() + ((Double)this.maxSpeed.get() - (Double)this.minSpeed.get()) * (1.0 - severity);
+                    } else {
+                        this.targetSpeed = (Double)this.maxSpeed.get();
+                    }
+
+                    double diff = this.targetSpeed - this.currentAutoSpeed;
+                    if (Math.abs(diff) > 0.01) {
+                        this.currentAutoSpeed = this.currentAutoSpeed + diff * (Double)this.adjustSpeed.get();
+                        this.bephax$autoMultiplier = Math.max((Double)this.minSpeed.get(), Math.min((Double)this.maxSpeed.get(), this.currentAutoSpeed));
+                    }
                 }
             }
         }
-        return unloadedCount;
     }
+
     @Unique
-    public boolean isAutoAdjustEnabled() {
-        return autoAdjust != null && autoAdjust.get();
-    }
-    @Unique
-    public double getCurrentAutoSpeed() {
-        return currentAutoSpeed;
-    }
-    @Unique
-    public int getLastUnloadedCount() {
-        return lastUnloadedCount;
+    private int countUnloadedChunks() {
+        if (this.mc.player != null && this.mc.world != null) {
+            ClientChunkManager chunkManager = this.mc.world.getChunkManager();
+            ChunkPos playerChunkPos = this.mc.player.getChunkPos();
+            int radius = (Integer)this.checkRadius.get();
+            int unloadedCount = 0;
+
+            for (int x = -radius; x <= radius; x++) {
+                for (int z = -radius; z <= radius; z++) {
+                    int chunkX = playerChunkPos.x + x;
+                    int chunkZ = playerChunkPos.z + z;
+                    Chunk chunk = chunkManager.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
+                    if (chunk == null) {
+                        unloadedCount++;
+                    }
+                }
+            }
+
+            return unloadedCount;
+        } else {
+            return 0;
+        }
     }
 }

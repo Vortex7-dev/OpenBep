@@ -1,7 +1,7 @@
 pluginManagement {
     repositories {
         maven {
-            name = "Fabric"
+            name = "fabric"
             url = uri("https://maven.fabricmc.net/")
         }
         mavenCentral()

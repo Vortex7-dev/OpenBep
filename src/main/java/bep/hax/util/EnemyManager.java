@@ -1,69 +1,132 @@
 package bep.hax.util;
+
+import com.mojang.util.UndashedUuid;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import meteordevelopment.meteorclient.systems.System;
+import meteordevelopment.meteorclient.systems.Systems;
+import meteordevelopment.meteorclient.utils.misc.NbtUtils;
 import net.minecraft.entity.player.PlayerEntity;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.CopyOnWriteArraySet;
-import static meteordevelopment.meteorclient.MeteorClient.mc;
-public class EnemyManager {
-    private static EnemyManager INSTANCE;
-    private final Set<UUID> enemies = new CopyOnWriteArraySet<>();
-    private final Set<String> enemyNames = new CopyOnWriteArraySet<>();
-    private EnemyManager() {}
-    public static EnemyManager getInstance() {
-        if (INSTANCE == null) INSTANCE = new EnemyManager();
-        return INSTANCE;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
+import org.jetbrains.annotations.NotNull;
+
+public class EnemyManager extends System<EnemyManager> implements Iterable<Enemy> {
+    private final List<Enemy> enemies = new ArrayList<>();
+
+    public EnemyManager() {
+        super("enemies");
     }
-    public boolean add(String name) {
-        if (name == null || name.isEmpty()) return false;
-        enemyNames.add(name);
-        if (mc.world != null) {
-            for (PlayerEntity p : mc.world.getPlayers())
-                if (p.getName().getString().equalsIgnoreCase(name)) enemies.add(p.getUuid());
+
+    public static EnemyManager get() {
+        return (EnemyManager)Systems.get(EnemyManager.class);
+    }
+
+    public boolean add(Enemy enemy) {
+        if (enemy.name.isEmpty() || enemy.name.contains(" ")) {
+            return false;
+        } else if (!this.enemies.contains(enemy)) {
+            this.enemies.add(enemy);
+            this.save();
+            return true;
+        } else {
+            return false;
         }
-        return true;
     }
-    public boolean add(PlayerEntity player) {
-        if (player == null) return false;
-        enemyNames.add(player.getName().getString());
-        enemies.add(player.getUuid());
-        return true;
+
+    public boolean add(String name) {
+        return name != null && !name.isEmpty() ? this.add(new Enemy(name)) : false;
     }
+
+    public boolean remove(Enemy enemy) {
+        if (this.enemies.remove(enemy)) {
+            this.save();
+            return true;
+        } else {
+            return false;
+        }
+    }
+
     public boolean remove(String name) {
-        if (name == null || name.isEmpty()) return false;
-        boolean removed = enemyNames.remove(name);
-        if (mc.world != null)
-            for (PlayerEntity p : mc.world.getPlayers())
-                if (p.getName().getString().equalsIgnoreCase(name))
-                    enemies.remove(p.getUuid());
-        return removed;
+        if (name != null && !name.isEmpty()) {
+            Enemy enemy = this.get(name);
+            return enemy != null ? this.remove(enemy) : false;
+        } else {
+            return false;
+        }
     }
-    public boolean remove(PlayerEntity player) {
-        if (player == null) return false;
-        enemyNames.remove(player.getName().getString());
-        enemies.remove(player.getUuid());
-        return true;
+
+    public Enemy get(String name) {
+        for (Enemy enemy : this.enemies) {
+            if (enemy.name.equalsIgnoreCase(name)) {
+                return enemy;
+            }
+        }
+
+        return null;
     }
-    public boolean isEnemy(String name) {
-        for (String stored : enemyNames)
-            if (stored.equalsIgnoreCase(name)) return true;
-        return false;
+
+    public Enemy get(PlayerEntity player) {
+        return this.get(player.getName().getString());
     }
-    public boolean isEnemy(UUID uuid) { return enemies.contains(uuid); }
+
     public boolean isEnemy(PlayerEntity player) {
-        return player != null && (isEnemy(player.getUuid()) || isEnemy(player.getName().getString()));
+        return player != null && this.get(player) != null;
     }
-    public Set<String> getEnemyNames() { return Set.copyOf(enemyNames); }
-    public Set<UUID> getEnemyUUIDs() { return Set.copyOf(enemies); }
-    public void clear() { enemies.clear(); enemyNames.clear(); }
-    public int count() { return enemyNames.size(); }
-    public void updateUUIDs() {
-        if (mc.world == null) return;
-        enemies.clear();
-        for (String name : enemyNames)
-            for (PlayerEntity p : mc.world.getPlayers())
-                if (p.getName().getString().equalsIgnoreCase(name)) {
-                    enemies.add(p.getUuid());
-                    break;
+
+    public boolean isEnemy(String name) {
+        return this.get(name) != null;
+    }
+
+    public List<String> getEnemyNames() {
+        List<String> names = new ArrayList<>();
+
+        for (Enemy enemy : this.enemies) {
+            names.add(enemy.name);
+        }
+
+        return names;
+    }
+
+    public int count() {
+        return this.enemies.size();
+    }
+
+    public void clear() {
+        this.enemies.clear();
+        this.save();
+    }
+
+    @NotNull
+    @Override
+    public Iterator<Enemy> iterator() {
+        return this.enemies.iterator();
+    }
+
+    public NbtCompound toTag() {
+        NbtCompound tag = new NbtCompound();
+        tag.put("enemies", NbtUtils.listToTag(this.enemies));
+        return tag;
+    }
+
+    public EnemyManager fromTag(NbtCompound tag) {
+        this.enemies.clear();
+
+        for (NbtElement itemTag : tag.getListOrEmpty("enemies")) {
+            NbtCompound enemyTag = (NbtCompound)itemTag;
+            if (enemyTag.contains("name")) {
+                String name = enemyTag.getString("name", "");
+                if (this.get(name) == null) {
+                    String uuid = enemyTag.getString("id", "");
+                    Enemy enemy = !uuid.isBlank() ? new Enemy(name, UndashedUuid.fromStringLenient(uuid)) : new Enemy(name);
+                    this.enemies.add(enemy);
                 }
+            }
+        }
+
+        Collections.sort(this.enemies);
+        return this;
     }
 }

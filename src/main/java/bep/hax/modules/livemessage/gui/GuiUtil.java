@@ -1,132 +1,164 @@
 package bep.hax.modules.livemessage.gui;
+
 import bep.hax.modules.livemessage.util.LivemessageUtil;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import java.io.File;
+import java.io.FileReader;
 import java.util.UUID;
+import net.minecraft.client.gui.DrawContext;
+
 public class GuiUtil {
-    public static int getAlpha(int color) {
-        return (color >> 24) & 0xFF;
+    public GuiUtil() {
     }
-    public static int getAlphaNonZero(int color) {
-        int a = (color >> 24) & 0xFF;
-        return (a > 0) ? a : 0xFF;
-    }
+
     public static int hslColor(float h, float s, float l) {
-        float q, p, r, g, b;
-        if (s == 0) {
-            r = g = b = l;
+        float r;
+        float g;
+        float b;
+        if (s == 0.0F) {
+            b = l;
+            g = l;
+            r = l;
         } else {
-            q = l < 0.5 ? (l * (1 + s)) : (l + s - l * s);
-            p = 2 * l - q;
-            r = hue2rgb(p, q, h + 1.0f / 3);
+            float q = l < 0.5 ? l * (1.0F + s) : l + s - l * s;
+            float p = 2.0F * l - q;
+            r = hue2rgb(p, q, h + 0.33333334F);
             g = hue2rgb(p, q, h);
-            b = hue2rgb(p, q, h - 1.0f / 3);
+            b = hue2rgb(p, q, h - 0.33333334F);
         }
-        return getRGB(Math.round(r * 255), Math.round(g * 255), Math.round(b * 255));
+
+        return getRGB(Math.round(r * 255.0F), Math.round(g * 255.0F), Math.round(b * 255.0F));
     }
+
     private static float hue2rgb(float p, float q, float h) {
-        if (h < 0) h += 1;
-        if (h > 1) h -= 1;
-        if (6 * h < 1) return p + ((q - p) * 6 * h);
-        if (2 * h < 1) return q;
-        if (3 * h < 2) return p + ((q - p) * 6 * ((2.0f / 3.0f) - h));
-        return p;
+        if (h < 0.0F) {
+            h++;
+        }
+
+        if (h > 1.0F) {
+            h--;
+        }
+
+        if (6.0F * h < 1.0F) {
+            return p + (q - p) * 6.0F * h;
+        } else if (2.0F * h < 1.0F) {
+            return q;
+        } else {
+            return 3.0F * h < 2.0F ? p + (q - p) * 6.0F * (0.6666667F - h) : p;
+        }
     }
-    public static int getRed(int color) {
-        return (color >> 16) & 0xFF;
-    }
-    public static int getGreen(int color) {
-        return (color >> 8) & 0xFF;
-    }
-    public static int getBlue(int color) {
-        return (color) & 0xFF;
-    }
-    public static int stripAlpha(int color) {
-        return color & 0x00FFFFFF;
-    }
+
     public static int getRGB(int r, int g, int b) {
         return getRGBA(r, g, b, 255);
     }
+
     public static int getSingleRGB(int color) {
         return getRGBA(color, color, color, 255);
     }
+
     public static int getRGBA(int r, int g, int b, int a) {
-        return (a << 24) | (r << 16) | (g << 8) | b;
+        return a << 24 | r << 16 | g << 8 | b;
     }
-    public static float readableHue(float hue) {
-        if (hue > 0.62 && hue < 0.72)
-            hue += 0.1;
-        return hue;
-    }
+
     public static int getWindowColor(UUID uuid) {
-        int customColor = LivemessageUtil.getChatSettings(uuid).customColor;
-        if (customColor > 0)
-            return customColor;
-        switch (uuid.toString()) {
-            case "342fc44b-1fd1-4272-a4c3-a98a2df98abc": return 0x3575DF;
-            case "cda8edd9-430e-4f6e-a45a-be4566f39c38": return 0xEB8258;
-            case "c499a96f-8a69-47c3-8525-0595b6b50f00": return 0x00FF44;
-            case "a997ff99-4515-4055-9117-39be3469c9d7": return 0xFFCE3D;
-            case "4d03444c-2e0b-4b8e-a445-a2965c907676": return 0x48B6ED;
-            default: break;
+        try {
+            File settingsFile = LivemessageUtil.LIVEMESSAGE_FOLDER.resolve("mainwindow.json").toFile();
+            if (settingsFile.exists()) {
+                Gson gson = new Gson();
+                FileReader reader = new FileReader(settingsFile);
+
+                JsonObject json;
+                try {
+                    json = (JsonObject)gson.fromJson(reader, JsonObject.class);
+                } catch (Throwable var8) {
+                    try {
+                        reader.close();
+                    } catch (Throwable var7) {
+                        var8.addSuppressed(var7);
+                    }
+
+                    throw var8;
+                }
+
+                reader.close();
+                if (json.has("customColor")) {
+                    int mainWindowColor = json.get("customColor").getAsInt();
+                    if (mainWindowColor != 0) {
+                        return mainWindowColor;
+                    }
+                }
+            }
+        } catch (Exception var9) {
         }
-        float uuidvalue1 = Integer.parseInt(uuid.toString().substring(0, 2), 16) / 255f;
-        float uuidvalue2 = Integer.parseInt(uuid.toString().substring(2, 4), 16) / 255f;
-        return hslColor(uuidvalue1, 0.6f + uuidvalue2 * 0.15f, 0.5f);
+
+        String var10 = uuid.toString();
+        switch (var10) {
+            case "342fc44b-1fd1-4272-a4c3-a98a2df98abc":
+                return -13273633;
+            case "cda8edd9-430e-4f6e-a45a-be4566f39c38":
+                return -1342888;
+            case "c499a96f-8a69-47c3-8525-0595b6b50f00":
+                return -16711868;
+            case "a997ff99-4515-4055-9117-39be3469c9d7":
+                return -12739;
+            case "4d03444c-2e0b-4b8e-a445-a2965c907676":
+                return -12011795;
+            default:
+                float uuidvalue1 = Integer.parseInt(uuid.toString().substring(0, 2), 16) / 255.0F;
+                float uuidvalue2 = Integer.parseInt(uuid.toString().substring(2, 4), 16) / 255.0F;
+                return hslColor(uuidvalue1, 0.6F + uuidvalue2 * 0.15F, 0.5F) | 0xFF000000;
+        }
     }
-    public static double easeOutQuad(double t) {
-        return 1 - Math.pow(1 - t, 4);
-    }
+
     public static double easeOutQuint(double t) {
-        return 1 - Math.pow(1 - t, 5);
+        return 1.0 - Math.pow(1.0 - t, 5.0);
     }
-    public static double easeInOutCubic(double t) {
-        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    }
-    public static double linear(double t) {
-        return 1 - t;
-    }
-    public static class QuintAnimation {
-        public long startTime = 0;
-        public float startValue = 0;
-        public float currentValue = 0;
-        public int animationLength = 1000;
-        public float animate(float val) {
-            if (val != currentValue) {
-                startValue = getState();
-                currentValue = val;
-                startTime = System.currentTimeMillis();
-            }
-            return getState();
-        }
-        public float getState() {
-            if (System.currentTimeMillis() - startTime > animationLength) {
-                return currentValue;
-            }
-            double progress = ((double) (System.currentTimeMillis() - startTime)) / animationLength;
-            return (float) (startValue - easeOutQuint(progress) * (startValue - currentValue));
-        }
-        public QuintAnimation(int len) {
-            animationLength = len;
-        }
-        public QuintAnimation(int len, float initialValue) {
-            animationLength = len;
-            startValue = initialValue;
-            currentValue = initialValue;
+
+    public static int fade(int argb) {
+        float f = LivemessageGui.currentFadeAlpha;
+        if (f >= 0.999F) {
+            return argb;
+        } else {
+            int a = argb >>> 24 & 0xFF;
+            a = Math.max(0, Math.min(255, Math.round(a * f)));
+            return a << 24 | argb & 16777215;
         }
     }
+
     public static void drawRect(DrawContext context, int x, int y, int w, int h, int color) {
-        context.fill(x, y, x + w, y + h, color);
+        context.fill(x, y, x + w, y + h, fade(color));
     }
-    public static void drawTooltip(DrawContext context, String text, int x, int y) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        int width = mc.textRenderer.getWidth(text) + 8;
-        int height = 12;
-        context.fill(x, y, x + width, y + height, getRGBA(0, 0, 0, 200));
-        context.fill(x, y, x + width, y + 1, getRGBA(80, 80, 255, 255));
-        context.fill(x, y + height - 1, x + width, y + height, getRGBA(80, 80, 255, 255));
-        context.fill(x, y, x + 1, y + height, getRGBA(80, 80, 255, 255));
-        context.fill(x + width - 1, y, x + width, y + height, getRGBA(80, 80, 255, 255));
-        context.drawText(mc.textRenderer, text, x + 4, y + 2, getSingleRGB(255), false);
+
+    public static class QuintAnimation {
+        public long startTime = 0L;
+        public float startValue = 0.0F;
+        public float currentValue = 0.0F;
+        public int animationLength = 1000;
+
+        public float animate(float val) {
+            if (val != this.currentValue) {
+                this.startValue = this.getState();
+                this.currentValue = val;
+                this.startTime = System.currentTimeMillis();
+            }
+
+            return this.getState();
+        }
+
+        public float getState() {
+            if (System.currentTimeMillis() - this.startTime > this.animationLength) {
+                return this.currentValue;
+            } else {
+                double progress = (double)(System.currentTimeMillis() - this.startTime) / this.animationLength;
+                return (float)(this.startValue - GuiUtil.easeOutQuint(progress) * (this.startValue - this.currentValue));
+            }
+        }
+
+        public QuintAnimation(int len, float initialValue) {
+            this.animationLength = len;
+            this.startValue = initialValue;
+            this.currentValue = initialValue;
+        }
     }
 }

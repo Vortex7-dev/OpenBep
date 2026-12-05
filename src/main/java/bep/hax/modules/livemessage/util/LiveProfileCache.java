@@ -1,199 +1,258 @@
 package bep.hax.modules.livemessage.util;
+
+import bep.hax.modules.livemessage.LiveMessage;
+import bep.hax.modules.livemessage.gui.LivemessageGui;
 import com.mojang.authlib.GameProfile;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PlayerListEntry;
-import java.util.*;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.PlayerListEntry;
+
 public class LiveProfileCache {
-    public static Map<UUID, LiveProfile> cachedProfiles = new ConcurrentHashMap<>();
+    public static Map<UUID, LiveProfileCache.LiveProfile> cachedProfiles = new ConcurrentHashMap<>();
     public static Map<String, UUID> cachedNames = new ConcurrentHashMap<>();
     public static Set<UUID> badUUIDs = ConcurrentHashMap.newKeySet();
     public static Set<String> badNames = ConcurrentHashMap.newKeySet();
-    public static class LiveProfile {
-        public UUID uuid;
-        public String username;
-        public boolean weakCache;
-    }
     private static final Pattern usernamePattern = Pattern.compile("^\\w{3,16}$");
-    private static LiveProfile banUUID(UUID uuid) {
+
+    public LiveProfileCache() {
+    }
+
+    private static LiveProfileCache.LiveProfile banUUID(UUID uuid) {
         badUUIDs.add(uuid);
         return null;
     }
-    private static LiveProfile banName(String name) {
+
+    private static LiveProfileCache.LiveProfile banName(String name) {
         badNames.add(name);
         return null;
     }
+
     private static UUID getUUIDFromTab(String username) {
         try {
             MinecraftClient mc = MinecraftClient.getInstance();
-            if (mc.getNetworkHandler() == null) return null;
+            if (mc.getNetworkHandler() == null) {
+                return null;
+            }
+
             for (PlayerListEntry entry : mc.getNetworkHandler().getPlayerList()) {
                 GameProfile profile = entry.getProfile();
-                if (profile.name().equals(username))
+                if (profile.name().equals(username)) {
                     return profile.id();
+                }
             }
-        } catch (Exception e) {
-            bep.hax.modules.livemessage.LiveMessage.LOG.error("Failed to get UUID from tab list for username: {}", username, e);
+        } catch (Exception var5) {
+            LiveMessage.LOG.error("Failed to get UUID from tab list for username: {}", username, var5);
         }
+
         return null;
     }
+
     private static String getUsernameFromTab(UUID uuid) {
         try {
             MinecraftClient mc = MinecraftClient.getInstance();
-            if (mc.getNetworkHandler() == null) return null;
+            if (mc.getNetworkHandler() == null) {
+                return null;
+            }
+
             PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(uuid);
             if (entry != null) {
                 return entry.getProfile().name();
             }
-        } catch (Exception e) {
-            bep.hax.modules.livemessage.LiveMessage.LOG.error("Failed to get username from tab list for UUID: {}", uuid, e);
+        } catch (Exception var3) {
+            LiveMessage.LOG.error("Failed to get username from tab list for UUID: {}", uuid, var3);
         }
+
         return null;
     }
-    public static LiveProfile getLiveprofileFromUUID(UUID uuid, boolean weak) {
+
+    public static LiveProfileCache.LiveProfile getLiveprofileFromUUID(UUID uuid, boolean weak) {
         if (cachedProfiles.containsKey(uuid)) {
             return cachedProfiles.get(uuid);
-        }
-        if (badUUIDs.contains(uuid))
+        } else if (badUUIDs.contains(uuid)) {
             return null;
-        LivemessageUtil.ChatSettings chatSettings = LivemessageUtil.getChatSettings(uuid);
-        LiveProfile liveProfile = new LiveProfile();
-        liveProfile.uuid = uuid;
-        liveProfile.username = getUsernameFromTab(uuid);
-        if (liveProfile.username == null && chatSettings.lastName != null) {
-            liveProfile.username = chatSettings.lastName;
-            liveProfile.weakCache = true;
-        }
-        if (liveProfile.username == null) {
-            return banUUID(uuid);
-        }
-        UUID offlineUuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + liveProfile.username.toLowerCase(Locale.ROOT)).getBytes());
-        if (!uuid.equals(offlineUuid) && cachedProfiles.containsKey(offlineUuid)) {
-            bep.hax.modules.livemessage.LiveMessage.LOG.info("Merging offline UUID {} with real UUID {} for player {}",
-                offlineUuid, uuid, liveProfile.username);
-            mergeMessageHistories(offlineUuid, uuid);
-            int offlineIndex = bep.hax.modules.livemessage.gui.LivemessageGui.recentChats.indexOf(offlineUuid);
-            if (offlineIndex >= 0) {
-                bep.hax.modules.livemessage.gui.LivemessageGui.recentChats.set(offlineIndex, uuid);
+        } else {
+            LivemessageUtil.ChatSettings chatSettings = LivemessageUtil.getChatSettings(uuid);
+            LiveProfileCache.LiveProfile liveProfile = new LiveProfileCache.LiveProfile();
+            liveProfile.uuid = uuid;
+            liveProfile.username = getUsernameFromTab(uuid);
+            if (liveProfile.username == null && chatSettings.lastName != null) {
+                liveProfile.username = chatSettings.lastName;
             }
-            int chatsIndex = bep.hax.modules.livemessage.gui.LivemessageGui.chats.indexOf(offlineUuid);
-            if (chatsIndex >= 0) {
-                bep.hax.modules.livemessage.gui.LivemessageGui.chats.remove(chatsIndex);
-                if (!bep.hax.modules.livemessage.gui.LivemessageGui.chats.contains(uuid)) {
-                    bep.hax.modules.livemessage.gui.LivemessageGui.chats.add(uuid);
-                    java.util.Collections.sort(bep.hax.modules.livemessage.gui.LivemessageGui.chats);
+
+            if (liveProfile.username == null) {
+                return banUUID(uuid);
+            } else {
+                UUID offlineUuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + liveProfile.username.toLowerCase(Locale.ROOT)).getBytes());
+                if (!uuid.equals(offlineUuid) && cachedProfiles.containsKey(offlineUuid)) {
+                    LiveMessage.LOG.info("Merging offline UUID {} with real UUID {} for player {}", new Object[]{offlineUuid, uuid, liveProfile.username});
+                    mergeMessageHistories(offlineUuid, uuid);
+                    int offlineIndex = LivemessageGui.recentChats.indexOf(offlineUuid);
+                    if (offlineIndex >= 0) {
+                        LivemessageGui.recentChats.set(offlineIndex, uuid);
+                    }
+
+                    int chatsIndex = LivemessageGui.chats.indexOf(offlineUuid);
+                    if (chatsIndex >= 0) {
+                        LivemessageGui.chats.remove(chatsIndex);
+                        if (!LivemessageGui.chats.contains(uuid)) {
+                            LivemessageGui.chats.add(uuid);
+                            Collections.sort(LivemessageGui.chats);
+                        }
+                    }
+
+                    Integer offlineUnreads = LivemessageGui.unreadMessages.get(offlineUuid);
+                    if (offlineUnreads != null && offlineUnreads > 0) {
+                        int currentUnreads = LivemessageGui.unreadMessages.getOrDefault(uuid, 0);
+                        LivemessageGui.unreadMessages.put(uuid, currentUnreads + offlineUnreads);
+                        LivemessageGui.unreadMessages.remove(offlineUuid);
+                    }
+
+                    cachedProfiles.remove(offlineUuid);
+                    cachedNames.remove(liveProfile.username.toLowerCase(Locale.ROOT));
                 }
+
+                if (!liveProfile.username.equals(chatSettings.lastName)) {
+                    chatSettings.lastName = liveProfile.username;
+                    LivemessageUtil.saveChatSettings(liveProfile.uuid, chatSettings);
+                }
+
+                cachedNames.put(liveProfile.username.toLowerCase(Locale.ROOT), uuid);
+                cachedProfiles.put(uuid, liveProfile);
+                return liveProfile;
             }
-            Integer offlineUnreads = bep.hax.modules.livemessage.gui.LivemessageGui.unreadMessages.get(offlineUuid);
-            if (offlineUnreads != null && offlineUnreads > 0) {
-                int currentUnreads = bep.hax.modules.livemessage.gui.LivemessageGui.unreadMessages.getOrDefault(uuid, 0);
-                bep.hax.modules.livemessage.gui.LivemessageGui.unreadMessages.put(uuid, currentUnreads + offlineUnreads);
-                bep.hax.modules.livemessage.gui.LivemessageGui.unreadMessages.remove(offlineUuid);
-            }
-            cachedProfiles.remove(offlineUuid);
-            cachedNames.remove(liveProfile.username.toLowerCase(Locale.ROOT));
         }
-        if (!liveProfile.username.equals(chatSettings.lastName)) {
-            chatSettings.lastName = liveProfile.username;
-            LivemessageUtil.saveChatSettings(liveProfile.uuid, chatSettings);
-        }
-        cachedNames.put(liveProfile.username.toLowerCase(Locale.ROOT), uuid);
-        cachedProfiles.put(uuid, liveProfile);
-        return liveProfile;
     }
+
     private static void mergeMessageHistories(UUID offlineUuid, UUID realUuid) {
-        java.io.File offlineFile = LivemessageUtil.MESSAGES_FOLDER.resolve(offlineUuid.toString() + ".jsonl").toFile();
-        java.io.File realFile = LivemessageUtil.MESSAGES_FOLDER.resolve(realUuid.toString() + ".jsonl").toFile();
+        File offlineFile = LivemessageUtil.MESSAGES_FOLDER.resolve(offlineUuid.toString() + ".jsonl").toFile();
+        File realFile = LivemessageUtil.MESSAGES_FOLDER.resolve(realUuid.toString() + ".jsonl").toFile();
         if (offlineFile.exists()) {
             try {
-                java.util.List<String> offlineMessages = new java.util.ArrayList<>();
-                try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(offlineFile))) {
-                    String line;
+                List<String> offlineMessages = new ArrayList<>();
+                BufferedReader reader = new BufferedReader(new FileReader(offlineFile));
+
+                String line;
+                try {
                     while ((line = reader.readLine()) != null) {
                         offlineMessages.add(line);
                     }
+                } catch (Throwable var11) {
+                    try {
+                        reader.close();
+                    } catch (Throwable var9) {
+                        var11.addSuppressed(var9);
+                    }
+
+                    throw var11;
                 }
+
+                reader.close();
                 if (!offlineMessages.isEmpty()) {
-                    try (java.io.FileWriter writer = new java.io.FileWriter(realFile, true)) {
+                    try (FileWriter writer = new FileWriter(realFile, true)) {
                         for (String msg : offlineMessages) {
                             writer.write(msg + "\n");
                         }
                     }
-                    bep.hax.modules.livemessage.LiveMessage.LOG.info("Merged {} messages from offline UUID to real UUID", offlineMessages.size());
+
+                    LiveMessage.LOG.info("Merged {} messages from offline UUID to real UUID", offlineMessages.size());
                 }
+
                 offlineFile.delete();
-                java.io.File offlineSettings = LivemessageUtil.SETTINGS_FOLDER.resolve(offlineUuid.toString() + ".json").toFile();
+                File offlineSettings = LivemessageUtil.SETTINGS_FOLDER.resolve(offlineUuid.toString() + ".json").toFile();
                 if (offlineSettings.exists()) {
                     offlineSettings.delete();
                 }
-            } catch (Exception e) {
-                bep.hax.modules.livemessage.LiveMessage.LOG.error("Failed to merge message histories", e);
+            } catch (Exception var12) {
+                LiveMessage.LOG.error("Failed to merge message histories", var12);
             }
         }
     }
-    public static LiveProfile getLiveprofileFromName(String username) {
-        String originalUsername = username;
+
+    public static LiveProfileCache.LiveProfile getLiveprofileFromName(String username) {
         username = username.toLowerCase(Locale.ROOT);
-        if (cachedNames.containsKey(username))
+        if (cachedNames.containsKey(username)) {
             return cachedProfiles.get(cachedNames.get(username));
-        if (badNames.contains(username))
+        } else if (badNames.contains(username)) {
             return null;
-        if (!username.matches(usernamePattern.pattern()))
+        } else if (!username.matches(usernamePattern.pattern())) {
             return banName(username);
-        UUID uuid = getUUIDFromTab(originalUsername);
-        if (uuid == null) {
-            java.io.File[] settingsFiles = LivemessageUtil.SETTINGS_FOLDER.toFile().listFiles();
-            if (settingsFiles != null) {
-                for (java.io.File file : settingsFiles) {
-                    if (file.getName().endsWith(".json")) {
-                        try {
-                            UUID savedUuid = UUID.fromString(file.getName().substring(0, 36));
-                            LivemessageUtil.ChatSettings settings = LivemessageUtil.getChatSettings(savedUuid);
-                            if (settings.lastName != null && settings.lastName.equalsIgnoreCase(username)) {
-                                uuid = savedUuid;
-                                bep.hax.modules.livemessage.LiveMessage.LOG.info("Found saved UUID for offline player: {} -> {}", username, uuid);
-                                break;
+        } else {
+            UUID uuid = getUUIDFromTab(username);
+            if (uuid == null) {
+                File[] settingsFiles = LivemessageUtil.SETTINGS_FOLDER.toFile().listFiles();
+                if (settingsFiles != null) {
+                    for (File file : settingsFiles) {
+                        if (file.getName().endsWith(".json")) {
+                            try {
+                                UUID savedUuid = UUID.fromString(file.getName().substring(0, 36));
+                                LivemessageUtil.ChatSettings settings = LivemessageUtil.getChatSettings(savedUuid);
+                                if (settings.lastName != null && settings.lastName.equalsIgnoreCase(username)) {
+                                    uuid = savedUuid;
+                                    LiveMessage.LOG.info("Found saved UUID for offline player: {} -> {}", username, savedUuid);
+                                    break;
+                                }
+                            } catch (Exception var11) {
                             }
-                        } catch (Exception e) {
                         }
                     }
                 }
             }
-        }
-        if (uuid == null) {
-            java.io.File[] messageFiles = LivemessageUtil.MESSAGES_FOLDER.toFile().listFiles();
-            if (messageFiles != null) {
-                for (java.io.File file : messageFiles) {
-                    if (file.getName().endsWith(".jsonl")) {
-                        try {
-                            UUID savedUuid = UUID.fromString(file.getName().substring(0, 36));
-                            LivemessageUtil.ChatSettings settings = LivemessageUtil.getChatSettings(savedUuid);
-                            if (settings.lastName != null && settings.lastName.equalsIgnoreCase(username)) {
-                                uuid = savedUuid;
-                                bep.hax.modules.livemessage.LiveMessage.LOG.info("Found UUID from message history for offline player: {} -> {}", username, uuid);
-                                break;
+
+            if (uuid == null) {
+                File[] messageFiles = LivemessageUtil.MESSAGES_FOLDER.toFile().listFiles();
+                if (messageFiles != null) {
+                    for (File filex : messageFiles) {
+                        if (filex.getName().endsWith(".jsonl")) {
+                            try {
+                                UUID savedUuid = UUID.fromString(filex.getName().substring(0, 36));
+                                LivemessageUtil.ChatSettings settings = LivemessageUtil.getChatSettings(savedUuid);
+                                if (settings.lastName != null && settings.lastName.equalsIgnoreCase(username)) {
+                                    uuid = savedUuid;
+                                    LiveMessage.LOG.info("Found UUID from message history for offline player: {} -> {}", username, savedUuid);
+                                    break;
+                                }
+                            } catch (Exception var10) {
                             }
-                        } catch (Exception e) {
                         }
                     }
                 }
             }
+
+            if (uuid == null) {
+                uuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + username).getBytes());
+                LiveMessage.LOG.warn("Player {} not found in tab list or saved data - using offline UUID: {}", username, uuid);
+                LiveProfileCache.LiveProfile offlineProfile = new LiveProfileCache.LiveProfile();
+                offlineProfile.uuid = uuid;
+                offlineProfile.username = username;
+                LivemessageUtil.ChatSettings settings = new LivemessageUtil.ChatSettings();
+                settings.lastName = username;
+                LivemessageUtil.saveChatSettings(uuid, settings);
+                cachedNames.put(username, uuid);
+                cachedProfiles.put(uuid, offlineProfile);
+                return offlineProfile;
+            } else {
+                return getLiveprofileFromUUID(uuid, false);
+            }
         }
-        if (uuid == null) {
-            uuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + username).getBytes());
-            bep.hax.modules.livemessage.LiveMessage.LOG.warn("Player {} not found in tab list or saved data - using offline UUID: {}", username, uuid);
-            LiveProfile offlineProfile = new LiveProfile();
-            offlineProfile.uuid = uuid;
-            offlineProfile.username = originalUsername;
-            offlineProfile.weakCache = true;
-            LivemessageUtil.ChatSettings settings = new LivemessageUtil.ChatSettings();
-            settings.lastName = originalUsername;
-            LivemessageUtil.saveChatSettings(uuid, settings);
-            cachedNames.put(username, uuid);
-            cachedProfiles.put(uuid, offlineProfile);
-            return offlineProfile;
+    }
+
+    public static class LiveProfile {
+        public UUID uuid;
+        public String username;
+
+        public LiveProfile() {
         }
-        return getLiveprofileFromUUID(uuid, false);
     }
 }

@@ -1,132 +1,308 @@
 package bep.hax.util;
+
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.BlockPos.Mutable;
 import org.jetbrains.annotations.Nullable;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import xaero.common.minimap.waypoints.Waypoint;
+import xaero.hud.minimap.BuiltInHudModules;
+import xaero.hud.minimap.module.MinimapSession;
+import xaero.hud.minimap.waypoint.WaypointColor;
+import xaero.hud.minimap.waypoint.WaypointPurpose;
+import xaero.hud.minimap.waypoint.set.WaypointSet;
+import xaero.hud.minimap.world.MinimapWorld;
+import xaero.hud.minimap.world.container.MinimapWorldRootContainer;
+import xaero.map.mods.SupportMods;
+import xaeroplus.settings.Settings;
+
 public class MapUtil {
-    public static void addWaypoint(BlockPos pos, String name, String initials, Purpose purpose, WpColor color, boolean temp) {
-        if (!StardustUtil.XAERO_AVAILABLE) return;
-        XaeroIntegration.addWaypoint(pos, name, initials, purpose, color, temp);
+    public MapUtil() {
     }
-    @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-    public static void removeWaypoints(String name, Predicate<BlockPos> posPredicate, Optional<Integer> yOverride) {
-        if (!StardustUtil.XAERO_AVAILABLE) return;
-        XaeroIntegration.removeWaypoints(name, posPredicate, yOverride);
+
+    public static boolean addWaypoint(
+        BlockPos pos, String name, String initials, MapUtil.Purpose purpose, MapUtil.WpColor color, boolean temp, String dimension
+    ) {
+        return !Utils.XAERO_AVAILABLE ? false : MapUtil.XaeroIntegration.addWaypoint(pos, name, initials, purpose, color, temp, dimension);
     }
+
+    public static void removeWaypoints(String name, Predicate<BlockPos> posPredicate, Optional<Integer> yOverride, @Nullable String dimension) {
+        if (Utils.XAERO_AVAILABLE) {
+            MapUtil.XaeroIntegration.removeWaypoints(name, posPredicate, yOverride, dimension);
+        }
+    }
+
+    public static void removeWaypointsInArea(String namePrefix, int minX, int minZ, int maxX, int maxZ, @Nullable String dimension) {
+        if (Utils.XAERO_AVAILABLE) {
+            MapUtil.XaeroIntegration.removeWaypointsInArea(namePrefix, minX, minZ, maxX, maxZ, dimension);
+        }
+    }
+
+    public static enum Purpose {
+        Normal,
+        Destination;
+
+        private Purpose() {
+        }
+    }
+
+    public static enum WpColor {
+        Black,
+        Dark_Blue,
+        Dark_Green,
+        Dark_Aqua,
+        Dark_Red,
+        Dark_Purple,
+        Gold,
+        Gray,
+        Dark_Gray,
+        Blue,
+        Green,
+        Aqua,
+        Red,
+        Purple,
+        Yellow,
+        White,
+        Random;
+
+        private WpColor() {
+        }
+    }
+
     private static class XaeroIntegration {
-        static void addWaypoint(BlockPos pos, String name, String initials, Purpose purpose, WpColor color, boolean temp) {
+        private XaeroIntegration() {
+        }
+
+        static boolean addWaypoint(
+            BlockPos pos, String name, String initials, MapUtil.Purpose purpose, MapUtil.WpColor color, boolean temp, @Nullable String dimension
+        ) {
             try {
-                if (getWaypointByCoordinate(pos.getX(), pos.getZ()) != null) {
-                    LogUtil.warn("Cancelling duplicate waypoint with name: \"" + name + "\"..!", "MapUtil");
+                int waypointX = pos.getX();
+                int waypointY = pos.getY();
+                int waypointZ = pos.getZ();
+                MinimapWorld targetWorld = getWaypointWorld();
+                if (dimension != null && dimension.equals("the_nether")) {
+                    try {
+                        if (Settings.REGISTRY.owAutoWaypointDimension.get()) {
+                            waypointX = pos.getX() * 8;
+                            waypointZ = pos.getZ() * 8;
+                            MinimapWorld overworld = findOverworldWorld();
+                            if (overworld != null) {
+                                targetWorld = overworld;
+                            }
+                        }
+                    } catch (Exception var14) {
+                    }
+                }
+
+                if (targetWorld == null) {
+                    LogUtil.warn("Cancelling waypoint with name \"" + name + "\" because the waypoint world is null..!", "MapUtil");
+                    return false;
+                } else {
+                    WaypointSet set = targetWorld.getCurrentWaypointSet();
+                    if (set == null) {
+                        LogUtil.warn("Cancelling waypoint with name \"" + name + "\" because the waypoint set is null..!", "MapUtil");
+                        return false;
+                    } else {
+                        for (Waypoint wp : set.getWaypoints()) {
+                            if (wp.getX() == waypointX && wp.getZ() == waypointZ) {
+                                LogUtil.warn("Cancelling duplicate waypoint with name: \"" + name + "\"..!", "MapUtil");
+                                return true;
+                            }
+                        }
+
+                        Waypoint waypoint = new Waypoint(waypointX, waypointY, waypointZ, name, initials, getColor(color), getPurpose(purpose), temp);
+                        set.add(waypoint);
+                        SupportMods.xaeroMinimap.requestWaypointsRefresh();
+                        saveWaypoints(targetWorld);
+                        return true;
+                    }
+                }
+            } catch (Exception var15) {
+                LogUtil.error("Error while trying to add waypoint to Xaero map! Why - " + var15, "MapUtil");
+                return false;
+            }
+        }
+
+        @Nullable
+        static MinimapSession getMinimapSession() {
+            return (MinimapSession)BuiltInHudModules.MINIMAP.getCurrentSession();
+        }
+
+        @Nullable
+        static MinimapWorld getWaypointWorld() {
+            MinimapSession session = getMinimapSession();
+            return session == null ? null : session.getWorldManager().getCurrentWorld();
+        }
+
+        @Nullable
+        static MinimapWorld findOverworldWorld() {
+            MinimapSession session = getMinimapSession();
+            if (session == null) {
+                return null;
+            } else {
+                MinimapWorldRootContainer rootContainer = session.getWorldManager().getCurrentRootContainer();
+                if (rootContainer == null) {
+                    return null;
+                } else {
+                    for (MinimapWorld world : rootContainer.getWorlds()) {
+                        try {
+                            if ("overworld".equals(world.getDimId().getValue().getPath())) {
+                                return world;
+                            }
+                        } catch (Exception var5) {
+                        }
+                    }
+
+                    return null;
+                }
+            }
+        }
+
+        static void removeWaypointsInArea(String namePrefix, int minX, int minZ, int maxX, int maxZ, @Nullable String dimension) {
+            try {
+                long scale = 1L;
+                MinimapWorld targetWorld = getWaypointWorld();
+                if (dimension != null && dimension.equals("the_nether")) {
+                    try {
+                        if (Settings.REGISTRY.owAutoWaypointDimension.get()) {
+                            scale = 8L;
+                            MinimapWorld overworld = findOverworldWorld();
+                            if (overworld != null) {
+                                targetWorld = overworld;
+                            }
+                        }
+                    } catch (Exception var21) {
+                    }
+                }
+
+                if (targetWorld == null) {
                     return;
                 }
-                xaero.hud.minimap.waypoint.set.WaypointSet set = getWaypointSet();
+
+                WaypointSet set = targetWorld.getCurrentWaypointSet();
                 if (set == null) {
-                    LogUtil.warn("Cancelling waypoint with name \"" + name + "\" because the waypoint set is null..!", "MapUtil");
                     return;
                 }
-                xaero.common.minimap.waypoints.Waypoint waypoint = new xaero.common.minimap.waypoints.Waypoint(
-                    pos.getX(), pos.getY(), pos.getZ(),
-                    name, initials, getColor(color), getPurpose(purpose), temp
-                );
-                set.add(waypoint);
-                xaero.map.mods.SupportMods.xaeroMinimap.requestWaypointsRefresh();
-                saveWaypoints();
-            } catch (Exception err) {
-                LogUtil.error("Error while trying to add waypoint to Xaero map! Why - " + err, "MapUtil");
-            }
-        }
-        static @Nullable xaero.hud.minimap.module.MinimapSession getMinimapSession() {
-            return xaero.hud.minimap.BuiltInHudModules.MINIMAP.getCurrentSession();
-        }
-        static @Nullable xaero.hud.minimap.world.MinimapWorld getWaypointWorld() {
-            xaero.hud.minimap.module.MinimapSession session = getMinimapSession();
-            if (session == null) return null;
-            return session.getWorldManager().getCurrentWorld();
-        }
-        static @Nullable xaero.hud.minimap.waypoint.set.WaypointSet getWaypointSet() {
-            xaero.hud.minimap.world.MinimapWorld currentWorld = getWaypointWorld();
-            if (currentWorld == null) return null;
-            return currentWorld.getCurrentWaypointSet();
-        }
-        static @Nullable xaero.common.minimap.waypoints.Waypoint getWaypointByCoordinate(int x, int z) {
-            xaero.hud.minimap.waypoint.set.WaypointSet waypointSet = getWaypointSet();
-            if (waypointSet == null) return null;
-            for (xaero.common.minimap.waypoints.Waypoint waypoint : waypointSet.getWaypoints()) {
-                if (waypoint.getX() == x && waypoint.getZ() == z) {
-                    return waypoint;
+
+                long sMinX = minX * scale;
+                long sMaxX = maxX * scale;
+                long sMinZ = minZ * scale;
+                long sMaxZ = maxZ * scale;
+                List<Waypoint> toRemove = new ObjectArrayList();
+
+                for (Waypoint wp : set.getWaypoints()) {
+                    if (wp.getName().startsWith(namePrefix) && wp.getX() >= sMinX && wp.getX() <= sMaxX && wp.getZ() >= sMinZ && wp.getZ() <= sMaxZ) {
+                        toRemove.add(wp);
+                    }
                 }
+
+                if (toRemove.isEmpty()) {
+                    return;
+                }
+
+                for (Waypoint wpx : toRemove) {
+                    set.remove(wpx);
+                }
+
+                SupportMods.xaeroMinimap.requestWaypointsRefresh();
+                saveWaypoints(targetWorld);
+            } catch (Exception var22) {
+                LogUtil.error("Error while trying to remove waypoints from Xaero map! Why - " + var22, "MapUtil");
             }
-            return null;
         }
-        @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-        static void removeWaypoints(String name, Predicate<BlockPos> posPredicate, Optional<Integer> yOverride) {
+
+        static void removeWaypoints(String name, Predicate<BlockPos> posPredicate, Optional<Integer> yOverride, @Nullable String dimension) {
             try {
-                xaero.hud.minimap.waypoint.set.WaypointSet set = getWaypointSet();
-                if (set == null) return;
-                BlockPos.Mutable mPos = new BlockPos.Mutable();
-                List<xaero.common.minimap.waypoints.Waypoint> toRemove = new ObjectArrayList<>();
-                for (xaero.common.minimap.waypoints.Waypoint wp : set.getWaypoints()) {
+                int scale = 1;
+                MinimapWorld targetWorld = getWaypointWorld();
+                if (dimension != null && dimension.equals("the_nether")) {
+                    try {
+                        if (Settings.REGISTRY.owAutoWaypointDimension.get()) {
+                            scale = 8;
+                            MinimapWorld overworld = findOverworldWorld();
+                            if (overworld != null) {
+                                targetWorld = overworld;
+                            }
+                        }
+                    } catch (Exception var12) {
+                    }
+                }
+
+                if (targetWorld == null) {
+                    return;
+                }
+
+                WaypointSet set = targetWorld.getCurrentWaypointSet();
+                if (set == null) {
+                    return;
+                }
+
+                Mutable mPos = new Mutable();
+                List<Waypoint> toRemove = new ObjectArrayList();
+
+                for (Waypoint wp : set.getWaypoints()) {
                     if (wp.getName().trim().startsWith(name.trim())) {
                         int y = yOverride.orElseGet(wp::getY);
-                        mPos.set(wp.getX(), y, wp.getZ());
-                        if (posPredicate.test(mPos)) {
-                            toRemove.add(wp);
+                        if (wp.getX() % scale == 0 && wp.getZ() % scale == 0) {
+                            mPos.set(wp.getX() / scale, y, wp.getZ() / scale);
+                            if (posPredicate.test(mPos)) {
+                                toRemove.add(wp);
+                            }
                         }
                     }
                 }
-                for (xaero.common.minimap.waypoints.Waypoint wp : toRemove) {
-                    set.remove(wp);
+
+                for (Waypoint wpx : toRemove) {
+                    set.remove(wpx);
                 }
-                XaeroIntegration.saveWaypoints();
-            } catch (Exception err) {
-                LogUtil.error("Error while trying to remove waypoints from Xaero map! Why - " + err, "MapUtil");
+
+                saveWaypoints(targetWorld);
+            } catch (Exception var13) {
+                LogUtil.error("Error while trying to remove waypoints from Xaero map! Why - " + var13, "MapUtil");
             }
         }
-        static void saveWaypoints() {
+
+        static void saveWaypoints(@Nullable MinimapWorld world) {
             try {
-                xaero.hud.minimap.module.MinimapSession session = getMinimapSession();
-                xaero.hud.minimap.world.MinimapWorld world = getWaypointWorld();
-                if (world != null) session.getWorldManagerIO().saveWorld(world);
-            } catch (Exception err) {
-                LogUtil.error("Failed saving minimap waypoints! Why: " + err, "MapUtil");
+                MinimapSession session = getMinimapSession();
+                if (world != null && session != null) {
+                    session.getWorldManagerIO().saveWorld(world);
+                }
+            } catch (Exception var2) {
+                LogUtil.error("Failed saving minimap waypoints! Why: " + var2, "MapUtil");
             }
         }
-        static xaero.hud.minimap.waypoint.WaypointPurpose getPurpose(Purpose purpose) {
+
+        static WaypointPurpose getPurpose(MapUtil.Purpose purpose) {
             return switch (purpose) {
-                case Normal -> xaero.hud.minimap.waypoint.WaypointPurpose.NORMAL;
-                case Destination -> xaero.hud.minimap.waypoint.WaypointPurpose.DESTINATION;
+                case Normal -> WaypointPurpose.NORMAL;
+                case Destination -> WaypointPurpose.DESTINATION;
             };
         }
-        static xaero.hud.minimap.waypoint.WaypointColor getColor(WpColor color) {
+
+        static WaypointColor getColor(MapUtil.WpColor color) {
             return switch (color) {
-                case Random -> xaero.hud.minimap.waypoint.WaypointColor.getRandom();
-                case Black -> xaero.hud.minimap.waypoint.WaypointColor.BLACK;
-                case Dark_Blue -> xaero.hud.minimap.waypoint.WaypointColor.DARK_BLUE;
-                case Dark_Green -> xaero.hud.minimap.waypoint.WaypointColor.DARK_GREEN;
-                case Dark_Aqua -> xaero.hud.minimap.waypoint.WaypointColor.DARK_AQUA;
-                case Dark_Red -> xaero.hud.minimap.waypoint.WaypointColor.DARK_RED;
-                case Dark_Purple -> xaero.hud.minimap.waypoint.WaypointColor.DARK_PURPLE;
-                case Gold -> xaero.hud.minimap.waypoint.WaypointColor.GOLD;
-                case Gray -> xaero.hud.minimap.waypoint.WaypointColor.GRAY;
-                case Dark_Gray -> xaero.hud.minimap.waypoint.WaypointColor.DARK_GRAY;
-                case Blue -> xaero.hud.minimap.waypoint.WaypointColor.BLUE;
-                case Green -> xaero.hud.minimap.waypoint.WaypointColor.GREEN;
-                case Aqua -> xaero.hud.minimap.waypoint.WaypointColor.AQUA;
-                case Red -> xaero.hud.minimap.waypoint.WaypointColor.RED;
-                case Purple -> xaero.hud.minimap.waypoint.WaypointColor.PURPLE;
-                case Yellow -> xaero.hud.minimap.waypoint.WaypointColor.YELLOW;
-                case White -> xaero.hud.minimap.waypoint.WaypointColor.WHITE;
+                case Black -> WaypointColor.BLACK;
+                case Dark_Blue -> WaypointColor.DARK_BLUE;
+                case Dark_Green -> WaypointColor.DARK_GREEN;
+                case Dark_Aqua -> WaypointColor.DARK_AQUA;
+                case Dark_Red -> WaypointColor.DARK_RED;
+                case Dark_Purple -> WaypointColor.DARK_PURPLE;
+                case Gold -> WaypointColor.GOLD;
+                case Gray -> WaypointColor.GRAY;
+                case Dark_Gray -> WaypointColor.DARK_GRAY;
+                case Blue -> WaypointColor.BLUE;
+                case Green -> WaypointColor.GREEN;
+                case Aqua -> WaypointColor.AQUA;
+                case Red -> WaypointColor.RED;
+                case Purple -> WaypointColor.PURPLE;
+                case Yellow -> WaypointColor.YELLOW;
+                case White -> WaypointColor.WHITE;
+                case Random -> WaypointColor.getRandom();
             };
         }
-    }
-    public enum Purpose {
-        Normal, Destination
-    }
-    public enum WpColor {
-        Black, Dark_Blue, Dark_Green, Dark_Aqua, Dark_Red, Dark_Purple,
-        Gold, Gray, Dark_Gray, Blue, Green, Aqua, Red, Purple, Yellow, White, Random
     }
 }

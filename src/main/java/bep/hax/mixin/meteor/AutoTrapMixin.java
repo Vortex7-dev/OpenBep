@@ -1,314 +1,338 @@
 package bep.hax.mixin.meteor;
+
+import bep.hax.config.BepSettings;
+import bep.hax.managers.DeepSwapManager;
+import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
+import bep.hax.mixin.meteor.accessor.SettingAccessor;
+import bep.hax.util.GrimUtils;
+import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
-import bep.hax.util.RotationUtils;
-import bep.hax.util.InventoryManager;
-import meteordevelopment.meteorclient.events.packets.PacketEvent;
-import meteordevelopment.meteorclient.events.world.TickEvent;
-import meteordevelopment.meteorclient.settings.*;
+import bep.hax.util.SurroundPlaceMode;
+import bep.hax.util.printer.AirPlaceExecutor;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Predicate;
+import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
+import meteordevelopment.meteorclient.settings.Setting;
+import meteordevelopment.meteorclient.settings.SettingGroup;
+import meteordevelopment.meteorclient.settings.EnumSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.combat.AutoTrap;
-import meteordevelopment.meteorclient.utils.Utils;
+import meteordevelopment.meteorclient.systems.modules.combat.AutoTrap.BottomMode;
+import meteordevelopment.meteorclient.utils.player.FindItemResult;
+import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import meteordevelopment.orbit.EventHandler;
-import meteordevelopment.orbit.EventPriority;
-import net.minecraft.block.Block;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
 import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.block.BlockState;
+import net.minecraft.util.hit.BlockHitResult;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-@Mixin(value = AutoTrap.class, remap = false)
+
+@Mixin(
+    value = {AutoTrap.class},
+    remap = false
+)
 public abstract class AutoTrapMixin extends Module {
+    @Shadow
+    @Final
+    private Setting<Double> placeRange;
+    @Shadow
+    @Final
+    private Setting<Double> placeWallsRange;
+    @Shadow
+    @Final
+    private Setting<Integer> delay;
+    @Shadow
+    @Final
+    private Setting<Integer> blocksPerTick;
+    @Shadow
+    @Final
+    private Setting<BottomMode> bottomPlacement;
+    @Shadow
+    @Final
+    private Setting<Boolean> rotate;
+    @Unique
+    private static final double BEPHAX$REACH = 4.5;
+    @Unique
+    private static final int BEPHAX$STAGE_TICKS = 20;
+    @Unique
+    private static final int BEPHAX$RELEASE_TICKS = 2;
+    @Unique
+    private static final int BEPHAX$RETRY_TICKS = 6;
+    @Unique
+    private Setting<SurroundPlaceMode> bephax$placeMode;
+    @Unique
+    private Setting<Double> bephax$alignTolerance;
+    @Unique
+    private Setting<Boolean> bephax$waitForSentAim;
+    @Unique
+    private final Map<BlockPos, Integer> bephax$cooldown = new HashMap<>();
+    @Unique
+    private int bephax$tick;
+    @Unique
+    private BlockPos bephax$pending;
+    @Unique
+    private boolean bephax$aimedThisTick;
+    @Unique
+    private int bephax$realPlacesThisTick;
+
     public AutoTrapMixin(Category category, String name, String description) {
         super(category, name, description);
     }
-    @Shadow @Final private SettingGroup sgGeneral;
-    @Shadow @Final private Setting<Boolean> rotate;
-    @Shadow private List<BlockPos> placePositions;
-    @Shadow private PlayerEntity target;
-    @Unique private SettingGroup bephax$sgTrapMode;
-    @Unique private Setting<Boolean> bephax$useExpandPattern;
-    @Unique private Setting<Boolean> bephax$feetOnly;
-    @Unique private Setting<Integer> bephax$blocksPerTick;
-    @Unique private SettingGroup bephax$sgGrimPlace;
-    @Unique private Setting<Boolean> bephax$grimPlace;
-    @Unique private Setting<Boolean> bephax$grimRotate;
-    @Unique private Setting<Boolean> bephax$yawStep;
-    @Unique private Setting<Integer> bephax$yawStepLimit;
-    @Unique private RotationUtils bephax$rotationManager;
-    @Unique private InventoryManager bephax$inventoryManager;
-    @Unique private Vec3d bephax$targetRotation = null;
-    @Unique private boolean bephax$rotated = true;
-    @Unique private int bephax$blocksPlacedThisTick = 0;
-    @Unique private final Set<BlockPos> bephax$placedPositions = new HashSet<>();
-    @Inject(method = "<init>", at = @At("TAIL"))
-    private void onInit(CallbackInfo ci) {
-        bephax$rotationManager = RotationUtils.getInstance();
-        bephax$inventoryManager = InventoryManager.getInstance();
-        bephax$sgTrapMode = settings.createGroup("Trap Mode");
-        bephax$useExpandPattern = bephax$sgTrapMode.add(new BoolSetting.Builder()
-            .name("use-expand-pattern")
-            .description("Use custom expand pattern (handles boundaries correctly). Disable to use Meteor's original patterns.")
-            .defaultValue(false)
-            .build()
+
+    @Inject(
+        method = {"<init>"},
+        at = {@At("TAIL")}
+    )
+    private void bephax$init(CallbackInfo ci) {
+        bephax$overrideDefault(this.placeRange, 4.5);
+        bephax$overrideDefault(this.placeWallsRange, 4.5);
+        bephax$overrideDefault(this.delay, 0);
+        bephax$overrideDefault(this.blocksPerTick, 4);
+        bephax$overrideDefault(this.bottomPlacement, BottomMode.Full);
+        SettingGroup sg = this.settings.createGroup("Grim Place");
+        this.bephax$placeMode = sg.add(
+            ((Builder)((Builder)((Builder)new Builder().name("place-mode"))
+                        .description(
+                            "Meteor: unchanged. Grim: aimed places on real faces, one per tick. AirPlace: Grim plus air placing where no face exists. AirPlaceAll: everything air-placed, fastest."
+                        ))
+                    .defaultValue(SurroundPlaceMode.AirPlaceAll))
+                .build()
         );
-        bephax$feetOnly = bephax$sgTrapMode.add(new BoolSetting.Builder()
-            .name("feet-only")
-            .description("Only traps the feet level (no roof or head blocks)")
-            .defaultValue(false)
-            .visible(bephax$useExpandPattern::get)
-            .build()
+        this.bephax$alignTolerance = sg.add(
+            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                            .name("align-tolerance"))
+                        .description(
+                            "Degrees of aim error tolerated before clicking a real face. Grim raytraces the whole block, so a loose value still lands and places sooner."
+                        ))
+                    .defaultValue(5.0)
+                    .min(0.5)
+                    .sliderRange(1.0, 15.0)
+                    .visible(this::bephax$aimedMode))
+                .build()
         );
-        bephax$blocksPerTick = bephax$sgTrapMode.add(new IntSetting.Builder()
-            .name("blocks-per-tick")
-            .description("Maximum blocks to place per tick")
-            .defaultValue(8)
-            .min(1)
-            .sliderRange(1, 20)
-            .build()
-        );
-        bephax$sgGrimPlace = settings.createGroup("Grim Place");
-        bephax$grimPlace = bephax$sgGrimPlace.add(new BoolSetting.Builder()
-            .name("grim-place")
-            .description("Uses GrimAirPlace exploit for block placement (bypass 2b2t anti-cheat)")
-            .defaultValue(false)
-            .build()
-        );
-        bephax$grimRotate = bephax$sgGrimPlace.add(new BoolSetting.Builder()
-            .name("grim-rotate")
-            .description("Rotation system with yaw stepping")
-            .defaultValue(false)
-            .visible(bephax$grimPlace::get)
-            .build()
-        );
-        bephax$yawStep = bephax$sgGrimPlace.add(new BoolSetting.Builder()
-            .name("yaw-step")
-            .description("Rotates over multiple ticks (45-90° for GrimAC)")
-            .defaultValue(true)
-            .visible(() -> bephax$grimPlace.get() && bephax$grimRotate.get())
-            .build()
-        );
-        bephax$yawStepLimit = bephax$sgGrimPlace.add(new IntSetting.Builder()
-            .name("yaw-step-limit")
-            .description("Max yaw rotation per tick")
-            .defaultValue(90)
-            .min(1)
-            .max(180)
-            .sliderRange(1, 180)
-            .visible(() -> bephax$grimPlace.get() && bephax$grimRotate.get() && bephax$yawStep.get())
-            .build()
+        this.bephax$waitForSentAim = sg.add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                .name("wait-for-sent-aim"))
+                            .description(
+                                "Click a real face only after the look the server already received hits it, one tick later per block. Only needed where Grim cancels places; 2b2t does not."
+                            ))
+                        .defaultValue(false))
+                    .visible(this::bephax$aimedMode))
+                .build()
         );
     }
-    @Inject(method = "onActivate", at = @At("TAIL"))
-    private void onActivateInject(CallbackInfo ci) {
-        bephax$targetRotation = null;
-        bephax$rotated = true;
-        bephax$placedPositions.clear();
-    }
-    @Inject(method = "onDeactivate", at = @At("TAIL"))
-    private void onDeactivateInject(CallbackInfo ci) {
-        bephax$targetRotation = null;
-        bephax$rotated = true;
-        bephax$placedPositions.clear();
-        if (bephax$inventoryManager != null) {
-            bephax$inventoryManager.syncToClient();
-        }
-    }
+
     @Unique
-    @EventHandler(priority = EventPriority.HIGHEST)
-    private void onPreTickHighPriority(TickEvent.Pre event) {
-        bephax$blocksPlacedThisTick = 0;
-        if (!isActive() || mc.player == null) {
-            bephax$targetRotation = null;
-            bephax$rotated = true;
-            return;
-        }
-        if (bephax$grimRotate.get()) {
-            if (rotate.get()) rotate.set(false);
-            if (bephax$targetRotation != null && !bephax$rotated && bephax$yawStep.get()) {
-                bephax$continueYawStep();
-            }
-        }
+    private boolean bephax$aimedMode() {
+        SurroundPlaceMode mode = this.bephax$mode();
+        return mode == SurroundPlaceMode.Grim || mode == SurroundPlaceMode.AirPlace;
     }
-    @Inject(method = "fillPlaceArray", at = @At("HEAD"), cancellable = true)
-    private void replaceFillPlaceArray(PlayerEntity targetPlayer, CallbackInfo ci) {
-        if (!bephax$useExpandPattern.get()) return;
-        ci.cancel();
-        placePositions.clear();
-        if (targetPlayer == null) return;
-        bephax$improveTrapping(targetPlayer);
-    }
+
     @Unique
-    private void bephax$improveTrapping(PlayerEntity target) {
-        Set<BlockPos> newPositions = new HashSet<>();
-        Box box = target.getBoundingBox();
-        int minX = (int) Math.floor(box.minX);
-        int maxX = (int) Math.floor(box.maxX - 0.0001);
-        int minZ = (int) Math.floor(box.minZ);
-        int maxZ = (int) Math.floor(box.maxZ - 0.0001);
-        int footY = target.getBlockY();
-        Set<BlockPos> footBlocks = new HashSet<>();
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                footBlocks.add(new BlockPos(x, footY, z));
-            }
-        }
-        for (BlockPos foot : footBlocks) {
-            BlockPos floor = foot.down();
-            if (BlockUtils.canPlace(floor)) {
-                newPositions.add(floor);
-            }
-        }
-        for (BlockPos foot : footBlocks) {
-            newPositions.add(foot.north());
-            newPositions.add(foot.south());
-            newPositions.add(foot.east());
-            newPositions.add(foot.west());
-        }
-        newPositions.removeAll(footBlocks);
-        if (!bephax$feetOnly.get()) {
-            for (BlockPos foot : footBlocks) {
-                BlockPos up = foot.up();
-                newPositions.add(up.north());
-                newPositions.add(up.south());
-                newPositions.add(up.east());
-                newPositions.add(up.west());
-            }
-            for (BlockPos foot : footBlocks) {
-                newPositions.remove(foot.up());
-            }
-            for (BlockPos foot : footBlocks) {
-                newPositions.add(foot.up(2));
-            }
-        }
-        newPositions.removeIf(pos -> !BlockUtils.canPlace(pos));
-        placePositions.clear();
-        placePositions.addAll(newPositions);
+    private SurroundPlaceMode bephax$mode() {
+        return ((SurroundPlaceMode)this.bephax$placeMode.get()).effective(BepSettings.allowAirPlace());
     }
+
     @Unique
-    @EventHandler
-    private void onSendPacket(PacketEvent.Send event) {
-        if (!isActive() || !Utils.canUpdate() || mc.player == null) return;
-        if (event.packet instanceof PlayerInteractBlockC2SPacket packet) {
-            Hand hand = packet.getHand();
-            if (hand == null) return;
-            if (mc.player.getStackInHand(hand).getItem() instanceof BlockItem) {
-                BlockPos targetPos = packet.getBlockHitResult().getBlockPos();
-                if (bephax$placedPositions.contains(targetPos)) {
-                    event.cancel();
-                    return;
-                }
-                if (bephax$blocksPlacedThisTick >= bephax$blocksPerTick.get()) {
-                    event.cancel();
-                    return;
-                }
-                if (bephax$grimPlace.get()) {
-                    event.cancel();
-                    bephax$placeGrimBlock(packet);
-                    bephax$blocksPlacedThisTick++;
-                    bephax$placedPositions.add(targetPos);
-                } else {
-                    bephax$blocksPlacedThisTick++;
-                    bephax$placedPositions.add(targetPos);
+    private static void bephax$overrideDefault(Setting<?> setting, Object value) {
+        if (setting != null) {
+            ((SettingAccessor)setting).setDefaultValue(value);
+            setting.reset();
+        }
+    }
+
+    @Unique
+    @EventHandler(
+        priority = 200
+    )
+    private void bephax$onTickPre(Pre event) {
+        this.bephax$tick++;
+        if ((this.bephax$tick & 63) == 0) {
+            this.bephax$cooldown.values().removeIf(retryAt -> this.bephax$tick >= retryAt);
+        }
+
+        this.bephax$aimedThisTick = false;
+        this.bephax$realPlacesThisTick = 0;
+        if (this.isActive() && this.mc.player != null && this.mc.world != null) {
+            if (this.bephax$placeMode.get() != SurroundPlaceMode.Meteor) {
+                if (this.bephax$pending != null && !this.mc.world.getBlockState(this.bephax$pending).isReplaceable()) {
+                    this.bephax$dropAim();
                 }
             }
+        } else {
+            this.bephax$dropAim();
         }
     }
-    @Unique
-    private void bephax$placeGrimBlock(PlayerInteractBlockC2SPacket packet) {
-        BlockHitResult hitResult = packet.getBlockHitResult();
-        int currentSlot = ((PlayerInventoryAccessor) mc.player.getInventory()).getSelectedSlot();
-        bephax$inventoryManager.setSlot(currentSlot);
-        if (bephax$grimRotate.get()) {
-            Vec3d blockPos = Vec3d.ofCenter(hitResult.getBlockPos());
-            bephax$applyRotation(blockPos);
-        }
-        mc.player.networkHandler.sendPacket(new PlayerActionC2SPacket(
-            PlayerActionC2SPacket.Action.SWAP_ITEM_WITH_OFFHAND,
-            BlockPos.ORIGIN,
-            Direction.DOWN
-        ));
-        mc.player.networkHandler.sendPacket(new PlayerInteractBlockC2SPacket(
-            Hand.OFF_HAND,
-            hitResult,
-            mc.player.currentScreenHandler.getRevision() + 2
-        ));
-        mc.player.networkHandler.sendPacket(new PlayerActionC2SPacket(
-            PlayerActionC2SPacket.Action.SWAP_ITEM_WITH_OFFHAND,
-            BlockPos.ORIGIN,
-            Direction.DOWN
-        ));
-        mc.player.swingHand(Hand.MAIN_HAND);
+
+    @Inject(
+        method = {"onActivate"},
+        at = {@At("TAIL")}
+    )
+    private void bephax$onActivate(CallbackInfo ci) {
+        this.bephax$cooldown.clear();
+        this.bephax$dropAim();
     }
-    @Unique
-    private void bephax$applyRotation(Vec3d target) {
-        if (mc.player == null) return;
-        bephax$targetRotation = target;
-        float[] rotation = RotationUtils.getRotationsTo(mc.player.getEyePos(), target);
-        if (bephax$yawStep.get()) {
-            float serverYaw = bephax$rotationManager.getWrappedYaw();
-            float targetYaw = rotation[0];
-            float diff = serverYaw - targetYaw;
-            while (diff > 180.0f) diff -= 360.0f;
-            while (diff < -180.0f) diff += 360.0f;
-            float diff1 = Math.abs(diff);
-            int stepLimit = bephax$yawStepLimit.get();
-            if (diff1 > stepLimit) {
-                float deltaYaw = diff > 0.0f ? -stepLimit : stepLimit;
-                float yaw = serverYaw + deltaYaw;
-                bephax$rotationManager.setRotationSilent(yaw, rotation[1]);
-                bephax$rotated = false;
+
+    @Inject(
+        method = {"onDeactivate"},
+        at = {@At("TAIL")}
+    )
+    private void bephax$onDeactivate(CallbackInfo ci) {
+        this.bephax$cooldown.clear();
+        this.bephax$dropAim();
+        SwapManager.getInstance().releaseNow(this);
+        DeepSwapManager.getInstance().restoreNow(this);
+    }
+
+    @Redirect(
+        method = {"onTick"},
+        at = @At(
+            value = "INVOKE",
+            target = "Lmeteordevelopment/meteorclient/utils/player/InvUtils;findInHotbar(Ljava/util/function/Predicate;)Lmeteordevelopment/meteorclient/utils/player/FindItemResult;"
+        )
+    )
+    private FindItemResult bephax$findBlock(Predicate<ItemStack> isGood) {
+        FindItemResult hotbar = InvUtils.findInHotbar(isGood);
+        if (this.bephax$placeMode.get() != SurroundPlaceMode.Meteor && BepSettings.deepSwap()) {
+            DeepSwapManager deep = DeepSwapManager.getInstance();
+            if (hotbar.found() && deep.stagedSlot(this) != hotbar.slot()) {
+                return hotbar;
             } else {
-                bephax$rotationManager.setRotationSilent(targetYaw, rotation[1]);
-                bephax$rotated = true;
-                bephax$targetRotation = null;
+                int slot = deep.reach(this, isGood, 35, 20, true);
+                return slot == -1 ? hotbar : new FindItemResult(slot, this.mc.player.getInventory().getStack(slot).getCount());
             }
         } else {
-            bephax$rotationManager.setRotationSilent(rotation[0], rotation[1]);
-            bephax$rotated = true;
-            bephax$targetRotation = null;
+            return hotbar;
         }
     }
+
+    @Redirect(
+        method = {"onTick"},
+        at = @At(
+            value = "INVOKE",
+            target = "Lmeteordevelopment/meteorclient/utils/world/BlockUtils;place(Lnet/minecraft/util/math/BlockPos;Lmeteordevelopment/meteorclient/utils/player/FindItemResult;ZIZ)Z"
+        ),
+        remap = true
+    )
+    private boolean bephax$place(BlockPos pos, FindItemResult item, boolean rotateArg, int rotationPriority, boolean checkEntities) {
+        SurroundPlaceMode mode = this.bephax$mode();
+        return mode == SurroundPlaceMode.Meteor
+            ? BlockUtils.place(pos, item, rotateArg, rotationPriority, checkEntities)
+            : this.bephax$grimPlace(pos, item, mode);
+    }
+
     @Unique
-    private void bephax$continueYawStep() {
-        if (mc.player == null || bephax$targetRotation == null) {
-            bephax$rotated = true;
-            return;
-        }
-        float[] rotation = RotationUtils.getRotationsTo(mc.player.getEyePos(), bephax$targetRotation);
-        float serverYaw = bephax$rotationManager.getWrappedYaw();
-        float targetYaw = rotation[0];
-        float diff = serverYaw - targetYaw;
-        while (diff > 180.0f) diff -= 360.0f;
-        while (diff < -180.0f) diff += 360.0f;
-        float diff1 = Math.abs(diff);
-        int stepLimit = bephax$yawStepLimit.get();
-        if (diff1 > stepLimit) {
-            float deltaYaw = diff > 0.0f ? -stepLimit : stepLimit;
-            float yaw = serverYaw + deltaYaw;
-            bephax$rotationManager.setRotationSilent(yaw, rotation[1]);
-            bephax$rotated = false;
+    private boolean bephax$grimPlace(BlockPos pos, FindItemResult item, SurroundPlaceMode mode) {
+        if (this.mc.player == null || this.mc.world == null) {
+            return false;
+        } else if (item.found() && BlockUtils.canPlace(pos)) {
+            Integer retryAt = this.bephax$cooldown.get(pos);
+            if (retryAt != null && this.bephax$tick < retryAt) {
+                return false;
+            } else {
+                ItemStack stack = item.isOffhand() ? this.mc.player.getOffHandStack() : this.mc.player.getInventory().getStack(item.slot());
+                if (!(stack.getItem() instanceof BlockItem blockItem)) {
+                    return false;
+                } else {
+                    BlockState var15 = blockItem.getBlock().getDefaultState();
+                    double reach = Math.min(4.5, this.mc.player.getBlockInteractionRange());
+                    BlockHitResult support = PlacementUtils.getSupportHit(pos, reach);
+                    boolean exploit = mode == SurroundPlaceMode.AirPlaceAll || mode == SurroundPlaceMode.AirPlace && support == null;
+                    if (exploit) {
+                        BlockHitResult hit = PlacementUtils.getAirPlaceHit(pos, reach);
+                        if (hit != null) {
+                            if (!this.bephax$hold(item)) {
+                                return false;
+                            }
+
+                            if (!AirPlaceExecutor.place(hit, pos, item.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND, var15)) {
+                                return false;
+                            }
+
+                            this.bephax$cooldown.put(pos, this.bephax$tick + 6);
+                            return true;
+                        }
+                    }
+
+                    if (support == null) {
+                        return false;
+                    } else if (this.bephax$realPlacesThisTick >= 1) {
+                        return false;
+                    } else {
+                        if ((Boolean)this.rotate.get()) {
+                            RotationUtils rot = RotationUtils.getInstance();
+                            if (!this.bephax$aimedThisTick) {
+                                float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), support.getPos());
+                                boolean claimed = BepSettings.snapPlaceAim()
+                                    ? rot.setRotationSilentDirect(this, 35, aim[0], aim[1], BepSettings.aimTurnSpeed())
+                                    : rot.setRotationSilent(this, 35, aim[0], aim[1], BepSettings.aimTurnSpeed());
+                                if (!claimed) {
+                                    return false;
+                                }
+
+                                this.bephax$pending = pos;
+                                this.bephax$aimedThisTick = true;
+                            } else if (!pos.equals(this.bephax$pending)) {
+                                return false;
+                            }
+
+                            if (!rot.isRotating()
+                                || !rot.isAlignedFor(this, (Double)this.bephax$alignTolerance.get())
+                                || (Boolean)this.bephax$waitForSentAim.get() && !GrimUtils.sentAimHitsBlock(support.getBlockPos())) {
+                                return false;
+                            }
+                        }
+
+                        if (!this.bephax$hold(item)) {
+                            return false;
+                        } else {
+                            Hand hand = item.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND;
+                            if (!AirPlaceExecutor.silentPlace(support, pos, var15, hand, true)) {
+                                return false;
+                            } else {
+                                this.bephax$cooldown.put(pos, this.bephax$tick + 6);
+                                this.bephax$realPlacesThisTick++;
+                                this.bephax$pending = null;
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
         } else {
-            bephax$rotationManager.setRotationSilent(targetYaw, rotation[1]);
-            bephax$rotated = true;
-            bephax$targetRotation = null;
+            return false;
         }
+    }
+
+    @Unique
+    private boolean bephax$hold(FindItemResult item) {
+        if (item.isOffhand()) {
+            return true;
+        } else if (!item.isHotbar()) {
+            return false;
+        } else {
+            return !BepSettings.swapEnabled() && item.slot() != ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot()
+                ? false
+                : SwapManager.getInstance().hold(this, item.slot(), 35, BepSettings.silentSwap(), 2);
+        }
+    }
+
+    @Unique
+    private void bephax$dropAim() {
+        RotationUtils.getInstance().release(this);
+        this.bephax$pending = null;
     }
 }

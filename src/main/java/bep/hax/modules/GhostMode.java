@@ -1,117 +1,124 @@
 package bep.hax.modules;
+
 import bep.hax.Bep;
+import java.lang.reflect.Field;
 import meteordevelopment.meteorclient.events.game.GameJoinedEvent;
 import meteordevelopment.meteorclient.events.game.OpenScreenEvent;
-import meteordevelopment.meteorclient.events.world.TickEvent;
-import meteordevelopment.meteorclient.events.packets.PacketEvent;
-import meteordevelopment.meteorclient.settings.BoolSetting;
-import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
+import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
+import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.gui.screen.DeathScreen;
 import net.minecraft.network.packet.s2c.play.HealthUpdateS2CPacket;
+import net.minecraft.client.gui.screen.DeathScreen;
 import net.minecraft.network.packet.s2c.play.DeathMessageS2CPacket;
+
 public class GhostMode extends Module {
-    private final SettingGroup sgGeneral = settings.getDefaultGroup();
-    private final Setting<Boolean> fullFood = sgGeneral.add(new BoolSetting.Builder()
-        .name("full-food")
-        .description("Sets the food level client-side to max.")
-        .defaultValue(true)
-        .build()
-    );
-    private final Setting<Boolean> maintainHealth = sgGeneral.add(new BoolSetting.Builder()
-        .name("maintain-health")
-        .description("Maintains health at a specific value to prevent issues.")
-        .defaultValue(true)
-        .build()
-    );
-    private final Setting<Double> healthValue = sgGeneral.add(new DoubleSetting.Builder()
-        .name("health-value")
-        .description("Health value to maintain while in ghost mode.")
-        .defaultValue(20)
-        .min(1)
-        .max(20)
-        .sliderMin(1)
-        .sliderMax(20)
-        .visible(maintainHealth::get)
-        .build()
-    );
-    private final Setting<Boolean> blockDeathPackets = sgGeneral.add(new BoolSetting.Builder()
-        .name("block-death-packets")
-        .description("Blocks death-related packets from the server.")
-        .defaultValue(false)
-        .build()
-    );
+    private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
+    private final Setting<Boolean> fullFood = this.sgGeneral
+        .add(((Builder)((Builder)((Builder)new Builder().name("full-food")).description("Sets the food level client-side to max.")).defaultValue(true)).build());
+    private final Setting<Boolean> maintainHealth = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("maintain-health")).description("Maintains health at a specific value to prevent issues."))
+                    .defaultValue(true))
+                .build()
+        );
+    private final Setting<Double> healthValue = this.sgGeneral
+        .add(
+            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                            .name("health-value"))
+                        .description("Health value to maintain while in ghost mode."))
+                    .defaultValue(20.0)
+                    .min(1.0)
+                    .max(20.0)
+                    .sliderMin(1.0)
+                    .sliderMax(20.0)
+                    .visible(this.maintainHealth::get))
+                .build()
+        );
+    private final Setting<Boolean> blockDeathPackets = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("block-death-packets")).description("Blocks death-related packets from the server."))
+                    .defaultValue(false))
+                .build()
+        );
+    private boolean active = false;
+
     public GhostMode() {
         super(Bep.CATEGORY, "ghost-mode", "Allows you to keep playing after you die. Works on Forge, Fabric and Vanilla servers.");
     }
-    private boolean active = false;
-    @Override
+
     public void onDeactivate() {
         super.onDeactivate();
-        active = false;
-        warning("You are no longer in a ghost mode!");
-        if (mc.player != null && mc.player.networkHandler != null) {
-            mc.player.requestRespawn();
-            info("Respawn request has been sent to the server.");
+        this.active = false;
+        this.warning("You are no longer in a ghost mode!", new Object[0]);
+        if (this.mc.player != null && this.mc.player.networkHandler != null) {
+            this.mc.player.requestRespawn();
+            this.info("Respawn request has been sent to the server.", new Object[0]);
         }
     }
+
     @EventHandler
     private void onGameJoin(GameJoinedEvent event) {
-        active = false;
+        this.active = false;
     }
+
     @EventHandler
-    private void onTick(TickEvent.Pre event) {
-        if (!active) return;
-        if (maintainHealth.get()) {
-            float targetHealth = healthValue.get().floatValue();
-            if (mc.player.getHealth() <= 0f || mc.player.getHealth() != targetHealth) {
-                mc.player.setHealth(targetHealth);
+    private void onTick(Pre event) {
+        if (this.active) {
+            float targetHealth = this.maintainHealth.get() ? ((Double)this.healthValue.get()).floatValue() : 1.0F;
+            if (this.mc.player.getHealth() <= 0.0F || (Boolean)this.maintainHealth.get() && this.mc.player.getHealth() != targetHealth) {
+                this.mc.player.setHealth(targetHealth);
             }
-        } else if (mc.player.getHealth() <= 0f) {
-            mc.player.setHealth(1f);
-        }
-        if (fullFood.get() && mc.player.getHungerManager().getFoodLevel() < 20) {
-            mc.player.getHungerManager().setFoodLevel(20);
-        }
-        if (mc.player.getAbilities().flying && !mc.player.getAbilities().allowFlying) {
-            mc.player.getAbilities().flying = false;
-        }
-        if (mc.player.isDead()) {
-            mc.player.setHealth(maintainHealth.get() ? healthValue.get().floatValue() : 1f);
+
+            if (this.mc.player.deathTime > 0) {
+                this.mc.player.deathTime = 0;
+            }
+
+            if ((Boolean)this.fullFood.get() && this.mc.player.getHungerManager().getFoodLevel() < 20) {
+                this.mc.player.getHungerManager().setFoodLevel(20);
+            }
+
+            if (this.mc.player.getAbilities().flying && !this.mc.player.getAbilities().allowFlying) {
+                this.mc.player.getAbilities().flying = false;
+            }
         }
     }
+
     @EventHandler
     private void onOpenScreen(OpenScreenEvent event) {
         if (event.screen instanceof DeathScreen) {
             event.cancel();
-            if (!active) {
-                active = true;
-                info("You are now in ghost mode. Toggle off to respawn.");
+            if (!this.active) {
+                this.active = true;
+                this.info("You are now in ghost mode. Toggle off to respawn.", new Object[0]);
             }
         }
     }
+
     @EventHandler
-    private void onReceivePacket(PacketEvent.Receive event) {
-        if (!active) return;
-        if (blockDeathPackets.get() && event.packet instanceof HealthUpdateS2CPacket packet) {
-            try {
-                var healthField = packet.getClass().getDeclaredField("health");
-                healthField.setAccessible(true);
-                float health = healthField.getFloat(packet);
-                if (health <= 0) {
-                    event.cancel();
-                    if (mc.player != null) {
-                        mc.player.setHealth(maintainHealth.get() ? healthValue.get().floatValue() : 1f);
+    private void onReceivePacket(Receive event) {
+        if (this.active) {
+            if ((Boolean)this.blockDeathPackets.get() && event.packet instanceof HealthUpdateS2CPacket packet) {
+                try {
+                    Field healthField = packet.getClass().getDeclaredField("health");
+                    healthField.setAccessible(true);
+                    float health = healthField.getFloat(packet);
+                    if (health <= 0.0F) {
+                        event.cancel();
+                        if (this.mc.player != null) {
+                            this.mc.player.setHealth(this.maintainHealth.get() ? ((Double)this.healthValue.get()).floatValue() : 1.0F);
+                        }
                     }
+                } catch (Exception var5) {
                 }
-            } catch (Exception e) {
             }
-        }
-        if (blockDeathPackets.get() && event.packet instanceof DeathMessageS2CPacket) {
-            event.cancel();
+
+            if ((Boolean)this.blockDeathPackets.get() && event.packet instanceof DeathMessageS2CPacket) {
+                event.cancel();
+            }
         }
     }
 }

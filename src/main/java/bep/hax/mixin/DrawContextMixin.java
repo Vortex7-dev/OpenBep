@@ -1,46 +1,67 @@
 package bep.hax.mixin;
-import net.minecraft.world.World;
-import net.minecraft.item.ItemStack;
-import bep.hax.modules.LoreLocator;
+
 import bep.hax.modules.ItemSearchBar;
+import bep.hax.modules.LoreLocator;
+import meteordevelopment.meteorclient.systems.modules.Modules;
+import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+import net.minecraft.client.gui.DrawContext;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import net.minecraft.client.gui.DrawContext;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import meteordevelopment.meteorclient.systems.modules.Modules;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-@Mixin(DrawContext.class)
+
+@Mixin({DrawContext.class})
 public abstract class DrawContextMixin {
+    @Unique
+    private static LoreLocator bephax$loreLocator;
+    @Unique
+    private static ItemSearchBar bephax$itemSearchBar;
+
+    public DrawContextMixin() {
+    }
+
     @Shadow
-    public abstract void fill(int x1, int y1, int x2, int y2, int color);
-    @Inject(method = "drawItem(Lnet/minecraft/item/ItemStack;II)V", at = @At("HEAD"))
-    private void highlightNamedItems(ItemStack stack, int x, int y, CallbackInfo ci) {
-        Modules modules = Modules.get();
-        if (modules == null) return;
-        LoreLocator ll = modules.get(LoreLocator.class);
-        if (ll != null && ll.isActive() && ll.shouldHighlightSlot(stack)) {
-            this.fill(x - 1, y - 1, x + 17, y + 17, ll.color.get().getPacked());
-            return;
-        }
-        ItemSearchBar isb = modules.get(ItemSearchBar.class);
-        if (isb != null && isb.isActive() && isb.shouldHighlightSlot(stack)) {
-            this.fill(x - 1, y - 1, x + 17, y + 17, isb.highlightColor.get().getPacked());
+    public abstract void fill(int var1, int var2, int var3, int var4, int var5);
+
+    @Inject(
+        method = {"drawItem"},
+        at = {@At("HEAD")}
+    )
+    private void bephax$highlightItem(LivingEntity entity, World world, ItemStack stack, int x, int y, int seed, CallbackInfo ci) {
+        if (stack != null && !stack.isEmpty()) {
+            int color = this.bephax$highlightColor(stack);
+            if (color != 0) {
+                this.fill(x - 1, y - 1, x + 17, y + 17, color);
+            }
         }
     }
-    @Inject(method = "drawItemWithoutEntity(Lnet/minecraft/item/ItemStack;III)V", at = @At("HEAD"))
-    private void highlightNamedItemsNoEntity(ItemStack stack, int x, int y, int seed, CallbackInfo ci) {
+
+    @Unique
+    private int bephax$highlightColor(ItemStack stack) {
         Modules modules = Modules.get();
-        if (modules == null) return;
-        LoreLocator ll = modules.get(LoreLocator.class);
-        if (ll != null && ll.isActive() && ll.shouldHighlightSlot(stack)) {
-            this.fill(x - 1, y - 1, x + 17, y + 17, ll.color.get().getPacked());
-            return;
-        }
-        ItemSearchBar isb = modules.get(ItemSearchBar.class);
-        if (isb != null && isb.isActive() && isb.shouldHighlightSlot(stack)) {
-            this.fill(x - 1, y - 1, x + 17, y + 17, isb.highlightColor.get().getPacked());
+        if (modules == null) {
+            return 0;
+        } else {
+            LoreLocator ll = bephax$loreLocator;
+            if (ll == null) {
+                ll = bephax$loreLocator = (LoreLocator)modules.get(LoreLocator.class);
+            }
+
+            if (ll != null && ll.isActive() && ll.shouldHighlightSlot(stack)) {
+                return ((SettingColor)ll.color.get()).getPacked();
+            } else {
+                ItemSearchBar isb = bephax$itemSearchBar;
+                if (isb == null) {
+                    isb = bephax$itemSearchBar = (ItemSearchBar)modules.get(ItemSearchBar.class);
+                }
+
+                return isb != null && isb.isActive() && isb.shouldHighlightSlot(stack) ? ((SettingColor)isb.highlightColor.get()).getPacked() : 0;
+            }
         }
     }
 }

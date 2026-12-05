@@ -1,135 +1,116 @@
 package bep.hax.mixin;
-import bep.hax.accessor.InputAccessor;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
-import bep.hax.util.InventoryManager;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.item.ItemStack;
-import org.lwjgl.glfw.GLFW;
-import bep.hax.modules.RocketMan;
-import net.minecraft.sound.MusicSound;
-import bep.hax.modules.MusicTweaks;
+
+import bep.hax.managers.SwapManager;
+import bep.hax.modules.BepMine;
+import bep.hax.util.PeekNavigationConfig;
+import bep.hax.util.TickPacer;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
+import meteordevelopment.meteorclient.gui.screens.ContainerInventoryScreen;
+import meteordevelopment.meteorclient.systems.modules.Modules;
+import meteordevelopment.meteorclient.utils.render.PeekScreen;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.util.hit.HitResult.Type;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.client.MinecraftClient;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import net.minecraft.client.network.ClientPlayerEntity;
-import meteordevelopment.meteorclient.utils.misc.input.Input;
-import meteordevelopment.meteorclient.systems.modules.Modules;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-@Mixin(MinecraftClient.class)
+
+@Mixin({MinecraftClient.class})
 public class MinecraftClientMixin {
     @Shadow
     public ClientPlayerEntity player;
+    @Shadow
+    @Nullable
+    public Screen currentScreen;
+    @Shadow
+    @Nullable
+    public HitResult crosshairTarget;
     @Unique
-    private long lastFrameTime = System.nanoTime();
-    @Unique
-    private void changeLookDirection(ClientPlayerEntity player, double cursorDeltaX, double cursorDeltaY) {
-        float f = (float) cursorDeltaY * 0.15F;
-        float g = (float) cursorDeltaX * 0.15F;
-        player.setYaw(player.getYaw() + g);
-        player.setPitch(MathHelper.clamp(player.getPitch() + f, -90.0F, 90.0F));
+    private int bephax$deferredTicks;
+
+    public MinecraftClientMixin() {
     }
-    @Inject(method = "render", at = @At("HEAD"))
-    private void mixinRender(CallbackInfo ci) {
-        long currentTime = System.nanoTime();
-        float deltaTime = (currentTime - lastFrameTime) / 10000000f;
-        Modules modules = Modules.get();
-        if (modules == null ) return;
-        RocketMan rocketMan = modules.get(RocketMan.class);
-        if (!rocketMan.isActive() || !rocketMan.shouldTickRotation()) return;
-        MinecraftClient mc = rocketMan.getClientInstance();
-        if (mc.player == null) return;
-        if (!rocketMan.hoverMode.get().equals(RocketMan.HoverMode.Off)) {
-            if (mc.player.input.playerInput.sneak() && !rocketMan.shouldLockYLevel() && !rocketMan.isHovering) {
-                changeLookDirection(mc.player, 0.0f, rocketMan.getPitchSpeed() * deltaTime);
-            } else if (mc.player.input.playerInput.jump() && !rocketMan.shouldLockYLevel() && !rocketMan.isHovering) {
-                changeLookDirection(mc.player, 0.0f, -rocketMan.getPitchSpeed() * deltaTime);
-            } else if (Input.isKeyPressed(GLFW.GLFW_KEY_UP)) {
-                changeLookDirection(mc.player, 0.0f, -rocketMan.getPitchSpeed() * deltaTime);
-            } else if (Input.isKeyPressed(GLFW.GLFW_KEY_DOWN)) {
-                changeLookDirection(mc.player, 0.0f, rocketMan.getPitchSpeed() * deltaTime);
-            }
+
+    @Inject(
+        method = {"setScreen"},
+        at = {@At("HEAD")}
+    )
+    private void onSetScreen(@Nullable Screen screen, CallbackInfo ci) {
+        if (screen == null) {
+            PeekNavigationConfig.clearStack();
         } else {
-            boolean inverted = rocketMan.shouldInvertPitch();
-            RocketMan.RocketMode mode = rocketMan.usageMode.get();
-            switch (mode) {
-                case OnKey -> {
-                    if (mc.player.input.playerInput.sneak()) {
-                        changeLookDirection(mc.player, 0.0f, rocketMan.getPitchSpeed() * deltaTime);
-                    } else if (mc.player.input.playerInput.jump()) {
-                        changeLookDirection(mc.player, 0.0f, -rocketMan.getPitchSpeed() * deltaTime);
-                    } else if (Input.isKeyPressed(GLFW.GLFW_KEY_UP)) {
-                        changeLookDirection(mc.player, 0.0f, -rocketMan.getPitchSpeed() * deltaTime);
-                    } else if (Input.isKeyPressed(GLFW.GLFW_KEY_DOWN)) {
-                        changeLookDirection(mc.player, 0.0f, rocketMan.getPitchSpeed() * deltaTime);
-                    }
-                }
-                case Static, Dynamic -> {
-                    if (inverted) {
-                        if ((mc.player.input.playerInput.forward() || mc.player.input.playerInput.sneak()) && !rocketMan.shouldLockYLevel()) {
-                            changeLookDirection(mc.player, 0.0f, rocketMan.getPitchSpeed() * deltaTime);
-                        } else if ((mc.player.input.playerInput.backward() || mc.player.input.playerInput.jump()) && !rocketMan.shouldLockYLevel()) {
-                            changeLookDirection(mc.player, 0.0f, -rocketMan.getPitchSpeed() * deltaTime);
-                        } else if (Input.isKeyPressed(GLFW.GLFW_KEY_DOWN)) {
-                            changeLookDirection(mc.player, 0.0f, -rocketMan.getPitchSpeed() * deltaTime);
-                        } else if (Input.isKeyPressed(GLFW.GLFW_KEY_UP)) {
-                            changeLookDirection(mc.player, 0.0f, rocketMan.getPitchSpeed() * deltaTime);
-                        }
-                    } else {
-                        if ((mc.player.input.playerInput.backward() || mc.player.input.playerInput.sneak()) && !rocketMan.shouldLockYLevel()) {
-                            changeLookDirection(mc.player, 0.0f, rocketMan.getPitchSpeed() * deltaTime);
-                        } else if ((mc.player.input.playerInput.forward() || mc.player.input.playerInput.jump()) && !rocketMan.shouldLockYLevel()) {
-                            changeLookDirection(mc.player, 0.0f, -rocketMan.getPitchSpeed() * deltaTime);
-                        }else if (Input.isKeyPressed(GLFW.GLFW_KEY_UP)) {
-                            changeLookDirection(mc.player, 0.0f, -rocketMan.getPitchSpeed() * deltaTime);
-                        } else if (Input.isKeyPressed(GLFW.GLFW_KEY_DOWN)) {
-                            changeLookDirection(mc.player, 0.0f, rocketMan.getPitchSpeed() * deltaTime);
-                        }
-                    }
-                }
+            if (!PeekNavigationConfig.isNavigatingBack()
+                && (screen instanceof PeekScreen || screen instanceof ContainerInventoryScreen)
+                && this.currentScreen != null
+                && !(this.currentScreen instanceof PeekScreen)
+                && !(this.currentScreen instanceof ContainerInventoryScreen)) {
+                PeekNavigationConfig.pushScreen(this.currentScreen);
             }
         }
-        if (mc.player.input.playerInput.right() && !rocketMan.isHovering) {
-            changeLookDirection(mc.player, rocketMan.getYawSpeed() * deltaTime, 0.0f);
-        } else if (mc.player.input.playerInput.left() && !rocketMan.isHovering) {
-            changeLookDirection(mc.player, -rocketMan.getYawSpeed() * deltaTime, 0.0f);
-        } else if (Input.isKeyPressed(GLFW.GLFW_KEY_RIGHT)) {
-            changeLookDirection(mc.player, rocketMan.getYawSpeed() * deltaTime, 0.0f);
-        } else if (Input.isKeyPressed(GLFW.GLFW_KEY_LEFT)) {
-            changeLookDirection(mc.player, -rocketMan.getYawSpeed() * deltaTime, 0.0f);
-        }
-        lastFrameTime = currentTime;
     }
-    @Inject(method = "doItemUse", at = @At("HEAD"))
+
+    @Inject(
+        method = {"tick"},
+        at = {@At("HEAD")}
+    )
+    private void bephax$countTick(CallbackInfo ci) {
+        TickPacer.onTick();
+    }
+
+    @ModifyExpressionValue(
+        method = {"render"},
+        at = {@At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/render/RenderTickCounter$Dynamic;beginRenderTick(JZ)I"
+        )}
+    )
+    private int bephax$paceCatchUp(int ticksToDo, @Local(argsOnly = true) boolean tick) {
+        if (!tick) {
+            return ticksToDo;
+        } else {
+            int wanted = Math.min(10, ticksToDo + this.bephax$deferredTicks);
+            int allowed = TickPacer.allow(wanted);
+            this.bephax$deferredTicks = wanted - allowed;
+            return allowed;
+        }
+    }
+
+    @Inject(
+        method = {"doItemUse"},
+        at = {@At("HEAD")}
+    )
     private void onDoItemUse(CallbackInfo ci) {
-        if (player == null) return;
-        ItemStack mainHand = player.getMainHandStack();
-        ItemStack offHand = player.getOffHandStack();
-        boolean mainHandIsFood = !mainHand.isEmpty() && mainHand.get(DataComponentTypes.FOOD) != null;
-        boolean offHandIsFood = !offHand.isEmpty() && offHand.get(DataComponentTypes.FOOD) != null;
-        if (mainHandIsFood || offHandIsFood) {
-            InventoryManager invManager = InventoryManager.getInstance();
-            int currentSlot = ((PlayerInventoryAccessor) player.getInventory()).getSelectedSlot();
-            int serverSlot = invManager.getServerSlot();
-            if (serverSlot != currentSlot) {
-                invManager.setSlotForced(currentSlot);
-            }
-            invManager.setEating(true);
+        if (this.player != null) {
+            SwapManager.getInstance().onUserAction();
         }
     }
-    @Inject(method = "getMusicInstance", at = @At("HEAD"), cancellable = true)
-    public void mixinGetMusicType(CallbackInfoReturnable<MusicSound> cir) {
-        Modules modules = Modules.get();
-        if (modules == null ) return;
-        MusicTweaks tweaks = modules.get(MusicTweaks.class);
-        if (tweaks == null || !tweaks.isActive()) return;
-        MusicSound type = tweaks.getType();
-        if (type != null) {
-            cir.setReturnValue(type);
+
+    @Inject(
+        method = {"doAttack"},
+        at = {@At("HEAD")}
+    )
+    private void bephax$onStartAttack(CallbackInfoReturnable<Boolean> cir) {
+        if (this.player != null) {
+            if (this.crosshairTarget != null) {
+                if (this.crosshairTarget.getType() == Type.ENTITY) {
+                    SwapManager.getInstance().onUserAttack();
+                } else {
+                    if (this.crosshairTarget.getType() == Type.BLOCK) {
+                        BepMine bepMine = (BepMine)Modules.get().get(BepMine.class);
+                        if (bepMine == null || !bepMine.canDelegateMining()) {
+                            SwapManager.getInstance().onUserAction();
+                        }
+                    }
+                }
+            }
         }
     }
 }
