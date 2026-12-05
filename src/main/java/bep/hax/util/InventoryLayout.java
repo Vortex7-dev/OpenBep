@@ -24,7 +24,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.DispenserMenu;
 import net.minecraft.world.inventory.HopperMenu;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
@@ -473,7 +473,7 @@ public class InventoryLayout extends System<InventoryLayout> {
     }
 
     private boolean swapNow(int key, int button, int slotId) {
-        if (!this.dispatch(slotId, button, ClickType.SWAP)) {
+        if (!this.dispatch(slotId, button, ContainerInput.SWAP)) {
             return false;
         } else {
             this.attempts.merge(key, 1, Integer::sum);
@@ -483,10 +483,10 @@ public class InventoryLayout extends System<InventoryLayout> {
     }
 
     private boolean click(int slotId) {
-        return this.dispatch(slotId, 0, ClickType.PICKUP);
+        return this.dispatch(slotId, 0, ContainerInput.PICKUP);
     }
 
-    private boolean dispatch(int slotId, int button, ClickType action) {
+    private boolean dispatch(int slotId, int button, ContainerInput action) {
         if (MeteorClient.mc.player == null
             || this.menu != MeteorClient.mc.player.containerMenu
             || slotId < 0
@@ -552,7 +552,7 @@ public class InventoryLayout extends System<InventoryLayout> {
             if (this.stepAt < this.stepCount) {
                 int button = this.stepButton[this.stepAt];
                 int slotId = this.stepSlot[this.stepAt];
-                if (!this.dispatch(slotId, button < 0 ? 0 : button, button < 0 ? ClickType.PICKUP : ClickType.SWAP)) {
+                if (!this.dispatch(slotId, button < 0 ? 0 : button, button < 0 ? ContainerInput.PICKUP : ContainerInput.SWAP)) {
                     return;
                 }
 

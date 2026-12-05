@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -52,8 +52,8 @@ public class LiveWindow {
         }
     }
 
-    protected void drawText(GuiGraphics context, String text, int x, int y, int color, boolean shadow) {
-        context.drawString(this.fontRenderer, text, x, y, GuiUtil.fade(color), shadow);
+    protected void drawText(GuiGraphicsExtractor context, String text, int x, int y, int color, boolean shadow) {
+        context.text(this.fontRenderer, text, x, y, GuiUtil.fade(color), shadow);
     }
 
     protected int getTextWidth(String text) {
@@ -161,7 +161,7 @@ public class LiveWindow {
         this.mouseReleased(this.lastMouseX, this.lastMouseY, 0);
     }
 
-    public void preDrawWindow(GuiGraphics context) {
+    public void preDrawWindow(GuiGraphicsExtractor context) {
         if (this.fontRenderer == null) {
             this.fontRenderer = this.mc.font;
         }
@@ -197,10 +197,10 @@ public class LiveWindow {
         context.pose().translate(-this.x, -this.y);
     }
 
-    public void drawTextFields(GuiGraphics context) {
+    public void drawTextFields(GuiGraphicsExtractor context) {
     }
 
-    public void drawWindow(GuiGraphics context, int bgColor, int fgColor) {
+    public void drawWindow(GuiGraphicsExtractor context, int bgColor, int fgColor) {
         GuiUtil.drawRect(context, 0, 0, this.w, this.h, bgColor);
         this.drawRectOutline(context, 0, 0, this.w, this.h, fgColor);
         GuiUtil.drawRect(context, 0, 0, this.w, titlebarHeight, fgColor);
@@ -219,7 +219,7 @@ public class LiveWindow {
         this.drawRectHalf(context, this.w - 6, this.h - 6, 6, 6, false, fgColor);
     }
 
-    public void drawRectHalf(GuiGraphics context, int x, int y, int w, int h, boolean top, int color) {
+    public void drawRectHalf(GuiGraphicsExtractor context, int x, int y, int w, int h, boolean top, int color) {
         color = GuiUtil.fade(color);
         if (top) {
             context.fill(x, y, x + w, y + h / 2, color);
@@ -228,7 +228,7 @@ public class LiveWindow {
         }
     }
 
-    public void drawRectOutline(GuiGraphics context, int x, int y, int w, int h, int color) {
+    public void drawRectOutline(GuiGraphicsExtractor context, int x, int y, int w, int h, int color) {
         color = GuiUtil.fade(color);
         context.fill(x, y, x + w, y + 1, color);
         context.fill(x, y + h - 1, x + w, y + h, color);
@@ -286,7 +286,7 @@ public class LiveWindow {
             return this.visible && LiveWindow.this.mouseInRect(this.gx(), this.by, this.bw, this.bh, LiveWindow.this.lastMouseX, LiveWindow.this.lastMouseY);
         }
 
-        public void draw(GuiGraphics context) {
+        public void draw(GuiGraphicsExtractor context) {
             if (!this.visible) {
                 int bgColor = GuiUtil.getSingleRGB(32);
                 GuiUtil.drawRect(context, this.gx(), this.by, this.bw, this.bh, bgColor);
@@ -379,13 +379,13 @@ public class LiveWindow {
             }
         }
 
-        public void drawTooltips(GuiGraphics context) {
+        public void drawTooltips(GuiGraphicsExtractor context) {
             if (this.visible && !this.tooltipText.isEmpty() && this.isMouseOver() && LiveWindow.this.active) {
                 this.drawTooltip(context, Lang.tr(this.tooltipText));
             }
         }
 
-        private void drawTooltip(GuiGraphics context, String text) {
+        private void drawTooltip(GuiGraphicsExtractor context, String text) {
             if (LiveWindow.this.active) {
                 int textWidth = LiveWindow.this.getTextWidth(text);
                 int textHeight = LiveWindow.this.getTextHeight();

@@ -2,7 +2,7 @@ package bep.hax.mixin;
 
 import bep.hax.util.BetterChatConfigHolder;
 import bep.hax.util.ChatFontRenderer;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.FormattedCharSequence;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class ChatHudHudMixin {
     @Shadow
     @Final
-    private GuiGraphics graphics;
+    private GuiGraphicsExtractor graphics;
 
     public ChatHudHudMixin() {
     }

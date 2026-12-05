@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.Entry;
 import net.minecraft.client.input.KeyEvent;
@@ -153,7 +153,7 @@ public class BepFolderEntry extends Entry {
         return super.keyPressed(input);
     }
 
-    public void renderContent(GuiGraphics context, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+    public void extractContent(GuiGraphicsExtractor context, int mouseX, int mouseY, boolean hovered, float tickDelta) {
         int x = this.getContentX();
         int y = this.getContentY();
         int index = -1;
@@ -163,7 +163,7 @@ public class BepFolderEntry extends Entry {
             size = widgetAccessor.bep$getCurrentEntries().size();
         }
 
-        if (!(Boolean)this.client.options.touchscreen().get() && !hovered) {
+        if (!hovered) {
             context.fill(x, y, x + 32, y + 32, -12566464);
             context.fill(x + 1, y + 1, x + 31, y + 31, -10461088);
             context.fill(x + 4, y + 4, x + 14, y + 8, -2841228);
@@ -197,9 +197,9 @@ public class BepFolderEntry extends Entry {
         }
 
         String displayName = this.folder.getName();
-        context.drawString(this.client.font, displayName, x + 35, y + 1, -1);
-        context.drawString(this.client.font, this.getInfoText(), x + 35, y + 12, -8355712);
-        context.drawString(this.client.font, Lang.tr("Double-click to open"), x + 35, y + 23, -10461088);
+        context.text(this.client.font, displayName, x + 35, y + 1, -1);
+        context.text(this.client.font, this.getInfoText(), x + 35, y + 12, -8355712);
+        context.text(this.client.font, Lang.tr("Double-click to open"), x + 35, y + 23, -10461088);
     }
 
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {

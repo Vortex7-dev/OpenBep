@@ -50,11 +50,12 @@ import net.minecraft.world.InteractionResult.SwingSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.AnvilMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.AttackRange;
 import net.minecraft.world.phys.AABB;
@@ -585,7 +586,7 @@ public class MacroPlayer extends Module {
                 }
             }
         } else {
-            String actualScreen = this.mc.screen != null ? this.mc.screen.getClass().getSimpleName() : null;
+            String actualScreen = this.mc.gui.screen() != null ? this.mc.gui.screen().getClass().getSimpleName() : null;
             if (frame.currentScreenClass != null && !frame.currentScreenClass.equals(actualScreen)) {
                 if (++this.screenWaitCounter > (Integer)this.screenWaitTicks.get()) {
                     this.error("Expected screen did not appear, stopping.", new Object[0]);
@@ -904,9 +905,9 @@ public class MacroPlayer extends Module {
 
                     int syncId = this.mc.player.containerMenu.containerId;
 
-                    ClickType sat;
+                    ContainerInput sat;
                     try {
-                        sat = ClickType.valueOf(action.actionType);
+                        sat = ContainerInput.valueOf(action.actionType);
                     } catch (NullPointerException | IllegalArgumentException var22) {
                         this.error("Invalid recorded container input, stopping playback.", new Object[0]);
                         this.toggle();
@@ -919,7 +920,7 @@ public class MacroPlayer extends Module {
                         return;
                     }
 
-                    this.mc.gameMode.handleInventoryMouseClick(syncId, action.slotId, action.button, sat, this.mc.player);
+                    this.mc.gameMode.handleContainerInput(syncId, action.slotId, action.button, sat, this.mc.player);
                     break;
                 case CONTAINER_BUTTON:
                     if (this.mc.player.containerMenu == null) {
@@ -1047,9 +1048,7 @@ public class MacroPlayer extends Module {
                     AABB box = closest.getBoundingBox();
                     double reach = this.mc.player.entityInteractionRange();
                     if (attack) {
-                        AttackRange attackRange = this.mc.player.entityAttackRange();
-                        reach = Math.min(reach, (double)attackRange.effectiveMaxRange(this.mc.player));
-                        if (!closest.isAttackable() || !attackRange.isInRange(this.mc.player, box, 0.0)) {
+                        if (!closest.isAttackable() || !this.mc.player.isWithinAttackRange(this.mc.player.getMainHandItem(), box, 0.0)) {
                             this.stopEntityAction("target is outside the current attack range");
                             return;
                         }
@@ -1061,8 +1060,8 @@ public class MacroPlayer extends Module {
                         || !this.mc.player.isPassenger()
                             && !closest.isPassenger()
                             && (
-                                closest instanceof LivingEntity && closest.getType() != EntityType.SHULKER
-                                    || closest.getType() == EntityType.END_CRYSTAL
+                                closest instanceof LivingEntity && closest.getType() != EntityTypes.SHULKER
+                                    || closest.getType() == EntityTypes.END_CRYSTAL
                             );
                     if (aimChecked
                         && !MacroAction.aimAdmits(
@@ -1095,12 +1094,12 @@ public class MacroPlayer extends Module {
                             this.lastInteractAt = closest;
                             this.lastInteractAtFrame = this.currentFrame;
                             this.lastInteractAtAction = this.currentAction;
-                            result = this.mc.gameMode.interactAt(this.mc.player, closest, new EntityHitResult(closest, hitx), hand);
+                            result = this.mc.gameMode.interact(this.mc.player, closest, new EntityHitResult(closest, hitx), hand);
                             if (!result.consumesAction()) {
-                                result = this.mc.gameMode.interact(this.mc.player, closest, hand);
+                                result = this.mc.gameMode.interact(this.mc.player, closest, new EntityHitResult(closest), hand);
                             }
                         } else {
-                            result = this.mc.gameMode.interact(this.mc.player, closest, hand);
+                            result = this.mc.gameMode.interact(this.mc.player, closest, new EntityHitResult(closest), hand);
                         }
 
                         if (result instanceof Success success && success.swingSource() == SwingSource.CLIENT) {

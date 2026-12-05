@@ -9,7 +9,7 @@ import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -159,7 +159,7 @@ public final class HotbarFetch {
             Inventory inventory = MeteorClient.mc.player.getInventory();
             ItemStack moving = inventory.getItem(invSlot).copy();
             int menuSlot = Inventory.isHotbarSlot(invSlot) ? 36 + invSlot : invSlot;
-            if (!InventoryManager.getInstance().click(MeteorClient.mc.player.inventoryMenu, menuSlot, room, ClickType.SWAP)) {
+            if (!InventoryManager.getInstance().click(MeteorClient.mc.player.inventoryMenu, menuSlot, room, ContainerInput.SWAP)) {
                 return false;
             } else if (!ItemStack.matches(inventory.getItem(room), moving)) {
                 this.backoffUntil = TickPacer.clientTick() + 20;

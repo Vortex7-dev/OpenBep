@@ -93,7 +93,7 @@ final class MiningInput {
             return this.refuse(owner, "another module holds the mining input");
         } else if (!this.beforeMovement) {
             return this.refuse(owner, "asked after this tick's movement packet");
-        } else if (MeteorClient.mc.screen != null) {
+        } else if (MeteorClient.mc.gui.screen() != null) {
             return this.refuse(owner, "a screen is open");
         } else if (MeteorClient.mc.player.isUsingItem()) {
             return this.refuse(owner, "using an item");

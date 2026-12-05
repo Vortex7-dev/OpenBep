@@ -126,7 +126,7 @@ public class WordBlacklist extends Module {
 
     private void refreshChat() {
         if (this.mc.gui != null) {
-            this.mc.gui.getChat().rescaleChat();
+            
         }
     }
 

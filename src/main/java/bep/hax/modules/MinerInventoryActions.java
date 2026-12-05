@@ -16,7 +16,7 @@ import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -58,22 +58,22 @@ final class MinerInventoryActions {
         return this.pending != null || this.closeMenu != null;
     }
 
-    boolean click(int menuId, int slot, int button, ClickType type) {
+    boolean click(int menuId, int slot, int button, ContainerInput type) {
         return this.request(new MinerInventoryActions.Request(MinerInventoryActions.Kind.CLICK, menuId, slot, -1, button, type, 0, null));
     }
 
     boolean move(int menuId, int from, int to) {
         return from == to
             ? true
-            : this.request(new MinerInventoryActions.Request(MinerInventoryActions.Kind.MOVE, menuId, from, to, 0, ClickType.PICKUP, 0, null));
+            : this.request(new MinerInventoryActions.Request(MinerInventoryActions.Kind.MOVE, menuId, from, to, 0, ContainerInput.PICKUP, 0, null));
     }
 
     boolean disperse(int menuId, int home, int drops) {
-        return this.request(new MinerInventoryActions.Request(MinerInventoryActions.Kind.DISPERSE, menuId, home, -1, 0, ClickType.PICKUP, drops, null));
+        return this.request(new MinerInventoryActions.Request(MinerInventoryActions.Kind.DISPERSE, menuId, home, -1, 0, ContainerInput.PICKUP, drops, null));
     }
 
     boolean restore(int menuId, int slot, int hotbar, Runnable done) {
-        if (!this.request(new MinerInventoryActions.Request(MinerInventoryActions.Kind.CLICK, menuId, slot, -1, hotbar, ClickType.SWAP, 0, done))) {
+        if (!this.request(new MinerInventoryActions.Request(MinerInventoryActions.Kind.CLICK, menuId, slot, -1, hotbar, ContainerInput.SWAP, 0, done))) {
             return false;
         } else {
             this.restoreOwed = true;
@@ -124,7 +124,7 @@ final class MinerInventoryActions {
 
     void close() {
         if (MeteorClient.mc.player != null
-            && (MeteorClient.mc.player.containerMenu != MeteorClient.mc.player.inventoryMenu || MeteorClient.mc.screen != null)) {
+            && (MeteorClient.mc.player.containerMenu != MeteorClient.mc.player.inventoryMenu || MeteorClient.mc.gui.screen() != null)) {
             this.closeMenu = MeteorClient.mc.player.containerMenu;
             if (this.pending == null) {
                 this.player = MeteorClient.mc.player;
@@ -266,7 +266,7 @@ final class MinerInventoryActions {
                             && ItemStack.matches(this.cursor, this.menu.getCarried())
                             && (this.pending.to < 0 || ItemStack.matches(this.destination, this.itemAt(this.pending.to)))) {
                         int button = 0;
-                        ClickType type = ClickType.PICKUP;
+                        ContainerInput type = ContainerInput.PICKUP;
                         boolean drop = false;
                         int slot;
                         if (this.recovery != null) {
@@ -309,7 +309,7 @@ final class MinerInventoryActions {
                             boolean emptyCursor = this.menu.getCarried().isEmpty();
                             int sentBefore = this.sentClicks;
                             this.sentMenu = this.sentSlot = -1;
-                            MeteorClient.mc.gameMode.handleInventoryMouseClick(this.menu.containerId, slot, button, type, MeteorClient.mc.player);
+                            MeteorClient.mc.gameMode.handleContainerInput(this.menu.containerId, slot, button, type, MeteorClient.mc.player);
                             if (this.sentClicks != sentBefore && this.sentMenu == this.menu.containerId && this.sentSlot == slot) {
                                 for (int i = 0; i < before.size(); i++) {
                                     ItemStack now = this.itemAt(i);
@@ -516,6 +516,6 @@ final class MinerInventoryActions {
         }
     }
 
-    private record Request(MinerInventoryActions.Kind kind, int menuId, int from, int to, int button, ClickType type, int count, Runnable done) {
+    private record Request(MinerInventoryActions.Kind kind, int menuId, int from, int to, int button, ContainerInput type, int count, Runnable done) {
     }
 }

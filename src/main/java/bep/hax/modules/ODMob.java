@@ -26,6 +26,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -63,16 +64,16 @@ public class ODMob extends Module {
                     .description("Nether mobs to detect when found outside the Nether."))
                 .defaultValue(
                     new EntityType[]{
-                        EntityType.PIGLIN,
-                        EntityType.ZOMBIFIED_PIGLIN,
-                        EntityType.PIGLIN_BRUTE,
-                        EntityType.HOGLIN,
-                        EntityType.ZOGLIN,
-                        EntityType.BLAZE,
-                        EntityType.GHAST,
-                        EntityType.MAGMA_CUBE,
-                        EntityType.WITHER_SKELETON,
-                        EntityType.STRIDER
+                        EntityTypes.PIGLIN,
+                        EntityTypes.ZOMBIFIED_PIGLIN,
+                        EntityTypes.PIGLIN_BRUTE,
+                        EntityTypes.HOGLIN,
+                        EntityTypes.ZOGLIN,
+                        EntityTypes.BLAZE,
+                        EntityTypes.GHAST,
+                        EntityTypes.MAGMA_CUBE,
+                        EntityTypes.WITHER_SKELETON,
+                        EntityTypes.STRIDER
                     }
                 )
                 .build()
@@ -84,43 +85,43 @@ public class ODMob extends Module {
                     .description("Overworld mobs to detect when found outside the Overworld."))
                 .defaultValue(
                     new EntityType[]{
-                        EntityType.COW,
-                        EntityType.PIG,
-                        EntityType.SHEEP,
-                        EntityType.CHICKEN,
-                        EntityType.HORSE,
-                        EntityType.DONKEY,
-                        EntityType.MULE,
-                        EntityType.LLAMA,
-                        EntityType.FOX,
-                        EntityType.WOLF,
-                        EntityType.CAT,
-                        EntityType.OCELOT,
-                        EntityType.PARROT,
-                        EntityType.RABBIT,
-                        EntityType.POLAR_BEAR,
-                        EntityType.PANDA,
-                        EntityType.BEE,
-                        EntityType.VILLAGER,
-                        EntityType.IRON_GOLEM,
-                        EntityType.SNOW_GOLEM,
-                        EntityType.SQUID,
-                        EntityType.GLOW_SQUID,
-                        EntityType.DOLPHIN,
-                        EntityType.TURTLE,
-                        EntityType.COD,
-                        EntityType.SALMON,
-                        EntityType.PUFFERFISH,
-                        EntityType.TROPICAL_FISH,
-                        EntityType.AXOLOTL,
-                        EntityType.BAT,
-                        EntityType.FROG,
-                        EntityType.TADPOLE,
-                        EntityType.GOAT,
-                        EntityType.ALLAY,
-                        EntityType.CAMEL,
-                        EntityType.SNIFFER,
-                        EntityType.ARMADILLO
+                        EntityTypes.COW,
+                        EntityTypes.PIG,
+                        EntityTypes.SHEEP,
+                        EntityTypes.CHICKEN,
+                        EntityTypes.HORSE,
+                        EntityTypes.DONKEY,
+                        EntityTypes.MULE,
+                        EntityTypes.LLAMA,
+                        EntityTypes.FOX,
+                        EntityTypes.WOLF,
+                        EntityTypes.CAT,
+                        EntityTypes.OCELOT,
+                        EntityTypes.PARROT,
+                        EntityTypes.RABBIT,
+                        EntityTypes.POLAR_BEAR,
+                        EntityTypes.PANDA,
+                        EntityTypes.BEE,
+                        EntityTypes.VILLAGER,
+                        EntityTypes.IRON_GOLEM,
+                        EntityTypes.SNOW_GOLEM,
+                        EntityTypes.SQUID,
+                        EntityTypes.GLOW_SQUID,
+                        EntityTypes.DOLPHIN,
+                        EntityTypes.TURTLE,
+                        EntityTypes.COD,
+                        EntityTypes.SALMON,
+                        EntityTypes.PUFFERFISH,
+                        EntityTypes.TROPICAL_FISH,
+                        EntityTypes.AXOLOTL,
+                        EntityTypes.BAT,
+                        EntityTypes.FROG,
+                        EntityTypes.TADPOLE,
+                        EntityTypes.GOAT,
+                        EntityTypes.ALLAY,
+                        EntityTypes.CAMEL,
+                        EntityTypes.SNIFFER,
+                        EntityTypes.ARMADILLO
                     }
                 )
                 .build()
@@ -130,7 +131,7 @@ public class ODMob extends Module {
             ((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)new meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder()
                         .name("end-mobs"))
                     .description("End mobs to detect when found outside the End."))
-                .defaultValue(new EntityType[]{EntityType.ENDERMITE, EntityType.SHULKER, EntityType.ENDER_DRAGON})
+                .defaultValue(new EntityType[]{EntityTypes.ENDERMITE, EntityTypes.SHULKER, EntityTypes.ENDER_DRAGON})
                 .build()
         );
     private final Setting<Boolean> chatNotification = this.sgNotifications
@@ -281,7 +282,7 @@ public class ODMob extends Module {
                                         originDimension = "End";
                                     }
 
-                                    if (isOutOfDimension && type == EntityType.CHICKEN && this.isNaturalChickenJockey(entity)) {
+                                    if (isOutOfDimension && type == EntityTypes.CHICKEN && this.isNaturalChickenJockey(entity)) {
                                         isOutOfDimension = false;
                                     }
                                 } else if (currentDimension == Level.OVERWORLD) {
@@ -419,7 +420,7 @@ public class ODMob extends Module {
 
     private boolean isNaturalChickenJockey(Entity chicken) {
         for (Entity passenger : chicken.getPassengers()) {
-            if (passenger.getType() == EntityType.ZOMBIFIED_PIGLIN) {
+            if (passenger.getType() == EntityTypes.ZOMBIFIED_PIGLIN) {
                 return true;
             }
         }

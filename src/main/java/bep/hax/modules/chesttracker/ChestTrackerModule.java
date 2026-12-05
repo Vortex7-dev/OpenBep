@@ -86,8 +86,8 @@ public class ChestTrackerModule extends Module {
         .add(
             ((Builder)((Builder)((Builder)new Builder().name("browser-keybind")).description("Open container browser GUI.")).defaultValue(Keybind.fromKey(78)))
                 .action(() -> {
-                    if (this.mc.screen == null && !Input.isKeyPressed(292)) {
-                        this.mc.setScreen(new ChestTrackerScreen(this));
+                    if (this.mc.gui.screen() == null && !Input.isKeyPressed(292)) {
+                        this.mc.gui.setScreen(new ChestTrackerScreen(this));
                     }
                 })
                 .build()
@@ -537,7 +537,7 @@ public class ChestTrackerModule extends Module {
                 }
             }
 
-            if (this.mc.screen != null || !(Boolean)this.autoOpenEnabled.get() || externalPathing()) {
+            if (this.mc.gui.screen() != null || !(Boolean)this.autoOpenEnabled.get() || externalPathing()) {
                 this.clearAutoOpenTarget();
             } else if (!this.awaiting) {
                 if (this.autoOpenTarget != null) {
@@ -1017,9 +1017,9 @@ public class ChestTrackerModule extends Module {
                         if (!(distSq > maxDistSq) && container.getItemCount(this.currentSearchItemId) > 0) {
                             tempVec.set(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
                             if (NametagUtils.to2D(tempVec, iconScale, false)) {
-                                NametagUtils.begin(tempVec, event.drawContext);
-                                RenderUtils.drawItem(event.drawContext, icon, -8, -8, 1.0F, true, null, false);
-                                NametagUtils.end(event.drawContext);
+                                NametagUtils.begin(tempVec, event.graphics);
+                                RenderUtils.drawItem(event.graphics, icon, -8, -8, 1.0F, true, null, false);
+                                NametagUtils.end(event.graphics);
                             }
                         }
                     }
@@ -1040,7 +1040,7 @@ public class ChestTrackerModule extends Module {
     public WWidget getWidget(GuiTheme theme) {
         WTable table = theme.table();
         WButton openBrowser = (WButton)table.add(theme.button(Lang.f("Open Browser (%s)", this.browserKey.get()))).expandX().widget();
-        openBrowser.action = () -> this.mc.setScreen(new ChestTrackerScreen(this));
+        openBrowser.action = () -> this.mc.gui.setScreen(new ChestTrackerScreen(this));
         table.row();
         WButton searchHeld = (WButton)table.add(theme.button("Search Held Item")).expandX().widget();
         searchHeld.action = this::searchHeldItem;
@@ -1077,7 +1077,7 @@ public class ChestTrackerModule extends Module {
                 this.setSearchItem(held.getItem());
                 List<TrackedContainer> results = this.getData().searchItem(this.currentSearchItem);
                 if (BepSettings.debug()) {
-                    this.info("Found " + results.size() + " containers with " + this.currentSearchItem.getName().getString(), new Object[0]);
+                    this.info("Found " + results.size() + " containers with " + new ItemStack(this.currentSearchItem).getHoverName().getString(), new Object[0]);
                 }
             }
         }
@@ -1106,14 +1106,14 @@ public class ChestTrackerModule extends Module {
                 return !(block instanceof DispenserBlock) && !(block instanceof DropperBlock) ? false : (Boolean)this.trackDispensers.get();
             }
         } else {
-            return block != Blocks.COPPER_CHEST
-                    && block != Blocks.EXPOSED_COPPER_CHEST
-                    && block != Blocks.WEATHERED_COPPER_CHEST
-                    && block != Blocks.OXIDIZED_COPPER_CHEST
-                    && block != Blocks.WAXED_COPPER_CHEST
-                    && block != Blocks.WAXED_EXPOSED_COPPER_CHEST
-                    && block != Blocks.WAXED_WEATHERED_COPPER_CHEST
-                    && block != Blocks.WAXED_OXIDIZED_COPPER_CHEST
+            return block != Blocks.COPPER_CHEST.weathering().unaffected()
+                    && block != Blocks.COPPER_CHEST.weathering().exposed()
+                    && block != Blocks.COPPER_CHEST.weathering().weathered()
+                    && block != Blocks.COPPER_CHEST.weathering().oxidized()
+                    && block != Blocks.COPPER_CHEST.waxed().unaffected()
+                    && block != Blocks.COPPER_CHEST.waxed().exposed()
+                    && block != Blocks.COPPER_CHEST.waxed().weathered()
+                    && block != Blocks.COPPER_CHEST.waxed().oxidized()
                 ? (Boolean)this.trackChests.get()
                 : (Boolean)this.trackCopperChests.get();
         }
@@ -1124,14 +1124,14 @@ public class ChestTrackerModule extends Module {
             return "container";
         } else {
             Block block = this.mc.level.getBlockState(pos).getBlock();
-            if (block == Blocks.COPPER_CHEST
-                || block == Blocks.EXPOSED_COPPER_CHEST
-                || block == Blocks.WEATHERED_COPPER_CHEST
-                || block == Blocks.OXIDIZED_COPPER_CHEST
-                || block == Blocks.WAXED_COPPER_CHEST
-                || block == Blocks.WAXED_EXPOSED_COPPER_CHEST
-                || block == Blocks.WAXED_WEATHERED_COPPER_CHEST
-                || block == Blocks.WAXED_OXIDIZED_COPPER_CHEST) {
+            if (block == Blocks.COPPER_CHEST.weathering().unaffected()
+                || block == Blocks.COPPER_CHEST.weathering().exposed()
+                || block == Blocks.COPPER_CHEST.weathering().weathered()
+                || block == Blocks.COPPER_CHEST.weathering().oxidized()
+                || block == Blocks.COPPER_CHEST.waxed().unaffected()
+                || block == Blocks.COPPER_CHEST.waxed().exposed()
+                || block == Blocks.COPPER_CHEST.waxed().weathered()
+                || block == Blocks.COPPER_CHEST.waxed().oxidized()) {
                 return "copper_chest";
             } else if (block instanceof ChestBlock || block instanceof TrappedChestBlock) {
                 return "chest";
@@ -1152,7 +1152,7 @@ public class ChestTrackerModule extends Module {
     }
 
     private boolean isInContainerScreen() {
-        if (this.mc.screen == null) {
+        if (this.mc.gui.screen() == null) {
             return false;
         } else {
             return this.mc.player == null ? false : this.mc.player.containerMenu != this.mc.player.inventoryMenu;

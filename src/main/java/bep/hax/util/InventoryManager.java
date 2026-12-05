@@ -25,7 +25,7 @@ import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 
 public class InventoryManager {
@@ -196,7 +196,7 @@ public class InventoryManager {
         return serverSlot >= 0 && serverSlot < 9 && serverSlot != barSlot ? serverSlot : (barSlot + 1) % 9;
     }
 
-    public boolean click(AbstractContainerMenu menu, int slot, int button, ClickType input) {
+    public boolean click(AbstractContainerMenu menu, int slot, int button, ContainerInput input) {
         if (MeteorClient.mc.player != null
             && MeteorClient.mc.gameMode != null
             && MeteorClient.mc.getConnection() != null
@@ -206,11 +206,11 @@ public class InventoryManager {
             ServerboundContainerClickPacket previous = this.lastClick;
             ItemStack[] before = ContainerSession.capture(menu);
             ItemStack offhand = MeteorClient.mc.player.getInventory().getItem(40).copy();
-            MeteorClient.mc.gameMode.handleInventoryMouseClick(menu.containerId, slot, button, input, MeteorClient.mc.player);
+            MeteorClient.mc.gameMode.handleContainerInput(menu.containerId, slot, button, input, MeteorClient.mc.player);
             if (this.lastClick == previous) {
                 if (MeteorClient.mc.player != null && MeteorClient.mc.player.containerMenu == menu) {
                     ContainerSession.restore(menu, before);
-                    if (input == ClickType.SWAP && button == 40) {
+                    if (input == ContainerInput.SWAP && button == 40) {
                         MeteorClient.mc.player.getInventory().setItem(40, offhand);
                     }
                 }
@@ -222,7 +222,7 @@ public class InventoryManager {
                     && this.lastClick.containerId() == menu.containerId
                     && this.lastClick.slotNum() == slot
                     && this.lastClick.buttonNum() == button
-                    && this.lastClick.clickType() == input;
+                    && this.lastClick.containerInput() == input;
             }
         } else {
             return false;

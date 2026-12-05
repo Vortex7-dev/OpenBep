@@ -40,7 +40,7 @@ public class DisconnectedScreenMixin extends Screen {
         method = {"init"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/layouts/LinearLayout;refreshPositions()V"
+            target = "Lnet/minecraft/client/gui/layouts/LinearLayout;arrangeElements()V"
         )}
     )
     private void bephax$addDisableAutoLogButton(CallbackInfo ci) {

@@ -2,7 +2,7 @@ package bep.hax.mixin;
 
 import bep.hax.util.FadedGuiElement;
 import bep.hax.util.ScreenFade;
-import net.minecraft.client.gui.render.state.GuiElementRenderState;
+import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;

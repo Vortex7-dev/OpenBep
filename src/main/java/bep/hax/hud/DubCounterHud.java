@@ -529,8 +529,8 @@ public class DubCounterHud extends HudElement {
         DubCounterHud.ContainerCounts counts = new DubCounterHud.ContainerCounts();
         if (MeteorClient.mc.level != null && MeteorClient.mc.player != null) {
             int renderDistance = (Integer)MeteorClient.mc.options.renderDistance().get();
-            int playerChunkX = MeteorClient.mc.player.chunkPosition().x;
-            int playerChunkZ = MeteorClient.mc.player.chunkPosition().z;
+            int playerChunkX = MeteorClient.mc.player.chunkPosition().x();
+            int playerChunkZ = MeteorClient.mc.player.chunkPosition().z();
 
             for (int cx = playerChunkX - renderDistance; cx <= playerChunkX + renderDistance; cx++) {
                 for (int cz = playerChunkZ - renderDistance; cz <= playerChunkZ + renderDistance; cz++) {

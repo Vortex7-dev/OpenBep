@@ -11,7 +11,7 @@ import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 
 public class Stats2b2t extends Command {
     private static final String API_ENDPOINT = "/stats/player?playerName=";
@@ -20,12 +20,12 @@ public class Stats2b2t extends Command {
         super("stats2b2t", "View comprehensive stats for a 2b2t player.", new String[]{"stats", "profile"});
     }
 
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.then(
             argument("player", StringArgumentType.word())
                 .suggests(
                     (ctx, suggestionsBuilder) -> mc.getConnection() != null
-                        ? SharedSuggestionProvider.suggest(mc.getConnection().getOnlinePlayers().stream().map(entry -> entry.getProfile().name()), suggestionsBuilder)
+                        ? net.minecraft.commands.SharedSuggestionProvider.suggest(mc.getConnection().getOnlinePlayers().stream().map(entry -> entry.getProfile().name()), suggestionsBuilder)
                         : suggestionsBuilder.buildFuture()
                 )
                 .executes(ctx -> {

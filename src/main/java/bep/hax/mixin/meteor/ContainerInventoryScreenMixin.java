@@ -21,7 +21,7 @@ public abstract class ContainerInventoryScreenMixin extends Screen {
             Screen parent = PeekNavigationConfig.popScreen();
             if (parent != null) {
                 PeekNavigationConfig.setNavigatingBack(true);
-                MeteorClient.mc.setScreen(parent);
+                MeteorClient.mc.gui.setScreen(parent);
                 PeekNavigationConfig.setNavigatingBack(false);
                 return;
             }

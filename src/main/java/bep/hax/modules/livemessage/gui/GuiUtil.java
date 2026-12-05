@@ -6,7 +6,7 @@ import com.google.gson.JsonObject;
 import java.io.File;
 import java.io.FileReader;
 import java.util.UUID;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public class GuiUtil {
     public GuiUtil() {
@@ -126,7 +126,7 @@ public class GuiUtil {
         }
     }
 
-    public static void drawRect(GuiGraphics context, int x, int y, int w, int h, int color) {
+    public static void drawRect(GuiGraphicsExtractor context, int x, int y, int w, int h, int color) {
         context.fill(x, y, x + w, y + h, fade(color));
     }
 

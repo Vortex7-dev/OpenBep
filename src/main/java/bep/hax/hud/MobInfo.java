@@ -21,6 +21,7 @@ import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 
@@ -311,11 +312,11 @@ public class MobInfo extends HudElement {
 
     private static Set<EntityType<?>> getDefaults() {
         Set<EntityType<?>> set = new HashSet<>();
-        set.add(EntityType.ZOMBIE);
-        set.add(EntityType.SKELETON);
-        set.add(EntityType.CREEPER);
-        set.add(EntityType.SPIDER);
-        set.add(EntityType.ENDERMAN);
+        set.add(EntityTypes.ZOMBIE);
+        set.add(EntityTypes.SKELETON);
+        set.add(EntityTypes.CREEPER);
+        set.add(EntityTypes.SPIDER);
+        set.add(EntityTypes.ENDERMAN);
         return set;
     }
 

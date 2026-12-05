@@ -10,7 +10,7 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.IntSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -58,7 +58,7 @@ public class ShulkerOverviewModule extends Module {
         super(Bep.CATEGORY, "shulker-overview", "Overlays most common item icon on shulker boxes in inventory.");
     }
 
-    public void renderShulkerOverlay(GuiGraphics context, int x, int y, ItemStack stack) {
+    public void renderShulkerOverlay(GuiGraphicsExtractor context, int x, int y, ItemStack stack) {
         if (!stack.isEmpty()) {
             if (stack.getItem() instanceof BlockItem blockItem) {
                 if (blockItem.getBlock() instanceof ShulkerBoxBlock) {
@@ -97,12 +97,12 @@ public class ShulkerOverviewModule extends Module {
 
                         context.pose().pushMatrix();
                         if (iconSize == 16) {
-                            context.renderItem(cached.overlayStack, iconX, iconY);
+                            context.item(cached.overlayStack, iconX, iconY);
                         } else {
                             float scale = iconSize / 16.0F;
                             context.pose().translate(iconX, iconY);
                             context.pose().scale(scale, scale);
-                            context.renderItem(cached.overlayStack, 0, 0);
+                            context.item(cached.overlayStack, 0, 0);
                         }
 
                         context.pose().popMatrix();
@@ -115,19 +115,19 @@ public class ShulkerOverviewModule extends Module {
         }
     }
 
-    private void renderMultipleIndicator(GuiGraphics context, int slotX, int slotY, String text, int size) {
+    private void renderMultipleIndicator(GuiGraphicsExtractor context, int slotX, int slotY, String text, int size) {
         Minecraft mc = Minecraft.getInstance();
         float scale = size / 8.0F;
         float textWidth = mc.font.width(text) * scale;
         float textX = slotX + 16 - textWidth - 1.0F;
         float textY = slotY + 1;
         if (scale == 1.0F) {
-            context.drawString(mc.font, text, (int)textX, (int)textY, -256, true);
+            context.text(mc.font, text, (int)textX, (int)textY, -256, true);
         } else {
             context.pose().pushMatrix();
             context.pose().translate(textX, textY);
             context.pose().scale(scale, scale);
-            context.drawString(mc.font, text, 0, 0, -256, true);
+            context.text(mc.font, text, 0, 0, -256, true);
             context.pose().popMatrix();
         }
     }

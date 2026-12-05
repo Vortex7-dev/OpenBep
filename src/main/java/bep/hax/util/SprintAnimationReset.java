@@ -246,7 +246,7 @@ public final class SprintAnimationReset {
 
     private SprintAnimationReset.Conditions conditions(Connection outbound, ServerboundInteractPacket attack) {
         boolean context = this.connection != null && this.player != null && this.level != null;
-        Entity target = context ? this.level.getEntity(((InventoryManager.IPlayerInteractEntityC2SPacket)attack).getTargetEntityId()) : null;
+        Entity target = context ? this.level.getEntity(((InventoryManager.IPlayerInteractEntityC2SPacket)(Object)attack).getTargetEntityId()) : null;
         boolean eligible = target != null
             && target != this.player
             && !target.isRemoved()
@@ -414,7 +414,7 @@ public final class SprintAnimationReset {
             } else if (event.packet instanceof ClientboundSetHeldSlotPacket slot) {
                 this.forcedSlot.set(slot.slot());
                 signal = 16;
-            } else if (event.packet instanceof ClientboundExplodePacket || event.packet instanceof ClientboundSetEntityMotionPacket motion && motion.getId() == currentPlayer.getId()) {
+            } else if (event.packet instanceof ClientboundExplodePacket || event.packet instanceof ClientboundSetEntityMotionPacket motion && motion.id() == currentPlayer.getId()) {
                 signal = 2;
             } else if (event.packet instanceof ClientboundSetEntityDataPacket metadata && metadata.id() == currentPlayer.getId()) {
                 for (DataValue<?> value : metadata.packedItems()) {
@@ -433,7 +433,7 @@ public final class SprintAnimationReset {
     }
 
     private static boolean isAttack(Packet<?> packet) {
-        return packet instanceof ServerboundInteractPacket && ((InventoryManager.IPlayerInteractEntityC2SPacket)packet).isAttackPacket();
+        return packet instanceof ServerboundInteractPacket && ((InventoryManager.IPlayerInteractEntityC2SPacket)(Object)packet).isAttackPacket();
     }
 
     private static SprintAnimationReset.Token token(Packet<?> packet) {

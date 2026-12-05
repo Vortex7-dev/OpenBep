@@ -4,7 +4,7 @@ import bep.hax.util.Lang;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.utils.render.MeteorToast.Builder;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.world.item.Items;
 
 public class Coordinates extends Command {
@@ -12,7 +12,7 @@ public class Coordinates extends Command {
         super("coordinates", "Copies your coordinates to the clipboard.", new String[]{"coords"});
     }
 
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.executes(
             context -> {
                 mc.keyboardHandler
@@ -24,7 +24,7 @@ public class Coordinates extends Command {
                                 mc.player.blockPosition().getZ()
                             )
                     );
-                mc.getToastManager()
+                mc.gui.toastManager()
                     .addToast(new Builder(Lang.tr("Coordinates")).text(Lang.tr("Copied to clipboard.")).icon(Items.NETHERITE_PICKAXE).duration(5000L).build());
                 return 1;
             }

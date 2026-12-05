@@ -344,15 +344,15 @@ public final class StashScanner {
         put(32L, Blocks.INFESTED_STONE_BRICKS, Blocks.INFESTED_MOSSY_STONE_BRICKS, Blocks.INFESTED_CRACKED_STONE_BRICKS, Blocks.INFESTED_CHISELED_STONE_BRICKS);
         put(16L, Blocks.END_PORTAL_FRAME);
         put(64L, Blocks.CHISELED_SANDSTONE);
-        put(128L, Blocks.BLUE_TERRACOTTA, Blocks.TNT);
+        put(128L, Blocks.DYED_TERRACOTTA.pick(net.minecraft.world.item.DyeColor.BLUE), Blocks.TNT);
         put(256L, Blocks.MOSSY_COBBLESTONE);
         put(512L, Blocks.TRIPWIRE_HOOK);
         put(1024L, Blocks.DARK_OAK_PLANKS);
         put(2048L, Blocks.BIRCH_PLANKS);
         put(134217728L, Blocks.DARK_OAK_LOG);
-        put(4096L, Blocks.WHITE_WOOL);
-        put(8192L, Blocks.RED_CARPET);
-        put(268435456L, Blocks.WHITE_CARPET);
+        put(4096L, Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE));
+        put(8192L, Blocks.CARPET.pick(net.minecraft.world.item.DyeColor.RED));
+        put(268435456L, Blocks.CARPET.pick(net.minecraft.world.item.DyeColor.WHITE));
         put(16384L, Blocks.REINFORCED_DEEPSLATE, Blocks.SCULK_SHRIEKER, Blocks.SCULK_CATALYST);
         put(32768L, Blocks.VAULT, Blocks.TRIAL_SPAWNER);
         put(
@@ -370,14 +370,14 @@ public final class StashScanner {
         );
         put(
             67108864L,
-            Blocks.WAXED_COPPER_BULB,
-            Blocks.WAXED_EXPOSED_COPPER_BULB,
-            Blocks.WAXED_WEATHERED_COPPER_BULB,
-            Blocks.WAXED_OXIDIZED_COPPER_BULB,
-            Blocks.WAXED_COPPER_GRATE,
-            Blocks.WAXED_EXPOSED_COPPER_GRATE,
-            Blocks.WAXED_WEATHERED_COPPER_GRATE,
-            Blocks.WAXED_OXIDIZED_COPPER_GRATE
+            Blocks.COPPER_BULB.waxed().unaffected(),
+            Blocks.COPPER_BULB.waxed().exposed(),
+            Blocks.COPPER_BULB.waxed().weathered(),
+            Blocks.COPPER_BULB.waxed().oxidized(),
+            Blocks.COPPER_GRATE.waxed().unaffected(),
+            Blocks.COPPER_GRATE.waxed().exposed(),
+            Blocks.COPPER_GRATE.waxed().weathered(),
+            Blocks.COPPER_GRATE.waxed().oxidized()
         );
         put(65536L, Blocks.SUSPICIOUS_GRAVEL, Blocks.SUSPICIOUS_SAND);
         put(131072L, Blocks.CRYING_OBSIDIAN);

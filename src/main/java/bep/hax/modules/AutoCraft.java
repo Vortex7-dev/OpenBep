@@ -31,7 +31,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
@@ -157,7 +157,7 @@ public class AutoCraft extends Module {
     public WWidget getWidget(GuiTheme theme) {
         WTable table = theme.table();
         WButton openConfig = (WButton)table.add(theme.button("Configure Buttons")).expandX().widget();
-        openConfig.action = () -> this.mc.setScreen(new AutoCraft.CraftButtonConfigScreen(theme, this));
+        openConfig.action = () -> this.mc.gui.setScreen(new AutoCraft.CraftButtonConfigScreen(theme, this));
         return table;
     }
 
@@ -188,7 +188,7 @@ public class AutoCraft extends Module {
         if (!Utils.canUpdate() || this.mc.gameMode == null || this.mc.player.isDeadOrDying()) {
             this.stopCrafting(null);
         } else if (this.activeCraftButton != null) {
-            if (this.mc.screen instanceof AbstractContainerScreen
+            if (this.mc.gui.screen() instanceof AbstractContainerScreen
                 && (this.mc.player.containerMenu instanceof CraftingMenu || this.mc.player.containerMenu instanceof InventoryMenu)) {
                 if (this.session.failure() != null && this.session.active()) {
                     this.stopCrafting(this.session.failure());
@@ -226,7 +226,7 @@ public class AutoCraft extends Module {
                                     } else {
                                         this.pendingOutput = output.copy();
                                         this.inventoryBefore = this.countInventory(menu, output);
-                                        ClickType action = this.activeCraftButton.drop ? ClickType.THROW : ClickType.QUICK_MOVE;
+                                        ContainerInput action = this.activeCraftButton.drop ? ContainerInput.THROW : ContainerInput.QUICK_MOVE;
                                         if (this.session.click(0, this.activeCraftButton.drop ? 1 : 0, action, 0)) {
                                             this.outputClicked = true;
                                         }
@@ -365,7 +365,7 @@ public class AutoCraft extends Module {
         if (this.mc.player != null
             && this.mc.gameMode != null
             && this.mc.level != null
-            && this.mc.screen instanceof AbstractContainerScreen
+            && this.mc.gui.screen() instanceof AbstractContainerScreen
             && GrimUtils.inventoryClickClean()
             && this.mc.player.containerMenu.getCarried().isEmpty()) {
             try {
@@ -377,7 +377,7 @@ public class AutoCraft extends Module {
                     return false;
                 }
 
-                this.debug("Target item: " + targetItem.getName().getString());
+                this.debug("Target item: " + new ItemStack(targetItem).getHoverName().getString());
                 int syncId;
                 if (this.mc.player.containerMenu instanceof CraftingMenu) {
                     syncId = ((CraftingMenu)this.mc.player.containerMenu).containerId;
@@ -423,8 +423,8 @@ public class AutoCraft extends Module {
                     }
                 }
 
-                this.debug("Found " + totalCraftable + " total craftable recipes, but none match " + targetItem.getName().getString());
-                this.debugError("No craftable recipe found for " + targetItem.getName().getString());
+                this.debug("Found " + totalCraftable + " total craftable recipes, but none match " + new ItemStack(targetItem).getHoverName().getString());
+                this.debugError("No craftable recipe found for " + new ItemStack(targetItem).getHoverName().getString());
             } catch (Exception var18) {
                 this.debugError("Craft failed: " + var18.getMessage());
                 if (BepSettings.debug()) {
@@ -625,7 +625,7 @@ public class AutoCraft extends Module {
             try {
                 Identifier id = Identifier.parse(this.itemId);
                 Item item = (Item)BuiltInRegistries.ITEM.getValue(id);
-                return item.getName().getString();
+                return new ItemStack(item).getHoverName().getString();
             } catch (Exception var3) {
                 return this.itemId;
             }
@@ -676,7 +676,7 @@ public class AutoCraft extends Module {
                 try {
                     Identifier id = Identifier.parse(btn.itemId);
                     Item item = (Item)BuiltInRegistries.ITEM.getValue(id);
-                    table.add(this.theme.label(item.getName().getString()));
+                    table.add(this.theme.label(new ItemStack(item).getHoverName().getString()));
                 } catch (Exception var7) {
                     table.add(this.theme.label(btn.itemId));
                 }
@@ -685,7 +685,7 @@ public class AutoCraft extends Module {
                 table.add(this.theme.label(btn.drop ? "Yes" : "No"));
                 table.add(this.theme.label(btn.shiftClick ? "Yes" : "No"));
                 WButton editBtn = (WButton)table.add(this.theme.button("Edit")).widget();
-                editBtn.action = () -> this.minecraft.setScreen(new AutoCraft.EditButtonScreen(this.theme, this.module, index));
+                editBtn.action = () -> this.minecraft.gui.setScreen(new AutoCraft.EditButtonScreen(this.theme, this.module, index));
                 WButton deleteBtn = (WButton)table.add(this.theme.button("Delete")).widget();
                 deleteBtn.action = () -> {
                     this.module.craftButtons.remove(index);
@@ -695,7 +695,7 @@ public class AutoCraft extends Module {
             }
 
             WButton addBtn = (WButton)this.add(this.theme.button("Add New Button")).expandX().widget();
-            addBtn.action = () -> this.minecraft.setScreen(new AutoCraft.EditButtonScreen(this.theme, this.module, -1));
+            addBtn.action = () -> this.minecraft.gui.setScreen(new AutoCraft.EditButtonScreen(this.theme, this.module, -1));
         }
     }
 
@@ -735,8 +735,8 @@ public class AutoCraft extends Module {
         public void initWidgets() {
             WTable table = (WTable)this.add(this.theme.table()).expandX().widget();
             table.add(this.theme.label("Craft Item:"));
-            WButton itemSelectBtn = (WButton)table.add(this.theme.button(this.selectedItem.getName().getString())).minWidth(200.0).expandX().widget();
-            itemSelectBtn.action = () -> this.minecraft.setScreen(new AutoCraft.ItemSelectorScreen(this.theme, this));
+            WButton itemSelectBtn = (WButton)table.add(this.theme.button(new ItemStack(this.selectedItem).getHoverName().getString())).minWidth(200.0).expandX().widget();
+            itemSelectBtn.action = () -> this.minecraft.gui.setScreen(new AutoCraft.ItemSelectorScreen(this.theme, this));
             table.row();
             table.add(this.theme.label("Loop Crafting:"));
             WButton loopBtn = (WButton)table.add(this.theme.button(this.loopEnabled ? "Enabled" : "Disabled")).widget();
@@ -793,11 +793,11 @@ public class AutoCraft extends Module {
                     this.module.craftButtons.add(newButton);
                 }
 
-                this.minecraft.setScreen(new AutoCraft.CraftButtonConfigScreen(this.theme, this.module));
+                this.minecraft.gui.setScreen(new AutoCraft.CraftButtonConfigScreen(this.theme, this.module));
             };
             table.row();
             WButton cancelBtn = (WButton)table.add(this.theme.button("Cancel")).expandX().widget();
-            cancelBtn.action = () -> this.minecraft.setScreen(new AutoCraft.CraftButtonConfigScreen(this.theme, this.module));
+            cancelBtn.action = () -> this.minecraft.gui.setScreen(new AutoCraft.CraftButtonConfigScreen(this.theme, this.module));
             table.add(this.theme.label("")).expandX();
         }
 
@@ -850,7 +850,7 @@ public class AutoCraft extends Module {
             } else {
                 for (Item item : BuiltInRegistries.ITEM) {
                     if (item != Items.AIR) {
-                        String itemName = item.getName().getString().toLowerCase();
+                        String itemName = new ItemStack(item).getHoverName().getString().toLowerCase();
                         String itemId = BuiltInRegistries.ITEM.getKey(item).toString().toLowerCase();
                         if (itemName.contains(this.searchQuery) || itemId.contains(this.searchQuery)) {
                             itemsToShow.add(item);
@@ -866,11 +866,11 @@ public class AutoCraft extends Module {
             int col = 0;
 
             for (Item itemx : itemsToShow) {
-                String displayName = itemx.getName().getString();
+                String displayName = new ItemStack(itemx).getHoverName().getString();
                 WButton itemBtn = (WButton)itemTable.add(this.theme.button(displayName)).minWidth(180.0).widget();
                 itemBtn.action = () -> {
                     this.parentScreen.setSelectedItem(itemx);
-                    this.minecraft.setScreen(this.parentScreen);
+                    this.minecraft.gui.setScreen(this.parentScreen);
                 };
                 if (++col >= 2) {
                     col = 0;
@@ -884,7 +884,7 @@ public class AutoCraft extends Module {
 
             this.add(this.theme.horizontalSeparator()).expandX();
             WButton backBtn = (WButton)this.add(this.theme.button("Back")).expandX().widget();
-            backBtn.action = () -> this.minecraft.setScreen(this.parentScreen);
+            backBtn.action = () -> this.minecraft.gui.setScreen(this.parentScreen);
         }
     }
 }

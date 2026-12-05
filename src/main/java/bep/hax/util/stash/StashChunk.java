@@ -66,8 +66,8 @@ public class StashChunk {
     }
 
     public void calculatePos() {
-        this.x = this.chunkPos.x * 16 + 8;
-        this.z = this.chunkPos.z * 16 + 8;
+        this.x = this.chunkPos.x() * 16 + 8;
+        this.z = this.chunkPos.z() * 16 + 8;
         if (this.anchorX == 0 && this.anchorZ == 0) {
             this.anchorX = this.x;
             this.anchorZ = this.z;

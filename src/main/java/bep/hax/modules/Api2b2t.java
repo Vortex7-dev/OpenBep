@@ -113,9 +113,9 @@ public class Api2b2t extends Module {
                 String line = lines[i].trim();
                 if (!line.isEmpty()) {
                     if (i == 0) {
-                        this.mc.player.displayClientMessage(Component.literal(prefix + line), false);
+                        this.mc.player.sendSystemMessage(Component.literal(prefix + line));
                     } else {
-                        this.mc.player.displayClientMessage(Component.literal(line), false);
+                        this.mc.player.sendSystemMessage(Component.literal(line));
                     }
                 }
             }
@@ -132,7 +132,7 @@ public class Api2b2t extends Module {
 
             final String finalMessage = prefix + condensed;
             final int durationSeconds = (Integer)this.actionBarDuration.get();
-            this.mc.player.displayClientMessage(Component.literal(finalMessage), true);
+            this.mc.player.sendOverlayMessage(Component.literal(finalMessage));
             final Timer timer = new Timer();
             timer.schedule(new TimerTask() {
                 int elapsed = 0;
@@ -145,7 +145,7 @@ public class Api2b2t extends Module {
                     } else {
                         Api2b2t.this.mc.execute(() -> {
                             if (Api2b2t.this.mc.player != null) {
-                                Api2b2t.this.mc.player.displayClientMessage(Component.literal(finalMessage), true);
+                                Api2b2t.this.mc.player.sendOverlayMessage(Component.literal(finalMessage));
                             }
                         });
                     }
@@ -155,7 +155,7 @@ public class Api2b2t extends Module {
     }
 
     private void sendToastMessage(String message, String playerName) {
-        if (this.mc.getToastManager() != null) {
+        if (this.mc.gui.toastManager() != null) {
             String[] lines = message.split("\n");
             String title;
             String body;
@@ -188,14 +188,14 @@ public class Api2b2t extends Module {
             }
 
             long duration = ((Integer)this.toastDuration.get()).intValue() * 1000L;
-            this.mc.getToastManager().addToast(PlayerToast.create(title, body, playerName, duration));
+            this.mc.gui.toastManager().addToast(PlayerToast.create(title, body, playerName, duration));
         }
     }
 
     private void sendErrorToast(String message) {
-        if (this.mc.getToastManager() != null) {
+        if (this.mc.gui.toastManager() != null) {
             this.mc
-                .getToastManager()
+                .gui.toastManager()
                 .addToast(
                     new SystemToast(SystemToastId.PERIODIC_NOTIFICATION, Component.literal(Lang.tr("2b2t Error")), Component.literal(this.stripColors(message)))
                 );
@@ -233,9 +233,9 @@ public class Api2b2t extends Module {
                             String line = lines[i].trim();
                             if (!line.isEmpty()) {
                                 if (i == 0) {
-                                    client.player.displayClientMessage(Component.literal("\u00a78[\u00a7a2b2t\u00a78] " + line), false);
+                                    client.player.sendSystemMessage(Component.literal("\u00a78[\u00a7a2b2t\u00a78] " + line));
                                 } else {
-                                    client.player.displayClientMessage(Component.literal(line), false);
+                                    client.player.sendSystemMessage(Component.literal(line));
                                 }
                             }
                         }
@@ -254,7 +254,7 @@ public class Api2b2t extends Module {
             if (client.player != null) {
                 client.execute(() -> {
                     if (client.player != null) {
-                        client.player.displayClientMessage(Component.literal("\u00a78[\u00a7c2b2t\u00a78] \u00a7c" + message), false);
+                        client.player.sendSystemMessage(Component.literal("\u00a78[\u00a7c2b2t\u00a78] \u00a7c" + message));
                     }
                 });
             }

@@ -1,13 +1,9 @@
 package bep.hax.util;
 
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.renderer.text.TextRenderer;
+import meteordevelopment.meteorclient.renderer.text.VanillaTextRenderer;
 import meteordevelopment.meteorclient.utils.render.color.Color;
-import net.minecraft.client.gui.Font.DisplayMode;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
-import org.joml.Matrix4f;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class FallbackTextRenderer implements TextRenderer {
     private static final FallbackTextRenderer.IsolatedVanillaRenderer ISOLATED = new FallbackTextRenderer.IsolatedVanillaRenderer();
@@ -36,7 +32,7 @@ public final class FallbackTextRenderer implements TextRenderer {
         this.fallback.setAlpha(a);
     }
 
-    public void begin(double scale, boolean scaleOnly, boolean big) {
+    public void begin(GuiGraphicsExtractor graphics, double scale, boolean scaleOnly, boolean big) {
         if (this.primary.isBuilding()) {
             forceEnd(this.primary);
         }
@@ -45,8 +41,8 @@ public final class FallbackTextRenderer implements TextRenderer {
             forceEnd(this.fallback);
         }
 
-        this.primary.begin(scale, scaleOnly, big);
-        this.fallback.begin(scale, scaleOnly, big);
+        this.primary.begin(graphics, scale, scaleOnly, big);
+        this.fallback.begin(graphics, scale, scaleOnly, big);
     }
 
     private static void forceEnd(TextRenderer renderer) {
@@ -139,94 +135,37 @@ public final class FallbackTextRenderer implements TextRenderer {
     }
 
     private static final class IsolatedVanillaRenderer implements TextRenderer {
-        private final ByteBufferBuilder buffer = new ByteBufferBuilder(2048);
-        private final BufferSource immediate = MultiBufferSource.immediate(this.buffer);
-        private final Matrix4f glyphMatrix = new Matrix4f();
-        private double scale = 2.0;
-        private boolean building;
-        private double alpha = 1.0;
+        private final TextRenderer delegate = VanillaTextRenderer.INSTANCE;
 
         private IsolatedVanillaRenderer() {
         }
 
         public void setAlpha(double a) {
-            this.alpha = a;
+            this.delegate.setAlpha(a);
         }
 
-        public void begin(double scale, boolean scaleOnly, boolean big) {
-            if (this.building) {
-                this.end();
-            }
-
-            this.scale = scale * 2.0;
-            this.building = true;
+        public void begin(GuiGraphicsExtractor graphics, double scale, boolean scaleOnly, boolean big) {
+            this.delegate.begin(graphics, scale, scaleOnly, big);
         }
 
         public double getWidth(String text, int length, boolean shadow) {
-            if (text.isEmpty()) {
-                return 0.0;
-            } else {
-                if (length != text.length()) {
-                    text = text.substring(0, length);
-                }
-
-                return (MeteorClient.mc.font.width(text) + (shadow ? 1 : 0)) * this.scale;
-            }
+            return this.delegate.getWidth(text, length, shadow);
         }
 
         public double getHeight(boolean shadow) {
-            return (9 + (shadow ? 1 : 0)) * this.scale;
+            return this.delegate.getHeight(shadow);
         }
 
         public double render(String text, double x, double y, Color color, boolean shadow) {
-            boolean wasBuilding = this.building;
-            if (!wasBuilding) {
-                this.begin();
-            }
-
-            x += 0.5 * this.scale;
-            y += 0.5 * this.scale;
-            x = Math.round(x);
-            y = Math.round(y);
-            int preA = color.a;
-            color.a = (int)(color.a / 255.0 * this.alpha * 255.0);
-            this.glyphMatrix.scaling((float)this.scale, (float)this.scale, 1.0F);
-            MeteorClient.mc
-                .font
-                .drawInBatch(
-                    text,
-                    (float)(x / this.scale),
-                    (float)(y / this.scale),
-                    color.getPacked(),
-                    shadow,
-                    this.glyphMatrix,
-                    this.immediate,
-                    DisplayMode.NORMAL,
-                    0,
-                    15728880
-                );
-            double x2 = x / this.scale + MeteorClient.mc.font.width(text);
-            color.a = preA;
-            if (!wasBuilding) {
-                this.end();
-            }
-
-            return (x2 - 1.0) * this.scale;
+            return this.delegate.render(text, x, y, color, shadow);
         }
 
         public boolean isBuilding() {
-            return this.building;
+            return this.delegate.isBuilding();
         }
 
         public void end() {
-            if (this.building) {
-                try {
-                    this.immediate.endBatch();
-                } finally {
-                    this.scale = 2.0;
-                    this.building = false;
-                }
-            }
+            this.delegate.end();
         }
     }
 }

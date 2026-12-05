@@ -4,7 +4,7 @@ import bep.hax.modules.ItemSearchBar;
 import bep.hax.modules.LoreLocator;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin({GuiGraphics.class})
+@Mixin({GuiGraphicsExtractor.class})
 public abstract class DrawContextMixin {
     @Unique
     private static LoreLocator bephax$loreLocator;

@@ -10,7 +10,7 @@ import java.util.Date;
 import java.util.List;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -22,7 +22,7 @@ public class ChestTrackerCommand extends Command {
         super("chesttracker", "Search for items in tracked containers.", new String[]{"ct", "track"});
     }
 
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.then(((LiteralArgumentBuilder)literal("search").then(literal("hand").executes(context -> {
             ChestTrackerModule module = (ChestTrackerModule)Modules.get().get(ChestTrackerModule.class);
             if (module == null || !module.isActive()) {
@@ -151,7 +151,7 @@ public class ChestTrackerCommand extends Command {
 
     private void searchAndDisplay(ChestTrackerModule module, Item item) {
         List<TrackedContainer> results = module.getSharedData().searchItem(item);
-        String name = item.getName().getString();
+        String name = new net.minecraft.world.item.ItemStack(item).getHoverName().getString();
         if (results.isEmpty()) {
             this.info("\u00a7cNone found: \u00a7f%s", new Object[]{name});
         } else {

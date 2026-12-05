@@ -16,7 +16,7 @@ import java.util.Set;
 import java.util.Map.Entry;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 
@@ -25,7 +25,7 @@ public class StashSorterCommand extends Command {
         super("stashsorter", "Controls the stash sorter.", new String[]{"sorter"});
     }
 
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.then(literal("start").executes(ctx -> {
             this.module().startSorting();
             return 1;

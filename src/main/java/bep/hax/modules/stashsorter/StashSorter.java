@@ -63,7 +63,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
@@ -764,8 +764,8 @@ public class StashSorter extends Module {
                         }
 
                         boolean sent = swapTo >= 0
-                            ? this.session.click(slotId, swapTo, ClickType.SWAP)
-                            : (clicks == 0 ? this.session.click(slotId, 0, ClickType.QUICK_MOVE) : this.session.burstClick(slotId));
+                            ? this.session.click(slotId, swapTo, ContainerInput.SWAP)
+                            : (clicks == 0 ? this.session.click(slotId, 0, ContainerInput.QUICK_MOVE) : this.session.burstClick(slotId));
                         if (!sent) {
                             return;
                         }
@@ -1110,7 +1110,7 @@ public class StashSorter extends Module {
                             }
 
                             int slotId = invIndexToMenuId(menu, invSlot);
-                            boolean sent = clicks == 0 ? this.session.click(slotId, 0, ClickType.QUICK_MOVE) : this.session.burstClick(slotId);
+                            boolean sent = clicks == 0 ? this.session.click(slotId, 0, ContainerInput.QUICK_MOVE) : this.session.burstClick(slotId);
                             if (!sent) {
                                 return;
                             }
@@ -1753,7 +1753,7 @@ public class StashSorter extends Module {
 
     @Nullable
     private ChestMenu openGenericContainerScreenHandler() {
-        if (!(this.mc.screen instanceof AbstractContainerScreen)) {
+        if (!(this.mc.gui.screen() instanceof AbstractContainerScreen)) {
             return null;
         } else {
             return this.session.menu() instanceof ChestMenu cm ? cm : null;
@@ -1761,7 +1761,7 @@ public class StashSorter extends Module {
     }
 
     private boolean wrongMenuOpen() {
-        return this.mc.screen instanceof AbstractContainerScreen
+        return this.mc.gui.screen() instanceof AbstractContainerScreen
             && this.mc.player.containerMenu != this.mc.player.inventoryMenu
             && !(this.mc.player.containerMenu instanceof ChestMenu);
     }
@@ -2034,33 +2034,33 @@ public class StashSorter extends Module {
                     double z = other == null ? e.pos().getZ() + 0.5 : (e.pos().getZ() + other.getZ() + 1) / 2.0;
                     vec.set(x, e.pos().getY() + 0.5, z);
                     if (NametagUtils.to2D(vec, 0.8, true)) {
-                        NametagUtils.begin(vec, event.drawContext);
+                        NametagUtils.begin(vec, event.graphics);
                         if (icons && !e.icons().isEmpty()) {
                             int ix = -(e.icons().size() * 17 - 1) / 2;
 
                             for (StashSorter.IconSpec icon : e.icons()) {
-                                RenderUtils.drawItem(event.drawContext, icon.main(), ix, -16, 1.0F, false, null, false);
+                                RenderUtils.drawItem(event.graphics, icon.main(), ix, -16, 1.0F, false, null, false);
                                 if (!icon.badge().isEmpty()) {
-                                    RenderUtils.drawItem(event.drawContext, icon.badge(), ix, -16, 1.0F, false, null, false);
+                                    RenderUtils.drawItem(event.graphics, icon.badge(), ix, -16, 1.0F, false, null, false);
                                 }
 
                                 ix += 17;
                             }
 
                             if (!e.subText().isEmpty()) {
-                                text.begin(0.85, false, true);
+                                text.begin(event.graphics, 0.85, false, true);
                                 double w = text.getWidth(e.subText(), true);
                                 text.render(e.subText(), -w / 2.0, 1.0, e.pinned() ? PIN_LABEL_COLOR : LABEL_COLOR, true);
                                 text.end();
                             }
                         } else {
-                            text.beginBig();
+                            text.beginBig(event.graphics);
                             double w = text.getWidth(e.label(), true);
                             text.render(e.label(), -w / 2.0, 0.0, e.pinned() ? PIN_LABEL_COLOR : LABEL_COLOR, true);
                             text.end();
                         }
 
-                        NametagUtils.end(event.drawContext);
+                        NametagUtils.end(event.graphics);
                     }
                 }
             }
@@ -2329,7 +2329,7 @@ public class StashSorter extends Module {
         select.action = () -> {
             if (this.mc.level != null) {
                 this.startAreaSelection();
-                this.mc.setScreen(null);
+                this.mc.gui.setScreen(null);
             }
         };
         if (!areas.isEmpty()) {
@@ -2337,7 +2337,7 @@ public class StashSorter extends Module {
             clear.action = () -> {
                 if (this.mc.level != null) {
                     this.getWorldStore().clearSourceZones(this.dimension());
-                    if (this.mc.screen instanceof WidgetScreen ws) {
+                    if (this.mc.gui.screen() instanceof WidgetScreen ws) {
                         ws.reload();
                     }
                 }

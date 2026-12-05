@@ -26,9 +26,9 @@ import java.util.Map.Entry;
 import meteordevelopment.meteorclient.systems.friends.Friends;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -142,8 +142,8 @@ public class ManeWindow extends LiveWindow {
             currentIndex = -1;
         } else {
             for (int i = 0; i < MINECRAFT_COLORS.length; i++) {
-                if (MINECRAFT_COLORS[i].isColor() && MINECRAFT_COLORS[i].getColor() != null) {
-                    int colorValue = MINECRAFT_COLORS[i].getColor() | 0xFF000000;
+                if (bep.hax.util.ChatColorPalette.isColor(MINECRAFT_COLORS[i]) && bep.hax.util.ChatColorPalette.getColor(MINECRAFT_COLORS[i]) != null) {
+                    int colorValue = bep.hax.util.ChatColorPalette.getColor(MINECRAFT_COLORS[i]) | 0xFF000000;
                     if (mainWindowColor == colorValue) {
                         currentIndex = i;
                         break;
@@ -158,8 +158,8 @@ public class ManeWindow extends LiveWindow {
             this.saveMainWindowColor();
             this.primaryColor = GuiUtil.getWindowColor(this.mc.player.getUUID());
             LiveMessage.LOG.info("Main window color reset to default (0x{})", Integer.toHexString(this.primaryColor).toUpperCase());
-        } else if (MINECRAFT_COLORS[currentIndex].isColor() && MINECRAFT_COLORS[currentIndex].getColor() != null) {
-            mainWindowColor = MINECRAFT_COLORS[currentIndex].getColor() | 0xFF000000;
+        } else if (bep.hax.util.ChatColorPalette.isColor(MINECRAFT_COLORS[currentIndex]) && bep.hax.util.ChatColorPalette.getColor(MINECRAFT_COLORS[currentIndex]) != null) {
+            mainWindowColor = bep.hax.util.ChatColorPalette.getColor(MINECRAFT_COLORS[currentIndex]) | 0xFF000000;
             this.primaryColor = mainWindowColor;
             LiveMessage.LOG.info("Main window color changed to: 0x{} (index {})", Integer.toHexString(mainWindowColor).toUpperCase(), currentIndex);
         }
@@ -238,7 +238,7 @@ public class ManeWindow extends LiveWindow {
         return (int)(progress * 128.0F);
     }
 
-    private void drawProfilePic(GuiGraphics context, int x, int y, UUID uuid) {
+    private void drawProfilePic(GuiGraphicsExtractor context, int x, int y, UUID uuid) {
         boolean removeHat = this.lastMouseX > this.x + x
             && this.lastMouseX < this.x + x + 32
             && this.lastMouseY > this.y + y
@@ -249,7 +249,7 @@ public class ManeWindow extends LiveWindow {
         int displayY = Math.round(y - progress * 32.0F);
         PlayerInfo entry = this.mc.getConnection().getPlayerInfo(uuid);
         if (entry != null) {
-            PlayerFaceRenderer.draw(context, entry.getSkin(), displayX, displayY, displaySize, GuiUtil.fade(-1));
+            PlayerFaceExtractor.extractRenderState(context, entry.getSkin(), displayX, displayY, displaySize, GuiUtil.fade(-1));
         }
     }
 
@@ -506,7 +506,7 @@ public class ManeWindow extends LiveWindow {
         lastBuddyListSize = buddyListEntries.size();
     }
 
-    public void drawBuddylist(GuiGraphics context, int availableWidth) {
+    public void drawBuddylist(GuiGraphicsExtractor context, int availableWidth) {
         int lineHeight = 0;
         Friends friends = Friends.get();
         EnemyManager enemyManager = EnemyManager.get();
@@ -520,7 +520,7 @@ public class ManeWindow extends LiveWindow {
             if (buddyListEntry.uuid != null) {
                 PlayerInfo tabEntry = this.mc.getConnection() != null ? this.mc.getConnection().getPlayerInfo(buddyListEntry.uuid) : null;
                 if (tabEntry != null) {
-                    PlayerFaceRenderer.draw(context, tabEntry.getSkin(), 10, yPos - 1, 10);
+                    PlayerFaceExtractor.extractRenderState(context, tabEntry.getSkin(), 10, yPos - 1, 10);
                 }
             }
 
@@ -559,7 +559,7 @@ public class ManeWindow extends LiveWindow {
     }
 
     @Override
-    public void drawWindow(GuiGraphics context, int bgColor, int fgColor) {
+    public void drawWindow(GuiGraphicsExtractor context, int bgColor, int fgColor) {
         this.title = "Livemessage";
         super.drawWindow(context, bgColor, fgColor);
         this.updateButtonStates();
@@ -623,13 +623,13 @@ public class ManeWindow extends LiveWindow {
     }
 
     @Override
-    public void drawTextFields(GuiGraphics context) {
+    public void drawTextFields(GuiGraphicsExtractor context) {
         context.pose().translate(this.x, this.y);
         searchField.setTextColor(this.active ? -1 : -8355712);
         searchField.setX(8);
         searchField.setY(this.h - 13 - 2);
         searchField.setWidth(this.w - 18);
-        searchField.render(context, this.lastMouseX - this.x, this.lastMouseY - this.y, 0.0F);
+        searchField.extractWidgetRenderState(context, this.lastMouseX - this.x, this.lastMouseY - this.y, 0.0F);
         context.pose().translate(-this.x, -this.y);
     }
 

@@ -40,6 +40,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -291,7 +292,7 @@ public class VisualRangeNotifier extends Module {
             ClientLevel level = this.mc.level;
             int generation = this.packetGeneration;
             Packet<?> packet = event.packet;
-            if (packet instanceof ClientboundAddEntityPacket spawn && spawn.getType() == EntityType.END_CRYSTAL
+            if (packet instanceof ClientboundAddEntityPacket spawn && spawn.getType() == EntityTypes.END_CRYSTAL
                 || packet instanceof ClientboundRemoveEntitiesPacket
                 || packet instanceof ClientboundExplodePacket
                 || packet instanceof ClientboundBlockUpdatePacket) {
@@ -312,7 +313,7 @@ public class VisualRangeNotifier extends Module {
     }
 
     private void handleInboundPacket(Packet<?> packet) {
-        if (packet instanceof ClientboundAddEntityPacket spawn && spawn.getType() == EntityType.END_CRYSTAL) {
+        if (packet instanceof ClientboundAddEntityPacket spawn && spawn.getType() == EntityTypes.END_CRYSTAL) {
             this.handleCrystalSpawn(spawn);
         } else if (packet instanceof ClientboundRemoveEntitiesPacket destroy) {
             this.handleEntitiesDestroy(destroy);

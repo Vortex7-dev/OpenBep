@@ -18,7 +18,7 @@ import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -110,7 +110,7 @@ public abstract class AutoEatMixin {
                         }
 
                         ItemStack food = MeteorClient.mc.player.getInventory().getItem(this.slot).copy();
-                        if (!InventoryManager.getInstance().click(MeteorClient.mc.player.inventoryMenu, this.slot, emptySlot, ClickType.SWAP)
+                        if (!InventoryManager.getInstance().click(MeteorClient.mc.player.inventoryMenu, this.slot, emptySlot, ContainerInput.SWAP)
                             || !ItemStack.matches(MeteorClient.mc.player.getInventory().getItem(emptySlot), food)) {
                             return;
                         }
@@ -144,7 +144,7 @@ public abstract class AutoEatMixin {
                     }
 
                     invManager.setEating(true);
-                    boolean shouldPressKey = MeteorClient.mc.screen == null;
+                    boolean shouldPressKey = MeteorClient.mc.gui.screen() == null;
                     if (shouldPressKey) {
                         MeteorClient.mc.options.keyUse.setDown(true);
                     }
@@ -183,7 +183,7 @@ public abstract class AutoEatMixin {
             this.stopEating();
         } else {
             if (this.eating) {
-                boolean shouldPressKey = MeteorClient.mc.screen == null;
+                boolean shouldPressKey = MeteorClient.mc.gui.screen() == null;
                 if (MeteorClient.mc.options != null) {
                     if (shouldPressKey && !MeteorClient.mc.options.keyUse.isDown()) {
                         MeteorClient.mc.options.keyUse.setDown(true);

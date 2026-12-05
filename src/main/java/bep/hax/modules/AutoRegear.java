@@ -53,7 +53,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
 import net.minecraft.world.inventory.Slot;
@@ -2077,7 +2077,7 @@ public class AutoRegear extends Module {
                                 if (container != null) {
                                     boolean hasTargetItem = false;
 
-                                    for (ItemStack contentStack : container.nonEmptyItems()) {
+                                    for (ItemStack contentStack : container.nonEmptyItemCopyStream().toList()) {
                                         if (this.matchesCategory(category, contentStack)) {
                                             hasTargetItem = true;
                                             break;
@@ -2141,7 +2141,7 @@ public class AutoRegear extends Module {
 
                             if (free >= 0) {
                                 int freeMenuSlot = handler.getRowCount() * 9 + (free < 9 ? 27 + free : free - 9);
-                                if (!this.enderClick(freeMenuSlot, pinned, ClickType.SWAP)) {
+                                if (!this.enderClick(freeMenuSlot, pinned, ContainerInput.SWAP)) {
                                     return;
                                 }
 
@@ -2150,7 +2150,7 @@ public class AutoRegear extends Module {
                             }
                         }
 
-                        if (!this.enderClick(this.shulkerEnderSlot, pinned, ClickType.SWAP)) {
+                        if (!this.enderClick(this.shulkerEnderSlot, pinned, ContainerInput.SWAP)) {
                             return;
                         }
 
@@ -2622,7 +2622,7 @@ public class AutoRegear extends Module {
                             this.transferStep = 0;
                         }
                     } else if (this.transferStep == 1) {
-                        if (this.shulkerClick(this.pendingBrokenElytraSlot, 0, ClickType.PICKUP)) {
+                        if (this.shulkerClick(this.pendingBrokenElytraSlot, 0, ContainerInput.PICKUP)) {
                             if (BepSettings.debug()) {
                                 this.info("Swapping with broken elytra in slot " + this.pendingBrokenElytraSlot, new Object[0]);
                             }
@@ -2631,7 +2631,7 @@ public class AutoRegear extends Module {
                             this.transferStep = 2;
                         }
                     } else if (this.transferStep == 2) {
-                        if (this.shulkerClick(this.transferSlotIndex, 0, ClickType.PICKUP)) {
+                        if (this.shulkerClick(this.transferSlotIndex, 0, ContainerInput.PICKUP)) {
                             this.timer = BepSettings.containerClickDelay();
                             this.transferStep = 3;
                         }
@@ -2655,7 +2655,7 @@ public class AutoRegear extends Module {
                                             this.pendingBrokenElytraSlot = brokenElytraSlot;
                                             this.pendingGoodElytra = stack.copy();
                                             this.pendingBrokenElytra = menu.getSlot(brokenElytraSlot).getItem().copy();
-                                            if (!this.shulkerClick(this.transferSlotIndex, 0, ClickType.PICKUP)) {
+                                            if (!this.shulkerClick(this.transferSlotIndex, 0, ContainerInput.PICKUP)) {
                                                 return;
                                             }
 
@@ -2681,7 +2681,7 @@ public class AutoRegear extends Module {
                                             return;
                                         }
 
-                                        if (!this.shulkerClick(this.transferSlotIndex, 0, ClickType.QUICK_MOVE)) {
+                                        if (!this.shulkerClick(this.transferSlotIndex, 0, ContainerInput.QUICK_MOVE)) {
                                             return;
                                         }
 
@@ -2721,7 +2721,7 @@ public class AutoRegear extends Module {
                                         return;
                                     }
 
-                                    if (!this.shulkerClick(this.transferSlotIndex, 0, ClickType.QUICK_MOVE)) {
+                                    if (!this.shulkerClick(this.transferSlotIndex, 0, ContainerInput.QUICK_MOVE)) {
                                         return;
                                     }
 
@@ -2847,7 +2847,7 @@ public class AutoRegear extends Module {
         }
     }
 
-    private boolean shulkerClick(int slot, int button, ClickType input) {
+    private boolean shulkerClick(int slot, int button, ContainerInput input) {
         if (this.shulkerSession.click(slot, button, input)) {
             return true;
         } else {
@@ -2894,7 +2894,7 @@ public class AutoRegear extends Module {
         }
     }
 
-    private boolean enderClick(int slot, int button, ClickType input) {
+    private boolean enderClick(int slot, int button, ContainerInput input) {
         AbstractContainerMenu menu = this.enderSession.menu();
         if (menu == null || !this.settledForInventoryClick() || !this.enderContentsMatch(menu)) {
             return false;
@@ -3093,7 +3093,7 @@ public class AutoRegear extends Module {
                                 this.mc.player.inventoryMenu,
                                 AutoRegearEquipmentExchange.menuSlot(i),
                                 (Integer)this.shulkerHotbarSlot.get(),
-                                ClickType.SWAP
+                                ContainerInput.SWAP
                             )) {
                             return;
                         }
@@ -3246,7 +3246,7 @@ public class AutoRegear extends Module {
                                 }
 
                                 int menuSlot = handler.getRowCount() * 9 + (i < 9 ? 27 + i : i - 9);
-                                if (!this.enderClick(menuSlot, (Integer)this.shulkerHotbarSlot.get(), ClickType.SWAP)) {
+                                if (!this.enderClick(menuSlot, (Integer)this.shulkerHotbarSlot.get(), ContainerInput.SWAP)) {
                                     return;
                                 }
 
@@ -3270,7 +3270,7 @@ public class AutoRegear extends Module {
 
                     int playerInvStartSlot = handler.getRowCount() * 9;
                     int shulkerSlotInScreen = playerInvStartSlot + (Integer)this.shulkerHotbarSlot.get() + 27;
-                    if (!this.enderClick(shulkerSlotInScreen, 0, ClickType.QUICK_MOVE)) {
+                    if (!this.enderClick(shulkerSlotInScreen, 0, ContainerInput.QUICK_MOVE)) {
                         return;
                     }
 
@@ -4253,7 +4253,7 @@ public class AutoRegear extends Module {
                         || !DeepSwapManager.getInstance().reserveInventoryClick(false)) {
                         return false;
                     } else if (!InventoryManager.getInstance()
-                        .click(this.mc.player.inventoryMenu, AutoRegearEquipmentExchange.menuSlot(bestRocketSlot), targetSlot, ClickType.SWAP)) {
+                        .click(this.mc.player.inventoryMenu, AutoRegearEquipmentExchange.menuSlot(bestRocketSlot), targetSlot, ContainerInput.SWAP)) {
                         return false;
                     } else {
                         this.timer = BepSettings.containerClickDelay();
@@ -4466,7 +4466,7 @@ public class AutoRegear extends Module {
                 if (menu != this.transferMenu || this.transferStep != 1 && this.transferStep != 2 || !this.elytraExchangeMatches()) {
                     this.abortEquipmentCleanup("Shulker exchange changed during cleanup; return the cursor manually before resuming flight.");
                     return false;
-                } else if (this.settledForInventoryClick() && this.shulkerClick(this.transferSlotIndex, 0, ClickType.PICKUP)) {
+                } else if (this.settledForInventoryClick() && this.shulkerClick(this.transferSlotIndex, 0, ContainerInput.PICKUP)) {
                     this.resetElytraExchange();
                     this.timer = BepSettings.containerClickDelay();
                     return false;
@@ -4628,7 +4628,7 @@ public class AutoRegear extends Module {
                 && this.mc.player.inventoryMenu.getCarried().isEmpty()
                 && this.settledForInventoryClick()
                 && DeepSwapManager.getInstance().reserveInventoryClick(false)
-            ? InventoryManager.getInstance().click(this.mc.player.inventoryMenu, menuSlot, hotbarSlot, ClickType.SWAP)
+            ? InventoryManager.getInstance().click(this.mc.player.inventoryMenu, menuSlot, hotbarSlot, ContainerInput.SWAP)
             : false;
     }
 

@@ -128,7 +128,7 @@ public class GrimAirPlace extends Module {
                                 || this.mc.player.getMainHandItem().getItem() instanceof SpawnEggItem
                         )) {
                         boolean isPressed = this.mc.options.keyUse.isDown();
-                        if (this.mc.screen != null) {
+                        if (this.mc.gui.screen() != null) {
                             this.wasPressed = isPressed;
                         } else {
                             if (isPressed && !this.wasPressed && this.delay >= BepSettings.placeDelay()) {

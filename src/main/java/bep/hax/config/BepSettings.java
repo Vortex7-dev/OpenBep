@@ -257,7 +257,7 @@ public class BepSettings {
                         .defaultValue(true))
                     .onChanged(on -> {
                         Lang.setEnabled(on);
-                        if (MeteorClient.mc != null && MeteorClient.mc.screen instanceof BepTab.BepScreen screen) {
+                        if (MeteorClient.mc != null && MeteorClient.mc.gui.screen() instanceof BepTab.BepScreen screen) {
                             screen.tab.openScreen(GuiThemes.get());
                         }
                     }))

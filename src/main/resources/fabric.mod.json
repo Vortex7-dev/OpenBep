@@ -28,9 +28,9 @@
     "meteor-client:color": "25,225,25"
   },
   "depends": {
-    "java": "\u003e\u003d21",
+    "java": "\u003e\u003d25",
     "minecraft": [
-      "1.21.11"
+      "26.2"
     ],
     "meteor-client": "*",
     "xaeroplus": "*",

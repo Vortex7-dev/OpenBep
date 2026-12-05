@@ -249,7 +249,7 @@ public abstract class NoSlowMixin {
                         && (Boolean)this.bephax$grimWebBypass.get()
                         && MeteorClient.mc.player.isAlive()
                         && !MeteorClient.mc.player.isUsingItem()
-                        && MeteorClient.mc.screen == null
+                        && MeteorClient.mc.gui.screen() == null
                         && !MeteorClient.mc.options.keyUse.isDown()
                         && !MeteorClient.mc.options.keyAttack.isDown()
                         && MeteorClient.mc.getCameraEntity() == MeteorClient.mc.player) {

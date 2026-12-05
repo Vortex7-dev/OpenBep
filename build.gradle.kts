@@ -1,5 +1,5 @@
 plugins {
-    id("fabric-loom") version "1.19.7"
+    id("net.fabricmc.fabric-loom") version "1.19.7"
 }
 
 version = property("mod_version") as String
@@ -30,17 +30,18 @@ repositories {
 
 dependencies {
     minecraft("com.mojang:minecraft:${property("minecraft_version")}")
-    mappings(loom.officialMojangMappings())
 
-    modImplementation("net.fabricmc:fabric-loader:${property("loader_version")}")
-    modImplementation("net.fabricmc.fabric-api:fabric-networking-api-v1:${property("fabric_networking_version")}")
-    modImplementation("net.fabricmc.fabric-api:fabric-api-base:${property("fabric_api_base_version")}")
-    modImplementation("meteordevelopment:meteor-client:${property("meteor_version")}")
-    modImplementation("meteordevelopment:baritone:${property("baritone_version")}")
+    implementation("net.fabricmc:fabric-loader:${property("loader_version")}")
+    implementation("net.fabricmc.fabric-api:fabric-api:${property("fabric_api_version")}")
+    implementation("meteordevelopment:meteor-client:${property("meteor_version")}")
+    implementation("meteordevelopment:baritone:${property("baritone_version")}")
 
     // Optional/soft integrations referenced at compile time. These mods are not
     // published to a public maven, so the artifacts are kept in libs/.
-    modCompileOnly(
+    compileOnly("org.jspecify:jspecify:1.0.0")
+    compileOnly("org.jetbrains:annotations:26.0.2")
+
+    compileOnly(
         files(
             "libs/xaerominimap.jar",
             "libs/xaeroworldmap.jar",
@@ -51,9 +52,9 @@ dependencies {
     )
 
     // Libraries nested into the release jar (fabric.mod.json "jars").
-    modImplementation("net.lenni0451:LambdaEvents:2.4.2")
+    implementation("net.lenni0451:LambdaEvents:2.4.2")
     include("net.lenni0451:LambdaEvents:2.4.2")
-    modImplementation("com.github.ben-manes.caffeine:caffeine:3.2.0")
+    implementation("com.github.ben-manes.caffeine:caffeine:3.2.0")
     include("com.github.ben-manes.caffeine:caffeine:3.2.0")
     implementation("com.github.oshi:oshi-core:6.8.3")
     include("com.github.oshi:oshi-core:6.8.3")
@@ -61,14 +62,14 @@ dependencies {
 
 java {
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(21))
+        languageVersion.set(JavaLanguageVersion.of(25))
     }
     withSourcesJar()
 }
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
-    options.release.set(21)
+    options.release.set(25)
 }
 
 // src/main/resources/bep.accesswidener is the widener shipped in the released artifact

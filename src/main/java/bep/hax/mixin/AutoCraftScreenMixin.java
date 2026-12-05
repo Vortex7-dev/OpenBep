@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -93,7 +93,7 @@ public abstract class AutoCraftScreenMixin {
         method = {"render"},
         at = {@At("TAIL")}
     )
-    private void onRender(GuiGraphics context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void onRender(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>)(Object)this;
         if (screen.getMenu() instanceof CraftingMenu || screen.getMenu() instanceof InventoryMenu) {
             if (this.autoCraft != null && this.autoCraft.isActive()) {
@@ -122,10 +122,10 @@ public abstract class AutoCraftScreenMixin {
                         boolean isActive = activeButton != null && activeButton.itemId.equals(btn.itemId);
                         int iconX = buttonX + buttonWidth / 2 - 8;
                         int iconY = yPos + buttonHeight / 2 - 8;
-                        context.renderItem(stack, iconX, iconY);
+                        context.item(stack, iconX, iconY);
                         if (isActive && btn.loop && btn.currentCrafts > 0) {
                             String count = String.valueOf(btn.currentCrafts);
-                            context.drawString(mc.font, count, iconX + 16, iconY + 9, -1);
+                            context.text(mc.font, count, iconX + 16, iconY + 9, -1);
                         }
                     } catch (Exception var24) {
                     }

@@ -145,7 +145,7 @@ public class WaypointFollower extends Module {
                         .description("Clears all follow waypoints (only works when Xaero's world map is open)"))
                     .defaultValue(Keybind.none()))
                 .action(() -> {
-                    if (this.mc.screen != null && this.mc.screen.getClass().getName().equals("xaero.map.gui.GuiMap")) {
+                    if (this.mc.gui.screen() != null && this.mc.gui.screen().getClass().getName().equals("xaero.map.gui.GuiMap")) {
                         if (!this.isTextFieldFocusedInXaeroMap()) {
                             this.clearAllFollowWaypoints();
                             this.waypointsToFollow.clear();
@@ -1260,7 +1260,7 @@ public class WaypointFollower extends Module {
                                     }
 
                                     stats.append(Lang.f(" | %.0f blocks traveled", this.totalDistanceTraveled));
-                                    this.mc.player.displayClientMessage(Component.literal(stats.toString()), true);
+                                    this.mc.player.sendOverlayMessage(Component.literal(stats.toString()));
                                 }
                             }
                         }
@@ -1275,23 +1275,23 @@ public class WaypointFollower extends Module {
     }
 
     private boolean isTextFieldFocusedInXaeroMap() {
-        if (this.mc.screen == null) {
+        if (this.mc.gui.screen() == null) {
             return false;
-        } else if (!this.mc.screen.getClass().getName().equals("xaero.map.gui.GuiMap")) {
+        } else if (!this.mc.gui.screen().getClass().getName().equals("xaero.map.gui.GuiMap")) {
             return false;
         } else {
-            GuiEventListener focused = this.mc.screen.getFocused();
+            GuiEventListener focused = this.mc.gui.screen().getFocused();
             return focused instanceof EditBox ? true : focused != null && focused.getClass().getName().contains("TextField");
         }
     }
 
     private boolean isTypingInTextField() {
-        if (this.mc.screen == null) {
+        if (this.mc.gui.screen() == null) {
             return false;
-        } else if (this.mc.screen instanceof ChatScreen) {
+        } else if (this.mc.gui.screen() instanceof ChatScreen) {
             return true;
         } else {
-            GuiEventListener focused = this.mc.screen.getFocused();
+            GuiEventListener focused = this.mc.gui.screen().getFocused();
             return focused instanceof EditBox ? true : focused != null && focused.getClass().getName().contains("TextField");
         }
     }

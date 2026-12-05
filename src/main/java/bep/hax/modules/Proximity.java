@@ -1,5 +1,6 @@
 package bep.hax.modules;
 
+import net.minecraft.core.BlockPos;
 import bep.hax.Bep;
 import bep.hax.util.Lang;
 import bep.hax.util.MsgUtil;
@@ -430,7 +431,7 @@ public class Proximity extends Module {
 
     private void displayMessage(String name, String message) {
         if (this.mc.player != null) {
-            this.mc.player.displayClientMessage(Component.literal("\u00a78[\u00a7aProxChat\u00a78] \u00a7f\u00a72" + name + ": \u00a7a" + message), false);
+            this.mc.player.sendSystemMessage(Component.literal("\u00a78[\u00a7aProxChat\u00a78] \u00a7f\u00a72" + name + ": \u00a7a" + message));
         }
     }
 
@@ -519,7 +520,7 @@ public class Proximity extends Module {
 
             if (!this.patKeyPressed()) {
                 this.cooldownTicks = 0;
-            } else if (this.mc.screen == null && this.cooldownTicks <= 0) {
+            } else if (this.mc.gui.screen() == null && this.cooldownTicks <= 0) {
                 if (this.mc.crosshairPickEntity instanceof LivingEntity living && living.isAlive() && !living.isInvisible()) {
                     if (living != this.mc.player) {
                         if (this.allowPatSend()) {
@@ -593,16 +594,11 @@ public class Proximity extends Module {
             if ((Boolean)this.patSound.get() && this.mc.level != null) {
                 this.mc
                     .level
-                    .playLocalSound(
-                        patted.getX(),
-                        patted.getY(),
-                        patted.getZ(),
+                    .playLocalSound(BlockPos.containing(patted.position()),
                         PAT_SOUND,
                         SoundSource.PLAYERS,
                         ((Double)this.patVolume.get()).floatValue(),
-                        1.0F,
-                        false
-                    );
+                        1.0F, false);
             }
         }
     }
@@ -626,7 +622,7 @@ public class Proximity extends Module {
                     float squishNow = getSquish(living.getId(), living.getBbHeight());
                     Utils.set(this.pos, living, event.tickDelta);
                     this.pos.add(0.0, living.getBbHeight() * squishNow + 0.11, 0.0);
-                    Vector3fc left = this.mc.gameRenderer.getMainCamera().leftVector();
+                    Vector3fc left = this.mc.gameRenderer.mainCamera().leftVector();
                     this.probe.set(this.pos.x + left.x() * 0.85, this.pos.y + left.y() * 0.85, this.pos.z + left.z() * 0.85);
                     if (NametagUtils.to2D(this.pos, 1.0, false) && NametagUtils.to2D(this.probe, 1.0, false)) {
                         double u1 = frame / 5.0;

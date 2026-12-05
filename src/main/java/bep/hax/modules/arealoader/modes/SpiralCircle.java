@@ -187,7 +187,7 @@ public class SpiralCircle extends AreaLoaderMode {
                     this.startRecovery(expectedPos);
                 } else {
                     Utils.setPressed(this.mc.options.keyUp, true);
-                    float yawToTarget = (float)Rotations.getYaw(this.nextWaypoint.getCenter());
+                    float yawToTarget = (float)Rotations.getYaw(net.minecraft.world.phys.Vec3.atCenterOf(nextWaypoint));
                     this.mc.player.setYRot(yawToTarget);
                     this.pd.yawDirection = normalizeYaw(yawToTarget);
                     this.supposedYaw = this.pd.yawDirection;

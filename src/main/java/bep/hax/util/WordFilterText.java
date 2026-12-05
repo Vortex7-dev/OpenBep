@@ -4,7 +4,7 @@ import bep.hax.emoji.EmojiData;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.time.Duration;
-import net.minecraft.client.GuiMessage;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.level.block.entity.SignText;
@@ -44,7 +44,7 @@ public final class WordFilterText {
 
     public static GuiMessage chat(GuiMessage message) {
         Component filtered = component(WordFilter.Surface.CHAT, message.content());
-        return filtered == message.content() ? message : new GuiMessage(message.addedTime(), filtered, message.signature(), message.tag());
+        return filtered == message.content() ? message : new GuiMessage(message.addedTime(), filtered, message.signature(), message.source(), message.tag());
     }
 
     public static void reset() {

@@ -27,7 +27,7 @@ public final class MeteorFontReplay {
     }
 
     public static boolean replayAfterGui() {
-        Screen screen = Minecraft.getInstance().screen;
+        Screen screen = Minecraft.getInstance().gui.screen();
         return screen == null || screen instanceof ChatScreen;
     }
 

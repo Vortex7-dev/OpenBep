@@ -386,16 +386,16 @@ public class CaveAirESP extends Module {
     private void onChunkData(ChunkDataEvent event) {
         if (this.isDimensionEnabled()) {
             ChunkAccess chunk = event.chunk();
-            long key = chunk.getPos().toLong();
+            long key = chunk.getPos().pack();
             this.pendingChunks.add(key);
-            int cx = chunk.getPos().x;
-            int cz = chunk.getPos().z;
+            int cx = chunk.getPos().x();
+            int cz = chunk.getPos().z();
 
             for (int[] n : NEIGHBOR_CHUNKS) {
                 int ncx = cx + n[0];
                 int ncz = cz + n[1];
                 if (this.mc.level != null && this.mc.level.getChunkSource().hasChunk(ncx, ncz)) {
-                    long nk = ChunkPos.asLong(ncx, ncz);
+                    long nk = ChunkPos.pack(ncx, ncz);
                     this.pendingChunks.add(nk);
                 }
             }
@@ -411,12 +411,12 @@ public class CaveAirESP extends Module {
                 BlockPos pos = event.pos;
                 int cx = pos.getX() >> 4;
                 int cz = pos.getZ() >> 4;
-                long key = ChunkPos.asLong(cx, cz);
+                long key = ChunkPos.pack(cx, cz);
                 this.pendingChunks.add(key);
                 int lx = pos.getX() & 15;
                 int lz = pos.getZ() & 15;
-                long xk = ChunkPos.asLong(lx < 8 ? cx - 1 : cx + 1, cz);
-                long zk = ChunkPos.asLong(cx, lz < 8 ? cz - 1 : cz + 1);
+                long xk = ChunkPos.pack(lx < 8 ? cx - 1 : cx + 1, cz);
+                long zk = ChunkPos.pack(cx, lz < 8 ? cz - 1 : cz + 1);
                 this.pendingChunks.add(xk);
                 this.pendingChunks.add(zk);
             }
@@ -452,8 +452,8 @@ public class CaveAirESP extends Module {
     private void processPendingChunks() {
         if (!this.pendingChunks.isEmpty() && this.scanExecutor != null && !this.scanExecutor.isShutdown()) {
             if (this.mc.player != null && this.mc.level != null) {
-                int playerChunkX = this.mc.player.chunkPosition().x;
-                int playerChunkZ = this.mc.player.chunkPosition().z;
+                int playerChunkX = this.mc.player.chunkPosition().x();
+                int playerChunkZ = this.mc.player.chunkPosition().z();
                 int radius = this.cacheRadiusChunks();
                 int radiusSq = radius * radius;
                 long[] keys = new long[4];
@@ -599,7 +599,7 @@ public class CaveAirESP extends Module {
                 List<CaveAirESP.MergedBox> caveAirBoxes = this.greedyMesh(caveAirPositions);
                 List<CaveAirESP.MergedBox> allAirInCaveBoxes = this.greedyMesh(allAirInCavePositions);
                 if (this.scanGeneration == generation && this.mc.level == level) {
-                    long key = ChunkPos.asLong(cx, cz);
+                    long key = ChunkPos.pack(cx, cz);
                     if (clusters.isEmpty() && caveAirBoxes.isEmpty() && allAirInCaveBoxes.isEmpty()) {
                         this.chunkCache.remove(key);
                     } else {
@@ -726,7 +726,7 @@ public class CaveAirESP extends Module {
                                         CaveAirESP.MergedBox bounds = new CaveAirESP.MergedBox(minX, minY, minZ, maxX, maxY, maxZ);
                                         clusters.add(new CaveAirESP.DisturbanceCluster(bounds, this.greedyMesh(cells)));
                                     } else {
-                                        this.pendingChunks.add(ChunkPos.asLong(ownerCx, ownerCz));
+                                        this.pendingChunks.add(ChunkPos.pack(ownerCx, ownerCz));
                                     }
                                 }
                             }
@@ -1004,8 +1004,8 @@ public class CaveAirESP extends Module {
 
     private void evictDistantChunks() {
         if (this.mc.player != null) {
-            int px = this.mc.player.chunkPosition().x;
-            int pz = this.mc.player.chunkPosition().z;
+            int px = this.mc.player.chunkPosition().x();
+            int pz = this.mc.player.chunkPosition().z();
             int dist = this.cacheRadiusChunks();
             int distSq = dist * dist;
             int removed = 0;
@@ -1129,7 +1129,7 @@ public class CaveAirESP extends Module {
         }
 
         boolean chunkLoaded(int cx, int cz) {
-            return this.loadedChunks.computeIfAbsent(ChunkPos.asLong(cx, cz), k -> {
+            return this.loadedChunks.computeIfAbsent(ChunkPos.pack(cx, cz), k -> {
                 if (CaveAirESP.this.mc.level == null) {
                     return false;
                 } else {

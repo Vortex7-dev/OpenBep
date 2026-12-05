@@ -256,7 +256,7 @@ public class PistonPush extends Module {
                 .removeIf(e -> !this.mc.level.getBlockState(e.getKey()).equals(e.getValue().state()) || now - e.getValue().at() > 3000L);
             if (this.mc.player.isSpectator()
                 || this.mc.getCameraEntity() != this.mc.player
-                || this.mc.screen != null
+                || this.mc.gui.screen() != null
                 || this.mc.player.isUsingItem()
                 || this.mc.player.containerMenu != this.mc.player.inventoryMenu) {
                 this.releaseControls();

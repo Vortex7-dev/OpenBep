@@ -31,7 +31,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.AxeItem;
@@ -253,7 +253,7 @@ public class Replenish extends Module {
                 if (packet.containerId() != 0) {
                     this.hotbarItems.clear();
                 } else {
-                    this.forget(touchedHotbarSlots(packet.slotNum(), packet.buttonNum(), packet.clickType(), packet.changedSlots().keySet()));
+                    this.forget(touchedHotbarSlots(packet.slotNum(), packet.buttonNum(), packet.containerInput(), packet.changedSlots().keySet()));
                 }
             } else if (event.packet instanceof ServerboundPlayerActionPacket packetx) {
                 switch (packetx.getAction()) {
@@ -274,7 +274,7 @@ public class Replenish extends Module {
         }
     }
 
-    static int touchedHotbarSlots(int slotNum, int button, ClickType input, IntCollection changed) {
+    static int touchedHotbarSlots(int slotNum, int button, ContainerInput input, IntCollection changed) {
         int mask = hotbarBit(slotNum);
         IntIterator it = changed.iterator();
 
@@ -282,7 +282,7 @@ public class Replenish extends Module {
             mask |= hotbarBit(it.nextInt());
         }
 
-        if (input == ClickType.SWAP && button >= 0 && button < 9) {
+        if (input == ContainerInput.SWAP && button >= 0 && button < 9) {
             mask |= 1 << button;
         }
 
@@ -422,7 +422,7 @@ public class Replenish extends Module {
                 if (remembered == null || !ItemStack.isSameItemSameComponents(remembered, stack)) {
                     this.hotbarItems.put(slot, stack.copy());
                 }
-            } else if (this.mc.screen instanceof AbstractContainerScreen) {
+            } else if (this.mc.gui.screen() instanceof AbstractContainerScreen) {
                 this.hotbarItems.remove(slot);
             }
         }
@@ -618,8 +618,8 @@ public class Replenish extends Module {
     private void processRefill(Replenish.RefillOperation op) {
         if (this.session.bind(op.menu, false)) {
             boolean sent = op.quickMove
-                ? this.click(op.sourceSlot, 0, ClickType.QUICK_MOVE)
-                : this.click(op.sourceSlot, op.targetSlot - 36, ClickType.SWAP);
+                ? this.click(op.sourceSlot, 0, ContainerInput.QUICK_MOVE)
+                : this.click(op.sourceSlot, op.targetSlot - 36, ContainerInput.SWAP);
             if (sent) {
                 this.completeRefill(op);
             } else if (this.session.failure() != null) {
@@ -630,7 +630,7 @@ public class Replenish extends Module {
         }
     }
 
-    private boolean click(int slot, int button, ClickType action) {
+    private boolean click(int slot, int button, ContainerInput action) {
         this.clicking = true;
 
         boolean var4;

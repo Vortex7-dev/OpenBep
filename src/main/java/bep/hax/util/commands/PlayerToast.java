@@ -7,8 +7,8 @@ import java.util.UUID;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -130,11 +130,11 @@ public class PlayerToast implements Toast {
         }
     }
 
-    public void render(GuiGraphics context, Font textRenderer, long startTime) {
+    public void extractRenderState(GuiGraphicsExtractor context, Font textRenderer, long startTime) {
         context.blitSprite(RenderPipelines.GUI_TEXTURED, TEXTURE, 0, 0, this.width(), this.height());
         boolean hasIcon = this.playerEntry != null;
         if (hasIcon) {
-            PlayerFaceRenderer.draw(context, this.playerEntry.getSkin(), 8, 8, 16);
+            PlayerFaceExtractor.extractRenderState(context, this.playerEntry.getSkin(), 8, 8, 16);
         }
 
         int textX = hasIcon ? 28 : 12;
@@ -145,12 +145,12 @@ public class PlayerToast implements Toast {
             titleY = 12;
         }
 
-        context.drawString(textRenderer, this.title, textX, titleY, TITLE_COLOR, false);
+        context.text(textRenderer, this.title, textX, titleY, TITLE_COLOR, false);
         if (this.textLines != null) {
             int lineY = 18;
 
             for (FormattedCharSequence line : this.textLines) {
-                context.drawString(textRenderer, line, textX, lineY, TEXT_COLOR, false);
+                context.text(textRenderer, line, textX, lineY, TEXT_COLOR, false);
                 lineY += 11;
             }
         }

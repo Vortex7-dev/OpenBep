@@ -56,7 +56,7 @@ import net.minecraft.util.StringUtil;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.AnvilMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
 import net.minecraft.world.item.BlockItem;
@@ -584,7 +584,7 @@ public class KitMaker extends Module {
 
                 for (int i = 0; i < cont; i++) {
                     if (this.curSig.equals(sigOf(h.getSlot(i).getItem()))) {
-                        if (!this.click(h, i, 0, ClickType.QUICK_MOVE)) {
+                        if (!this.click(h, i, 0, ContainerInput.QUICK_MOVE)) {
                             return;
                         }
 
@@ -596,7 +596,7 @@ public class KitMaker extends Module {
                 for (int ix = 0; ix < cont; ix++) {
                     ItemStack s = h.getSlot(ix).getItem();
                     if (this.isShulkerBox(s.getItem()) && this.shulkerItemHasSig(s, this.curSig)) {
-                        if (!this.click(h, ix, 0, ClickType.QUICK_MOVE)) {
+                        if (!this.click(h, ix, 0, ContainerInput.QUICK_MOVE)) {
                             return;
                         }
 
@@ -698,7 +698,7 @@ public class KitMaker extends Module {
 
                     for (int i = 0; i < cont; i++) {
                         if (this.curSig.equals(sigOf(h.getSlot(i).getItem()))) {
-                            if (!this.click(h, i, 0, ClickType.QUICK_MOVE)) {
+                            if (!this.click(h, i, 0, ContainerInput.QUICK_MOVE)) {
                                 return;
                             }
 
@@ -795,7 +795,7 @@ public class KitMaker extends Module {
                             this.nextCandidate();
                             this.state = KitMaker.State.GATHER_NEXT;
                         }
-                    } else if (this.click(h, slot, 0, ClickType.QUICK_MOVE)) {
+                    } else if (this.click(h, slot, 0, ContainerInput.QUICK_MOVE)) {
                         this.timer = BepSettings.containerClickDelay();
                     }
                 }
@@ -815,7 +815,7 @@ public class KitMaker extends Module {
             for (int i = 0; i < cont; i++) {
                 ItemStack s = h.getSlot(i).getItem();
                 if (this.isEmptyShulker(s)) {
-                    if (!this.click(h, i, 0, ClickType.QUICK_MOVE)) {
+                    if (!this.click(h, i, 0, ContainerInput.QUICK_MOVE)) {
                         return;
                     }
 
@@ -929,7 +929,7 @@ public class KitMaker extends Module {
 
                                 int capacityLeft = h.getSlot(boxSlot).getMaxStackSize(h.getSlot(playerSlot).getItem()) - inBox;
                                 int[] plan = fillPlan(counts, room, capacityLeft);
-                                if (this.click(h, cont + plan[0], plan[1], ClickType.PICKUP)) {
+                                if (this.click(h, cont + plan[0], plan[1], ContainerInput.PICKUP)) {
                                     this.fillSource = cont + plan[0];
                                     this.fillTarget = boxSlot;
                                     this.fillRemaining = Math.min(room, h.getCarried().getCount());
@@ -1005,7 +1005,7 @@ public class KitMaker extends Module {
                 int before = cursor.getCount();
                 int capacityLeft = menu.getSlot(this.fillTarget).getMaxStackSize(cursor) - target.getCount();
                 int button = fillButton(this.fillRemaining, before, capacityLeft);
-                if (!this.click(menu, this.fillTarget, button, ClickType.PICKUP)) {
+                if (!this.click(menu, this.fillTarget, button, ContainerInput.PICKUP)) {
                     return;
                 }
 
@@ -1024,7 +1024,7 @@ public class KitMaker extends Module {
                     return;
                 }
 
-                if (!this.click(menu, this.fillSource, 0, ClickType.PICKUP)) {
+                if (!this.click(menu, this.fillSource, 0, ContainerInput.PICKUP)) {
                     return;
                 }
             }
@@ -1104,7 +1104,7 @@ public class KitMaker extends Module {
                         return;
                     }
 
-                    if (!this.click(anvil, slot, 0, ClickType.QUICK_MOVE)) {
+                    if (!this.click(anvil, slot, 0, ContainerInput.QUICK_MOVE)) {
                         return;
                     }
 
@@ -1140,7 +1140,7 @@ public class KitMaker extends Module {
                         this.warning("No XP for rename; keeping the original name.", new Object[0]);
                     }
 
-                    if (!this.click(anvil, 0, 0, ClickType.QUICK_MOVE)) {
+                    if (!this.click(anvil, 0, 0, ContainerInput.QUICK_MOVE)) {
                         return;
                     }
 
@@ -1158,7 +1158,7 @@ public class KitMaker extends Module {
 
                     if (!canAffordRename(this.mc.player.getAbilities().instabuild, this.mc.player.experienceLevel, anvil.getCost())) {
                         this.warning("Rename costs %s levels; keeping the original name.", new Object[]{anvil.getCost()});
-                        if (!this.click(anvil, 0, 0, ClickType.QUICK_MOVE)) {
+                        if (!this.click(anvil, 0, 0, ContainerInput.QUICK_MOVE)) {
                             return;
                         }
 
@@ -1167,7 +1167,7 @@ public class KitMaker extends Module {
                     }
 
                     this.namedOutput = output.copy();
-                    if (!this.click(anvil, 2, 0, ClickType.QUICK_MOVE)) {
+                    if (!this.click(anvil, 2, 0, ContainerInput.QUICK_MOVE)) {
                         return;
                     }
 
@@ -1247,7 +1247,7 @@ public class KitMaker extends Module {
                         if (this.session.close()) {
                             this.state = KitMaker.State.DONE;
                         }
-                    } else if (this.click(h, slot, 0, ClickType.QUICK_MOVE)) {
+                    } else if (this.click(h, slot, 0, ContainerInput.QUICK_MOVE)) {
                         this.timer = BepSettings.containerClickDelay();
                     }
                 }
@@ -1573,7 +1573,7 @@ public class KitMaker extends Module {
             if (!this.session.bind(this.mc.player.inventoryMenu, false)) {
                 return false;
             } else {
-                this.session.click(item.slot(), hotbar, ClickType.SWAP);
+                this.session.click(item.slot(), hotbar, ContainerInput.SWAP);
                 this.session.release();
                 return false;
             }
@@ -1623,11 +1623,11 @@ public class KitMaker extends Module {
         }
     }
 
-    private boolean click(AbstractContainerMenu menu, int slot, int button, ClickType action) {
+    private boolean click(AbstractContainerMenu menu, int slot, int button, ContainerInput action) {
         ItemStack before = menu.getSlot(slot).getItem().copy();
         if (this.session.menu() != menu || !this.session.click(slot, button, action)) {
             return false;
-        } else if (action == ClickType.QUICK_MOVE && ItemStack.matches(before, menu.getSlot(slot).getItem())) {
+        } else if (action == ContainerInput.QUICK_MOVE && ItemStack.matches(before, menu.getSlot(slot).getItem())) {
             this.warning("Container transfer made no progress. Free inventory space before restarting.", new Object[0]);
             this.toggle();
             return false;

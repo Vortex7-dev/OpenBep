@@ -18,7 +18,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.toasts.SystemToast;
@@ -286,7 +286,7 @@ public class LivemessageGui extends Screen {
                         unreadMessages.put(uuid, unreadMessages.getOrDefault(uuid, 0) + 1);
                         if ((Boolean)LiveMessage.INSTANCE.toastsEnabled.get()) {
                             Minecraft mc = Minecraft.getInstance();
-                            ToastManager toastManager = mc.getToastManager();
+                            ToastManager toastManager = mc.gui.toastManager();
                             toastManager.addToast(
                                 new SystemToast(
                                     SystemToastId.NARRATOR_TOGGLE,
@@ -325,9 +325,9 @@ public class LivemessageGui extends Screen {
         }
     }
 
-    public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         if (LiveMessage.INSTANCE != null && (Boolean)LiveMessage.INSTANCE.enableBlur.get()) {
-            super.renderBackground(context, mouseX, mouseY, delta);
+            super.extractBackground(context, mouseX, mouseY, delta);
         }
     }
 
@@ -340,8 +340,8 @@ public class LivemessageGui extends Screen {
         }
     }
 
-    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-        super.render(context, mouseX, mouseY, delta);
+    public void render(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(context, mouseX, mouseY, delta);
         boolean fadeEnabled = LiveMessage.INSTANCE != null && (Boolean)LiveMessage.INSTANCE.fadeAnimation.get();
         double fadeDur = LiveMessage.INSTANCE != null ? (Double)LiveMessage.INSTANCE.fadeDuration.get() : 0.2;
         this.fade.update(!this.closing, fadeDur, fadeEnabled);

@@ -39,7 +39,7 @@ public class ServerOrganizerScreen extends WindowScreen {
         this.serverList.load();
         WHorizontalList buttons = (WHorizontalList)this.add(this.theme.horizontalList()).expandX().widget();
         WButton newFolder = (WButton)buttons.add(this.theme.button("New Folder")).expandX().widget();
-        newFolder.action = () -> MeteorClient.mc.setScreen(new EditFolderScreen(this.theme, null, this::reload));
+        newFolder.action = () -> MeteorClient.mc.gui.setScreen(new EditFolderScreen(this.theme, null, this::reload));
         this.add(this.theme.horizontalSeparator()).expandX();
         WVerticalList content = (WVerticalList)this.add(this.theme.verticalList()).expandX().widget();
 
@@ -75,7 +75,7 @@ public class ServerOrganizerScreen extends WindowScreen {
         WSection section = (WSection)parent.add(this.theme.section(indent + folder.getName(), !folder.isCollapsed())).expandX().widget();
         WHorizontalList folderControls = (WHorizontalList)section.add(this.theme.horizontalList()).expandX().widget();
         WButton editFolder = (WButton)folderControls.add(this.theme.button(GuiRenderer.EDIT)).widget();
-        editFolder.action = () -> MeteorClient.mc.setScreen(new EditFolderScreen(this.theme, folder, this::reload));
+        editFolder.action = () -> MeteorClient.mc.gui.setScreen(new EditFolderScreen(this.theme, folder, this::reload));
         editFolder.tooltip = "Edit Folder";
         WMinus deleteFolder = (WMinus)folderControls.add(this.theme.minus()).widget();
         deleteFolder.action = () -> {
@@ -112,7 +112,7 @@ public class ServerOrganizerScreen extends WindowScreen {
         }
 
         WButton edit = (WButton)table.add(this.theme.button(GuiRenderer.EDIT)).widget();
-        edit.action = () -> MeteorClient.mc.setScreen(new EditServerMetadataScreen(this.theme, serverAddress, this::reload));
+        edit.action = () -> MeteorClient.mc.gui.setScreen(new EditServerMetadataScreen(this.theme, serverAddress, this::reload));
         edit.tooltip = "Edit";
         if (meta != null) {
             WMinus remove = (WMinus)table.add(this.theme.minus()).widget();
@@ -143,7 +143,7 @@ public class ServerOrganizerScreen extends WindowScreen {
         }
 
         WButton edit = (WButton)table.add(this.theme.button(GuiRenderer.EDIT)).widget();
-        edit.action = () -> MeteorClient.mc.setScreen(new EditServerMetadataScreen(this.theme, server.ip, this::reload));
+        edit.action = () -> MeteorClient.mc.gui.setScreen(new EditServerMetadataScreen(this.theme, server.ip, this::reload));
         edit.tooltip = "Edit";
         table.row();
     }

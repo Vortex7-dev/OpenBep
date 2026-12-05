@@ -69,18 +69,14 @@ public class MinecraftClientMixin {
         method = {"runTick"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/DeltaTracker$Timer;advanceTime(JZ)I"
+            target = "Lnet/minecraft/client/DeltaTracker$Timer;advanceGameTime(J)I"
         )}
     )
-    private int bephax$paceCatchUp(int ticksToDo, @Local(argsOnly = true) boolean tick) {
-        if (!tick) {
-            return ticksToDo;
-        } else {
-            int wanted = Math.min(10, ticksToDo + this.bephax$deferredTicks);
-            int allowed = TickPacer.allow(wanted);
-            this.bephax$deferredTicks = wanted - allowed;
-            return allowed;
-        }
+    private int bephax$paceCatchUp(int ticksToDo) {
+        int wanted = Math.min(10, ticksToDo + this.bephax$deferredTicks);
+        int allowed = TickPacer.allow(wanted);
+        this.bephax$deferredTicks = wanted - allowed;
+        return allowed;
     }
 
     @Inject(

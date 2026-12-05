@@ -358,7 +358,7 @@ public class ItemCounterHud extends HudElement {
             this.language = Language.getInstance();
             this.stack = new ItemStack(item);
             this.maxStackSize = this.stack.getMaxStackSize();
-            String itemName = item.getName().getString();
+            String itemName = new ItemStack(item).getHoverName().getString();
             this.name = itemName.length() > 10 ? itemName.substring(0, 8) + ".." : itemName;
         }
     }

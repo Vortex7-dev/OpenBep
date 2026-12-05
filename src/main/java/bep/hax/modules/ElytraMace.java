@@ -45,6 +45,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
@@ -52,7 +53,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -98,7 +99,7 @@ public class ElytraMace extends Module {
                         .name("targets"))
                     .description("What the dive goes for. Players by default; any mob can be added to test the dive without a second player."))
                 .onlyAttackable()
-                .defaultValue(new EntityType[]{EntityType.PLAYER})
+                .defaultValue(new EntityType[]{EntityTypes.PLAYER})
                 .build()
         );
     private final Setting<Double> lookCone = this.sgGeneral
@@ -1419,7 +1420,7 @@ public class ElytraMace extends Module {
                 Inventory inventory = this.mc.player.getInventory();
                 ItemStack chest = this.mc.player.getItemBySlot(EquipmentSlot.CHEST).copy();
                 ItemStack held = inventory.getItem(slot).copy();
-                if (!InventoryManager.getInstance().click(this.mc.player.inventoryMenu, 6, slot, ClickType.SWAP)) {
+                if (!InventoryManager.getInstance().click(this.mc.player.inventoryMenu, 6, slot, ContainerInput.SWAP)) {
                     return false;
                 } else {
                     boolean exchanged = ItemStack.matches(this.mc.player.getItemBySlot(EquipmentSlot.CHEST), held)

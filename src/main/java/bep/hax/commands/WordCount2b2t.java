@@ -12,7 +12,7 @@ import java.text.NumberFormat;
 import java.util.Locale;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 
 public class WordCount2b2t extends Command {
     private static final String API_ENDPOINT = "/chats/word-count?word=";
@@ -21,7 +21,7 @@ public class WordCount2b2t extends Command {
         super("wordcount2b2t", "Check how many times a word was said on 2b2t.", new String[]{"wordcount", "wc"});
     }
 
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.then(argument("word", StringArgumentType.word()).executes(ctx -> {
             this.executeWordCount((String)ctx.getArgument("word", String.class));
             return 1;

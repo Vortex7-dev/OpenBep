@@ -37,6 +37,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Animal;
@@ -77,33 +78,33 @@ public class AutoBreed extends Module {
     private static final int ENGAGE_TIMEOUT = 40;
     private static final int NOTIFY_INTERVAL = 200;
     private static final Set<EntityType<?>> BREEDABLE = Set.of(
-        EntityType.COW,
-        EntityType.MOOSHROOM,
-        EntityType.SHEEP,
-        EntityType.PIG,
-        EntityType.CHICKEN,
-        EntityType.RABBIT,
-        EntityType.TURTLE,
-        EntityType.HORSE,
-        EntityType.DONKEY,
-        EntityType.LLAMA,
-        EntityType.TRADER_LLAMA,
-        EntityType.WOLF,
-        EntityType.CAT,
-        EntityType.OCELOT,
-        EntityType.PANDA,
-        EntityType.FOX,
-        EntityType.BEE,
-        EntityType.GOAT,
-        EntityType.AXOLOTL,
-        EntityType.STRIDER,
-        EntityType.CAMEL,
-        EntityType.SNIFFER,
-        EntityType.FROG,
-        EntityType.HOGLIN,
-        EntityType.ARMADILLO,
-        EntityType.NAUTILUS,
-        EntityType.ALLAY
+        EntityTypes.COW,
+        EntityTypes.MOOSHROOM,
+        EntityTypes.SHEEP,
+        EntityTypes.PIG,
+        EntityTypes.CHICKEN,
+        EntityTypes.RABBIT,
+        EntityTypes.TURTLE,
+        EntityTypes.HORSE,
+        EntityTypes.DONKEY,
+        EntityTypes.LLAMA,
+        EntityTypes.TRADER_LLAMA,
+        EntityTypes.WOLF,
+        EntityTypes.CAT,
+        EntityTypes.OCELOT,
+        EntityTypes.PANDA,
+        EntityTypes.FOX,
+        EntityTypes.BEE,
+        EntityTypes.GOAT,
+        EntityTypes.AXOLOTL,
+        EntityTypes.STRIDER,
+        EntityTypes.CAMEL,
+        EntityTypes.SNIFFER,
+        EntityTypes.FROG,
+        EntityTypes.HOGLIN,
+        EntityTypes.ARMADILLO,
+        EntityTypes.NAUTILUS,
+        EntityTypes.ALLAY
     );
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
     private final SettingGroup sgMobs = this.settings.createGroup("Mobs");
@@ -493,8 +494,8 @@ public class AutoBreed extends Module {
         } else {
             Vec3 location = hit.subtract(mob.getX(), mob.getY(), mob.getZ());
             boolean sneaking = this.mc.player.isShiftKeyDown();
-            this.mc.getConnection().send(ServerboundInteractPacket.createInteractionPacket(mob, sneaking, InteractionHand.MAIN_HAND, location));
-            this.mc.getConnection().send(ServerboundInteractPacket.createInteractionPacket(mob, sneaking, InteractionHand.MAIN_HAND));
+            this.mc.getConnection().send(new ServerboundInteractPacket(mob.getId(), InteractionHand.MAIN_HAND, location, sneaking));
+            this.mc.getConnection().send(new ServerboundInteractPacket(mob.getId(), InteractionHand.MAIN_HAND, mob.position(), sneaking));
             return true;
         }
     }

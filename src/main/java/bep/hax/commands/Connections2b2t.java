@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 
 public class Connections2b2t extends Command {
     private static final String API_ENDPOINT = "/connections?playerName=";
@@ -24,12 +24,12 @@ public class Connections2b2t extends Command {
         super("connections2b2t", "View join/leave history for a 2b2t player.", new String[]{"connections", "conn"});
     }
 
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.then(
             ((RequiredArgumentBuilder)argument("player", StringArgumentType.word())
                     .suggests(
                         (ctx, suggestionsBuilder) -> mc.getConnection() != null
-                            ? SharedSuggestionProvider.suggest(mc.getConnection().getOnlinePlayers().stream().map(entry -> entry.getProfile().name()), suggestionsBuilder)
+                            ? net.minecraft.commands.SharedSuggestionProvider.suggest(mc.getConnection().getOnlinePlayers().stream().map(entry -> entry.getProfile().name()), suggestionsBuilder)
                             : suggestionsBuilder.buildFuture()
                     )
                     .executes(ctx -> {

@@ -9,7 +9,7 @@ import bep.hax.util.Lang;
 import java.util.Set;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -164,7 +164,7 @@ public abstract class HandledScreenMixin extends Screen {
         method = {"render"},
         at = {@At("TAIL")}
     )
-    private void onRender(GuiGraphics context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void onRender(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (this.itemSearchModule != null && this.itemSearchModule.isActive() && this.itemSearchModule.shouldShowSearchField()) {
             if (this.itemSearchField != null) {
                 this.itemSearchField.setX(this.leftPos + this.itemSearchModule.getOffsetX());
@@ -257,7 +257,7 @@ public abstract class HandledScreenMixin extends Screen {
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void onDrawSlotHead(GuiGraphics context, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
+    private void onDrawSlotHead(GuiGraphicsExtractor context, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
         if (InventoryTweaksConfigHolder.hoverEffectEnabled() && this.hoveredSlot == slot && slot.hasItem() && !this.bephax$inQuickCraft(slot)) {
             ci.cancel();
         }
@@ -267,7 +267,7 @@ public abstract class HandledScreenMixin extends Screen {
         method = {"renderSlot"},
         at = {@At("TAIL")}
     )
-    private void onDrawSlotTail(GuiGraphics context, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
+    private void onDrawSlotTail(GuiGraphicsExtractor context, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
         ShulkerOverviewModule shulkerModule = (ShulkerOverviewModule)Modules.get().get(ShulkerOverviewModule.class);
         if (shulkerModule != null && shulkerModule.isActive()) {
             shulkerModule.renderShulkerOverlay(context, slot.x, slot.y, slot.getItem());
@@ -291,12 +291,12 @@ public abstract class HandledScreenMixin extends Screen {
         method = {"renderContents"},
         at = {@At("TAIL")}
     )
-    private void bephax$afterContainer(GuiGraphics context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void bephax$afterContainer(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         this.bephax$drawHoverEffect(context);
     }
 
     @Unique
-    private void bephax$drawHoverEffect(GuiGraphics context) {
+    private void bephax$drawHoverEffect(GuiGraphicsExtractor context) {
         if (InventoryTweaksConfigHolder.hoverEffectEnabled()
             && this.hoveredSlot != null
             && this.hoveredSlot.hasItem()
@@ -322,8 +322,8 @@ public abstract class HandledScreenMixin extends Screen {
             m.translate(sx + 8.0F, sy + 8.0F);
             m.scale(s, s);
             m.translate(-8.0F, -8.0F);
-            context.renderItem(stack, 0, 0);
-            context.renderItemDecorations(Minecraft.getInstance().font, stack, 0, 0);
+            context.item(stack, 0, 0);
+            context.itemDecorations(Minecraft.getInstance().font, stack, 0, 0);
             ShulkerOverviewModule shulkerModule = (ShulkerOverviewModule)Modules.get().get(ShulkerOverviewModule.class);
             if (shulkerModule != null && shulkerModule.isActive()) {
                 shulkerModule.renderShulkerOverlay(context, 0, 0, stack);

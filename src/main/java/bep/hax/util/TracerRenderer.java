@@ -40,8 +40,8 @@ public final class TracerRenderer {
     }
 
     public static double viewDepth(double x, double y, double z) {
-        Vec3 cam = MeteorClient.mc.gameRenderer.getMainCamera().position();
-        Vector3fc fwd = MeteorClient.mc.gameRenderer.getMainCamera().forwardVector();
+        Vec3 cam = MeteorClient.mc.gameRenderer.mainCamera().position();
+        Vector3fc fwd = MeteorClient.mc.gameRenderer.mainCamera().forwardVector();
         return (x - cam.x) * fwd.x() + (y - cam.y) * fwd.y() + (z - cam.z) * fwd.z();
     }
 
@@ -52,8 +52,8 @@ public final class TracerRenderer {
     public static void segment(
         Renderer3D renderer, double ax, double ay, double az, double bx, double by, double bz, Color startColor, Color endColor, double widthPx
     ) {
-        Vec3 cam = MeteorClient.mc.gameRenderer.getMainCamera().position();
-        Vector3fc fwd = MeteorClient.mc.gameRenderer.getMainCamera().forwardVector();
+        Vec3 cam = MeteorClient.mc.gameRenderer.mainCamera().position();
+        Vector3fc fwd = MeteorClient.mc.gameRenderer.mainCamera().forwardVector();
         double depthA = (ax - cam.x) * fwd.x() + (ay - cam.y) * fwd.y() + (az - cam.z) * fwd.z();
         double depthB = (bx - cam.x) * fwd.x() + (by - cam.y) * fwd.y() + (bz - cam.z) * fwd.z();
         if (!(depthA < 0.05) || !(depthB < 0.05)) {
@@ -98,8 +98,8 @@ public final class TracerRenderer {
     public static void tracer(Renderer3D renderer, double tx, double ty, double tz, Color color, double widthPx, double gapPx, int fadeSegments) {
         Vec3 center = meteordevelopment.meteorclient.utils.render.RenderUtils.center;
         if (center != null) {
-            Vec3 cam = MeteorClient.mc.gameRenderer.getMainCamera().position();
-            Vector3fc fwd = MeteorClient.mc.gameRenderer.getMainCamera().forwardVector();
+            Vec3 cam = MeteorClient.mc.gameRenderer.mainCamera().position();
+            Vector3fc fwd = MeteorClient.mc.gameRenderer.mainCamera().forwardVector();
             double ox = center.x - cam.x;
             double oy = center.y - cam.y;
             double oz = center.z - cam.z;

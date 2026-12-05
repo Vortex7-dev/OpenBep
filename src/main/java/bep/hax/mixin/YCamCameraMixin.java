@@ -26,7 +26,7 @@ public class YCamCameraMixin {
         method = {"update"},
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/render/Camera;setPos(DDD)V"
+            target = "Lnet/minecraft/client/Camera;setPosition(DDD)V"
         )
     )
     private void modifyCameraPosition(Args args, @Local(argsOnly = true) Entity focusedEntity, @Local(argsOnly = true) float tickDelta) {
@@ -51,7 +51,7 @@ public class YCamCameraMixin {
         method = {"update"},
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/render/Camera;setRotation(FF)V"
+            target = "Lnet/minecraft/client/Camera;setRotation(FF)V"
         )
     )
     private void modifyCameraRotation(Args args, @Local(argsOnly = true) Entity focusedEntity) {

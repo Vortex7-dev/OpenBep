@@ -630,7 +630,7 @@ public abstract class AreaLoaderMode {
                 this.clearLegTargets();
                 this.resetDriftDetectors();
             } else {
-                this.mc.player.setYRot((float)Rotations.getYaw(pd.currPos.getCenter()));
+                this.mc.player.setYRot((float)Rotations.getYaw(net.minecraft.world.phys.Vec3.atCenterOf(pd.currPos)));
                 Utils.setPressed(this.mc.options.keyUp, true);
             }
 
@@ -653,7 +653,7 @@ public abstract class AreaLoaderMode {
                 this.resetDriftDetectors();
             } else {
                 this.updateGoalWaypoint(this.recoveryTarget);
-                this.mc.player.setYRot((float)Rotations.getYaw(this.recoveryTarget.getCenter()));
+                this.mc.player.setYRot((float)Rotations.getYaw(net.minecraft.world.phys.Vec3.atCenterOf(this.recoveryTarget)));
                 Utils.setPressed(this.mc.options.keyUp, true);
             }
 

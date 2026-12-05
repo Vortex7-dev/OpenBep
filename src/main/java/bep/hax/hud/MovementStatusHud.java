@@ -523,7 +523,7 @@ public class MovementStatusHud extends HudElement {
                 }
 
                 if (!finalMessage.equals(this.lastActionBarMessage) || currentTime - this.lastActionBarSendTime >= 1000L) {
-                    MeteorClient.mc.gui.setOverlayMessage(message, false);
+                    MeteorClient.mc.gui.hud.setOverlayMessage(message, false);
                     this.lastActionBarMessage = finalMessage;
                     this.lastActionBarSendTime = currentTime;
                 }
@@ -538,7 +538,7 @@ public class MovementStatusHud extends HudElement {
 
     private void clearActionBar() {
         if (this.wasActive && MeteorClient.mc.player != null) {
-            MeteorClient.mc.gui.setOverlayMessage(Component.literal(""), false);
+            MeteorClient.mc.gui.hud.setOverlayMessage(Component.literal(""), false);
         }
 
         this.wasActive = false;

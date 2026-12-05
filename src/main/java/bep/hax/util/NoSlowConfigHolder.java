@@ -604,7 +604,7 @@ public class NoSlowConfigHolder {
                     this.corrections.incrementAndGet();
                     this.impulses.incrementAndGet();
                     this.revision.incrementAndGet();
-                } else if (event.packet instanceof ClientboundSetEntityMotionPacket motion && motion.getId() == this.entityId
+                } else if (event.packet instanceof ClientboundSetEntityMotionPacket motion && motion.id() == this.entityId
                     || event.packet instanceof ClientboundExplodePacket explosion && explosion.playerKnockback().isPresent()) {
                     this.velocities.incrementAndGet();
                     this.impulses.incrementAndGet();

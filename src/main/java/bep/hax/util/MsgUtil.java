@@ -36,7 +36,7 @@ public class MsgUtil {
                 StringBuilder sb = new StringBuilder();
                 MeteorClient.mc
                     .player
-                    .displayClientMessage(Component.literal(sb.append(getPrefix()).append(' ').append(ChatFormatting.GRAY).append(msg).toString()), false);
+                    .sendSystemMessage(Component.literal(sb.append(getPrefix()).append(' ').append(ChatFormatting.GRAY).append(msg).toString()));
             } catch (Exception var2) {
             }
         }
@@ -48,9 +48,7 @@ public class MsgUtil {
                 StringBuilder sb = new StringBuilder();
                 MeteorClient.mc
                     .player
-                    .displayClientMessage(
-                        Component.literal(sb.append(getModulePrefix(module)).append(' ').append(ChatFormatting.GRAY).append(msg).toString()), false
-                    );
+                    .sendSystemMessage(Component.literal(sb.append(getModulePrefix(module)).append(' ').append(ChatFormatting.GRAY).append(msg).toString()));
             } catch (Exception var3) {
             }
         }

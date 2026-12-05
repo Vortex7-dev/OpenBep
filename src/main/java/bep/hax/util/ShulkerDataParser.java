@@ -25,7 +25,7 @@ public class ShulkerDataParser {
         Map<Item, Integer> itemCounts = new HashMap<>();
         ItemContainerContents container = (ItemContainerContents)shulkerStack.get(DataComponents.CONTAINER);
         if (container != null) {
-            for (ItemStack itemStack : container.stream().toList()) {
+            for (ItemStack itemStack : container.allItemsCopyStream().toList()) {
                 if (!itemStack.isEmpty()) {
                     itemCounts.merge(itemStack.getItem(), itemStack.getCount(), Integer::sum);
                 }
@@ -70,7 +70,7 @@ public class ShulkerDataParser {
         List<ItemStack> items = new ArrayList<>();
         ItemContainerContents container = (ItemContainerContents)shulkerStack.get(DataComponents.CONTAINER);
         if (container != null) {
-            container.stream().forEach(stack -> {
+            container.allItemsCopyStream().forEach(stack -> {
                 if (stack != null && !stack.isEmpty()) {
                     items.add(stack.copy());
                 }

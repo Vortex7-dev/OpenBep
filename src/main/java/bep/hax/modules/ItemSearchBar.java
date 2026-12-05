@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import meteordevelopment.meteorclient.events.render.Render3DEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
-import meteordevelopment.meteorclient.mixin.HandledScreenAccessor;
+import meteordevelopment.meteorclient.mixin.AbstractContainerScreenAccessor;
 import meteordevelopment.meteorclient.renderer.ShapeMode;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
@@ -313,9 +313,9 @@ public class ItemSearchBar extends Module {
 
             this.updateMatchingFrames();
             if ((Boolean)this.chestTrackerIntegration.get() && ((Keybind)this.clickToSearchKey.get()).isSet()) {
-                if (this.mc.screen != null && this.mc.screen instanceof AbstractContainerScreen<?> screen) {
+                if (this.mc.gui.screen() != null && this.mc.gui.screen() instanceof AbstractContainerScreen<?> screen) {
                     boolean var7 = ((Keybind)this.clickToSearchKey.get()).isPressed();
-                    Slot hoveredSlot = ((HandledScreenAccessor)screen).meteor$getFocusedSlot();
+                    Slot hoveredSlot = ((AbstractContainerScreenAccessor)screen).meteor$getHoveredSlot();
                     ItemStack hoveredStack = hoveredSlot != null && hoveredSlot.hasItem() ? hoveredSlot.getItem() : null;
                     if (hoveredStack != null) {
                         if (var7 && !this.middleMousePressed) {
@@ -344,7 +344,7 @@ public class ItemSearchBar extends Module {
     }
 
     private boolean shouldIgnoreCurrentScreenHandler(LocalPlayer player) {
-        if (this.mc.screen == null) {
+        if (this.mc.gui.screen() == null) {
             return true;
         } else if (player.containerMenu == null) {
             return true;

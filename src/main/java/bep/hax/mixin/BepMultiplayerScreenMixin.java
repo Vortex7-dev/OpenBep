@@ -77,7 +77,7 @@ public abstract class BepMultiplayerScreenMixin extends Screen implements BepFol
         method = {"refreshServerList"},
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/Minecraft;setScreen(Lnet/minecraft/client/gui/screens/Screen;)V"
+            target = "Lnet/minecraft/client/gui/Gui;setScreen(Lnet/minecraft/client/gui/screens/Screen;)V"
         )
     )
     private Screen bep$carryFolderOverRefresh(Screen next) {
@@ -94,9 +94,9 @@ public abstract class BepMultiplayerScreenMixin extends Screen implements BepFol
             this.bep$newFolderButton = (Button)this.addRenderableWidget(Button.builder(Component.literal("+"), button -> {
                 if (this.minecraft != null) {
                     String parentId = this.bep$currentFolderId;
-                    this.minecraft.setScreen(new EditFolderScreen(GuiThemes.get(), null, parentId, () -> {
+                    this.minecraft.gui.setScreen(new EditFolderScreen(GuiThemes.get(), null, parentId, () -> {
                         this.bep$refreshList();
-                        this.minecraft.setScreen((JoinMultiplayerScreen)(Object)this);
+                        this.minecraft.gui.setScreen((JoinMultiplayerScreen)(Object)this);
                     }));
                 }
             }).size(20, 20).tooltip(Tooltip.create(Component.literal(Lang.tr("Create new folder")))).build());
@@ -108,7 +108,7 @@ public abstract class BepMultiplayerScreenMixin extends Screen implements BepFol
             );
             this.bep$organizeButton = (Button)this.addRenderableWidget(Button.builder(Component.literal("\ud83d\udcc1"), button -> {
                 if (this.minecraft != null) {
-                    this.minecraft.setScreen(new ServerOrganizerScreen(GuiThemes.get(), this::bep$refreshList));
+                    this.minecraft.gui.setScreen(new ServerOrganizerScreen(GuiThemes.get(), this::bep$refreshList));
                 }
             }).size(20, 20).tooltip(Tooltip.create(Component.literal(Lang.tr("Open Server Organizer")))).build());
             this.bep$updateButtonPositions();

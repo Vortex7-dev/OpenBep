@@ -555,7 +555,7 @@ public class FlowESP extends Module {
     private void onChunkData(ChunkDataEvent event) {
         if (this.mc.level != null && this.mc.level.dimension() != Level.END) {
             ChunkAccess chunk = event.chunk();
-            long key = chunk.getPos().toLong();
+            long key = chunk.getPos().pack();
             boolean nether = this.mc.level.dimension() == Level.NETHER;
             FlowESP.LRUCache<Long, FlowESP.ChunkData> cache = this.getCache();
             Set<Long> scannedSet = nether ? this.scannedNetherChunks : this.scannedOverworldChunks;
@@ -678,7 +678,7 @@ public class FlowESP extends Module {
             }
         }
 
-        return columns.isEmpty() ? null : new FlowESP.ChunkData(chunk.getPos().x, chunk.getPos().z, srcTotal, flowTotal, columns);
+        return columns.isEmpty() ? null : new FlowESP.ChunkData(chunk.getPos().x(), chunk.getPos().z(), srcTotal, flowTotal, columns);
     }
 
     private int countAdjSources(ChunkAccess chunk, BlockPos pos) {
@@ -732,8 +732,8 @@ public class FlowESP extends Module {
 
     private void evictDistant() {
         if (this.mc.player != null) {
-            int px = this.mc.player.chunkPosition().x;
-            int pz = this.mc.player.chunkPosition().z;
+            int px = this.mc.player.chunkPosition().x();
+            int pz = this.mc.player.chunkPosition().z();
             int dist = (Integer)this.evictDistance.get();
             int distSq = dist * dist;
             FlowESP.LRUCache<Long, FlowESP.ChunkData> cache = this.getCache();
@@ -963,7 +963,7 @@ public class FlowESP extends Module {
         }
 
         long key() {
-            return ChunkPos.asLong(this.chunkX, this.chunkZ);
+            return ChunkPos.pack(this.chunkX, this.chunkZ);
         }
     }
 

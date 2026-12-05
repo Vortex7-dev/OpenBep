@@ -788,19 +788,19 @@ public class TrailFollower extends Module {
             LevelChunk chunk = event.chunk();
             ChunkPos chunkPos = chunk.getPos();
             ChunkPos playerChunk = this.mc.player.chunkPosition();
-            int reach = Math.max(Math.abs(chunkPos.x - playerChunk.x), Math.abs(chunkPos.z - playerChunk.z));
+            int reach = Math.max(Math.abs(chunkPos.x() - playerChunk.x()), Math.abs(chunkPos.z() - playerChunk.z()));
             if (reach > this.viewSeenCurrent) {
                 this.viewSeenCurrent = reach;
             }
 
-            byte type = this.classify(chunkPos.x, chunkPos.z, this.mc.level.dimension(), chunk);
+            byte type = this.classify(chunkPos.x(), chunkPos.z(), this.mc.level.dimension(), chunk);
             if (type != 0) {
-                byte previous = this.grid.put(chunkPos.toLong(), type);
+                byte previous = this.grid.put(chunkPos.pack(), type);
                 if (type == 1) {
                     long now = System.currentTimeMillis();
                     this.lastFoundTrailTime = now;
                     if (!this.followingTrail && previous != 1) {
-                        Vec3 pos = chunkPos.getMiddleBlockPosition(0).getCenter();
+                        Vec3 pos = net.minecraft.world.phys.Vec3.atCenterOf(chunkPos.getMiddleBlockPosition(0));
                         if (!(
                             Math.abs(Utils.angleDifference(this.bearingTo(pos.x, pos.z), this.initialYaw))
                                 > (Double)this.forwardConeAngle.get()
@@ -895,12 +895,12 @@ public class TrailFollower extends Module {
 
         for (int dz = -48; dz <= 48; dz++) {
             for (int dx = -48; dx <= 48; dx++) {
-                int chunkX = playerChunk.x + dx;
-                int chunkZ = playerChunk.z + dz;
+                int chunkX = playerChunk.x() + dx;
+                int chunkZ = playerChunk.z() + dz;
                 LevelChunk loaded = Math.abs(dx) <= view && Math.abs(dz) <= view ? chunkSource.getChunkNow(chunkX, chunkZ) : null;
                 byte type = this.classify(chunkX, chunkZ, dimension, loaded);
                 if (type != 0) {
-                    this.grid.put(ChunkPos.asLong(chunkX, chunkZ), type);
+                    this.grid.put(ChunkPos.pack(chunkX, chunkZ), type);
                 }
             }
         }
@@ -915,9 +915,9 @@ public class TrailFollower extends Module {
 
         for (int dz = -view; dz <= view; dz++) {
             for (int dx = -view; dx <= view; dx++) {
-                int chunkX = playerChunk.x + dx;
-                int chunkZ = playerChunk.z + dz;
-                if (this.grid.get(ChunkPos.asLong(chunkX, chunkZ)) == 1) {
+                int chunkX = playerChunk.x() + dx;
+                int chunkZ = playerChunk.z() + dz;
+                if (this.grid.get(ChunkPos.pack(chunkX, chunkZ)) == 1) {
                     double bearing = this.yawOf(chunkX + 0.5 - px, chunkZ + 0.5 - pz);
                     if (Math.abs(Utils.angleDifference(bearing, this.initialYaw)) <= (Double)this.forwardConeAngle.get()) {
                         count++;
@@ -936,8 +936,8 @@ public class TrailFollower extends Module {
                 .long2ByteEntrySet()
                 .removeIf(
                     entry -> Math.max(
-                            Math.abs(ChunkPos.getX(entry.getLongKey()) - playerChunk.x),
-                            Math.abs(ChunkPos.getZ(entry.getLongKey()) - playerChunk.z)
+                            Math.abs(ChunkPos.getX(entry.getLongKey()) - playerChunk.x()),
+                            Math.abs(ChunkPos.getZ(entry.getLongKey()) - playerChunk.z())
                         )
                         > 160
                 );
@@ -971,11 +971,11 @@ public class TrailFollower extends Module {
             int w = 2 * h + 1;
             int n = w * w;
             ChunkPos playerChunk = this.mc.player.chunkPosition();
-            int originX = playerChunk.x - h;
-            int originZ = playerChunk.z - h;
+            int originX = playerChunk.x() - h;
+            int originZ = playerChunk.z() - h;
 
             for (int i = 0; i < n; i++) {
-                this.winType[i] = this.grid.get(ChunkPos.asLong(originX + i % w, originZ + i / w));
+                this.winType[i] = this.grid.get(ChunkPos.pack(originX + i % w, originZ + i / w));
             }
 
             this.computeWallDistance(w, n);
@@ -1069,7 +1069,7 @@ public class TrailFollower extends Module {
                                 value += sideBonus * Math.abs(lateral);
                             }
 
-                            if (hadRoute && ChunkPos.asLong(chunkX, chunkZ) == previousGoal) {
+                            if (hadRoute && ChunkPos.pack(chunkX, chunkZ) == previousGoal) {
                                 previousIdx = j;
                                 previousValue = value;
                             }
@@ -1120,7 +1120,7 @@ public class TrailFollower extends Module {
                 this.aimZ = this.routeZ[aimIdx];
                 this.goalX = this.routeX[this.routeLen - 1];
                 this.goalZ = this.routeZ[this.routeLen - 1];
-                this.goalKey = ChunkPos.asLong(originX + best % w, originZ + best / w);
+                this.goalKey = ChunkPos.pack(originX + best % w, originZ + best / w);
                 double aimDx = this.aimX - this.mc.player.getX();
                 double aimDz = this.aimZ - this.mc.player.getZ();
                 if (aimDx * aimDx + aimDz * aimDz >= 16.0) {
@@ -1182,7 +1182,7 @@ public class TrailFollower extends Module {
         for (int k = 0; k < 8; k++) {
             int nx = jx + DX[k];
             int nz = jz + DZ[k];
-            byte type = nx >= 0 && nz >= 0 && nx < w && nz < w ? this.winType[nz * w + nx] : this.grid.get(ChunkPos.asLong(originX + nx, originZ + nz));
+            byte type = nx >= 0 && nz >= 0 && nx < w && nz < w ? this.winType[nz * w + nx] : this.grid.get(ChunkPos.pack(originX + nx, originZ + nz));
             if (type == 0) {
                 return true;
             }

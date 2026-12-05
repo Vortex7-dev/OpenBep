@@ -137,7 +137,7 @@ public class LoreLocator extends Module {
     }
 
     private boolean shouldIgnoreCurrentScreenHandler(LocalPlayer player) {
-        if (this.mc.screen == null) {
+        if (this.mc.gui.screen() == null) {
             return true;
         } else if (player.containerMenu == null) {
             return true;

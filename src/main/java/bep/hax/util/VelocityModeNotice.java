@@ -69,7 +69,7 @@ public final class VelocityModeNotice {
     private void showToast() {
         try {
             MeteorClient.mc
-                .getToastManager()
+                .gui.toastManager()
                 .addToast(new Builder(Lang.tr("Velocity mode changed")).text(Lang.tr("GRIM_V3 is gone, now GRIM_SKIP")).duration(15000L).build());
         } catch (Throwable var2) {
             Bep.LOG.warn("Could not show the Velocity mode toast", var2);

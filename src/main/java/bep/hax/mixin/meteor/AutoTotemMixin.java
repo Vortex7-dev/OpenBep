@@ -30,7 +30,7 @@ import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -338,7 +338,7 @@ public abstract class AutoTotemMixin extends Module {
     private boolean bephax$offhandSwap(int invSlot) {
         int slotId = this.bephax$clickSlot(invSlot);
         if (slotId >= 0 && DeepSwapManager.getInstance().reserveUrgentClick()) {
-            if (!InventoryManager.getInstance().click(this.mc.player.containerMenu, slotId, 40, ClickType.SWAP)) {
+            if (!InventoryManager.getInstance().click(this.mc.player.containerMenu, slotId, 40, ContainerInput.SWAP)) {
                 return false;
             } else {
                 this.bephax$answeredAt[invSlot] = this.bephax$answeredAt[40] = TickPacer.clientTick() + this.bephax$roundTripTicks();

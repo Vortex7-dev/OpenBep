@@ -7,7 +7,7 @@ import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.render.PeekScreen;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
@@ -145,7 +145,7 @@ public abstract class PeekScreenMixin extends ShulkerBoxScreen {
             Screen parent = PeekNavigationConfig.popScreen();
             if (parent != null) {
                 PeekNavigationConfig.setNavigatingBack(true);
-                MeteorClient.mc.setScreen(parent);
+                MeteorClient.mc.gui.setScreen(parent);
                 PeekNavigationConfig.setNavigatingBack(false);
                 return;
             }
@@ -171,7 +171,7 @@ public abstract class PeekScreenMixin extends ShulkerBoxScreen {
         at = {@At("TAIL")},
         remap = true
     )
-    private void onDrawBackground(GuiGraphics context, float delta, int mouseX, int mouseY, CallbackInfo ci) {
+    private void onDrawBackground(GuiGraphicsExtractor context, float delta, int mouseX, int mouseY, CallbackInfo ci) {
         if (this.bephax$searchModule != null && this.bephax$searchModule.isActive() && this.bephax$searchModule.shouldShowSearchField()) {
             if (this.bephax$searchField != null) {
                 this.bephax$searchField.setX(this.leftPos + this.bephax$searchModule.getOffsetX());

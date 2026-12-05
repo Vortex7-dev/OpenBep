@@ -21,6 +21,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.phys.Vec3;
 
@@ -118,7 +119,7 @@ public class KillEffects extends Module {
             ((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)new meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder()
                         .name("entities"))
                     .description("Entities whose deaths trigger the kill effect."))
-                .defaultValue(new EntityType[]{EntityType.PLAYER})
+                .defaultValue(new EntityType[]{EntityTypes.PLAYER})
                 .build()
         );
     private long lastEffectTime = 0L;
@@ -189,7 +190,7 @@ public class KillEffects extends Module {
 
     private void spawnRealLightning(Vec3 pos) {
         if (this.mc.level != null) {
-            LightningBolt lightning = new LightningBolt(EntityType.LIGHTNING_BOLT, this.mc.level);
+            LightningBolt lightning = new LightningBolt(EntityTypes.LIGHTNING_BOLT, this.mc.level);
             lightning.snapTo(pos.x, pos.y - 0.5, pos.z);
             lightning.setVisualOnly(true);
             this.mc.level.addEntity(lightning);

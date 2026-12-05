@@ -2,7 +2,7 @@ package bep.hax.mixin;
 
 import bep.hax.modules.WebChat;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -30,7 +30,7 @@ public abstract class ChatScreenMixin extends Screen {
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void onRender(GuiGraphics context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void onRender(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         Modules modules = Modules.get();
         if (modules != null) {
             WebChat webChat = (WebChat)modules.get(WebChat.class);
@@ -39,9 +39,9 @@ public abstract class ChatScreenMixin extends Screen {
                     context.fill(
                         2, this.height - 14 - 2, this.width - 2, this.height - 2, this.minecraft.options.getBackgroundColor(Integer.MIN_VALUE)
                     );
-                    this.input.render(context, mouseX, mouseY, delta);
+                    this.input.extractWidgetRenderState(context, mouseX, mouseY, delta);
                     if (this.commandSuggestions != null) {
-                        this.commandSuggestions.render(context, mouseX, mouseY);
+                        this.commandSuggestions.extractRenderState(context, mouseX, mouseY);
                     }
                 }
 

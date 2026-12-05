@@ -29,7 +29,7 @@ import net.minecraft.network.protocol.game.ServerboundRenameItemPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -110,7 +110,7 @@ public final class ContainerSession {
             && this.automation.acquire(this)) {
             this.initialize(requireScreen);
             this.menu = menu;
-            this.screen = MeteorClient.mc.screen;
+            this.screen = MeteorClient.mc.gui.screen();
             this.active = true;
             return true;
         } else {
@@ -195,11 +195,11 @@ public final class ContainerSession {
                 }
 
                 this.menu = current;
-                this.screen = MeteorClient.mc.screen;
+                this.screen = MeteorClient.mc.gui.screen();
                 this.opening = false;
             }
 
-            if (ownsMenu(this.menu, MeteorClient.mc.player.containerMenu, this.screen, MeteorClient.mc.screen, this.requireScreen)
+            if (ownsMenu(this.menu, MeteorClient.mc.player.containerMenu, this.screen, MeteorClient.mc.gui.screen(), this.requireScreen)
                 && (!this.requireScreen || this.screen instanceof AbstractContainerScreen)) {
                 return this.menu;
             } else {
@@ -212,11 +212,11 @@ public final class ContainerSession {
         }
     }
 
-    public synchronized boolean click(int slot, int button, ClickType action) {
+    public synchronized boolean click(int slot, int button, ContainerInput action) {
         return this.click(slot, button, action, -1);
     }
 
-    public synchronized boolean click(int slot, int button, ClickType action, int resultSlot) {
+    public synchronized boolean click(int slot, int button, ContainerInput action, int resultSlot) {
         if (this.foreignClick) {
             return false;
         } else {
@@ -250,7 +250,7 @@ public final class ContainerSession {
                     this.fail("Cursor changed during the operation.");
                     return false;
                 } else {
-                    return this.automation.clean() && this.automation.clickedBy(this) ? this.dispatchClick(current, slot, 0, ClickType.QUICK_MOVE) : false;
+                    return this.automation.clean() && this.automation.clickedBy(this) ? this.dispatchClick(current, slot, 0, ContainerInput.QUICK_MOVE) : false;
                 }
             } else {
                 return false;
@@ -258,13 +258,13 @@ public final class ContainerSession {
         }
     }
 
-    private boolean dispatchClick(AbstractContainerMenu current, int slot, int button, ClickType action) {
+    private boolean dispatchClick(AbstractContainerMenu current, int slot, int button, ContainerInput action) {
         ItemStack[] before = capture(current);
         this.dispatchedPacket = null;
         this.dispatching = true;
 
         try {
-            MeteorClient.mc.gameMode.handleInventoryMouseClick(current.containerId, slot, button, action, MeteorClient.mc.player);
+            MeteorClient.mc.gameMode.handleContainerInput(current.containerId, slot, button, action, MeteorClient.mc.player);
         } finally {
             this.dispatching = false;
         }
@@ -273,7 +273,7 @@ public final class ContainerSession {
             && packet.containerId() == current.containerId
             && packet.slotNum() == slot
             && packet.buttonNum() == button
-            && packet.clickType() == action) {
+            && packet.containerInput() == action) {
             this.cursor = current.getCarried().copy();
             return true;
         } else {
@@ -381,7 +381,7 @@ public final class ContainerSession {
             if (!InventoryAutomation.get().sendExact(new ServerboundContainerClosePacket(menu.containerId)) && menu != MeteorClient.mc.player.inventoryMenu) {
                 return false;
             } else {
-                if (MeteorClient.mc.screen instanceof AbstractContainerScreen<?> screen && screen.getMenu() == menu) {
+                if (MeteorClient.mc.gui.screen() instanceof AbstractContainerScreen<?> screen && screen.getMenu() == menu) {
                     MeteorClient.mc.player.clientSideCloseContainer();
                 } else {
                     MeteorClient.mc.player.containerMenu = MeteorClient.mc.player.inventoryMenu;
@@ -446,7 +446,7 @@ public final class ContainerSession {
                 }
 
                 if (MeteorClient.mc.gameMode != null && this.automation.reserve(this)) {
-                    this.dispatchClick(current, slot, 0, ClickType.PICKUP);
+                    this.dispatchClick(current, slot, 0, ContainerInput.PICKUP);
                 }
                 break;
             case CLOSE:
@@ -459,11 +459,11 @@ public final class ContainerSession {
                 }
                 break;
             case SHOW_CURSOR:
-                if (current == MeteorClient.mc.player.inventoryMenu && MeteorClient.mc.screen == null) {
+                if (current == MeteorClient.mc.player.inventoryMenu && MeteorClient.mc.gui.screen() == null) {
                     this.dispatching = true;
 
                     try {
-                        MeteorClient.mc.setScreen(new InventoryScreen(MeteorClient.mc.player));
+                        MeteorClient.mc.gui.setScreen(new InventoryScreen(MeteorClient.mc.player));
                     } finally {
                         this.dispatching = false;
                     }
@@ -647,7 +647,7 @@ public final class ContainerSession {
                     }
                 } else if (this.opening
                     && (
-                        event.packet instanceof ServerboundInteractPacket interact && !((InventoryManager.IPlayerInteractEntityC2SPacket)interact).isAttackPacket()
+                        event.packet instanceof ServerboundInteractPacket interact && !((InventoryManager.IPlayerInteractEntityC2SPacket)(Object)interact).isAttackPacket()
                             || event.packet instanceof ServerboundUseItemPacket
                     )) {
                     this.fail("Another interaction interrupted the container opening.");

@@ -18,7 +18,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
@@ -83,7 +83,7 @@ public class MapDuplicator extends Module {
             if (!(Boolean)this.silentCrafting.get()) {
                 this.mc.execute(() -> {
                     if (this.isActive() && this.mc.player != null && this.mc.player.containerMenu == this.mc.player.inventoryMenu) {
-                        this.mc.setScreen(new InventoryScreen(this.mc.player));
+                        this.mc.gui.setScreen(new InventoryScreen(this.mc.player));
                     }
                 });
             }
@@ -318,7 +318,7 @@ public class MapDuplicator extends Module {
                         return;
                     }
 
-                    if (this.clickSlot(currentTask.mapSlot, ClickType.PICKUP)) {
+                    if (this.clickSlot(currentTask.mapSlot, ContainerInput.PICKUP)) {
                         this.craftingStep = 1;
                     }
                     break;
@@ -328,7 +328,7 @@ public class MapDuplicator extends Module {
                         return;
                     }
 
-                    if (this.clickSlot(1, ClickType.PICKUP)) {
+                    if (this.clickSlot(1, ContainerInput.PICKUP)) {
                         this.craftingStep = 2;
                     }
                     break;
@@ -347,7 +347,7 @@ public class MapDuplicator extends Module {
                             return;
                         }
 
-                        if (this.clickSlot(emptyMapSlot, ClickType.PICKUP)) {
+                        if (this.clickSlot(emptyMapSlot, ContainerInput.PICKUP)) {
                             this.craftingStep = 3;
                         }
                     }
@@ -358,7 +358,7 @@ public class MapDuplicator extends Module {
                         return;
                     }
 
-                    if (this.clickSlot(2, ClickType.PICKUP)) {
+                    if (this.clickSlot(2, ContainerInput.PICKUP)) {
                         this.craftingStep = 4;
                     }
                     break;
@@ -382,7 +382,7 @@ public class MapDuplicator extends Module {
                         return;
                     }
 
-                    if (this.clickSlot(0, ClickType.PICKUP)) {
+                    if (this.clickSlot(0, ContainerInput.PICKUP)) {
                         this.craftingStep = 5;
                         this.resultWaitTicks = 0;
                     }
@@ -393,7 +393,7 @@ public class MapDuplicator extends Module {
                         return;
                     }
 
-                    if (this.clickSlot(currentTask.mapSlot, ClickType.PICKUP)) {
+                    if (this.clickSlot(currentTask.mapSlot, ContainerInput.PICKUP)) {
                         this.craftingStep = 6;
                     }
                     break;
@@ -476,7 +476,7 @@ public class MapDuplicator extends Module {
         }
     }
 
-    private boolean clickSlot(int slot, ClickType action) {
+    private boolean clickSlot(int slot, ContainerInput action) {
         if (this.validateCraftingState() && this.isValidSlot(slot) && this.mc.gameMode != null && GrimUtils.inventoryClickClean()) {
             int gridEnd = this.craftingMenu instanceof InventoryMenu ? 4 : 9;
             boolean canCraftAgain = this.craftingMenu.getSlot(1).getItem().getCount() > 1
@@ -495,7 +495,7 @@ public class MapDuplicator extends Module {
                 this.abortCrafting("Crafting menu changed. Check the cursor and grid before restarting.");
                 return false;
             } else {
-                if (action == ClickType.QUICK_MOVE && this.craftingMenu.getSlot(slot).hasItem()) {
+                if (action == ContainerInput.QUICK_MOVE && this.craftingMenu.getSlot(slot).hasItem()) {
                     this.confirmation = null;
                 }
 
@@ -509,7 +509,7 @@ public class MapDuplicator extends Module {
 
     private void returnCraftingSlot(int slot) {
         ItemStack before = this.craftingMenu.getSlot(slot).getItem().copy();
-        if (this.clickSlot(slot, ClickType.QUICK_MOVE) && ItemStack.matches(before, this.craftingMenu.getSlot(slot).getItem())) {
+        if (this.clickSlot(slot, ContainerInput.QUICK_MOVE) && ItemStack.matches(before, this.craftingMenu.getSlot(slot).getItem())) {
             this.abortCrafting("Cannot return crafting items to inventory. Free space and clear the grid before restarting.");
         }
     }

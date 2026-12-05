@@ -44,7 +44,7 @@ public final class ContainerOpenTracker {
     }
 
     public synchronized BlockPos position(AbstractContainerMenu menu) {
-        return this.context() && menu == MeteorClient.mc.player.containerMenu && this.screen == MeteorClient.mc.screen ? this.state.position(menu) : null;
+        return this.context() && menu == MeteorClient.mc.player.containerMenu && this.screen == MeteorClient.mc.gui.screen() ? this.state.position(menu) : null;
     }
 
     public synchronized BlockPos closedPosition(AbstractContainerMenu menu) {

@@ -265,15 +265,15 @@ public class LiveMessage extends Module {
                 }
 
                 event.cancel();
-                this.mc.setScreen(new LivemessageGui());
+                this.mc.gui.setScreen(new LivemessageGui());
             }
         }
     }
 
     public void openGui() {
-        if (this.mc.screen == null) {
-            this.mc.setScreen(new LivemessageGui());
-        } else if (this.mc.screen instanceof LivemessageGui gui) {
+        if (this.mc.gui.screen() == null) {
+            this.mc.gui.setScreen(new LivemessageGui());
+        } else if (this.mc.gui.screen() instanceof LivemessageGui gui) {
             boolean anyFieldFocused = false;
 
             for (LiveWindow window : LivemessageGui.liveWindows) {

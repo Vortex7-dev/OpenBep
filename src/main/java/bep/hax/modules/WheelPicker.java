@@ -21,7 +21,7 @@ import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.Item;
@@ -328,7 +328,7 @@ public class WheelPicker extends Module {
                 this.executeSlotAction(pending);
             }
 
-            if (this.mc.screen != null) {
+            if (this.mc.gui.screen() != null) {
                 wheelActive = false;
             } else {
                 boolean keyPressed = ((Keybind)this.activationKey.get()).isPressed();
@@ -606,7 +606,7 @@ public class WheelPicker extends Module {
                 this.updateCursor();
             }
 
-            GuiGraphics context = event.drawContext;
+            GuiGraphicsExtractor context = event.graphics;
             int scaledWidth = this.mc.getWindow().getGuiScaledWidth();
             int scaledHeight = this.mc.getWindow().getGuiScaledHeight();
             int centerX = scaledWidth / 2 + (Integer)this.wheelX.get();
@@ -616,7 +616,7 @@ public class WheelPicker extends Module {
         }
     }
 
-    private void renderWheel(GuiGraphics context, int centerX, int centerY, int radius, float fit) {
+    private void renderWheel(GuiGraphicsExtractor context, int centerX, int centerY, int radius, float fit) {
         this.updateModuleCache();
         WheelPicker.PageConfig config = this.pageConfigs[this.page];
         int slotCount = (Integer)config.slotCount.get();
@@ -646,7 +646,7 @@ public class WheelPicker extends Module {
         this.drawCursor(context, centerX, centerY);
     }
 
-    private void drawInfoLines(GuiGraphics context, int centerX, int centerY, int radius, WheelPicker.PageConfig config, int slotCount) {
+    private void drawInfoLines(GuiGraphicsExtractor context, int centerX, int centerY, int radius, WheelPicker.PageConfig config, int slotCount) {
         float scale = this.infoScale();
         int color = this.fade.apply(((SettingColor)this.textColor.get()).getPacked());
         if (this.pageCount() > 1) {
@@ -665,23 +665,23 @@ public class WheelPicker extends Module {
         }
     }
 
-    private void drawInfoLine(GuiGraphics context, String text, int x, int y, float scale, int packedColor) {
+    private void drawInfoLine(GuiGraphicsExtractor context, String text, int x, int y, float scale, int packedColor) {
         int textWidth = this.mc.font.width(text);
         context.pose().pushMatrix();
         context.pose().translate(x, y);
         context.pose().scale(scale, scale);
-        context.drawString(this.mc.font, text, -textWidth / 2, 0, packedColor, true);
+        context.text(this.mc.font, text, -textWidth / 2, 0, packedColor, true);
         context.pose().popMatrix();
     }
 
-    private void drawCursor(GuiGraphics context, int centerX, int centerY) {
+    private void drawCursor(GuiGraphicsExtractor context, int centerX, int centerY) {
         int x = centerX + (int)Math.round(this.cursorX);
         int y = centerY + (int)Math.round(this.cursorY);
         this.drawFilledCircle(context, x, y, 4, this.fade.apply(-16777216));
         this.drawFilledCircle(context, x, y, 2, this.fade.apply(((SettingColor)this.textColor.get()).getPacked()));
     }
 
-    private void drawFilledCircle(GuiGraphics context, int centerX, int centerY, int radius, int packedColor) {
+    private void drawFilledCircle(GuiGraphicsExtractor context, int centerX, int centerY, int radius, int packedColor) {
         int radiusSq = radius * radius;
         int runX = -1;
         int runTop = 0;
@@ -703,7 +703,7 @@ public class WheelPicker extends Module {
         }
     }
 
-    private void drawRing(GuiGraphics context, int centerX, int centerY, int outerRadius, int innerRadius, int packedColor) {
+    private void drawRing(GuiGraphicsExtractor context, int centerX, int centerY, int outerRadius, int innerRadius, int packedColor) {
         int outerSq = outerRadius * outerRadius;
         int innerSq = innerRadius * innerRadius;
         int runOuter = 0;
@@ -725,7 +725,7 @@ public class WheelPicker extends Module {
         this.fillRingRun(context, centerX, centerY, runOuter, runInner, runTop, outerRadius + 1, packedColor);
     }
 
-    private void fillRingRun(GuiGraphics context, int centerX, int centerY, int xOuter, int xInner, int top, int bottom, int packedColor) {
+    private void fillRingRun(GuiGraphicsExtractor context, int centerX, int centerY, int xOuter, int xInner, int top, int bottom, int packedColor) {
         if (xOuter > 0) {
             if (xInner <= 0) {
                 context.fill(centerX - xOuter, centerY + top, centerX + xOuter + 1, centerY + bottom, packedColor);
@@ -736,7 +736,7 @@ public class WheelPicker extends Module {
         }
     }
 
-    private void drawWheelSection(GuiGraphics context, int centerX, int centerY, int radius, int sectionIndex, int slotCount) {
+    private void drawWheelSection(GuiGraphicsExtractor context, int centerX, int centerY, int radius, int sectionIndex, int slotCount) {
         double sliceAngle = (Math.PI * 2) / slotCount;
         double startAngle = sectionIndex * sliceAngle - (Math.PI / 2) - sliceAngle / 2.0;
         double endAngle = startAngle + sliceAngle;
@@ -790,7 +790,7 @@ public class WheelPicker extends Module {
         }
     }
 
-    private void drawDivider(GuiGraphics context, int centerX, int centerY, double angle, int from, int to, int packedColor) {
+    private void drawDivider(GuiGraphicsExtractor context, int centerX, int centerY, double angle, int from, int to, int packedColor) {
         if (to > from) {
             double dx = Math.cos(angle);
             double dy = Math.sin(angle);
@@ -843,7 +843,7 @@ public class WheelPicker extends Module {
     }
 
     private void drawSectionLabel(
-        GuiGraphics context, int centerX, int centerY, int radius, int sectionIndex, int slotCount, WheelPicker.SlotConfig slot, float scale
+        GuiGraphicsExtractor context, int centerX, int centerY, int radius, int sectionIndex, int slotCount, WheelPicker.SlotConfig slot, float scale
     ) {
         double midAngle = Math.toRadians(sectionIndex * 360.0 / slotCount - 90.0);
         int labelRadius = radius * 2 / 3;
@@ -897,7 +897,7 @@ public class WheelPicker extends Module {
                 context.pose().pushMatrix();
                 context.pose().translate(labelX, currentY);
                 context.pose().scale(iconScaleValue, iconScaleValue);
-                context.renderItem(icon, -8, 0);
+                context.item(icon, -8, 0);
                 context.pose().popMatrix();
                 currentY += iconSize + spacing;
             }
@@ -908,7 +908,7 @@ public class WheelPicker extends Module {
                 context.pose().pushMatrix();
                 context.pose().translate(labelX, currentY);
                 context.pose().scale(textScaleValue, textScaleValue);
-                context.drawString(this.mc.font, label, -textWidth / 2, 0, this.fade.apply(textColor.getPacked()), false);
+                context.text(this.mc.font, label, -textWidth / 2, 0, this.fade.apply(textColor.getPacked()), false);
                 context.pose().popMatrix();
             }
         }

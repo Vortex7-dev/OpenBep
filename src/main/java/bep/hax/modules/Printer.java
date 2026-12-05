@@ -569,7 +569,7 @@ public class Printer extends Module {
                 } else {
                     this.walkSearch.reset();
                 }
-            } else if (!this.userSteering() && !(this.mc.screen instanceof AbstractContainerScreen)) {
+            } else if (!this.userSteering() && !(this.mc.gui.screen() instanceof AbstractContainerScreen)) {
                 if (!this.walking() && this.walkGraceTicks == 0 && this.nav().externalPathing()) {
                     this.walkSearch.reset();
                     this.walkIdleTicks = 0;

@@ -4,7 +4,7 @@ import bep.hax.modules.WebChat;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -20,7 +20,7 @@ public abstract class WebChatMixin {
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void onRenderChat(GuiGraphics context, DeltaTracker tickCounter, CallbackInfo ci) {
+    private void onRenderChat(GuiGraphicsExtractor context, DeltaTracker tickCounter, CallbackInfo ci) {
         Modules modules = Modules.get();
         if (modules != null) {
             WebChat webChat = (WebChat)modules.get(WebChat.class);

@@ -115,7 +115,7 @@ public final class Lang {
         vanillaFont = needsVanillaFont(loaded);
         if (vanillaFont != wasVanilla) {
             MeteorClient.EVENT_BUS.post(CustomFontChangedEvent.get());
-            if (MeteorClient.mc != null && MeteorClient.mc.screen instanceof WidgetScreen screen) {
+            if (MeteorClient.mc != null && MeteorClient.mc.gui.screen() instanceof WidgetScreen screen) {
                 screen.invalidate();
             }
         }

@@ -65,7 +65,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.equipment.Equippable;
@@ -652,7 +652,7 @@ public class ElytraBounce extends Module {
                         BlockPos goal = this.mc.player.blockPosition();
                         double currDistance = (Double)this.distance.get();
                         if (this.portalTrap != null) {
-                            currDistance += this.mc.player.position().distanceTo(this.portalTrap.getCenter());
+                            currDistance += this.mc.player.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(this.portalTrap));
                             this.portalTrap = null;
                             this.info("Pathing around portal.", new Object[0]);
                         }
@@ -665,12 +665,12 @@ public class ElytraBounce extends Module {
                             }
 
                             Vec3 unitYawVec = Utils.yawToDirection((Double)this.yaw.get());
-                            Vec3 travelVec = this.mc.player.position().subtract(this.startPos.getCenter());
+                            Vec3 travelVec = this.mc.player.position().subtract(net.minecraft.world.phys.Vec3.atCenterOf(this.startPos));
                             double parallelCurrPosDot = travelVec.multiply(new Vec3(1.0, 0.0, 1.0)).dot(unitYawVec);
                             Vec3 parallelCurrPosComponent = unitYawVec.scale(parallelCurrPosDot);
-                            Vec3 pos = this.startPos.getCenter().add(parallelCurrPosComponent);
+                            Vec3 pos = net.minecraft.world.phys.Vec3.atCenterOf(this.startPos).add(parallelCurrPosComponent);
                             pos = Utils.positionInDirection(pos, (Double)this.yaw.get(), currDistance);
-                            goal = new BlockPos((int)Math.floor(pos.x), this.targetY, (int)Math.floor(pos.z));
+                            goal = new BlockPos((int)Math.floor(pos.x()), this.targetY, (int)Math.floor(pos.z()));
                             currDistance++;
                             if (this.mc.level.getBlockState(goal).getBlock() == Blocks.VOID_AIR) {
                                 this.waitingForChunksToLoad = true;
@@ -1979,7 +1979,7 @@ public class ElytraBounce extends Module {
                                         this.mc.player.inventoryMenu.getStateId() - 1,
                                         (short)-999,
                                         (byte)0,
-                                        ClickType.PICKUP,
+                                        ContainerInput.PICKUP,
                                         Int2ObjectMaps.emptyMap(),
                                         HashedStack.EMPTY
                                     )
@@ -2135,7 +2135,7 @@ public class ElytraBounce extends Module {
                 for (int x = 0; x < 16; x++) {
                     for (int z = 0; z < 16; z++) {
                         for (int y = scanY; y < scanY + 3; y++) {
-                            BlockPos position = new BlockPos(pos.x * 16 + x, y, pos.z * 16 + z);
+                            BlockPos position = new BlockPos(pos.x() * 16 + x, y, pos.z() * 16 + z);
                             if (!(
                                     Utils.distancePointToDirection(Vec3.atLowerCornerOf(position), moveDir, this.mc.player.position())
                                         > ((Integer)this.portalScanWidth.get()).intValue()

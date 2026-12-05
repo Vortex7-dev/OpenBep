@@ -120,7 +120,7 @@ public class ZigZag extends AreaLoaderMode {
                 this.calculateNextWaypoint(legLength, rowGap);
             } else {
                 Utils.setPressed(this.mc.options.keyUp, true);
-                this.mc.player.setYRot((float)Rotations.getYaw(this.nextWaypointTarget.getCenter()));
+                this.mc.player.setYRot((float)Rotations.getYaw(net.minecraft.world.phys.Vec3.atCenterOf(nextWaypointTarget)));
             }
         }
     }

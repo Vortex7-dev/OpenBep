@@ -15,7 +15,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 
 public class LastSeen2b2t extends Command {
     private static final String API_ENDPOINT = "/seen?playerName=";
@@ -24,12 +24,12 @@ public class LastSeen2b2t extends Command {
         super("lastseen2b2t", "Check when a player was last seen on 2b2t.", new String[]{"ls", "seen", "lastseen"});
     }
 
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.then(
             argument("player", StringArgumentType.word())
                 .suggests(
                     (ctx, suggestionsBuilder) -> mc.getConnection() != null
-                        ? SharedSuggestionProvider.suggest(mc.getConnection().getOnlinePlayers().stream().map(entry -> entry.getProfile().name()), suggestionsBuilder)
+                        ? net.minecraft.commands.SharedSuggestionProvider.suggest(mc.getConnection().getOnlinePlayers().stream().map(entry -> entry.getProfile().name()), suggestionsBuilder)
                         : suggestionsBuilder.buildFuture()
                 )
                 .executes(ctx -> {

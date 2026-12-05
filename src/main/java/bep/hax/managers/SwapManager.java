@@ -458,7 +458,7 @@ public class SwapManager {
     static boolean blocksAttack(Packet<?> packet) {
         if (packet instanceof ServerboundUseItemPacket || packet instanceof ServerboundUseItemOnPacket) {
             return true;
-        } else if (packet instanceof ServerboundInteractPacket && !((InventoryManager.IPlayerInteractEntityC2SPacket)packet).isAttackPacket()) {
+        } else if (packet instanceof ServerboundInteractPacket && !((InventoryManager.IPlayerInteractEntityC2SPacket)(Object)packet).isAttackPacket()) {
             return true;
         } else if (packet instanceof ServerboundPlayerActionPacket action) {
             return switch (action.getAction()) {

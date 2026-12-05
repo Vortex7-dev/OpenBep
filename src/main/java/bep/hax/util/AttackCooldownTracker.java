@@ -80,7 +80,7 @@ public final class AttackCooldownTracker {
                         this.ticker.held(this.player.getInventory().getItem(slot).getItem());
                     }
                 } else {
-                    if (packet instanceof ServerboundInteractPacket attack && ((InventoryManager.IPlayerInteractEntityC2SPacket)attack).isAttackPacket()) {
+                    if (packet instanceof ServerboundInteractPacket attack && ((InventoryManager.IPlayerInteractEntityC2SPacket)(Object)attack).isAttackPacket()) {
                         VanillaCrystalAttack.onAttackSent(
                             attack, this.ticker.ticks(), strength(this.ticker.ticks(), this.player.getAttributeValue(Attributes.ATTACK_SPEED))
                         );
@@ -117,7 +117,7 @@ public final class AttackCooldownTracker {
     }
 
     private static boolean isAttack(Packet<?> packet) {
-        return packet instanceof ServerboundInteractPacket && ((InventoryManager.IPlayerInteractEntityC2SPacket)packet).isAttackPacket();
+        return packet instanceof ServerboundInteractPacket && ((InventoryManager.IPlayerInteractEntityC2SPacket)(Object)packet).isAttackPacket();
     }
 
     static boolean resetsCharge(Action action, Direction direction) {

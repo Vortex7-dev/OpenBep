@@ -23,6 +23,7 @@ import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
@@ -276,7 +277,7 @@ public class MountFly extends Module {
                 rider instanceof LivingEntity,
                 rider instanceof AbstractBoat,
                 rider instanceof AbstractMinecart,
-                rider.getType() == EntityType.ARMOR_STAND || rider.getType() == EntityType.BAT || rider.getType() == EntityType.PARROT
+                rider.getType() == EntityTypes.ARMOR_STAND || rider.getType() == EntityTypes.BAT || rider.getType() == EntityTypes.PARROT
             );
             if (rider.isAlive()
                 && GrimPigStack.arms(true, pushable, rider.getRootVehicle() == boat.getRootVehicle(), boat.hasPassenger(rider))

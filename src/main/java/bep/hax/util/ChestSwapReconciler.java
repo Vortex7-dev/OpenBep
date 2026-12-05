@@ -37,7 +37,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResult.Success;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -110,7 +110,7 @@ public final class ChestSwapReconciler {
                 && equipment.swappable()
                 && equipment.slot() == EquipmentSlot.CHEST
                 && MeteorClient.mc.player.canUseSlot(EquipmentSlot.CHEST)
-                && equipment.canBeEquippedBy(MeteorClient.mc.player.getType())
+                && equipment.canBeEquippedBy(MeteorClient.mc.player.getType().builtInRegistryHolder())
                 && !held.isEmpty()
                 && held.getCount() == 1
                 && !held.has(DataComponents.CONSUMABLE)
@@ -357,7 +357,7 @@ public final class ChestSwapReconciler {
                             menu.getStateId() - 1,
                             (short)-999,
                             (byte)0,
-                            ClickType.PICKUP,
+                            ContainerInput.PICKUP,
                             Int2ObjectMaps.emptyMap(),
                             HashedStack.EMPTY
                         )

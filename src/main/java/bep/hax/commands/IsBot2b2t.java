@@ -9,7 +9,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.util.List;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 
 public class IsBot2b2t extends Command {
     private static final String API_ENDPOINT = "/bots/month";
@@ -18,7 +18,7 @@ public class IsBot2b2t extends Command {
         super("isbot2b2t", "Check if a player is a suspected bot on 2b2t.", new String[]{"isbot", "bot", "bots"});
     }
 
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.then(literal("list").executes(ctx -> {
             this.executeBotsList();
             return 1;
@@ -27,7 +27,7 @@ public class IsBot2b2t extends Command {
             argument("player", StringArgumentType.word())
                 .suggests(
                     (ctx, suggestionsBuilder) -> mc.getConnection() != null
-                        ? SharedSuggestionProvider.suggest(mc.getConnection().getOnlinePlayers().stream().map(entry -> entry.getProfile().name()), suggestionsBuilder)
+                        ? net.minecraft.commands.SharedSuggestionProvider.suggest(mc.getConnection().getOnlinePlayers().stream().map(entry -> entry.getProfile().name()), suggestionsBuilder)
                         : suggestionsBuilder.buildFuture()
                 )
                 .executes(ctx -> {

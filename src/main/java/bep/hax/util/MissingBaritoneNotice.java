@@ -61,7 +61,7 @@ public final class MissingBaritoneNotice {
 
     private void showToast() {
         try {
-            MeteorClient.mc.getToastManager().addToast(new Builder("BepHax is disabled").text("Baritone is missing").duration(15000L).build());
+            MeteorClient.mc.gui.toastManager().addToast(new Builder("BepHax is disabled").text("Baritone is missing").duration(15000L).build());
         } catch (Throwable var2) {
             Bep.LOG.warn("Could not show the missing Baritone toast", var2);
         }

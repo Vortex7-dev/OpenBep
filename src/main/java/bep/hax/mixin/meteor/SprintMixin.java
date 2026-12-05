@@ -105,7 +105,7 @@ public abstract class SprintMixin extends Module {
     )
     private void bephax$onPacketSend(Send event) {
         if (!event.isCancelled() && event.packet instanceof ServerboundInteractPacket packet) {
-            InventoryManager.IPlayerInteractEntityC2SPacket accessor = (InventoryManager.IPlayerInteractEntityC2SPacket)packet;
+            InventoryManager.IPlayerInteractEntityC2SPacket accessor = (InventoryManager.IPlayerInteractEntityC2SPacket)(Object)packet;
             if (accessor.isAttackPacket()) {
                 if (!VanillaCrystalAttack.isActive() && !this.bephax$animationResetEnabled()) {
                     this.bephax$bypassed = this.bephax$resetCooldownView(accessor.getTargetEntityId());
@@ -122,7 +122,7 @@ public abstract class SprintMixin extends Module {
         cancellable = true
     )
     private void bephax$blockUnsprintOnHit(Send event, CallbackInfo ci) {
-        if (event.packet instanceof ServerboundInteractPacket packet && ((InventoryManager.IPlayerInteractEntityC2SPacket)packet).isAttackPacket()) {
+        if (event.packet instanceof ServerboundInteractPacket packet && ((InventoryManager.IPlayerInteractEntityC2SPacket)(Object)packet).isAttackPacket()) {
             if (VanillaCrystalAttack.isActive() || this.bephax$animationResetEnabled() || this.bephax$shouldTakeVanillaSlow()) {
                 ci.cancel();
             }
@@ -136,7 +136,7 @@ public abstract class SprintMixin extends Module {
     )
     private void bephax$blockResprintOnHit(Sent event, CallbackInfo ci) {
         if (event.packet instanceof ServerboundInteractPacket packet
-            && ((InventoryManager.IPlayerInteractEntityC2SPacket)packet).isAttackPacket()
+            && ((InventoryManager.IPlayerInteractEntityC2SPacket)(Object)packet).isAttackPacket()
             && (VanillaCrystalAttack.isActive() || this.bephax$animationResetEnabled())) {
             ci.cancel();
         }

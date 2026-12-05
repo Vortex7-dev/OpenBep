@@ -38,7 +38,7 @@ import net.minecraft.network.protocol.game.ClientboundLevelEventPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.Item;
@@ -483,7 +483,7 @@ public class AutoSmith extends Module {
             this.resetSmithing();
         } else if (this.session.failure() != null && this.session.active()) {
             this.abortSmithing(this.session.failure());
-        } else if (!(this.mc.screen instanceof SmithingScreen && this.mc.player.containerMenu instanceof SmithingMenu ss)) {
+        } else if (!(this.mc.gui.screen() instanceof SmithingScreen && this.mc.player.containerMenu instanceof SmithingMenu ss)) {
             this.session.release();
             this.resetSmithing();
         } else if (!this.notified) {
@@ -639,7 +639,7 @@ public class AutoSmith extends Module {
 
     private boolean click(SmithingMenu menu, int slot) {
         ItemStack before = menu.getSlot(slot).getItem().copy();
-        if (!this.session.click(slot, 0, ClickType.QUICK_MOVE, slot == 3 ? -1 : 3)) {
+        if (!this.session.click(slot, 0, ContainerInput.QUICK_MOVE, slot == 3 ? -1 : 3)) {
             return false;
         } else if (ItemStack.matches(before, menu.getSlot(slot).getItem())) {
             this.abortSmithing("Smithing transfer made no progress. Free inventory space before restarting.");
@@ -839,7 +839,7 @@ public class AutoSmith extends Module {
                                 handler.getStateId(),
                                 Shorts.checkedCast(0L),
                                 SignedBytes.checkedCast(0L),
-                                ClickType.QUICK_MOVE,
+                                ContainerInput.QUICK_MOVE,
                                 changedSlots,
                                 this.hashStack(ItemStack.EMPTY)
                             );
@@ -858,7 +858,7 @@ public class AutoSmith extends Module {
                                 handler.getStateId(),
                                 Shorts.checkedCast(2L),
                                 SignedBytes.checkedCast(0L),
-                                ClickType.QUICK_MOVE,
+                                ContainerInput.QUICK_MOVE,
                                 changedSlots,
                                 this.hashStack(ItemStack.EMPTY)
                             );
@@ -906,7 +906,7 @@ public class AutoSmith extends Module {
                                 handler.getStateId(),
                                 Shorts.checkedCast(3L),
                                 SignedBytes.checkedCast(0L),
-                                ClickType.QUICK_MOVE,
+                                ContainerInput.QUICK_MOVE,
                                 changedSlots,
                                 this.hashStack(ItemStack.EMPTY)
                             );
@@ -943,7 +943,7 @@ public class AutoSmith extends Module {
                                         handler.getStateId(),
                                         Shorts.checkedCast(n),
                                         SignedBytes.checkedCast(0L),
-                                        ClickType.QUICK_MOVE,
+                                        ContainerInput.QUICK_MOVE,
                                         changedSlots,
                                         this.hashStack(ItemStack.EMPTY)
                                     );
@@ -978,7 +978,7 @@ public class AutoSmith extends Module {
                                         handler.getStateId(),
                                         Shorts.checkedCast(nx),
                                         SignedBytes.checkedCast(0L),
-                                        ClickType.QUICK_MOVE,
+                                        ContainerInput.QUICK_MOVE,
                                         changedSlots,
                                         this.hashStack(ItemStack.EMPTY)
                                     );
@@ -1016,7 +1016,7 @@ public class AutoSmith extends Module {
                                     handler.getStateId(),
                                     Shorts.checkedCast(nxx),
                                     SignedBytes.checkedCast(0L),
-                                    ClickType.QUICK_MOVE,
+                                    ContainerInput.QUICK_MOVE,
                                     changedSlots,
                                     this.hashStack(ItemStack.EMPTY)
                                 );

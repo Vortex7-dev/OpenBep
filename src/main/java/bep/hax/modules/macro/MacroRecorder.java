@@ -22,7 +22,6 @@ import net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
-import net.minecraft.network.protocol.game.ServerboundInteractPacket.Handler;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
 import net.minecraft.network.protocol.game.ServerboundRenameItemPacket;
@@ -172,7 +171,7 @@ public class MacroRecorder extends Module {
                 frame.using = this.mc.options.keyUse.isDown();
                 frame.attacking = this.mc.options.keyAttack.isDown();
                 frame.selectedSlot = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
-                frame.currentScreenClass = this.mc.screen != null ? this.mc.screen.getClass().getSimpleName() : null;
+                frame.currentScreenClass = this.mc.gui.screen() != null ? this.mc.gui.screen().getClass().getSimpleName() : null;
                 synchronized (this.pendingActions) {
                     frame.actions.addAll(this.pendingActions);
                     this.pendingActions.clear();
@@ -209,7 +208,7 @@ public class MacroRecorder extends Module {
                     String screenHandler = this.mc.player != null && this.mc.player.containerMenu != null
                         ? this.mc.player.containerMenu.getClass().getSimpleName()
                         : "Unknown";
-                    action = MacroAction.clickSlot(packet.slotNum(), packet.buttonNum(), packet.clickType().name(), screenHandler);
+                    action = MacroAction.clickSlot(packet.slotNum(), packet.buttonNum(), packet.containerInput().name(), screenHandler);
                 } else if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof ServerboundContainerButtonClickPacket packet) {
                     action = MacroAction.containerButton(packet.buttonId());
                 } else if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof ServerboundRenameItemPacket packet) {
@@ -255,7 +254,7 @@ public class MacroRecorder extends Module {
                     && event.packet instanceof ServerboundInteractPacket packetx
                     && this.mc.player != null
                     && this.mc.level != null) {
-                    InventoryManager.IPlayerInteractEntityC2SPacket accessor = (InventoryManager.IPlayerInteractEntityC2SPacket)packetx;
+                    InventoryManager.IPlayerInteractEntityC2SPacket accessor = (InventoryManager.IPlayerInteractEntityC2SPacket)(Object)packetx;
                     int entityId = accessor.getTargetEntityId();
                     Entity entity = this.mc.level.getEntity(entityId);
                     if (entity != null) {
@@ -266,23 +265,14 @@ public class MacroRecorder extends Module {
                         action = MacroAction.interactEntity(type, dx, dy, dz, entity.getX(), entity.getY(), entity.getZ(), "MAIN_HAND");
                         action.entityUuid = entity.getStringUUID();
                         final MacroAction recorded = action;
-                        packetx.dispatch(new Handler() {
-                            public void onInteraction(InteractionHand hand) {
-                                recorded.hand = hand.name();
-                            }
-
-                            public void onInteraction(InteractionHand hand, Vec3 pos) {
-                                recorded.hand = hand.name();
-                                recorded.hasEntityHit = true;
-                                recorded.hitX = pos.x;
-                                recorded.hitY = pos.y;
-                                recorded.hitZ = pos.z;
-                            }
-
-                            public void onAttack() {
-                                recorded.type = MacroAction.Type.ATTACK_ENTITY;
-                            }
-                        });
+                        recorded.hand = packetx.hand().name();
+                        Vec3 hit = packetx.location();
+                        if (hit != null) {
+                            recorded.hasEntityHit = true;
+                            recorded.hitX = hit.x;
+                            recorded.hitY = hit.y;
+                            recorded.hitZ = hit.z;
+                        }
                     }
                 }
 

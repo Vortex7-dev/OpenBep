@@ -6,7 +6,7 @@ import bep.hax.util.InventoryManager;
 import meteordevelopment.meteorclient.MeteorClient;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 
@@ -75,7 +75,7 @@ final class AutoRegearEquipmentExchange {
                         int slot = this.step == 1 ? 6 : this.sourceSlot;
                         ItemStack beforeSlot = this.menu.getSlot(slot).getItem().copy();
                         ItemStack beforeCursor = this.menu.getCarried().copy();
-                        if (!InventoryManager.getInstance().click(this.menu, slot, 0, ClickType.PICKUP)) {
+                        if (!InventoryManager.getInstance().click(this.menu, slot, 0, ContainerInput.PICKUP)) {
                             if (MeteorClient.mc.player == this.player && this.player.containerMenu == this.menu) {
                                 this.menu.getSlot(slot).setByPlayer(beforeSlot);
                                 this.menu.setCarried(beforeCursor);

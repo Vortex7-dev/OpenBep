@@ -303,10 +303,10 @@ public abstract class AutoSignMixin extends Module {
             PendingSignData pending = this.pendingQueue.peek();
             if (pending != null && this.tickCounter >= pending.ticksRemaining) {
                 this.pendingQueue.poll();
-                if (this.mc.screen == this.bephax$pendingEditor) {
+                if (this.mc.gui.screen() == this.bephax$pendingEditor) {
                     ((AbstractSignEditScreenAccessor)this.bephax$pendingEditor).setMessages((String[])pending.text.clone());
                     String[] template = this.text;
-                    this.mc.setScreen(null);
+                    this.mc.gui.setScreen(null);
                     if (this.useCustomText == null || !(Boolean)this.useCustomText.get()) {
                         this.text = template;
                     }

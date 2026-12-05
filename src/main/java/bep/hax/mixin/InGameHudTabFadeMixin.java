@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -23,7 +23,7 @@ public class InGameHudTabFadeMixin {
         method = {"renderTabList"},
         at = {@At("HEAD")}
     )
-    private void bephax$advanceTabFade(GuiGraphics context, DeltaTracker tickCounter, CallbackInfo ci) {
+    private void bephax$advanceTabFade(GuiGraphicsExtractor context, DeltaTracker tickCounter, CallbackInfo ci) {
         boolean targetVisible = Minecraft.getInstance().options.keyPlayerList.isDown();
         BetterTabConfigHolder.updateFade(targetVisible);
     }

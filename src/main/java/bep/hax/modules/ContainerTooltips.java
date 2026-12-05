@@ -23,7 +23,7 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.misc.Keybind;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
@@ -313,7 +313,7 @@ public class ContainerTooltips extends Module {
     }
 
     private boolean isInContainerScreen() {
-        if (this.mc.screen == null) {
+        if (this.mc.gui.screen() == null) {
             return false;
         } else {
             return this.mc.player == null ? false : this.mc.player.containerMenu != this.mc.player.inventoryMenu;
@@ -357,14 +357,14 @@ public class ContainerTooltips extends Module {
     @EventHandler
     private void onRender2D(Render2DEvent event) {
         if (this.mc.player != null && this.mc.level != null) {
-            if ((Boolean)this.hideInScreens.get() && this.mc.screen != null) {
+            if ((Boolean)this.hideInScreens.get() && this.mc.gui.screen() != null) {
                 this.currentTooltip = null;
             } else if (!(Boolean)this.showAutomatically.get() && !((Keybind)this.showKey.get()).isPressed()) {
                 this.currentTooltip = null;
             } else {
                 this.updateTooltipData();
                 if (this.currentTooltip != null) {
-                    this.renderTooltip(event.drawContext, this.currentTooltip);
+                    this.renderTooltip(event.graphics, this.currentTooltip);
                 }
             }
         }
@@ -468,7 +468,7 @@ public class ContainerTooltips extends Module {
         }
     }
 
-    private void renderTooltip(GuiGraphics drawContext, ContainerTooltips.TooltipData data) {
+    private void renderTooltip(GuiGraphicsExtractor drawContext, ContainerTooltips.TooltipData data) {
         Font textRenderer = this.mc.font;
         int screenWidth = this.mc.getWindow().getGuiScaledWidth();
         int screenHeight = this.mc.getWindow().getGuiScaledHeight();
@@ -529,25 +529,25 @@ public class ContainerTooltips extends Module {
 
         x = Math.max(12, Math.min(x, screenWidth - contentWidth - 12)) + (Integer)this.offsetX.get();
         y = Math.max(12, Math.min(y, screenHeight - totalHeight - 12)) + (Integer)this.offsetY.get();
-        TooltipRenderUtil.renderTooltipBackground(drawContext, x, y, contentWidth, totalHeight, null);
+        TooltipRenderUtil.extractTooltipBackground(drawContext, x, y, contentWidth, totalHeight, null);
         int currentY = y;
         if ((Boolean)this.showContainerName.get() && data.name != null) {
-            drawContext.drawString(textRenderer, data.name, x, y, -1, true);
+            drawContext.text(textRenderer, data.name, x, y, -1, true);
             currentY = y + 9 + 2;
         }
 
         if (data.position != null) {
-            drawContext.drawString(textRenderer, data.position, x, currentY, -8355712, true);
+            drawContext.text(textRenderer, data.position, x, currentY, -8355712, true);
             currentY += 9 + 1;
         }
 
         if (data.lastUpdated != null) {
-            drawContext.drawString(textRenderer, data.lastUpdated, x, currentY, -8355712, true);
+            drawContext.text(textRenderer, data.lastUpdated, x, currentY, -8355712, true);
             currentY += 9 + 1;
         }
 
         if (data.items.isEmpty()) {
-            drawContext.drawString(textRenderer, emptyText, x, currentY + 2, -8355712, true);
+            drawContext.text(textRenderer, emptyText, x, currentY + 2, -8355712, true);
         } else {
             int backgroundY = currentY;
             drawContext.fill(x, currentY, x + itemsOnRow * 18 + 2, currentY + rows * 18 + 2, -7631989);
@@ -560,8 +560,8 @@ public class ContainerTooltips extends Module {
                     int itemX = x + col * 18 + 2;
                     int itemY = backgroundY + row * 18 + 2;
                     drawContext.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_TEXTURE, itemX, itemY, 18, 18);
-                    drawContext.renderItem(stack, itemX + 1, itemY + 1);
-                    drawContext.renderItemDecorations(textRenderer, stack, itemX + 1, itemY + 1);
+                    drawContext.item(stack, itemX + 1, itemY + 1);
+                    drawContext.itemDecorations(textRenderer, stack, itemX + 1, itemY + 1);
                     if (shulkerOverview != null && this.isShulkerBox(stack)) {
                         shulkerOverview.renderShulkerOverlay(drawContext, itemX + 1, itemY + 1, stack);
                     }

@@ -60,7 +60,7 @@ import net.minecraft.world.InteractionResult.SwingSource;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -1428,7 +1428,7 @@ public class StashMover extends Module {
 
     private ChestMenu acceptOpenedMenu(int expectedSlots) {
         AbstractContainerMenu menu = this.mc.player.containerMenu;
-        boolean shown = this.mc.screen instanceof ContainerScreen screen && screen.getMenu() == menu;
+        boolean shown = this.mc.gui.screen() instanceof ContainerScreen screen && screen.getMenu() == menu;
         boolean matches = menu instanceof ChestMenu chest
             && StashMoverGuards.menuMatches(this.openTarget != null, menu != this.openedMenu, shown, chest.getRowCount(), expectedSlots);
         this.openTarget = null;
@@ -1717,7 +1717,7 @@ public class StashMover extends Module {
             if (!reserved && !DeepSwapManager.getInstance().reserveInventoryClick(false)) {
                 return false;
             } else {
-                this.mc.gameMode.handleInventoryMouseClick(menu.containerId, slot.index, 0, ClickType.QUICK_MOVE, this.mc.player);
+                this.mc.gameMode.handleContainerInput(menu.containerId, slot.index, 0, ContainerInput.QUICK_MOVE, this.mc.player);
                 return true;
             }
         } else {
@@ -1762,7 +1762,7 @@ public class StashMover extends Module {
     }
 
     private void handleInputTransferringItems() {
-        if (!(this.mc.screen instanceof ContainerScreen)) {
+        if (!(this.mc.gui.screen() instanceof ContainerScreen)) {
             if (this.currentContainer != null && !this.currentContainer.isEmpty && !this.currentContainer.isFull) {
                 boolean inventoryHasSpace = false;
 
@@ -1871,7 +1871,7 @@ public class StashMover extends Module {
                     for (int i = 0; i < 36; i++) {
                         ItemStack stack = this.mc.player.getInventory().getItem(i);
                         if (this.isDroppableNonShulker(stack)) {
-                            String name = stack.getItem().getName().getString();
+                            String name = stack.getHoverName().getString();
                             if (!this.dropInventoryStack(i)) {
                                 return;
                             }
@@ -1892,7 +1892,7 @@ public class StashMover extends Module {
                     for (int ix = 0; ix < 36; ix++) {
                         ItemStack stack = this.mc.player.getInventory().getItem(ix);
                         if (this.isDroppableNonShulker(stack)) {
-                            String name = stack.getItem().getName().getString();
+                            String name = stack.getHoverName().getString();
                             if (!this.dropInventoryStack(ix)) {
                                 return;
                             }
@@ -2156,7 +2156,7 @@ public class StashMover extends Module {
     }
 
     private void handleFillingEnderChest() {
-        if (!(this.mc.screen instanceof ContainerScreen)) {
+        if (!(this.mc.gui.screen() instanceof ContainerScreen)) {
             this.checkNextStepAfterEnderChest();
         } else if (this.readyForContainerAction()) {
             this.lookAtBlockReal(this.enderChestPos);
@@ -2275,7 +2275,7 @@ public class StashMover extends Module {
     }
 
     private void handleEmptyingEnderChest() {
-        if (!(this.mc.screen instanceof ContainerScreen)) {
+        if (!(this.mc.gui.screen() instanceof ContainerScreen)) {
             this.currentState = StashMover.ProcessState.OUTPUT_PROCESS;
         } else if (this.readyForContainerAction()) {
             this.lookAtBlockReal(this.enderChestPos);
@@ -3102,7 +3102,7 @@ public class StashMover extends Module {
     }
 
     private void handleOutputTransferringItems() {
-        if (!(this.mc.screen instanceof ContainerScreen)) {
+        if (!(this.mc.gui.screen() instanceof ContainerScreen)) {
             if (this.currentContainer != null && !this.currentContainer.isFull) {
                 boolean hasItems = false;
 
@@ -3291,7 +3291,7 @@ public class StashMover extends Module {
                         return true;
                     }
 
-                    this.mc.gameMode.handleInventoryMouseClick(this.mc.player.inventoryMenu.containerId, emptySlot, 0, ClickType.PICKUP, this.mc.player);
+                    this.mc.gameMode.handleContainerInput(this.mc.player.inventoryMenu.containerId, emptySlot, 0, ContainerInput.PICKUP, this.mc.player);
                 } else if (!this.swapPlayerSlots(45, emptySlot)) {
                     return true;
                 }
@@ -3738,23 +3738,7 @@ public class StashMover extends Module {
     }
 
     private boolean isShulkerBox(Item item) {
-        return item == Items.SHULKER_BOX
-            || item == Items.WHITE_SHULKER_BOX
-            || item == Items.ORANGE_SHULKER_BOX
-            || item == Items.MAGENTA_SHULKER_BOX
-            || item == Items.LIGHT_BLUE_SHULKER_BOX
-            || item == Items.YELLOW_SHULKER_BOX
-            || item == Items.LIME_SHULKER_BOX
-            || item == Items.PINK_SHULKER_BOX
-            || item == Items.GRAY_SHULKER_BOX
-            || item == Items.LIGHT_GRAY_SHULKER_BOX
-            || item == Items.CYAN_SHULKER_BOX
-            || item == Items.PURPLE_SHULKER_BOX
-            || item == Items.BLUE_SHULKER_BOX
-            || item == Items.BROWN_SHULKER_BOX
-            || item == Items.GREEN_SHULKER_BOX
-            || item == Items.RED_SHULKER_BOX
-            || item == Items.BLACK_SHULKER_BOX;
+        return item == Items.SHULKER_BOX || Items.DYED_SHULKER_BOX.asList().contains(item);
     }
 
     private BlockPos findNearbyEnderChest() {
@@ -4019,7 +4003,7 @@ public class StashMover extends Module {
             if (!slot0.isEmpty() && slot0.getItem() != Items.ENDER_PEARL) {
                 if (offhandStack.isEmpty()) {
                     if (this.swapPlayerSlots(36, 45)) {
-                        this.info("Moved %s from slot 0 to offhand", new Object[]{slot0.getItem().getName().getString()});
+                        this.info("Moved %s from slot 0 to offhand", new Object[]{slot0.getHoverName().getString()});
                     }
 
                     return true;
@@ -4042,7 +4026,7 @@ public class StashMover extends Module {
                         ItemStack stack = this.mc.player.getInventory().getItem(ix);
                         if (!stack.isEmpty() && stack.getItem() != Items.ENDER_PEARL) {
                             if (this.swapPlayerSlots(36 + ix, 45)) {
-                                this.info("Moved %s to offhand", new Object[]{stack.getItem().getName().getString()});
+                                this.info("Moved %s to offhand", new Object[]{stack.getHoverName().getString()});
                             }
 
                             return true;
@@ -4092,7 +4076,7 @@ public class StashMover extends Module {
             if (!DeepSwapManager.getInstance().reserveInventoryClick(false)) {
                 return false;
             } else {
-                this.mc.gameMode.handleInventoryMouseClick(this.mc.player.inventoryMenu.containerId, clickedSlot, button, ClickType.SWAP, this.mc.player);
+                this.mc.gameMode.handleContainerInput(this.mc.player.inventoryMenu.containerId, clickedSlot, button, ContainerInput.SWAP, this.mc.player);
                 return true;
             }
         } else {
@@ -4113,7 +4097,7 @@ public class StashMover extends Module {
             if (StashMover.this.mc.player != null
                 && StashMover.this.mc.level != null
                 && !StashMover.this.mc.player.isDeadOrDying()
-                && StashMover.this.mc.screen instanceof ContainerScreen
+                && StashMover.this.mc.gui.screen() instanceof ContainerScreen
                 && StashMover.this.mc.player.containerMenu != StashMover.this.mc.player.inventoryMenu) {
                 if (!StashMover.this.mc.player.containerMenu.getCarried().isEmpty()) {
                     StashMover.this.warning("Container left open: finish moving the cursor item before closing it.", new Object[0]);

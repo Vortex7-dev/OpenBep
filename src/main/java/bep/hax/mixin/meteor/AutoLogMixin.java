@@ -32,6 +32,7 @@ import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
 import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.monster.Creeper;
@@ -672,7 +673,7 @@ public abstract class AutoLogMixin extends Module {
                 ((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)new meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder()
                                 .name("entity-types"))
                             .description("Which entities to watch for."))
-                        .defaultValue(new EntityType[]{EntityType.TNT_MINECART})
+                        .defaultValue(new EntityType[]{EntityTypes.TNT_MINECART})
                         .visible(this.logEntities::get))
                     .build()
             );
@@ -1112,7 +1113,7 @@ public abstract class AutoLogMixin extends Module {
     @Unique
     private double bephaxHorizontalDistanceToTarget() {
         if (this.mc.player != null && this.position != null) {
-            Vec3 target = ((BlockPos)this.position.get()).getCenter();
+            Vec3 target = net.minecraft.world.phys.Vec3.atCenterOf((BlockPos)this.position.get());
             return new Vec3(this.mc.player.getX(), 0.0, this.mc.player.getZ())
                 .distanceTo(new Vec3(target.x, 0.0, target.z));
         } else {

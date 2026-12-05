@@ -162,14 +162,14 @@ public class RotationDetector extends Module {
         this.cacheLevel = this.mc.level;
         if (this.mc.level != null && this.mc.player != null) {
             int viewDist = (Integer)this.mc.options.renderDistance().get();
-            ChunkPos playerChunk = new ChunkPos(this.mc.player.blockPosition());
+            ChunkPos playerChunk = ChunkPos.containing(this.mc.player.blockPosition());
 
             for (int dx = -viewDist; dx <= viewDist; dx++) {
                 for (int dz = -viewDist; dz <= viewDist; dz++) {
-                    int cx = playerChunk.x + dx;
-                    int cz = playerChunk.z + dz;
+                    int cx = playerChunk.x() + dx;
+                    int cz = playerChunk.z() + dz;
                     if (this.mc.level.getChunk(cx, cz, ChunkStatus.FULL, false) != null) {
-                        this.pendingChunks.add(ChunkPos.asLong(cx, cz));
+                        this.pendingChunks.add(ChunkPos.pack(cx, cz));
                     }
                 }
             }
@@ -186,7 +186,7 @@ public class RotationDetector extends Module {
     @EventHandler
     private void onChunkData(ChunkDataEvent event) {
         this.syncLevel();
-        long key = ChunkPos.asLong(event.chunk().getPos().x, event.chunk().getPos().z);
+        long key = ChunkPos.pack(event.chunk().getPos().x(), event.chunk().getPos().z());
         this.chunkCache.remove(key);
         this.pendingChunks.add(key);
     }

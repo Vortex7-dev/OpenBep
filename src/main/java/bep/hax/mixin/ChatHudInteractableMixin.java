@@ -4,7 +4,7 @@ import bep.hax.util.BetterChatConfigHolder;
 import bep.hax.util.ChatFontRenderer;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.gui.ActiveTextCollector.Parameters;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.FormattedCharSequence;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class ChatHudInteractableMixin {
     @Shadow
     @Final
-    private GuiGraphics graphics;
+    private GuiGraphicsExtractor graphics;
 
     public ChatHudInteractableMixin() {
     }

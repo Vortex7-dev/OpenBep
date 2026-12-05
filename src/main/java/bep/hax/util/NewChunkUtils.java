@@ -88,7 +88,7 @@ public final class NewChunkUtils {
         } else if (BIOME_SCAN != null && BLOCKSTATE_SCAN != null) {
             try {
                 if (paletteNewChunks.isEnabled()
-                    && paletteNewChunks.isNewChunk(chunk.getPos().x, chunk.getPos().z, dimension)
+                    && paletteNewChunks.isNewChunk(chunk.getPos().x(), chunk.getPos().z(), dimension)
                     && hasModernTerrain(chunk, dimension)) {
                     return true;
                 } else if (dimension != Level.OVERWORLD) {

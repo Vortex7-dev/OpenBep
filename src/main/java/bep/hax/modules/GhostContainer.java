@@ -71,7 +71,7 @@ public class GhostContainer extends Module {
     public boolean canGhost() {
         if (this.mc.player == null || this.mc.level == null) {
             return false;
-        } else if (!(this.mc.screen instanceof AbstractContainerScreen)) {
+        } else if (!(this.mc.gui.screen() instanceof AbstractContainerScreen)) {
             return false;
         } else {
             AbstractContainerMenu handler = this.mc.player.containerMenu;
@@ -82,7 +82,7 @@ public class GhostContainer extends Module {
     public void ghostClose() {
         if (this.canGhost()) {
             int syncId = this.mc.player.containerMenu.containerId;
-            this.mc.setScreen(null);
+            this.mc.gui.setScreen(null);
             if ((Boolean)this.notify.get()) {
                 this.info("Container left open server-side (syncId (highlight)%d(default)).", new Object[]{syncId});
             }

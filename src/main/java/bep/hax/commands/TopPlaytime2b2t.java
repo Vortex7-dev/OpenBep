@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 
 public class TopPlaytime2b2t extends Command {
     private static final String API_TOP = "/playtime/top";
@@ -19,7 +19,7 @@ public class TopPlaytime2b2t extends Command {
         super("topplaytime2b2t", "View playtime leaderboard for 2b2t.", new String[]{"toppt", "leaderboard"});
     }
 
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.then(literal("month").executes(ctx -> {
             this.executeTop(true);
             return 1;

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 import meteordevelopment.meteorclient.events.render.Render2DEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.meteorclient.renderer.Renderer2D;
 import meteordevelopment.meteorclient.renderer.text.TextRenderer;
@@ -284,7 +285,7 @@ public class SignRender extends Module {
                 this.createClusters();
             }
 
-            this.renderSigns();
+            this.renderSigns(event.graphics);
         }
     }
 
@@ -384,7 +385,7 @@ public class SignRender extends Module {
             } else {
                 int x = (int)Math.floor(sign.screenX / radius);
                 int y = (int)Math.floor(sign.screenY / radius);
-                this.clusterNext[i] = this.clusterCells.put(ChunkPos.asLong(x, y), i + 1);
+                this.clusterNext[i] = this.clusterCells.put(ChunkPos.pack(x, y), i + 1);
             }
         }
 
@@ -398,7 +399,7 @@ public class SignRender extends Module {
 
                 for (int x = -1; x <= 1; x++) {
                     for (int y = -1; y <= 1; y++) {
-                        int entry = this.clusterCells.get(ChunkPos.asLong(cellX + x, cellY + y));
+                        int entry = this.clusterCells.get(ChunkPos.pack(cellX + x, cellY + y));
 
                         while (entry != 0) {
                             int j = entry - 1;
@@ -435,7 +436,10 @@ public class SignRender extends Module {
         this.clusterCandidates.clear();
     }
 
-    private void renderSigns() {
+    private GuiGraphicsExtractor bephaxGraphics;
+
+    private void renderSigns(GuiGraphicsExtractor graphics) {
+        this.bephaxGraphics = graphics;
         if (!this.visibleSigns.isEmpty()) {
             TextRenderer base = (TextRenderer)(this.forceDefaultFont.get() ? VanillaTextRenderer.INSTANCE : TextRenderer.get());
             TextRenderer textRenderer;
@@ -479,7 +483,7 @@ public class SignRender extends Module {
                 textRenderer.end();
             }
 
-            textRenderer.begin(scale, true, true);
+            textRenderer.begin(this.bephaxGraphics, scale, true, true);
             this.measureScale = scale;
             this.measureHeight = textRenderer.getHeight();
         }
@@ -519,7 +523,7 @@ public class SignRender extends Module {
         while (start < this.textDrawCount) {
             double scale = this.textDraws.get(start).scale;
             int next = -1;
-            textRenderer.begin(scale, false, true);
+            textRenderer.begin(this.bephaxGraphics, scale, false, true);
 
             try {
                 for (int i = start; i < this.textDrawCount; i++) {

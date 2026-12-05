@@ -150,7 +150,7 @@ public class Stripper extends Module {
         if (this.mc.player != null && this.mc.level != null && this.mc.gameMode != null) {
             Miner miner = (Miner)Modules.get().get(Miner.class);
             if (this.mc.player.isAlive()
-                && this.mc.screen == null
+                && this.mc.gui.screen() == null
                 && !this.mc.player.isUsingItem()
                 && !MiningInput.baritoneActive()
                 && (miner == null || !miner.isActive())) {

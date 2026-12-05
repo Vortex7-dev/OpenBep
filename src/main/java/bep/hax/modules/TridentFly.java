@@ -14,7 +14,7 @@ import meteordevelopment.meteorclient.events.packets.PacketEvent.Send;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
-import meteordevelopment.meteorclient.mixininterface.IVec3d;
+import meteordevelopment.meteorclient.mixininterface.IVec3;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
@@ -651,7 +651,7 @@ public class TridentFly extends Module {
     private void onMove(PlayerMoveEvent event) {
         if (event.type == MoverType.SELF) {
             if (this.hovering) {
-                ((IVec3d)event.movement).meteor$set(0.0, 0.0, 0.0);
+                ((IVec3)event.movement).meteor$set(0.0, 0.0, 0.0);
             }
         }
     }

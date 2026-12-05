@@ -883,12 +883,12 @@ public class VanityESP extends Module {
                         int durationTicks = 70;
                         this.initialScanChunksPerTick = Math.max(1, (int)Math.ceil((double)totalChunks / durationTicks));
 
-                        for (int cx = this.mc.player.chunkPosition().x - chunkRadius;
-                            cx <= this.mc.player.chunkPosition().x + chunkRadius;
+                        for (int cx = this.mc.player.chunkPosition().x() - chunkRadius;
+                            cx <= this.mc.player.chunkPosition().x() + chunkRadius;
                             cx++
                         ) {
-                            for (int cz = this.mc.player.chunkPosition().z - chunkRadius;
-                                cz <= this.mc.player.chunkPosition().z + chunkRadius;
+                            for (int cz = this.mc.player.chunkPosition().z() - chunkRadius;
+                                cz <= this.mc.player.chunkPosition().z() + chunkRadius;
                                 cz++
                             ) {
                                 this.initialScanQueue.addLast(new ChunkPos(cx, cz));
@@ -1091,7 +1091,7 @@ public class VanityESP extends Module {
     private void onBlockUpdate(BlockUpdateEvent event) {
         if (this.mc.level != null && this.mc.player != null && (Boolean)this.highlightOminousVaults.get()) {
             if (event.oldState.is(Blocks.VAULT) || event.newState.is(Blocks.VAULT)) {
-                this.pendingChunks.putIfAbsent(new ChunkPos(event.pos), 10);
+                this.pendingChunks.putIfAbsent(ChunkPos.containing(event.pos), 10);
             }
         }
     }
@@ -1476,29 +1476,29 @@ public class VanityESP extends Module {
         return stack == null
             ? false
             : stack.getItem() == Items.SHULKER_BOX
-                || stack.getItem() == Items.WHITE_SHULKER_BOX
-                || stack.getItem() == Items.ORANGE_SHULKER_BOX
-                || stack.getItem() == Items.MAGENTA_SHULKER_BOX
-                || stack.getItem() == Items.LIGHT_BLUE_SHULKER_BOX
-                || stack.getItem() == Items.YELLOW_SHULKER_BOX
-                || stack.getItem() == Items.LIME_SHULKER_BOX
-                || stack.getItem() == Items.PINK_SHULKER_BOX
-                || stack.getItem() == Items.GRAY_SHULKER_BOX
-                || stack.getItem() == Items.LIGHT_GRAY_SHULKER_BOX
-                || stack.getItem() == Items.CYAN_SHULKER_BOX
-                || stack.getItem() == Items.PURPLE_SHULKER_BOX
-                || stack.getItem() == Items.BLUE_SHULKER_BOX
-                || stack.getItem() == Items.BROWN_SHULKER_BOX
-                || stack.getItem() == Items.GREEN_SHULKER_BOX
-                || stack.getItem() == Items.RED_SHULKER_BOX
-                || stack.getItem() == Items.BLACK_SHULKER_BOX;
+                || stack.getItem() == Items.DYED_SHULKER_BOX.pick(net.minecraft.world.item.DyeColor.WHITE)
+                || stack.getItem() == Items.DYED_SHULKER_BOX.pick(net.minecraft.world.item.DyeColor.ORANGE)
+                || stack.getItem() == Items.DYED_SHULKER_BOX.pick(net.minecraft.world.item.DyeColor.MAGENTA)
+                || stack.getItem() == Items.DYED_SHULKER_BOX.pick(net.minecraft.world.item.DyeColor.LIGHT_BLUE)
+                || stack.getItem() == Items.DYED_SHULKER_BOX.pick(net.minecraft.world.item.DyeColor.YELLOW)
+                || stack.getItem() == Items.DYED_SHULKER_BOX.pick(net.minecraft.world.item.DyeColor.LIME)
+                || stack.getItem() == Items.DYED_SHULKER_BOX.pick(net.minecraft.world.item.DyeColor.PINK)
+                || stack.getItem() == Items.DYED_SHULKER_BOX.pick(net.minecraft.world.item.DyeColor.GRAY)
+                || stack.getItem() == Items.DYED_SHULKER_BOX.pick(net.minecraft.world.item.DyeColor.LIGHT_GRAY)
+                || stack.getItem() == Items.DYED_SHULKER_BOX.pick(net.minecraft.world.item.DyeColor.CYAN)
+                || stack.getItem() == Items.DYED_SHULKER_BOX.pick(net.minecraft.world.item.DyeColor.PURPLE)
+                || stack.getItem() == Items.DYED_SHULKER_BOX.pick(net.minecraft.world.item.DyeColor.BLUE)
+                || stack.getItem() == Items.DYED_SHULKER_BOX.pick(net.minecraft.world.item.DyeColor.BROWN)
+                || stack.getItem() == Items.DYED_SHULKER_BOX.pick(net.minecraft.world.item.DyeColor.GREEN)
+                || stack.getItem() == Items.DYED_SHULKER_BOX.pick(net.minecraft.world.item.DyeColor.RED)
+                || stack.getItem() == Items.DYED_SHULKER_BOX.pick(net.minecraft.world.item.DyeColor.BLACK);
     }
 
     private boolean scanChunkForVaults(ChunkPos chunkPos, int minY, int maxY) {
-        if (this.mc.level != null && this.mc.level.getChunkSource().hasChunk(chunkPos.x, chunkPos.z)) {
+        if (this.mc.level != null && this.mc.level.getChunkSource().hasChunk(chunkPos.x(), chunkPos.z())) {
             ChunkAccess chunk;
             try {
-                chunk = this.mc.level.getChunk(chunkPos.x, chunkPos.z);
+                chunk = this.mc.level.getChunk(chunkPos.x(), chunkPos.z());
             } catch (Exception var13) {
                 return false;
             }
@@ -1509,7 +1509,7 @@ public class VanityESP extends Module {
                 Set<BlockPos> foundVaults = new HashSet<>();
 
                 for (BlockEntity blockEntity : ((LevelChunk)chunk).getBlockEntities().values()) {
-                    if (blockEntity.getType() == BlockEntityType.VAULT) {
+                    if (blockEntity instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity) {
                         BlockPos pos = blockEntity.getBlockPos();
                         BlockState state = this.mc.level.getBlockState(pos);
                         Property<?> ominousProperty = null;
@@ -1869,7 +1869,7 @@ public class VanityESP extends Module {
                                 Renderer2D.COLOR.render();
                             }
 
-                            text.beginBig();
+                            text.beginBig(event.graphics);
                             text.render(cluster.label, -width / 2.0, -height, textColor, shadow);
                             text.end();
                             NametagUtils.end();

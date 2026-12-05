@@ -2,7 +2,7 @@ package bep.hax.util;
 
 import bep.hax.managers.MiningManager;
 import meteordevelopment.meteorclient.MeteorClient;
-import meteordevelopment.meteorclient.mixin.KeyBindingAccessor;
+import meteordevelopment.meteorclient.mixin.KeyMappingAccessor;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.phys.HitResult.Type;
@@ -13,7 +13,7 @@ public final class ActionInput {
 
     public static boolean pending() {
         return conflicts()
-            || MeteorClient.mc.screen instanceof AbstractContainerScreen
+            || MeteorClient.mc.gui.screen() instanceof AbstractContainerScreen
             || MeteorClient.mc.player.isUsingItem()
             || MeteorClient.mc.options.keyUse.isDown();
     }
@@ -45,11 +45,11 @@ public final class ActionInput {
     }
 
     private static boolean pressed(KeyMapping key) {
-        return pressed(key.isDown(), ((KeyBindingAccessor)key).meteor$getTimesPressed());
+        return pressed(key.isDown(), ((KeyMappingAccessor)key).meteor$getClickCount());
     }
 
     private static boolean clicked(KeyMapping key) {
-        return pressed(false, ((KeyBindingAccessor)key).meteor$getTimesPressed());
+        return pressed(false, ((KeyMappingAccessor)key).meteor$getClickCount());
     }
 
     static boolean pressed(boolean down, int queuedClicks) {

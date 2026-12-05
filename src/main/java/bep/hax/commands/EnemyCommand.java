@@ -4,14 +4,14 @@ import bep.hax.util.EnemyManager;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.commands.Command;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 
 public class EnemyCommand extends Command {
     public EnemyCommand() {
         super("enemy", "Manage friends marked as enemies", new String[0]);
     }
 
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.then(literal("add").then(argument("name", StringArgumentType.word()).executes(context -> {
             String name = (String)context.getArgument("name", String.class);
             if (EnemyManager.get().isEnemy(name)) {

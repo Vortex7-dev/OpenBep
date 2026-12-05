@@ -189,7 +189,7 @@ final class MacroPlaybackRules {
                     && click.containerId() == containerId
                     && click.slotNum() == action.slotId
                     && click.buttonNum() == action.button
-                    && click.clickType().name().equals(action.actionType)) {
+                    && click.containerInput().name().equals(action.actionType)) {
                     yield true;
                 }
 

@@ -26,9 +26,9 @@ import meteordevelopment.meteorclient.systems.friends.Friend;
 import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -175,8 +175,8 @@ public class ChatWindow extends LiveWindow {
             currentIndex = -1;
         } else {
             for (int i = 0; i < MINECRAFT_COLORS.length; i++) {
-                if (MINECRAFT_COLORS[i].isColor() && MINECRAFT_COLORS[i].getColor() != null) {
-                    int colorValue = MINECRAFT_COLORS[i].getColor() | 0xFF000000;
+                if (bep.hax.util.ChatColorPalette.isColor(MINECRAFT_COLORS[i]) && bep.hax.util.ChatColorPalette.getColor(MINECRAFT_COLORS[i]) != null) {
+                    int colorValue = bep.hax.util.ChatColorPalette.getColor(MINECRAFT_COLORS[i]) | 0xFF000000;
                     if (this.chatSettings.customColor == colorValue) {
                         currentIndex = i;
                         break;
@@ -191,8 +191,8 @@ public class ChatWindow extends LiveWindow {
             this.primaryColor = GuiUtil.getWindowColor(this.liveProfile.uuid);
             LiveMessage.LOG
                 .info("Reset window color for {} to default (0x{})", this.liveProfile.username, Integer.toHexString(this.primaryColor).toUpperCase());
-        } else if (MINECRAFT_COLORS[currentIndex].isColor() && MINECRAFT_COLORS[currentIndex].getColor() != null) {
-            this.chatSettings.customColor = MINECRAFT_COLORS[currentIndex].getColor() | 0xFF000000;
+        } else if (bep.hax.util.ChatColorPalette.isColor(MINECRAFT_COLORS[currentIndex]) && bep.hax.util.ChatColorPalette.getColor(MINECRAFT_COLORS[currentIndex]) != null) {
+            this.chatSettings.customColor = bep.hax.util.ChatColorPalette.getColor(MINECRAFT_COLORS[currentIndex]) | 0xFF000000;
             this.primaryColor = this.chatSettings.customColor;
             LiveMessage.LOG
                 .info(
@@ -397,7 +397,7 @@ public class ChatWindow extends LiveWindow {
         LivemessageGui.unreadMessages.put(this.liveProfile.uuid, 0);
     }
 
-    private void drawChatHistory(GuiGraphics context, int chatBoxX, int chatBoxY, int chatColorMe, int chatColorOther) {
+    private void drawChatHistory(GuiGraphicsExtractor context, int chatBoxX, int chatBoxY, int chatColorMe, int chatColorOther) {
         this.clickableLinks.clear();
         if (this.chatHistory.size() == 0) {
             this.drawText(context, Lang.f("You're chatting with %s", this.liveProfile.username), chatBoxX + 4, chatBoxY + 5, GuiUtil.getSingleRGB(96), false);
@@ -453,7 +453,7 @@ public class ChatWindow extends LiveWindow {
         }
     }
 
-    private void drawTextWithUrls(GuiGraphics context, String text, int x, int y, int baseColor) {
+    private void drawTextWithUrls(GuiGraphicsExtractor context, String text, int x, int y, int baseColor) {
         Matcher matcher = URL_PATTERN.matcher(text);
         int lastEnd = 0;
 
@@ -504,7 +504,7 @@ public class ChatWindow extends LiveWindow {
         return (int)(progress * 128.0F);
     }
 
-    private void drawProfilePic(GuiGraphics context, int x, int y) {
+    private void drawProfilePic(GuiGraphicsExtractor context, int x, int y) {
         boolean removeHat = this.lastMouseX > this.x + x
             && this.lastMouseX < this.x + x + 32
             && this.lastMouseY > this.y + y
@@ -515,12 +515,12 @@ public class ChatWindow extends LiveWindow {
         int displayY = Math.round(y - progress * 32.0F);
         PlayerInfo entry = this.mc.getConnection().getPlayerInfo(this.liveProfile.uuid);
         if (entry != null) {
-            PlayerFaceRenderer.draw(context, entry.getSkin(), displayX, displayY, displaySize, GuiUtil.fade(-1));
+            PlayerFaceExtractor.extractRenderState(context, entry.getSkin(), displayX, displayY, displaySize, GuiUtil.fade(-1));
         }
     }
 
     @Override
-    public void drawWindow(GuiGraphics context, int bgColor, int fgColor) {
+    public void drawWindow(GuiGraphicsExtractor context, int bgColor, int fgColor) {
         boolean online = LivemessageUtil.checkOnlineStatus(this.liveProfile.uuid);
         this.title = Lang.f("[DM] %s", this.liveProfile.username);
         int unreads = LivemessageGui.unreadMessages.getOrDefault(this.liveProfile.uuid, 0);
@@ -612,13 +612,13 @@ public class ChatWindow extends LiveWindow {
     }
 
     @Override
-    public void drawTextFields(GuiGraphics context) {
+    public void drawTextFields(GuiGraphicsExtractor context) {
         context.pose().translate(this.x, this.y);
         this.inputField.setTextColor(this.active ? -1 : -8355712);
         this.inputField.setX(8);
         this.inputField.setY(this.h - 13 - 2);
         this.inputField.setWidth(this.w - 18);
-        this.inputField.render(context, this.lastMouseX - this.x, this.lastMouseY - this.y, 0.0F);
+        this.inputField.extractWidgetRenderState(context, this.lastMouseX - this.x, this.lastMouseY - this.y, 0.0F);
         context.pose().translate(-this.x, -this.y);
     }
 

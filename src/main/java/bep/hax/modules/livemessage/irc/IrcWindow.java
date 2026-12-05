@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId;
@@ -169,7 +169,7 @@ public class IrcWindow extends LiveWindow {
     private void handleMentionNotification(IrcMessage msg) {
         if (IrcConfig.hasToastNotifications()) {
             Minecraft mc = Minecraft.getInstance();
-            ToastManager toastManager = mc.getToastManager();
+            ToastManager toastManager = mc.gui.toastManager();
             String senderName = msg.getSender() != null ? msg.getSender().getNickname() : "IRC";
             toastManager.addToast(
                 new SystemToast(
@@ -595,7 +595,7 @@ public class IrcWindow extends LiveWindow {
     }
 
     @Override
-    public void preDrawWindow(GuiGraphics context) {
+    public void preDrawWindow(GuiGraphicsExtractor context) {
         super.preDrawWindow(context);
         int maxLines = this.getChatMaxLines();
         if (this.lastChatMaxLines != -1 && maxLines != this.lastChatMaxLines && this.chatScrollPosition >= this.chatBottomIndex(this.lastChatMaxLines)) {
@@ -659,7 +659,7 @@ public class IrcWindow extends LiveWindow {
     }
 
     private void drawScrollbar(
-        GuiGraphics context, int x, int y, int width, int height, int scrollPos, int maxScroll, int totalItems, int visibleItems, boolean dragging
+        GuiGraphicsExtractor context, int x, int y, int width, int height, int scrollPos, int maxScroll, int totalItems, int visibleItems, boolean dragging
     ) {
         context.fill(x, y, x + width, y + height, GuiUtil.fade(GuiUtil.getSingleRGB(16)));
         if (totalItems > visibleItems && maxScroll > 0) {
@@ -681,7 +681,7 @@ public class IrcWindow extends LiveWindow {
         }
     }
 
-    private void drawChatMessages(GuiGraphics context, int x, int y, int width, int height) {
+    private void drawChatMessages(GuiGraphicsExtractor context, int x, int y, int width, int height) {
         if (this.messages.isEmpty()) {
             this.drawText(context, Lang.tr("No messages yet. Type to chat!"), x, y, GuiUtil.getSingleRGB(96), false);
         } else {
@@ -760,7 +760,7 @@ public class IrcWindow extends LiveWindow {
         }
     }
 
-    private void drawUserList(GuiGraphics context, int x, int y, int width, int height) {
+    private void drawUserList(GuiGraphicsExtractor context, int x, int y, int width, int height) {
         this.drawText(context, Lang.f("Users (%s)", this.sortedUsers.size()), x, y, GuiUtil.getSingleRGB(180), false);
         int lineHeight = 12;
         int startY = y + lineHeight + 2;
@@ -804,7 +804,7 @@ public class IrcWindow extends LiveWindow {
         }
     }
 
-    private void drawModMenu(GuiGraphics context) {
+    private void drawModMenu(GuiGraphicsExtractor context) {
         if (this.selectedUser != null) {
             String[] options = this.getModOptions();
             int itemHeight = 14;
@@ -839,14 +839,14 @@ public class IrcWindow extends LiveWindow {
     }
 
     @Override
-    public void drawTextFields(GuiGraphics context) {
+    public void drawTextFields(GuiGraphicsExtractor context) {
         if (!(LivemessageGui.currentFadeAlpha < 0.999F)) {
             context.pose().translate(this.x, this.y);
             int inputFieldY = this.h - 20 + 4;
             this.inputField.setX(8);
             this.inputField.setY(inputFieldY);
             this.inputField.setWidth(this.w - 120 - 20);
-            this.inputField.render(context, this.lastMouseX - this.x, this.lastMouseY - this.y, 0.0F);
+            this.inputField.extractWidgetRenderState(context, this.lastMouseX - this.x, this.lastMouseY - this.y, 0.0F);
             context.pose().translate(-this.x, -this.y);
         }
     }

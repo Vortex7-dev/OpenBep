@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.render.Render2DEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import meteordevelopment.meteorclient.renderer.Fonts;
 import meteordevelopment.meteorclient.renderer.text.CustomTextRenderer;
 import meteordevelopment.meteorclient.renderer.text.TextRenderer;
@@ -101,8 +102,12 @@ public class TabFontRenderer {
         return this.scaledWidth(this.plain.toString());
     }
 
+    private GuiGraphicsExtractor bephaxGraphics;
+
     @EventHandler
+
     private void onRender(Render2DEvent event) {
+        this.bephaxGraphics = event.graphics;
         if (!MeteorFontReplay.replayAfterGui()) {
             this.flush();
         }
@@ -122,7 +127,7 @@ public class TabFontRenderer {
 
                 try {
                     renderer.setAlpha(1.0);
-                    renderer.begin(scale);
+                    renderer.begin(this.bephaxGraphics, scale);
 
                     for (TabFontRenderer.Entry entry : this.queue) {
                         this.renderEntry(renderer, entry, entry.x * guiScale, entry.y * guiScale);

@@ -11,8 +11,8 @@ import meteordevelopment.meteorclient.renderer.text.TextRenderer;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.misc.BetterChat;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.GuiMessage.Line;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.chat.GuiMessage.Line;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -46,7 +46,7 @@ public class ChatFontRenderer {
         this.queue.add(new ChatFontRenderer.Entry(text, x, y, scaleF, opacity, line));
     }
 
-    public static boolean tryCapture(GuiGraphics context, int y, float opacity, FormattedCharSequence text) {
+    public static boolean tryCapture(GuiGraphicsExtractor context, int y, float opacity, FormattedCharSequence text) {
         if (!BetterChatConfigHolder.useCustomFont()) {
             return false;
         } else {
@@ -91,8 +91,12 @@ public class ChatFontRenderer {
         }
     }
 
+    private GuiGraphicsExtractor bephaxGraphics;
+
     @EventHandler
+
     private void onRender(Render2DEvent event) {
+        this.bephaxGraphics = event.graphics;
         if (!MeteorFontReplay.replayAfterGui()) {
             this.flush();
         }
@@ -177,7 +181,7 @@ public class ChatFontRenderer {
                                     renderer.end();
                                 }
 
-                                renderer.begin(scale);
+                                renderer.begin(this.bephaxGraphics, scale);
                                 openScale = scale;
                                 open = true;
                             }

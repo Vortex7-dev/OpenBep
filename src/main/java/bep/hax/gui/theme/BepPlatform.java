@@ -17,7 +17,7 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.util.Tuple;
+import com.mojang.datafixers.util.Pair;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -41,11 +41,11 @@ public final class BepPlatform {
     }
 
     public static Screen screen() {
-        return MeteorClient.mc.screen;
+        return MeteorClient.mc.gui.screen();
     }
 
     public static void open(Screen screen) {
-        MeteorClient.mc.setScreen(screen);
+        MeteorClient.mc.gui.setScreen(screen);
     }
 
     public static String clipboard() {
@@ -53,7 +53,9 @@ public final class BepPlatform {
     }
 
     public static void hideHud(boolean hidden) {
-        MeteorClient.mc.options.hideGui = hidden;
+        if (MeteorClient.mc.gui.hud.isHidden() != hidden) {
+            MeteorClient.mc.gui.hud.toggle();
+        }
     }
 
     public static boolean windowActive() {
@@ -61,7 +63,7 @@ public final class BepPlatform {
     }
 
     public static double screenAlpha() {
-        return MeteorClient.mc.screen instanceof WidgetScreen widgetScreen ? widgetScreen.animProgress : 1.0;
+        return MeteorClient.mc.gui.screen() instanceof WidgetScreen widgetScreen ? widgetScreen.animProgress : 1.0;
     }
 
     public static boolean ctrlOnly(int mods) {
@@ -69,7 +71,7 @@ public final class BepPlatform {
     }
 
     public static ItemStack icon(Category category) {
-        return category.icon;
+        return category.icon.get();
     }
 
     public static ItemStack stack(Item item) {
@@ -77,8 +79,8 @@ public final class BepPlatform {
     }
 
     public static void searchTitles(String text, BiConsumer<Module, String> out) {
-        for (Tuple<Module, String> hit : Modules.get().searchTitles(text)) {
-            out.accept((Module)hit.getA(), (String)hit.getB());
+        for (Pair<Module, String> hit : Modules.get().searchTitles(text)) {
+            out.accept((Module)hit.getFirst(), (String)hit.getSecond());
         }
     }
 

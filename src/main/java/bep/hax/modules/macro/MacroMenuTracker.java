@@ -32,7 +32,7 @@ final class MacroMenuTracker {
 
     static boolean affectsMenu(Packet<?> packet) {
         return packet instanceof ServerboundUseItemOnPacket
-            || packet instanceof ServerboundInteractPacket interact && !((InventoryManager.IPlayerInteractEntityC2SPacket)interact).isAttackPacket()
+            || packet instanceof ServerboundInteractPacket interact && !((InventoryManager.IPlayerInteractEntityC2SPacket)(Object)interact).isAttackPacket()
             || packet instanceof ServerboundContainerClosePacket
             || packet instanceof ServerboundContainerClickPacket
             || packet instanceof ServerboundContainerButtonClickPacket
@@ -69,11 +69,11 @@ final class MacroMenuTracker {
                     return;
                 }
 
-                if (((InventoryManager.IPlayerInteractEntityC2SPacket)interact).isAttackPacket()) {
+                if (((InventoryManager.IPlayerInteractEntityC2SPacket)(Object)interact).isAttackPacket()) {
                     return;
                 }
 
-                Entity entity = MeteorClient.mc.level.getEntity(((InventoryManager.IPlayerInteractEntityC2SPacket)interact).getTargetEntityId());
+                Entity entity = MeteorClient.mc.level.getEntity(((InventoryManager.IPlayerInteractEntityC2SPacket)(Object)interact).getTargetEntityId());
                 source = entity == null ? null : MeteorClient.mc.level.dimension().identifier() + ":entity:" + entity.getStringUUID();
                 if (source != null && source.equals(this.lastEntitySource) && MeteorClient.mc.player.tickCount == this.lastEntityAge) {
                     return;
@@ -110,7 +110,7 @@ final class MacroMenuTracker {
 
     MacroMenuIdentity current() {
         if (MeteorClient.mc.player != null
-            && MeteorClient.mc.screen instanceof AbstractContainerScreen<?> screen
+            && MeteorClient.mc.gui.screen() instanceof AbstractContainerScreen<?> screen
             && screen.getMenu() == MeteorClient.mc.player.containerMenu) {
             if (screen.getMenu() != this.menu) {
                 this.onScreen(screen);

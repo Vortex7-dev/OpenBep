@@ -24,7 +24,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -785,7 +785,7 @@ public class DeepSwapManager {
             ItemStack source = MeteorClient.mc.player.getInventory().getItem(invSlot).copy();
             ItemStack hotbar = MeteorClient.mc.player.getInventory().getItem(session.hotbarSlot).copy();
             this.clickedThisTick = true;
-            if (!InventoryManager.getInstance().click(menu, invSlot, session.hotbarSlot, ClickType.SWAP)) {
+            if (!InventoryManager.getInstance().click(menu, invSlot, session.hotbarSlot, ContainerInput.SWAP)) {
                 if (MeteorClient.mc.player != null && MeteorClient.mc.player.containerMenu == menu) {
                     MeteorClient.mc.player.getInventory().setItem(invSlot, source);
                     MeteorClient.mc.player.getInventory().setItem(session.hotbarSlot, hotbar);

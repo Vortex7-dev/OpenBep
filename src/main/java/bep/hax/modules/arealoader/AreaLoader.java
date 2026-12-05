@@ -265,7 +265,7 @@ public class AreaLoader extends Module {
         };
         list.add(theme.horizontalSeparator()).expandX();
         WButton recoveryBtn = (WButton)list.add(theme.button("Recovery Configuration")).widget();
-        recoveryBtn.action = () -> this.mc.setScreen(new AreaRecoveryScreen(theme, this));
+        recoveryBtn.action = () -> this.mc.gui.setScreen(new AreaRecoveryScreen(theme, this));
         return list;
     }
 

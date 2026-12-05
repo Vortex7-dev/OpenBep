@@ -5,7 +5,7 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -25,7 +25,7 @@ public class InGameHudMixin {
         method = {"renderItemHotbar"},
         at = {@At("TAIL")}
     )
-    private void onRenderHotbar(GuiGraphics context, DeltaTracker tickCounter, CallbackInfo ci) {
+    private void onRenderHotbar(GuiGraphicsExtractor context, DeltaTracker tickCounter, CallbackInfo ci) {
         ShulkerOverviewModule module = (ShulkerOverviewModule)Modules.get().get(ShulkerOverviewModule.class);
         if (module != null && module.isActive()) {
             Minecraft mc = Minecraft.getInstance();

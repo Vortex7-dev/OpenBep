@@ -21,7 +21,7 @@ import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
-import meteordevelopment.meteorclient.mixininterface.IExplosionS2CPacket;
+import meteordevelopment.meteorclient.mixininterface.IClientboundExplodePacket;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.EnumSetting.Builder;
@@ -341,7 +341,7 @@ public abstract class VelocityMixin extends Module {
                 } else if (event.packet instanceof ClientboundPlayerPositionPacket) {
                     this.bephax$onTeleport();
                 } else if (event.packet instanceof ClientboundSetEntityMotionPacket packet && (Boolean)this.knockback.get()) {
-                    EntityVelocityUpdateS2CPacketAccessor accessor = (EntityVelocityUpdateS2CPacketAccessor)packet;
+                    EntityVelocityUpdateS2CPacketAccessor accessor = (EntityVelocityUpdateS2CPacketAccessor)(Object)packet;
                     if (accessor.getEntityId() != this.mc.player.getId()) {
                         return;
                     }
@@ -435,14 +435,14 @@ public abstract class VelocityMixin extends Module {
     @Unique
     private void bephax$takeKnockback(ClientboundSetEntityMotionPacket packet, Vec3 original, Vec3 resolved) {
         if (resolved != original) {
-            ((meteordevelopment.meteorclient.mixin.EntityVelocityUpdateS2CPacketAccessor)packet).meteor$setVelocity(resolved);
+            ((meteordevelopment.meteorclient.mixin.ClientboundSetEntityMotionPacketAccessor)(Object)packet).meteor$setMovement(resolved);
         }
     }
 
     @Unique
     private void bephax$takeExplosion(ClientboundExplodePacket packet, Vec3 original, Vec3 resolved) {
         if (resolved != original) {
-            IExplosionS2CPacket explosionPacket = (IExplosionS2CPacket)(Object)packet;
+            IClientboundExplodePacket explosionPacket = (IClientboundExplodePacket)(Object)packet;
             explosionPacket.meteor$setVelocityX((float)resolved.x);
             explosionPacket.meteor$setVelocityY((float)resolved.y);
             explosionPacket.meteor$setVelocityZ((float)resolved.z);

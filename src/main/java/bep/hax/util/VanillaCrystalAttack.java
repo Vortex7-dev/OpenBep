@@ -29,7 +29,7 @@ public final class VanillaCrystalAttack {
     }
 
     static void onAttackSent(ServerboundInteractPacket packet, int ticks, float strength) {
-        if (isActive() && ((InventoryManager.IPlayerInteractEntityC2SPacket)packet).getTargetEntityId() == targetId) {
+        if (isActive() && ((InventoryManager.IPlayerInteractEntityC2SPacket)(Object)packet).getTargetEntityId() == targetId) {
             dispatched = true;
             attackStrength = strength;
             ((VanillaCrystalAttack.LocalAttackState)MeteorClient.mc.player).bephax$setAttackTicks(ticks);

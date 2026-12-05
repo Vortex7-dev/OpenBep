@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -126,10 +126,10 @@ public class ChestTrackerScreen extends Screen {
                 this.allItems.sort((a, b) -> Integer.compare(a.count, b.count));
                 break;
             case NAME_ASC:
-                this.allItems.sort((a, b) -> a.item.getName().getString().compareToIgnoreCase(b.item.getName().getString()));
+                this.allItems.sort((a, b) -> new ItemStack(a.item).getHoverName().getString().compareToIgnoreCase(new ItemStack(b.item).getHoverName().getString()));
                 break;
             case NAME_DESC:
-                this.allItems.sort((a, b) -> b.item.getName().getString().compareToIgnoreCase(a.item.getName().getString()));
+                this.allItems.sort((a, b) -> new ItemStack(b.item).getHoverName().getString().compareToIgnoreCase(new ItemStack(a.item).getHoverName().getString()));
         }
     }
 
@@ -144,7 +144,7 @@ public class ChestTrackerScreen extends Screen {
             String query = this.searchQuery.toLowerCase();
             this.filteredItems = this.allItems
                 .stream()
-                .filter(entry -> entry.item.getName().getString().toLowerCase().contains(query))
+                .filter(entry -> new ItemStack(entry.item).getHoverName().getString().toLowerCase().contains(query))
                 .collect(Collectors.toList());
         }
 
@@ -178,7 +178,7 @@ public class ChestTrackerScreen extends Screen {
         this.cachedMaxY = 70 + this.cachedVisibleHeight;
     }
 
-    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         this.updateCachedBounds();
         context.fill(0, 0, this.width, this.height, -268435456);
         int panelWidth = 308;
@@ -198,20 +198,20 @@ public class ChestTrackerScreen extends Screen {
         String dimName = currentDim.contains("overworld")
             ? Lang.tr("Overworld")
             : (currentDim.contains("nether") ? Lang.tr("Nether") : (currentDim.contains("end") ? Lang.tr("End") : currentDim));
-        context.drawCenteredString(this.font, "\u00a7l\u00a7eChest Tracker \u00a7r\u00a77- " + dimName, this.width / 2, 8, -1);
-        this.searchField.render(context, mouseX, mouseY, delta);
+        context.centeredText(this.font, "\u00a7l\u00a7eChest Tracker \u00a7r\u00a77- " + dimName, this.width / 2, 8, -1);
+        this.searchField.extractWidgetRenderState(context, mouseX, mouseY, delta);
         this.clearSearchButton.visible = !this.searchQuery.isEmpty();
         this.clearSearchButton.active = !this.searchQuery.isEmpty();
         this.renderItemGrid(context, mouseX, mouseY);
         this.renderScrollbar(context, mouseX, mouseY);
-        super.render(context, mouseX, mouseY, delta);
+        super.extractRenderState(context, mouseX, mouseY, delta);
         this.renderTooltip(context, mouseX, mouseY);
     }
 
-    public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
     }
 
-    private void renderItemGrid(GuiGraphics context, int mouseX, int mouseY) {
+    private void renderItemGrid(GuiGraphicsExtractor context, int mouseX, int mouseY) {
         int index = this.scrollOffset * 16;
         int maxIndex = this.filteredItems.size();
         int panelWidth = 308;
@@ -240,7 +240,7 @@ public class ChestTrackerScreen extends Screen {
                         context.fill(x, y + 18 - 1, x + 18, y + 18, -14013910);
                     }
 
-                    context.renderItem(new ItemStack(entry.item), x + 1, y + 1);
+                    context.item(new ItemStack(entry.item), x + 1, y + 1);
                     index++;
                 } else {
                     index++;
@@ -264,10 +264,10 @@ public class ChestTrackerScreen extends Screen {
         int countX = this.width / 2 - countTextWidth / 2;
         int countY = 52;
         context.fill(countX - 4, countY - 2, countX + countTextWidth + 4, countY + 10, -587202560);
-        context.drawString(this.font, itemCountText, countX, countY, -22016, false);
+        context.text(this.font, itemCountText, countX, countY, -22016, false);
     }
 
-    private void renderScrollbar(GuiGraphics context, int mouseX, int mouseY) {
+    private void renderScrollbar(GuiGraphicsExtractor context, int mouseX, int mouseY) {
         if (this.maxScroll > 0) {
             int panelWidth = 308;
             int scrollbarX = this.width / 2 + panelWidth / 2 + 5;
@@ -286,7 +286,7 @@ public class ChestTrackerScreen extends Screen {
         }
     }
 
-    private void renderTooltip(GuiGraphics context, int mouseX, int mouseY) {
+    private void renderTooltip(GuiGraphicsExtractor context, int mouseX, int mouseY) {
         int index = this.scrollOffset * 16;
         int maxIndex = this.filteredItems.size();
         int visibleRows = this.cachedVisibleHeight / 18 + 2;
@@ -338,7 +338,7 @@ public class ChestTrackerScreen extends Screen {
         }
 
         List<Component> tooltip = new ArrayList<>();
-        tooltip.add(Component.literal("\u00a7f\u00a7l" + entry.item.getName().getString()));
+        tooltip.add(Component.literal("\u00a7f\u00a7l" + new ItemStack(entry.item).getHoverName().getString()));
         tooltip.add(Component.literal(""));
         tooltip.add(Component.literal(Lang.f("\u00a77Total Amount: \u00a7a%s", this.formatCountFull(entry.count))));
         tooltip.add(Component.literal(Lang.f("\u00a77Found in: \u00a7e%s \u00a77container(s)", containers.size())));
@@ -422,7 +422,7 @@ public class ChestTrackerScreen extends Screen {
         this.module.searchItem(entry.item);
         ItemSearchBar itemSearchBar = (ItemSearchBar)Modules.get().get(ItemSearchBar.class);
         if (itemSearchBar != null && itemSearchBar.isActive()) {
-            String itemName = entry.item.getName().getString();
+            String itemName = new ItemStack(entry.item).getHoverName().getString();
             itemSearchBar.updateSearchQuery(itemName);
             this.searchField.setValue(itemName);
             this.searchQuery = itemName;
@@ -446,7 +446,7 @@ public class ChestTrackerScreen extends Screen {
             String msg = withinRange < results.size()
                 ? Lang.f("\u00a7aLit: \u00a7e%d\u00a77/\u00a7f%d \u00a77(%d far)", withinRange, results.size(), results.size() - withinRange)
                 : Lang.f("\u00a7aLit: \u00a7e%d \u00a77boxes", results.size());
-            this.minecraft.player.displayClientMessage(Component.literal(msg), false);
+            this.minecraft.player.sendSystemMessage(Component.literal(msg));
         }
 
         this.onClose();

@@ -12,7 +12,7 @@ import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
-import meteordevelopment.meteorclient.mixininterface.IVec3d;
+import meteordevelopment.meteorclient.mixininterface.IVec3;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.EnumSetting.Builder;
@@ -233,7 +233,7 @@ public class GrimEntityBoost extends Module {
                         if (push.lengthSqr() != 0.0) {
                             Vec3 boosted = velocity.add(push);
                             this.mc.player.setDeltaMovement(boosted);
-                            ((IVec3d)event.movement).meteor$set(boosted);
+                            ((IVec3)event.movement).meteor$set(boosted);
                             this.spent = Math.max(Math.abs(push.x), Math.abs(push.z));
                             this.appliedTicks++;
                         }

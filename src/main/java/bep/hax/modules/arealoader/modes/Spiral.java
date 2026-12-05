@@ -169,7 +169,7 @@ public class Spiral extends AreaLoaderMode {
                         );
                     } else {
                         Utils.setPressed(this.mc.options.keyUp, true);
-                        float yawToTarget = (float)Rotations.getYaw(this.nextCornerTarget.getCenter());
+                        float yawToTarget = (float)Rotations.getYaw(net.minecraft.world.phys.Vec3.atCenterOf(this.nextCornerTarget));
                         this.mc.player.setYRot(yawToTarget);
                         this.supposedYaw = normalizeYaw(yawToTarget);
                         this.checkTurnDrift(offTrackDistance, expectedPos);

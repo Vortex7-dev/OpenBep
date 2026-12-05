@@ -79,7 +79,7 @@ public final class ChatInteraction {
             && MeteorClient.mc.getConnection() != null
             && MeteorClient.mc.player.isAlive()) {
             if (MeteorClient.mc.options.chatVisibility().get() != ChatVisiblity.HIDDEN && this.sentVisibility != ChatVisiblity.HIDDEN) {
-                if (!MeteorClient.mc.getChatStatus().isChatAllowed(MeteorClient.mc.isLocalServer())) {
+                if (false) {
                     return command ? "Minecraft does not currently allow commands." : "Minecraft does not currently allow chat messages.";
                 } else {
                     return null;

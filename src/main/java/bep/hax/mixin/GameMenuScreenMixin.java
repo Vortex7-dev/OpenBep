@@ -25,7 +25,7 @@ public class GameMenuScreenMixin extends Screen {
         method = {"createPauseMenu"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/layouts/GridLayout;refreshPositions()V"
+            target = "Lnet/minecraft/client/gui/layouts/GridLayout;arrangeElements()V"
         )}
     )
     private void addIllegalDisconnectButton(CallbackInfo ci, @Local RowHelper adder) {

@@ -730,16 +730,16 @@ public class BepMine extends Module {
     }
 
     private void handleKeybinds() {
-        if (!((Keybind)this.autoMineKey.get()).isPressed() || this.mc.screen != null) {
+        if (!((Keybind)this.autoMineKey.get()).isPressed() || this.mc.gui.screen() != null) {
             this.autoMineTogglePressed = false;
         } else if (!this.autoMineTogglePressed) {
             this.autoMineTogglePressed = true;
             this.autoMine.set(!(Boolean)this.autoMine.get());
             String status = this.autoMine.get() ? "\u00a7aenabled" : "\u00a7cdisabled";
-            this.mc.player.displayClientMessage(Component.literal("\u00a77[\u00a7bBepMine\u00a77] \u00a7f" + Lang.f("Auto-mine %s", Lang.tr(status))), false);
+            this.mc.player.sendSystemMessage(Component.literal("\u00a77[\u00a7bBepMine\u00a77] \u00a7f" + Lang.f("Auto-mine %s", Lang.tr(status))));
         }
 
-        if (!((Keybind)this.instantToggleKey.get()).isPressed() || this.mc.screen != null) {
+        if (!((Keybind)this.instantToggleKey.get()).isPressed() || this.mc.gui.screen() != null) {
             this.instantTogglePressed = false;
         } else if (!this.instantTogglePressed) {
             this.instantTogglePressed = true;
@@ -751,10 +751,10 @@ public class BepMine extends Module {
             String status = this.instantConfig.get() ? "\u00a7aenabled" : "\u00a7cdisabled";
             this.mc
                 .player
-                .displayClientMessage(Component.literal("\u00a77[\u00a7bBepMine\u00a77] \u00a7f" + Lang.f("Instant mining %s", Lang.tr(status))), false);
+                .sendSystemMessage(Component.literal("\u00a77[\u00a7bBepMine\u00a77] \u00a7f" + Lang.f("Instant mining %s", Lang.tr(status))));
         }
 
-        if (!((Keybind)this.clearQueueKey.get()).isPressed() || this.mc.screen != null) {
+        if (!((Keybind)this.clearQueueKey.get()).isPressed() || this.mc.gui.screen() != null) {
             this.clearQueuePressed = false;
         } else if (!this.clearQueuePressed) {
             this.clearQueuePressed = true;
@@ -769,7 +769,7 @@ public class BepMine extends Module {
                 this.pending.clear();
                 this.mc
                     .player
-                    .displayClientMessage(Component.literal("\u00a77[\u00a7bBepMine\u00a77] \u00a7f" + Lang.f("Queue cleared \u00a77(%s)", cleared)), false);
+                    .sendSystemMessage(Component.literal("\u00a77[\u00a7bBepMine\u00a77] \u00a7f" + Lang.f("Queue cleared \u00a77(%s)", cleared)));
             }
         }
     }

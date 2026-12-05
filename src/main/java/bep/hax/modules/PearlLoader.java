@@ -38,7 +38,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -708,7 +708,7 @@ public class PearlLoader extends Module {
             if (slot < 0 || !menu.getSlot(slot).getItem().is(Items.ENDER_PEARL)) {
                 this.warning("No ender pearls in inventory to drop", new Object[0]);
                 return PearlLoader.DropResult.SKIP;
-            } else if (DeepSwapManager.getInstance().reserveInventoryClick(false) && InventoryManager.getInstance().click(menu, slot, 0, ClickType.THROW)
+            } else if (DeepSwapManager.getInstance().reserveInventoryClick(false) && InventoryManager.getInstance().click(menu, slot, 0, ContainerInput.THROW)
                 )
              {
                 this.info("Dropped a pearl to player", new Object[0]);
@@ -1142,9 +1142,9 @@ public class PearlLoader extends Module {
         WVerticalList mainList = this.settingsList;
         WHorizontalList topButtons = (WHorizontalList)mainList.add(theme.horizontalList()).expandX().widget();
         WButton whitelistButton = (WButton)topButtons.add(theme.button("Edit Whitelist")).expandX().widget();
-        whitelistButton.action = () -> this.mc.setScreen(new PearlWhitelistScreen(theme, this));
+        whitelistButton.action = () -> this.mc.gui.setScreen(new PearlWhitelistScreen(theme, this));
         WButton debugButton = (WButton)topButtons.add(theme.button("Debug Menu")).expandX().widget();
-        debugButton.action = () -> this.mc.setScreen(new PearlDebugScreen(theme, this));
+        debugButton.action = () -> this.mc.gui.setScreen(new PearlDebugScreen(theme, this));
         mainList.add(theme.horizontalSeparator()).expandX();
         WButton addButton = (WButton)mainList.add(theme.button("Add Load Location")).widget();
         addButton.action = () -> {
