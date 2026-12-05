@@ -55,7 +55,7 @@ public class ChatHudMixin {
     }
 
     @Inject(
-        method = {"addMessage"},
+        method = {"addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V"},
         at = {@At("HEAD")},
         cancellable = true
     )
@@ -105,7 +105,7 @@ public class ChatHudMixin {
     }
 
     @Inject(
-        method = {"addMessage"},
+        method = {"addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V"},
         at = {@At("TAIL")}
     )
     private void bephax$animateVisibleMessage(Text message, MessageSignatureData signature, MessageIndicator indicator, CallbackInfo ci) {

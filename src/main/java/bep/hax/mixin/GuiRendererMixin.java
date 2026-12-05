@@ -19,7 +19,7 @@ public class GuiRendererMixin {
     }
 
     @Inject(
-        method = {"render"},
+        method = {"render(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V"},
         at = {@At("TAIL")}
     )
     private void bephax$flushDeferredFontReplay(CallbackInfo ci) {

@@ -25,7 +25,7 @@ public class ChatMentionMixin {
     }
 
     @ModifyVariable(
-        method = {"addMessage"},
+        method = {"addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V"},
         at = @At("HEAD"),
         argsOnly = true,
         ordinal = 0

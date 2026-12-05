@@ -3,7 +3,7 @@
 Unofficial fork of the BepHax Meteor addon, released under the **GNU General Public License v3.0**.
 Not affiliated with the upstream project; please do not report issues with this fork upstream.
 
-Version **1.1.0** for **Minecraft 1.21.11**. It registers **69 modules** (46 Bephax, 23 BepHunt),
+Version **1.1.1** for **Minecraft 1.21.11**. It registers **69 modules** (46 Bephax, 23 BepHunt),
 **23 commands**, **10 HUD elements** and **146 mixin entries**.
 
 ## Installation

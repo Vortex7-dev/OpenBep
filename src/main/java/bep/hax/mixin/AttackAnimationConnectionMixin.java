@@ -20,7 +20,7 @@ public abstract class AttackAnimationConnectionMixin {
     }
 
     @Inject(
-        method = {"send"},
+        method = {"send(Lnet/minecraft/network/packet/Packet;Lio/netty/channel/ChannelFutureListener;)V"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/network/ClientConnection;send(Lnet/minecraft/network/packet/Packet;Lio/netty/channel/ChannelFutureListener;Z)V"
@@ -35,7 +35,7 @@ public abstract class AttackAnimationConnectionMixin {
     }
 
     @WrapOperation(
-        method = {"send"},
+        method = {"send(Lnet/minecraft/network/packet/Packet;Lio/netty/channel/ChannelFutureListener;)V"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/network/ClientConnection;send(Lnet/minecraft/network/packet/Packet;Lio/netty/channel/ChannelFutureListener;Z)V"

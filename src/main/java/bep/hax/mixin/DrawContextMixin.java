@@ -29,7 +29,7 @@ public abstract class DrawContextMixin {
     public abstract void fill(int var1, int var2, int var3, int var4, int var5);
 
     @Inject(
-        method = {"drawItem"},
+        method = {"drawItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;III)V"},
         at = {@At("HEAD")}
     )
     private void bephax$highlightItem(LivingEntity entity, World world, ItemStack stack, int x, int y, int seed, CallbackInfo ci) {

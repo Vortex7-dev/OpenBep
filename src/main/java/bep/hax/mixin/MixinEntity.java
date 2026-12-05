@@ -106,7 +106,7 @@ public abstract class MixinEntity {
     }
 
     @WrapOperation(
-        method = {"getRotationVector"},
+        method = {"getRotationVector()Lnet/minecraft/util/math/Vec3d;"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/entity/Entity;getYaw()F"
@@ -122,7 +122,7 @@ public abstract class MixinEntity {
     }
 
     @WrapOperation(
-        method = {"getRotationVector"},
+        method = {"getRotationVector()Lnet/minecraft/util/math/Vec3d;"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/entity/Entity;getPitch()F"
@@ -138,7 +138,7 @@ public abstract class MixinEntity {
     }
 
     @WrapOperation(
-        method = {"getRotationVec"},
+        method = {"getRotationVec(F)Lnet/minecraft/util/math/Vec3d;"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/entity/Entity;getYaw(F)F"
@@ -154,7 +154,7 @@ public abstract class MixinEntity {
     }
 
     @WrapOperation(
-        method = {"getRotationVec"},
+        method = {"getRotationVec(F)Lnet/minecraft/util/math/Vec3d;"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/entity/Entity;getPitch(F)F"
