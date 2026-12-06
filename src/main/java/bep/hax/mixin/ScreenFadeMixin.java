@@ -15,7 +15,7 @@ public abstract class ScreenFadeMixin {
     }
 
     @Inject(
-        method = {"renderWithTooltipAndSubtitles"},
+        method = {"extractRenderStateWithTooltipAndSubtitles"},
         at = {@At("HEAD")}
     )
     private void bephax$fadeBegin(CallbackInfo ci) {
@@ -31,7 +31,7 @@ public abstract class ScreenFadeMixin {
     }
 
     @Inject(
-        method = {"renderWithTooltipAndSubtitles"},
+        method = {"extractRenderStateWithTooltipAndSubtitles"},
         at = {@At("RETURN")}
     )
     private void bephax$fadeEnd(CallbackInfo ci) {

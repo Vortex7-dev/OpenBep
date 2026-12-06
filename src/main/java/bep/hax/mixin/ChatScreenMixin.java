@@ -26,7 +26,7 @@ public abstract class ChatScreenMixin extends Screen {
     }
 
     @Inject(
-        method = {"render"},
+        method = {"extractRenderState"},
         at = {@At("HEAD")},
         cancellable = true
     )

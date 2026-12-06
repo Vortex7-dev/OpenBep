@@ -19,7 +19,7 @@ public abstract class GameRendererMixin {
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void onTiltViewWhenHurt(PoseStack matrices, float tickDelta, CallbackInfo ci) {
+    private void onTiltViewWhenHurt(net.minecraft.client.renderer.state.level.CameraRenderState cameraState, PoseStack matrices, CallbackInfo ci) {
         Modules modules = Modules.get();
         if (modules != null) {
             NoHurtCam noHurtCam = (NoHurtCam)modules.get(NoHurtCam.class);

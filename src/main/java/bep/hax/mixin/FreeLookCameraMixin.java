@@ -33,12 +33,10 @@ public class FreeLookCameraMixin {
     }
 
     @Inject(
-        method = {"setup"},
+        method = {"alignWithEntity"},
         at = {@At("HEAD")}
     )
-    private void bephax$advanceFreeLookZoom(
-        Level area, Entity focusedEntity, boolean thirdPerson, boolean inverseView, float tickProgress, CallbackInfo ci
-    ) {
+    private void bephax$advanceFreeLookZoom(float tickProgress, CallbackInfo ci) {
         boolean active = this.bephax$freeLookThirdPerson();
         long now = System.nanoTime();
         float dt = this.bephax$lastNanos == 0L ? 0.0F : (float)(now - this.bephax$lastNanos) / 1.0E9F;
@@ -59,7 +57,7 @@ public class FreeLookCameraMixin {
     }
 
     @ModifyArg(
-        method = {"setup"},
+        method = {"alignWithEntity"},
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/Camera;move(FFF)V",

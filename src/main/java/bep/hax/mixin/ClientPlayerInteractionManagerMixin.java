@@ -91,7 +91,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
     }
 
     @ModifyExpressionValue(
-        method = {"method_41929"},
+        method = {"lambda$useItem$0"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/world/entity/player/Player;getYRot()F"
@@ -102,7 +102,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
     }
 
     @ModifyExpressionValue(
-        method = {"method_41929"},
+        method = {"lambda$useItem$0"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/world/entity/player/Player;getXRot()F"

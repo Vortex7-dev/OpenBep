@@ -14,7 +14,7 @@ public abstract class WordFilterNameTagMixin {
     }
 
     @ModifyExpressionValue(
-        method = {"extractRenderState"},
+        method = {"extractNameTags(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;FDD)V"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;getNameTag(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/network/chat/Component;"

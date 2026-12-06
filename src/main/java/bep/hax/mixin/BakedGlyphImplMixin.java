@@ -21,7 +21,7 @@ public class BakedGlyphImplMixin implements ColoredGlyphAccess {
     }
 
     @ModifyVariable(
-        method = {"create"},
+        method = {"createGlyph"},
         at = @At("HEAD"),
         ordinal = 0,
         argsOnly = true

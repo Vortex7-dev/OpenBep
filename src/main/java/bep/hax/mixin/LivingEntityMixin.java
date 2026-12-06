@@ -64,7 +64,7 @@ public abstract class LivingEntityMixin {
 
     @Inject(
         at = {@At("HEAD")},
-        method = {"Lnet/minecraft/entity/LivingEntity;tickMovement"}
+        method = {"aiStep"}
     )
     private void tickMovement(CallbackInfo ci) {
         if ((Object)this == MeteorClient.mc.player) {

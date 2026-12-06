@@ -15,6 +15,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.client.multiplayer.chat.GuiMessageSource;
 import net.minecraft.client.multiplayer.chat.GuiMessageTag;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -55,11 +56,11 @@ public class ChatHudMixin {
     }
 
     @Inject(
-        method = {"addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V"},
+        method = {"addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V"},
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void onLivemessageAddMessage(Component message, MessageSignature signature, GuiMessageTag indicator, CallbackInfo ci) {
+    private void onLivemessageAddMessage(Component message, MessageSignature signature, GuiMessageSource source, GuiMessageTag indicator, CallbackInfo ci) {
         try {
             PearlLoader bephaxPearlLoader = (PearlLoader)Modules.get().get(PearlLoader.class);
             if (bephaxPearlLoader != null) {
@@ -105,10 +106,10 @@ public class ChatHudMixin {
     }
 
     @Inject(
-        method = {"addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V"},
+        method = {"addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V"},
         at = {@At("TAIL")}
     )
-    private void bephax$animateVisibleMessage(Component message, MessageSignature signature, GuiMessageTag indicator, CallbackInfo ci) {
+    private void bephax$animateVisibleMessage(Component message, MessageSignature signature, GuiMessageSource source, GuiMessageTag indicator, CallbackInfo ci) {
         ChatFontRenderer.get().onMessageReceived();
     }
 }

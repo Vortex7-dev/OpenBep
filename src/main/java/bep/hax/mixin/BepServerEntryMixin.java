@@ -22,7 +22,7 @@ public abstract class BepServerEntryMixin {
     private ServerData serverData;
     @Shadow
     @Final
-    ServerSelectionList field_19117;
+    ServerSelectionList this$0;
 
     public BepServerEntryMixin() {
     }
@@ -33,14 +33,14 @@ public abstract class BepServerEntryMixin {
         cancellable = true
     )
     private void bep$onSwap(int currentIndex, int newIndex, CallbackInfo ci) {
-        if (this.field_19117 instanceof BepServerListWidgetAccessor accessor && !accessor.bep$getCurrentEntries().isEmpty()) {
+        if (this.this$0 instanceof BepServerListWidgetAccessor accessor && !accessor.bep$getCurrentEntries().isEmpty()) {
             accessor.bep$swapEntries(currentIndex, newIndex);
             ci.cancel();
         }
     }
 
     @ModifyArg(
-        method = {"renderContent"},
+        method = {"extractContent"},
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V"

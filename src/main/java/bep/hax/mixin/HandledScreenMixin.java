@@ -161,7 +161,7 @@ public abstract class HandledScreenMixin extends Screen {
     }
 
     @Inject(
-        method = {"render"},
+        method = {"extractRenderState"},
         at = {@At("TAIL")}
     )
     private void onRender(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
@@ -253,7 +253,7 @@ public abstract class HandledScreenMixin extends Screen {
     }
 
     @Inject(
-        method = {"renderSlot"},
+        method = {"extractSlot"},
         at = {@At("HEAD")},
         cancellable = true
     )
@@ -264,7 +264,7 @@ public abstract class HandledScreenMixin extends Screen {
     }
 
     @Inject(
-        method = {"renderSlot"},
+        method = {"extractSlot"},
         at = {@At("TAIL")}
     )
     private void onDrawSlotTail(GuiGraphicsExtractor context, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
@@ -288,7 +288,7 @@ public abstract class HandledScreenMixin extends Screen {
     }
 
     @Inject(
-        method = {"renderContents"},
+        method = {"extractContents"},
         at = {@At("TAIL")}
     )
     private void bephax$afterContainer(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {

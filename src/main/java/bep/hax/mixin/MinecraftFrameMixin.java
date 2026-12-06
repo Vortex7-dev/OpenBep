@@ -12,7 +12,7 @@ public abstract class MinecraftFrameMixin {
     }
 
     @ModifyArg(
-        method = {"runTick"},
+        method = {"renderFrame"},
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/GameRenderer;render(Lnet/minecraft/client/DeltaTracker;Z)V"

@@ -44,7 +44,7 @@ public class PlayerListHudMixin {
     }
 
     @Inject(
-        method = {"renderPingIcon"},
+        method = {"extractPingIcon"},
         at = {@At("HEAD")},
         cancellable = true
     )
@@ -86,17 +86,6 @@ public class PlayerListHudMixin {
         }
     }
 
-    @ModifyExpressionValue(
-        method = {"render"},
-        at = {@At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/Minecraft;isLocalServer()Z"
-        )}
-    )
-    private boolean bephax$hideHeadColumnSingleplayer(boolean original) {
-        return original && !bephax$hideHeads();
-    }
-
 
     @Unique
     private static boolean bephax$hideHeads() {
@@ -105,7 +94,7 @@ public class PlayerListHudMixin {
     }
 
     @WrapOperation(
-        method = {"render"},
+        method = {"extractRenderState"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/gui/components/PlayerFaceExtractor;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/resources/Identifier;IIIZZI)V"
@@ -125,7 +114,7 @@ public class PlayerListHudMixin {
     }
 
     @WrapOperation(
-        method = {"render"},
+        method = {"extractRenderState"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V"
@@ -140,7 +129,7 @@ public class PlayerListHudMixin {
     }
 
     @WrapOperation(
-        method = {"render"},
+        method = {"extractRenderState"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)V"
@@ -160,7 +149,7 @@ public class PlayerListHudMixin {
     }
 
     @WrapOperation(
-        method = {"render"},
+        method = {"extractRenderState"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"
@@ -180,7 +169,7 @@ public class PlayerListHudMixin {
     }
 
     @WrapOperation(
-        method = {"renderPingIcon", "renderTablistHearts"},
+        method = {"extractPingIcon", "extractTablistHearts"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"
@@ -195,7 +184,7 @@ public class PlayerListHudMixin {
     }
 
     @WrapOperation(
-        method = {"renderTablistScore", "renderTablistHearts"},
+        method = {"extractTablistScore", "extractTablistHearts"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"
@@ -210,7 +199,7 @@ public class PlayerListHudMixin {
     }
 
     @WrapOperation(
-        method = {"render"},
+        method = {"extractRenderState"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Font;width(Lnet/minecraft/network/chat/FormattedText;)I"
@@ -221,7 +210,7 @@ public class PlayerListHudMixin {
     }
 
     @WrapOperation(
-        method = {"render"},
+        method = {"extractRenderState"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Font;width(Lnet/minecraft/util/FormattedCharSequence;)I"
@@ -232,7 +221,7 @@ public class PlayerListHudMixin {
     }
 
     @WrapOperation(
-        method = {"render"},
+        method = {"extractRenderState"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Font;width(Ljava/lang/String;)I"
@@ -243,7 +232,7 @@ public class PlayerListHudMixin {
     }
 
     @ModifyConstant(
-        method = {"render"},
+        method = {"extractRenderState"},
         constant = {@Constant(
             intValue = 13
         )}
@@ -257,7 +246,7 @@ public class PlayerListHudMixin {
     }
 
     @ModifyVariable(
-        method = {"render"},
+        method = {"extractRenderState"},
         at = @At(
             value = "STORE",
             ordinal = 2
@@ -274,7 +263,7 @@ public class PlayerListHudMixin {
     }
 
     @ModifyArg(
-        method = {"render"},
+        method = {"extractRenderState"},
         at = @At(
             value = "INVOKE",
             target = "Ljava/lang/Math;min(II)I"

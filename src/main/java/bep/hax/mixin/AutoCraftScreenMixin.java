@@ -90,7 +90,7 @@ public abstract class AutoCraftScreenMixin {
     }
 
     @Inject(
-        method = {"render"},
+        method = {"extractRenderState"},
         at = {@At("TAIL")}
     )
     private void onRender(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {

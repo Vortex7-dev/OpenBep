@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(
-    targets = {"net/minecraft/client/gui/render/state/GuiRenderState$Node"}
+    targets = {"net/minecraft/client/renderer/state/gui/GuiRenderState$Node"}
 )
 public abstract class GuiLayerFadeMixin {
     @Unique
@@ -23,7 +23,7 @@ public abstract class GuiLayerFadeMixin {
     }
 
     @Inject(
-        method = {"submitItem", "submitText", "submitPicturesInPictureState"},
+        method = {"addItem", "addText", "addPicturesInPictureState"},
         at = {@At("HEAD")}
     )
     private void bephax$tagDeferred(CallbackInfo ci) {
@@ -34,7 +34,7 @@ public abstract class GuiLayerFadeMixin {
     }
 
     @ModifyVariable(
-        method = {"submitGuiElement"},
+        method = {"addGuiElement"},
         at = @At("HEAD"),
         argsOnly = true
     )
@@ -49,7 +49,7 @@ public abstract class GuiLayerFadeMixin {
     }
 
     @ModifyVariable(
-        method = {"submitGlyph"},
+        method = {"addGlyph"},
         at = @At("HEAD"),
         argsOnly = true
     )

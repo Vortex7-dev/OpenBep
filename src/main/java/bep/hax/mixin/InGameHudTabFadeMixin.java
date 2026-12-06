@@ -4,7 +4,7 @@ import bep.hax.util.BetterTabConfigHolder;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(
-    value = {Gui.class},
+    value = {Hud.class},
     priority = 1100
 )
 public class InGameHudTabFadeMixin {
@@ -20,7 +20,7 @@ public class InGameHudTabFadeMixin {
     }
 
     @Inject(
-        method = {"renderTabList"},
+        method = {"extractTabList"},
         at = {@At("HEAD")}
     )
     private void bephax$advanceTabFade(GuiGraphicsExtractor context, DeltaTracker tickCounter, CallbackInfo ci) {
@@ -29,7 +29,7 @@ public class InGameHudTabFadeMixin {
     }
 
     @ModifyExpressionValue(
-        method = {"renderTabList"},
+        method = {"extractTabList"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/KeyMapping;isDown()Z"

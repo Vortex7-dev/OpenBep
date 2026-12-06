@@ -4,7 +4,7 @@ import bep.hax.modules.ShulkerOverviewModule;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
@@ -16,13 +16,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin({Gui.class})
+@Mixin({Hud.class})
 public class InGameHudMixin {
     public InGameHudMixin() {
     }
 
     @Inject(
-        method = {"renderItemHotbar"},
+        method = {"extractItemHotbar"},
         at = {@At("TAIL")}
     )
     private void onRenderHotbar(GuiGraphicsExtractor context, DeltaTracker tickCounter, CallbackInfo ci) {

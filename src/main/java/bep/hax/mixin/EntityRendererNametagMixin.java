@@ -20,7 +20,7 @@ public abstract class EntityRendererNametagMixin {
     protected abstract boolean shouldShowName(Entity var1, double var2);
 
     @Redirect(
-        method = {"extractRenderState"},
+        method = {"extractNameTags(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;FDD)V"},
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;shouldShowName(Lnet/minecraft/world/entity/Entity;D)Z"

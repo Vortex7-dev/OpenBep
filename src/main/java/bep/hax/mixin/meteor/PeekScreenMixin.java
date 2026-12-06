@@ -167,11 +167,11 @@ public abstract class PeekScreenMixin extends ShulkerBoxScreen {
     }
 
     @Inject(
-        method = {"renderBg"},
+        method = {"extractBackground"},
         at = {@At("TAIL")},
         remap = true
     )
-    private void onDrawBackground(GuiGraphicsExtractor context, float delta, int mouseX, int mouseY, CallbackInfo ci) {
+    private void onDrawBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (this.bephax$searchModule != null && this.bephax$searchModule.isActive() && this.bephax$searchModule.shouldShowSearchField()) {
             if (this.bephax$searchField != null) {
                 this.bephax$searchField.setX(this.leftPos + this.bephax$searchModule.getOffsetX());

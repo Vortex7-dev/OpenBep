@@ -34,10 +34,10 @@ public abstract class Fix2b2tBundlesMixin {
     }
 
     @ModifyExpressionValue(
-        method = {"renderSlot"},
+        method = {"extractSlot"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/world/item/component/BundleContents;getSelectedItem()I"
+            target = "Lnet/minecraft/world/item/component/BundleContents;getSelectedItemIndex()I"
         )}
     )
     private int bephax$previewSelection(int index) {

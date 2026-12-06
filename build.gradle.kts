@@ -38,6 +38,9 @@ dependencies {
 
     // Optional/soft integrations referenced at compile time. These mods are not
     // published to a public maven, so the artifacts are kept in libs/.
+    // Present at runtime in normal installs; needed here so a dev client can start too.
+    runtimeOnly(files("libs/xaerominimap.jar", "libs/xaeroworldmap.jar", "libs/xaeroplus.jar"))
+
     compileOnly("org.jspecify:jspecify:1.0.0")
     compileOnly("org.jetbrains:annotations:26.0.2")
 

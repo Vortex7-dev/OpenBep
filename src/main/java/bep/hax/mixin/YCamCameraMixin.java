@@ -6,6 +6,7 @@ import bep.hax.modules.YCam;
 import com.llamalad7.mixinextras.sugar.Local;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.render.FreeLook;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.Camera;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -23,13 +24,14 @@ public class YCamCameraMixin {
     }
 
     @ModifyArgs(
-        method = {"update"},
+        method = {"alignWithEntity"},
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/Camera;setPosition(DDD)V"
         )
     )
-    private void modifyCameraPosition(Args args, @Local(argsOnly = true) Entity focusedEntity, @Local(argsOnly = true) float tickDelta) {
+    private void modifyCameraPosition(Args args, @Local(argsOnly = true) float tickDelta) {
+        Entity focusedEntity = Minecraft.getInstance().getCameraEntity();
         YCam yCam = (YCam)Modules.get().get(YCam.class);
         if (yCam != null && yCam.isActive() && focusedEntity != null) {
             double x = Mth.lerp(tickDelta, focusedEntity.xOld, focusedEntity.getX());
@@ -48,13 +50,14 @@ public class YCamCameraMixin {
     }
 
     @ModifyArgs(
-        method = {"update"},
+        method = {"alignWithEntity"},
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/Camera;setRotation(FF)V"
         )
     )
-    private void modifyCameraRotation(Args args, @Local(argsOnly = true) Entity focusedEntity) {
+    private void modifyCameraRotation(Args args) {
+        Entity focusedEntity = Minecraft.getInstance().getCameraEntity();
         FreeLook freeLook = (FreeLook)Modules.get().get(FreeLook.class);
         if (freeLook == null || !freeLook.isActive()) {
             YCam yCam = (YCam)Modules.get().get(YCam.class);
