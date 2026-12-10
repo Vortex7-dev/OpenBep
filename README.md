@@ -12,7 +12,7 @@ Version **1.1.1** for **Minecraft 1.21.11**. It registers **69 modules** (46 Bep
 ./gradlew build
 ```
 
-Copy `build/libs/OpenBep-1.1.0.jar` into `.minecraft/mods` and start the game with Fabric and Meteor Client.
+Copy `build/libs/OpenBep-<mod_version>.jar` into `.minecraft/mods` and start the game with Fabric and Meteor Client.
 
 ## Requirements
 
@@ -178,7 +178,7 @@ Meteor Client itself is not modified; these are mixins into its classes.
 
 | Tool | Version | Source |
 |------|---------|--------|
-| JDK | 21 toolchain (built and verified here with JDK 25) | `build.gradle.kts`: `JavaLanguageVersion.of(21)`, `options.release = 21` |
+| JDK | 25 (Loom 1.19.7 needs it to run Gradle); the code is compiled with `--release 21` | `build.gradle.kts`: `JavaLanguageVersion.of(25)`, `options.release = 21` |
 | Gradle | 9.8.0 | `gradle/wrapper/gradle-wrapper.properties` |
 | Fabric Loom | 1.19.7 | `build.gradle.kts` |
 | Yarn mappings | 1.21.11+build.6 | `gradle.properties` |
@@ -186,8 +186,8 @@ Meteor Client itself is not modified; these are mixins into its classes.
 | Meteor Client | 1.21.11-SNAPSHOT | `gradle.properties` |
 
 XaeroPlus, XaeroMinimap, XaeroWorldMap, Litematica and MaLiLib are resolved from the jars in `libs/`.
-LambdaEvents 2.4.2, caffeine 3.2.0 and oshi-core 6.8.3 are nested into the built jar and listed in
-`fabric.mod.json`.
+LambdaEvents 2.4.2 and caffeine 3.2.0 are nested into the built jar; Loom adds them to the `jars` list in
+`fabric.mod.json` itself. Loom writes that file on one line, so the build re-formats it after `remapJar`.
 
 ## License
 

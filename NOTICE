@@ -15,19 +15,18 @@ under GPL-3.0; see LICENSE.
 
 Modifications in this fork (2026-12-05)
 ---------------------------------------
-* Version: the fork is released as 1.1.0; the mod version lives in
-  gradle.properties (mod_version) and is injected into fabric.mod.json.
+* Version: the mod version lives in gradle.properties (mod_version) and is
+  injected into fabric.mod.json.
 * fabric.mod.json: display name is "OpenBep", the description says it is an
   unofficial fork, and the contact block points at this repository. The mod id
   remains "bephax" on purpose: changing it would break existing configs,
   keybinds and the mixin configuration names.
 * gradle.properties: archives_base_name changed to "OpenBep", so the built file
-  is OpenBep-1.1.0.jar.
+  is OpenBep-<mod_version>.jar.
 * settings.gradle.kts: rootProject.name changed to "OpenBep".
-* build.gradle.kts: Loom 1.19.7 and Gradle 9.8, with LambdaEvents, caffeine and
-  oshi-core nested into the output jar; the XaeroPlus, XaeroMinimap,
-  XaeroWorldMap, Litematica and MaLiLib jars are vendored in libs/ for
-  compilation only.
+* build.gradle.kts: Loom 1.19.7 and Gradle 9.8, with LambdaEvents and caffeine
+  nested into the output jar; the XaeroPlus, XaeroMinimap, XaeroWorldMap,
+  Litematica and MaLiLib jars are vendored in libs/ for compilation only.
 * Removed the paid-licence subsystem (bep/hax/license: credentials file,
   HWID generation, remote validation against the upstream licence server,
   and the start-up abort it triggered) together with the cape service it
@@ -50,5 +49,6 @@ BepHax project. Please do not report problems with this fork upstream.
 Corresponding source
 --------------------
 This repository is the complete corresponding source of the fork, as required
-by GPL-3.0. Build it with: ./gradlew build (JDK 25, Minecraft 1.21.11,
-Meteor Client and Baritone snapshots are fetched by Loom).
+by GPL-3.0. Build it with: ./gradlew build (JDK 25, which Loom 1.19.7 requires to run
+Gradle; the code is compiled for Java 21 with --release 21. Minecraft
+1.21.11, Meteor Client and Baritone snapshots are fetched by Loom).

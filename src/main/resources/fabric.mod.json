@@ -28,9 +28,9 @@
     "meteor-client:color": "25,225,25"
   },
   "depends": {
-    "java": "\u003e\u003d21",
+    "java": ">=21",
     "minecraft": [
-      "1.21.11"
+      "${mc_version}"
     ],
     "meteor-client": "*",
     "xaeroplus": "*",
@@ -42,16 +42,5 @@
     "baritone": "*",
     "litematica": "*",
     "malilib": "*"
-  },
-  "jars": [
-    {
-      "file": "META-INF/jars/LambdaEvents-2.4.2.jar"
-    },
-    {
-      "file": "META-INF/jars/caffeine-3.2.0.jar"
-    },
-    {
-      "file": "META-INF/jars/oshi-core-6.8.3.jar"
-    }
-  ]
+  }
 }

@@ -1,3 +1,9 @@
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonParser
+import java.nio.file.FileSystems
+import java.nio.file.Files
+import org.gradle.api.tasks.bundling.AbstractArchiveTask
+
 plugins {
     id("fabric-loom") version "1.19.7"
 }
@@ -9,11 +15,10 @@ base {
     archivesName.set(property("archives_base_name") as String)
 }
 
-// bep.accesswidener is the mod's runtime widener (intermediary namespace, kept byte-identical
-// to the released artifact). Loom needs the widener in the project mapping namespace, so
-// bep.build.accesswidener carries the same directives translated to Yarn names.
+// The widener is written in Yarn names (namespace "named"); remapJar translates it to
+// intermediary in the built jar.
 loom {
-    accessWidenerPath.set(file("bep.build.accesswidener"))
+    accessWidenerPath.set(file("src/main/resources/bep.accesswidener"))
 }
 
 repositories {
@@ -55,13 +60,13 @@ dependencies {
     include("net.lenni0451:LambdaEvents:2.4.2")
     modImplementation("com.github.ben-manes.caffeine:caffeine:3.2.0")
     include("com.github.ben-manes.caffeine:caffeine:3.2.0")
-    implementation("com.github.oshi:oshi-core:6.8.3")
-    include("com.github.oshi:oshi-core:6.8.3")
 }
 
 java {
+    // Compile on the JDK that runs Gradle (Loom 1.19.7 needs JDK 25 for that). options.release
+    // below keeps the class files and the API at Java 21, as Minecraft 1.21.11 expects.
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(21))
+        languageVersion.set(JavaLanguageVersion.of(25))
     }
     withSourcesJar()
 }
@@ -71,19 +76,31 @@ tasks.withType<JavaCompile>().configureEach {
     options.release.set(21)
 }
 
-// src/main/resources/bep.accesswidener is the widener shipped in the released artifact
-// (intermediary namespace). remapJar re-reads the widener from the processed resources while
-// it runs in the project namespace, so the build output gets the Yarn version; Loom translates
-// it back to intermediary in the remapped jar.
 tasks.processResources {
-    val propertyMap = mapOf("version" to project.version)
+    val propertyMap = mapOf(
+        "version" to project.version,
+        "mc_version" to project.property("minecraft_version") as String
+    )
     inputs.properties(propertyMap)
     filteringCharset = "UTF-8"
     filesMatching("fabric.mod.json") {
         expand(propertyMap)
     }
-    exclude("bep.accesswidener")
-    from("bep.build.accesswidener") {
-        rename { "bep.accesswidener" }
+}
+
+// While nesting the "jars" entries, Loom rewrites fabric.mod.json as a single compact line
+// (plain Gson, with HTML escaping such as \u003e). The content is equivalent, but the shipped
+// file is hard to read, so it is re-formatted inside the remapped jar. Only the layout changes.
+tasks.matching { it.name == "remapJar" }.configureEach {
+    doLast {
+        val jar = (this as AbstractArchiveTask).archiveFile.get().asFile.toPath()
+        FileSystems.newFileSystem(jar).use { fs ->
+            val entry = fs.getPath("fabric.mod.json")
+            val time = Files.getLastModifiedTime(fs.getPath("META-INF/MANIFEST.MF"))
+            val gson = GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create()
+            val json = JsonParser.parseString(Files.readString(entry))
+            Files.writeString(entry, gson.toJson(json) + "\n")
+            Files.setLastModifiedTime(entry, time)
+        }
     }
 }
