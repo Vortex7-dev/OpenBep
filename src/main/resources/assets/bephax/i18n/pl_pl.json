@@ -8377,5 +8377,21 @@
 "§e§l» Click to Highlight All Within Range «": "§e§l» Kliknij, aby podświetlić wszystkie w zasięgu «",
 "§f%s §7has no messages": "§f%s §7nie ma żadnych wiadomości",
 "§fMessages by §7%s §8(Page %s/%s)": "§fWiadomości gracza §7%s §8(strona %s/%s)",
-"⚠ Coordinates - do not share ⚠": "⚠ Współrzędne - nie udostępniaj ⚠"
+"⚠ Coordinates - do not share ⚠": "⚠ Współrzędne - nie udostępniaj ⚠",
+"Target average speed, blocks a second. TridentFly paces pushes and pitch to hold this average. 2b2t's chunk streaming - not the anticheat - is the real ceiling, and flying flat out outruns the loading and stalls you mid-air. 80 is a safe highway default; raise it where chunks are already loaded, 720 = no cap.": "Docelowa średnia prędkość w blokach na sekundę. TridentFly dobiera impulsy i pochylenie, aby utrzymać tę średnią. Na 2b2t prawdziwym ograniczeniem jest streaming chunków, a nie anticheat; lot na pełnej prędkości wyprzedza wczytywanie i zatrzymuje cię w powietrzu. 80 to bezpieczna wartość na highway; podnieś ją tam, gdzie chunki są już wczytane, 720 = brak limitu.",
+"Height in blocks TridentFly holds while you fly forward with no space or sneak. It climbs over the relief ahead and stays under the build limit. 0 turns it off and keeps the old hold-your-height behaviour.": "Wysokość w blokach, którą TridentFly utrzymuje przy locie do przodu bez spacji i skradania. Wznosi się nad terenem i zostaje pod limitem budowania. 0 wyłącza ją i zostawia dawne utrzymywanie wysokości.",
+"Blocks a second the elevator climbs while space is held. A climb slows down ahead of a roof.": "Bloki na sekundę, o które winda wznosi się przy trzymanej spacji. Przed dachem wspinanie zwalnia.",
+"Blocks a second the elevator dives while sneak is held. A dive slows down near the ground and sets you down softly.": "Bloki na sekundę, o które winda opada przy trzymanym skradaniu. Przy ziemi opadanie zwalnia i stawia cię miękko.",
+"After a setback, walk to the first clear spot ahead before bouncing again. Off: the setback pause is the only fallback.": "Po setbacku idź do pierwszego wolnego miejsca przed tobą, zanim znów odbijesz. Wył.: jedynym zabezpieczeniem jest pauza po setbacku.",
+"With lock-yaw, steer back to the highway line when the bounce drifts off it. Uses the line through your start position along the locked yaw.": "Przy lock-yaw wracaj na linię highway, gdy odbicie zbacza. Używa linii przez twoją pozycję startową wzdłuż zablokowanego yaw.",
+"Blocks of drift allowed before the yaw is corrected.": "Dopuszczalne bloki dryfu, zanim yaw zostanie poprawiony.",
+"On landing, probe the highway line ahead and hand a wall or a hole to the obstacle passer before you hit it. Nothing happens when the line is clear.": "Przy lądowaniu sprawdź linię highway przed sobą i przekaż ścianę lub dziurę do omijania, zanim w nią uderzysz. Gdy linia jest wolna, nic się nie dzieje.",
+"Blocks probed ahead of you on landing.": "Bloki sprawdzane przed tobą przy lądowaniu.",
+"Clear rows needed above the highway floor. A block in one of them counts as a wall.": "Wymagane wolne rzędy nad podłogą highway. Blok w którymś z nich liczy się jako ściana.",
+"How each ghost cell is dropped into Grim's prediction. ORPHAN: one sequence for the cell and the throwaway (current). FRESH: a new sequence for each cell packet, from the 0.6.2 changelog. Compare the two with ghost-debug on.": "Jak każda komórka ghost trafia do przewidywania Grima. ORPHAN: jedna sekwencja dla komórki i bloku do wyrzucenia (obecnie). FRESH: nowa sekwencja dla każdego pakietu komórki, zgodnie z changelogiem 0.6.2. Porównaj oba z włączonym ghost-debug.",
+"Stop the module after a fall of this many blocks without a ghost block under you.": "Zatrzymaj moduł po upadku tylu bloków bez bloku ghost pod tobą.",
+"Log every plant attempt, its result and the landing phase.": "Zapisuj każdą próbę postawienia, jej wynik i fazę lądowania.",
+"Break a crystal that sits in the cell you want to place in, then place. Off: leave it alone.": "Zniszcz kryształ w komórce, w której chcesz postawić blok, potem postaw. Wył.: zostaw go.",
+"A crystal fully blocked by a target's raised shield counts as no damage. Off: count it at full damage.": "Kryształ całkowicie zablokowany przez podniesioną tarczę celu liczy się jako brak obrażeń. Wył.: liczy pełne obrażenia.",
+"Surround every block your hitbox crosses, not only the one under your feet. Off: only the block under your feet.": "Otocz każdy blok, który dotyka twoja hitbox, nie tylko ten pod stopami. Wył.: tylko blok pod stopami."
 }

@@ -8337,5 +8337,21 @@
 "§e§l» Click to Highlight All Within Range «": "§e§l» Clique para destacar todos no alcance «",
 "§f%s §7has no messages": "§f%s §7não tem mensagens",
 "§fMessages by §7%s §8(Page %s/%s)": "§fMensagens de §7%s §8(Página %s/%s)",
-"⚠ Coordinates - do not share ⚠": "⚠ Coordenadas - não compartilhe ⚠"
+"⚠ Coordinates - do not share ⚠": "⚠ Coordenadas - não compartilhe ⚠",
+"Target average speed, blocks a second. TridentFly paces pushes and pitch to hold this average. 2b2t's chunk streaming - not the anticheat - is the real ceiling, and flying flat out outruns the loading and stalls you mid-air. 80 is a safe highway default; raise it where chunks are already loaded, 720 = no cap.": "Velocidade média alvo, em blocos por segundo. O TridentFly ajusta os impulsos e o pitch para manter essa média. No 2b2t o limite real é o streaming de chunks, não o anticheat; voar no máximo passa do carregamento e te deixa parado no ar. 80 é um valor seguro em highway; aumente onde os chunks já estão carregados, 720 = sem limite.",
+"Height in blocks TridentFly holds while you fly forward with no space or sneak. It climbs over the relief ahead and stays under the build limit. 0 turns it off and keeps the old hold-your-height behaviour.": "Altura em blocos que o TridentFly mantém ao voar para a frente sem espaço nem agachar. Sobe acima do relevo e fica abaixo do limite de construção. 0 desliga e mantém o comportamento antigo de manter a altura.",
+"Blocks a second the elevator climbs while space is held. A climb slows down ahead of a roof.": "Blocos por segundo que o elevador sobe enquanto o espaço é mantido. A subida desacelera antes de um teto.",
+"Blocks a second the elevator dives while sneak is held. A dive slows down near the ground and sets you down softly.": "Blocos por segundo que o elevador desce enquanto o agachar é mantido. A descida desacelera perto do chão e te pousa suavemente.",
+"After a setback, walk to the first clear spot ahead before bouncing again. Off: the setback pause is the only fallback.": "Depois de um setback, anda até ao primeiro ponto livre à frente antes de saltar de novo. Desligado: a pausa do setback é o único recurso.",
+"With lock-yaw, steer back to the highway line when the bounce drifts off it. Uses the line through your start position along the locked yaw.": "Com lock-yaw, volta à linha da highway quando o salto desvia. Usa a linha que passa pela tua posição inicial ao longo do yaw bloqueado.",
+"Blocks of drift allowed before the yaw is corrected.": "Blocos de desvio permitidos antes de corrigir o yaw.",
+"On landing, probe the highway line ahead and hand a wall or a hole to the obstacle passer before you hit it. Nothing happens when the line is clear.": "Ao aterrar, sonda a linha da highway à frente e passa uma parede ou um buraco ao desviador de obstáculos antes de bateres. Se a linha estiver livre, nada acontece.",
+"Blocks probed ahead of you on landing.": "Blocos sondados à tua frente ao aterrar.",
+"Clear rows needed above the highway floor. A block in one of them counts as a wall.": "Linhas livres necessárias acima do chão da highway. Um bloco numa delas conta como parede.",
+"How each ghost cell is dropped into Grim's prediction. ORPHAN: one sequence for the cell and the throwaway (current). FRESH: a new sequence for each cell packet, from the 0.6.2 changelog. Compare the two with ghost-debug on.": "Como cada célula ghost é largada na previsão do Grim. ORPHAN: uma sequência para a célula e o bloco descartável (atual). FRESH: uma sequência nova por pacote de célula, segundo o changelog 0.6.2. Compara os dois com o ghost-debug ligado.",
+"Stop the module after a fall of this many blocks without a ghost block under you.": "Parar o módulo depois de caires tantos blocos sem um bloco ghost por baixo.",
+"Log every plant attempt, its result and the landing phase.": "Registar cada tentativa de colocar, o resultado e a fase de aterragem.",
+"Break a crystal that sits in the cell you want to place in, then place. Off: leave it alone.": "Parte o cristal que está na célula onde queres colocar e depois coloca. Desligado: deixa-o.",
+"A crystal fully blocked by a target's raised shield counts as no damage. Off: count it at full damage.": "Um cristal totalmente bloqueado pelo escudo levantado do alvo conta como sem dano. Desligado: conta o dano completo.",
+"Surround every block your hitbox crosses, not only the one under your feet. Off: only the block under your feet.": "Cerca cada bloco que a tua hitbox atravessa, não só o dos pés. Desligado: só o bloco sob os pés."
 }

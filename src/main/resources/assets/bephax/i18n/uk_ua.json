@@ -8417,5 +8417,21 @@
 "§e§l» Click to Highlight All Within Range «": "§e§l» Натисніть, щоб підсвітити все в межах дальності «",
 "§f%s §7has no messages": "§f%s §7не має повідомлень",
 "§fMessages by §7%s §8(Page %s/%s)": "§fПовідомлення гравця §7%s §8(стор. %s/%s)",
-"⚠ Coordinates - do not share ⚠": "⚠ Координати - не поширюйте ⚠"
+"⚠ Coordinates - do not share ⚠": "⚠ Координати - не поширюйте ⚠",
+"Target average speed, blocks a second. TridentFly paces pushes and pitch to hold this average. 2b2t's chunk streaming - not the anticheat - is the real ceiling, and flying flat out outruns the loading and stalls you mid-air. 80 is a safe highway default; raise it where chunks are already loaded, 720 = no cap.": "Цільова середня швидкість у блоках за секунду. TridentFly підбирає поштовхи й нахил, щоб тримати цю середню. На 2b2t справжня межа — потокове завантаження чанків, а не античіт: політ на повній швидкості обганяє завантаження і ви зависаєте в повітрі. 80 — безпечне значення для траси; підвищуйте там, де чанки вже завантажені, 720 = без обмеження.",
+"Height in blocks TridentFly holds while you fly forward with no space or sneak. It climbs over the relief ahead and stays under the build limit. 0 turns it off and keeps the old hold-your-height behaviour.": "Висота в блоках, яку TridentFly тримає під час польоту вперед без пробілу й присідання. Він піднімається над рельєфом і залишається під лімітом будівництва. 0 вимикає це й залишає попереднє утримання висоти.",
+"Blocks a second the elevator climbs while space is held. A climb slows down ahead of a roof.": "Блоків за секунду, на які піднімається ліфт при утриманні пробілу. Перед стелею підйом сповільнюється.",
+"Blocks a second the elevator dives while sneak is held. A dive slows down near the ground and sets you down softly.": "Блоків за секунду, на які опускається ліфт при утриманні присідання. Біля землі спуск сповільнюється і м'яко вас ставить.",
+"After a setback, walk to the first clear spot ahead before bouncing again. Off: the setback pause is the only fallback.": "Після відкоту йти до першого вільного місця попереду, перш ніж знову відштовхнутися. Вимк.: єдиний запасний варіант — пауза після відкоту.",
+"With lock-yaw, steer back to the highway line when the bounce drifts off it. Uses the line through your start position along the locked yaw.": "З lock-yaw повертатися на лінію траси, коли відскок зносить убік. Використовує лінію через стартову позицію за закріпленим yaw.",
+"Blocks of drift allowed before the yaw is corrected.": "Допустимий дрейф у блоках до корекції yaw.",
+"On landing, probe the highway line ahead and hand a wall or a hole to the obstacle passer before you hit it. Nothing happens when the line is clear.": "Під час приземлення перевіряти лінію траси попереду і передавати стіну чи діру обхіднику перешкод до удару. Якщо лінія вільна, нічого не відбувається.",
+"Blocks probed ahead of you on landing.": "Блоків, які перевіряються попереду під час приземлення.",
+"Clear rows needed above the highway floor. A block in one of them counts as a wall.": "Вільних рядів над підлогою траси. Блок в одному з них вважається стіною.",
+"How each ghost cell is dropped into Grim's prediction. ORPHAN: one sequence for the cell and the throwaway (current). FRESH: a new sequence for each cell packet, from the 0.6.2 changelog. Compare the two with ghost-debug on.": "Як кожна ghost-комірка потрапляє в передбачення Grim. ORPHAN: одна послідовність для комірки й викинутого блоку (зараз). FRESH: нова послідовність на кожен пакет комірки, як у changelog 0.6.2. Порівняйте обидва режими з увімкненим ghost-debug.",
+"Stop the module after a fall of this many blocks without a ghost block under you.": "Зупинити модуль після падіння на стільки блоків без ghost-блоку під вами.",
+"Log every plant attempt, its result and the landing phase.": "Записувати кожну спробу встановлення, результат і фазу приземлення.",
+"Break a crystal that sits in the cell you want to place in, then place. Off: leave it alone.": "Розбити кристал у комірці, куди хочете поставити блок, і потім поставити. Вимк.: не чіпати.",
+"A crystal fully blocked by a target's raised shield counts as no damage. Off: count it at full damage.": "Кристал, повністю закритий піднятим щитом цілі, вважається нульовою шкодою. Вимк.: рахувати повну шкоду.",
+"Surround every block your hitbox crosses, not only the one under your feet. Off: only the block under your feet.": "Оточувати кожен блок, який зачіпає ваш хітбокс, а не лише блок під ногами. Вимк.: тільки блок під ногами."
 }

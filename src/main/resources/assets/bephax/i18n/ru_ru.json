@@ -8426,5 +8426,21 @@
 "§e§l» Click to Highlight All Within Range «": "§e§l» ЛКМ - подсветить всё в радиусе «",
 "§f%s §7has no messages": "§f%s§7: нет сообщений",
 "§fMessages by §7%s §8(Page %s/%s)": "§fСообщения игрока §7%s §8(стр. %s/%s)",
-"⚠ Coordinates - do not share ⚠": "⚠ Координаты - никому не показывать ⚠"
+"⚠ Coordinates - do not share ⚠": "⚠ Координаты - никому не показывать ⚠",
+"Target average speed, blocks a second. TridentFly paces pushes and pitch to hold this average. 2b2t's chunk streaming - not the anticheat - is the real ceiling, and flying flat out outruns the loading and stalls you mid-air. 80 is a safe highway default; raise it where chunks are already loaded, 720 = no cap.": "Целевая средняя скорость в блоках в секунду. TridentFly подбирает импульсы и наклон, чтобы держать эту среднюю. На 2b2t настоящий предел — потоковая загрузка чанков, а не античит: полёт на полной скорости обгоняет загрузку и вы зависаете в воздухе. 80 — безопасное значение для трассы; повышайте там, где чанки уже загружены, 720 = без ограничения.",
+"Height in blocks TridentFly holds while you fly forward with no space or sneak. It climbs over the relief ahead and stays under the build limit. 0 turns it off and keeps the old hold-your-height behaviour.": "Высота в блоках, которую TridentFly держит при полёте вперёд без пробела и приседа. Он поднимается над рельефом и остаётся под лимитом строительства. 0 отключает это и оставляет прежнее удержание высоты.",
+"Blocks a second the elevator climbs while space is held. A climb slows down ahead of a roof.": "Блоков в секунду, на которые поднимается лифт при удержании пробела. Перед потолком подъём замедляется.",
+"Blocks a second the elevator dives while sneak is held. A dive slows down near the ground and sets you down softly.": "Блоков в секунду, на которые опускается лифт при удержании приседа. У земли спуск замедляется и мягко вас ставит.",
+"After a setback, walk to the first clear spot ahead before bouncing again. Off: the setback pause is the only fallback.": "После отката идти до первого свободного места впереди, прежде чем снова оттолкнуться. Выкл.: единственный запасной вариант — пауза после отката.",
+"With lock-yaw, steer back to the highway line when the bounce drifts off it. Uses the line through your start position along the locked yaw.": "С lock-yaw возвращаться на линию трассы, когда отскок уводит в сторону. Использует линию через стартовую позицию по закреплённому yaw.",
+"Blocks of drift allowed before the yaw is corrected.": "Допустимый дрейф в блоках до коррекции yaw.",
+"On landing, probe the highway line ahead and hand a wall or a hole to the obstacle passer before you hit it. Nothing happens when the line is clear.": "При посадке проверять линию трассы впереди и передавать стену или дыру обходчику препятствий до удара. Если линия свободна, ничего не происходит.",
+"Blocks probed ahead of you on landing.": "Блоков, проверяемых впереди при посадке.",
+"Clear rows needed above the highway floor. A block in one of them counts as a wall.": "Свободных рядов над полом трассы. Блок в одном из них считается стеной.",
+"How each ghost cell is dropped into Grim's prediction. ORPHAN: one sequence for the cell and the throwaway (current). FRESH: a new sequence for each cell packet, from the 0.6.2 changelog. Compare the two with ghost-debug on.": "Как каждая ghost-ячейка попадает в предсказание Grim. ORPHAN: одна последовательность для ячейки и выбрасываемого блока (сейчас). FRESH: новая последовательность на каждый пакет ячейки, как в changelog 0.6.2. Сравните оба режима с включённым ghost-debug.",
+"Stop the module after a fall of this many blocks without a ghost block under you.": "Остановить модуль после падения на столько блоков без ghost-блока под вами.",
+"Log every plant attempt, its result and the landing phase.": "Записывать каждую попытку установки, результат и фазу посадки.",
+"Break a crystal that sits in the cell you want to place in, then place. Off: leave it alone.": "Разбить кристалл в ячейке, куда хотите поставить блок, и затем поставить. Выкл.: не трогать.",
+"A crystal fully blocked by a target's raised shield counts as no damage. Off: count it at full damage.": "Кристалл, полностью закрытый поднятым щитом цели, считается нулевым уроном. Выкл.: считать полный урон.",
+"Surround every block your hitbox crosses, not only the one under your feet. Off: only the block under your feet.": "Окружать каждый блок, который задевает ваш хитбокс, а не только блок под ногами. Выкл.: только блок под ногами."
 }

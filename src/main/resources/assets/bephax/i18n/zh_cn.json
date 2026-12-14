@@ -8422,5 +8422,21 @@
 "§e§l» Click to Highlight All Within Range «": "§e§l» 点击高亮范围内的全部 «",
 "§f%s §7has no messages": "§f%s§7没有消息",
 "§fMessages by §7%s §8(Page %s/%s)": "§7%s§f的消息§8（第%s/%s页）",
-"⚠ Coordinates - do not share ⚠": "⚠ 坐标：请勿分享 ⚠"
+"⚠ Coordinates - do not share ⚠": "⚠ 坐标：请勿分享 ⚠",
+"Target average speed, blocks a second. TridentFly paces pushes and pitch to hold this average. 2b2t's chunk streaming - not the anticheat - is the real ceiling, and flying flat out outruns the loading and stalls you mid-air. 80 is a safe highway default; raise it where chunks are already loaded, 720 = no cap.": "目标平均速度，单位为格每秒。TridentFly 调整推进和俯仰来维持这个平均值。在 2b2t 上真正的上限是区块传输，而不是反作弊；全速飞行会超过区块加载，让你卡在空中。高速公路用 80 比较安全；区块已加载的地方可以提高，720 = 不限制。",
+"Height in blocks TridentFly holds while you fly forward with no space or sneak. It climbs over the relief ahead and stays under the build limit. 0 turns it off and keeps the old hold-your-height behaviour.": "在没有空格或潜行时向前飞行，TridentFly 保持的高度（格）。它会越过前方地形并保持在建造限制以下。0 关闭此功能，保留原来的固定高度行为。",
+"Blocks a second the elevator climbs while space is held. A climb slows down ahead of a roof.": "按住空格时升降器上升的速度，单位为格每秒。接近天花板时上升会变慢。",
+"Blocks a second the elevator dives while sneak is held. A dive slows down near the ground and sets you down softly.": "按住潜行时升降器下降的速度，单位为格每秒。接近地面时下降会变慢，让你轻轻落地。",
+"After a setback, walk to the first clear spot ahead before bouncing again. Off: the setback pause is the only fallback.": "被回拉后，先走到前方第一个空位再弹跳。关闭：只靠回拉后的等待。",
+"With lock-yaw, steer back to the highway line when the bounce drifts off it. Uses the line through your start position along the locked yaw.": "开启 lock-yaw 时，弹跳偏离就转回高速公路线。使用沿锁定 yaw 经过你起点的那条线。",
+"Blocks of drift allowed before the yaw is corrected.": "修正 yaw 前允许的偏移格数。",
+"On landing, probe the highway line ahead and hand a wall or a hole to the obstacle passer before you hit it. Nothing happens when the line is clear.": "落地时探测前方高速公路线，撞上之前把墙或空洞交给避障器。线路畅通时不做任何事。",
+"Blocks probed ahead of you on landing.": "落地时向前探测的格数。",
+"Clear rows needed above the highway floor. A block in one of them counts as a wall.": "高速公路上方需要的空层数。其中一层有方块就算墙。",
+"How each ghost cell is dropped into Grim's prediction. ORPHAN: one sequence for the cell and the throwaway (current). FRESH: a new sequence for each cell packet, from the 0.6.2 changelog. Compare the two with ghost-debug on.": "每个幽灵格如何放进 Grim 的预测。ORPHAN：格子和丢弃方块共用一个序号（当前）。FRESH：每个格子数据包用新序号，依据 0.6.2 更新日志。开启 ghost-debug 比较两者。",
+"Stop the module after a fall of this many blocks without a ghost block under you.": "下方没有幽灵方块时，坠落这么多格后停止模块。",
+"Log every plant attempt, its result and the landing phase.": "记录每次放置尝试、结果和落地阶段。",
+"Break a crystal that sits in the cell you want to place in, then place. Off: leave it alone.": "先打掉要放置格子里的水晶，再放置。关闭：不理会。",
+"A crystal fully blocked by a target's raised shield counts as no damage. Off: count it at full damage.": "被目标举盾完全挡住的水晶不计伤害。关闭：按完整伤害计算。",
+"Surround every block your hitbox crosses, not only the one under your feet. Off: only the block under your feet.": "围住碰撞箱接触的每个方块，不只是脚下那个。关闭：只围脚下那个。"
 }

@@ -8411,5 +8411,21 @@
 "§e§l» Click to Highlight All Within Range «": "§e§l» クリックで範囲内をすべてハイライト «",
 "§f%s §7has no messages": "§f%s§7のメッセージはありません",
 "§fMessages by §7%s §8(Page %s/%s)": "§7%s§fのメッセージ §8（%s/%sページ）",
-"⚠ Coordinates - do not share ⚠": "⚠ 座標 - 共有しないでください ⚠"
+"⚠ Coordinates - do not share ⚠": "⚠ 座標 - 共有しないでください ⚠",
+"Target average speed, blocks a second. TridentFly paces pushes and pitch to hold this average. 2b2t's chunk streaming - not the anticheat - is the real ceiling, and flying flat out outruns the loading and stalls you mid-air. 80 is a safe highway default; raise it where chunks are already loaded, 720 = no cap.": "目標の平均速度（ブロック/秒）。TridentFly は押し出しとピッチを調整してこの平均を保ちます。2b2t では本当の上限はチャンクのストリーミングで、アンチチートではありません。全速で飛ぶと読み込みを追い越して空中で止まります。ハイウェイでは 80 が安全です。チャンクが既に読み込まれている場所では上げてください。720 は上限なしです。",
+"Height in blocks TridentFly holds while you fly forward with no space or sneak. It climbs over the relief ahead and stays under the build limit. 0 turns it off and keeps the old hold-your-height behaviour.": "スペースもスニークも押さずに前進するとき、TridentFly が保つ高さ（ブロック）。前方の起伏を越えて上昇し、建築限界の下にとどまります。0 で無効になり、以前の高さ維持の動作になります。",
+"Blocks a second the elevator climbs while space is held. A climb slows down ahead of a roof.": "スペースを押している間、エレベーターが上昇する速さ（ブロック/秒）。屋根の手前で上昇が遅くなります。",
+"Blocks a second the elevator dives while sneak is held. A dive slows down near the ground and sets you down softly.": "スニークを押している間、エレベーターが下降する速さ（ブロック/秒）。地面が近いと下降が遅くなり、そっと着地します。",
+"After a setback, walk to the first clear spot ahead before bouncing again. Off: the setback pause is the only fallback.": "セットバックの後、再びバウンドする前に前方の最初の空き地点まで歩きます。オフ：セットバックの待機だけが代替です。",
+"With lock-yaw, steer back to the highway line when the bounce drifts off it. Uses the line through your start position along the locked yaw.": "lock-yaw 有効時、バウンドがそれたら highway のラインへ戻します。固定した yaw に沿って開始位置を通る線を使います。",
+"Blocks of drift allowed before the yaw is corrected.": "yaw を補正するまでに許すドリフト（ブロック）。",
+"On landing, probe the highway line ahead and hand a wall or a hole to the obstacle passer before you hit it. Nothing happens when the line is clear.": "着地時に前方の highway ラインを調べ、壁や穴があれば当たる前に障害物パサーへ渡します。ラインが空いていれば何もしません。",
+"Blocks probed ahead of you on landing.": "着地時に前方を調べる距離（ブロック）。",
+"Clear rows needed above the highway floor. A block in one of them counts as a wall.": "highway の床の上に必要な空き段数。そこにブロックがあると壁と見なします。",
+"How each ghost cell is dropped into Grim's prediction. ORPHAN: one sequence for the cell and the throwaway (current). FRESH: a new sequence for each cell packet, from the 0.6.2 changelog. Compare the two with ghost-debug on.": "各ゴーストセルを Grim の予測にどう落とすか。ORPHAN：セルと捨てブロックで 1 つのシーケンス（現在）。FRESH：セルごとのパケットに新しいシーケンス（0.6.2 の変更履歴どおり）。ghost-debug を有効にして比べてください。",
+"Stop the module after a fall of this many blocks without a ghost block under you.": "足元にゴーストブロックがないまま、このブロック数だけ落下したらモジュールを止めます。",
+"Log every plant attempt, its result and the landing phase.": "設置の試行、結果、着地フェーズを毎回ログに記録します。",
+"Break a crystal that sits in the cell you want to place in, then place. Off: leave it alone.": "置きたいセルにあるクリスタルを壊してから設置します。オフ：そのままにします。",
+"A crystal fully blocked by a target's raised shield counts as no damage. Off: count it at full damage.": "対象が掲げた盾で完全に防がれたクリスタルはダメージなしと数えます。オフ：通常どおりのダメージとして数えます。",
+"Surround every block your hitbox crosses, not only the one under your feet. Off: only the block under your feet.": "足元の 1 ブロックだけでなく、当たり判定が触れるすべてのブロックを囲います。オフ：足元のブロックだけ。"
 }

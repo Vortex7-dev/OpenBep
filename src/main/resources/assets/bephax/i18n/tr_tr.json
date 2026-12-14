@@ -8389,5 +8389,21 @@
 "§e§l» Click to Highlight All Within Range «": "§e§l» Menzildekilerin tümünü vurgulamak için tıkla «",
 "§f%s §7has no messages": "§f%s §7için mesaj yok",
 "§fMessages by §7%s §8(Page %s/%s)": "§fMesajlar: §7%s §8(Sayfa %s/%s)",
-"⚠ Coordinates - do not share ⚠": "⚠ Koordinatlar - paylaşma ⚠"
+"⚠ Coordinates - do not share ⚠": "⚠ Koordinatlar - paylaşma ⚠",
+"Target average speed, blocks a second. TridentFly paces pushes and pitch to hold this average. 2b2t's chunk streaming - not the anticheat - is the real ceiling, and flying flat out outruns the loading and stalls you mid-air. 80 is a safe highway default; raise it where chunks are already loaded, 720 = no cap.": "Hedef ortalama hız, saniyede blok. TridentFly bu ortalamayı tutmak için itişleri ve eğimi ayarlar. 2b2t'de gerçek sınır anticheat değil, chunk akışıdır; tam hızda uçmak yüklemeyi geçer ve havada takılırsınız. Highway için güvenli değer 80'dir; chunk'lar zaten yüklüyse artırın, 720 = sınır yok.",
+"Height in blocks TridentFly holds while you fly forward with no space or sneak. It climbs over the relief ahead and stays under the build limit. 0 turns it off and keeps the old hold-your-height behaviour.": "Boşluk ya da eğilme olmadan ileri uçarken TridentFly'ın tuttuğu yükseklik (blok). Önündeki engebeli arazinin üzerine çıkar ve yapı sınırının altında kalır. 0 kapatır ve eski yükseklik koruma davranışını bırakır.",
+"Blocks a second the elevator climbs while space is held. A climb slows down ahead of a roof.": "Boşluk basılıyken asansörün tırmandığı hız, saniyede blok. Tavan yaklaşınca tırmanış yavaşlar.",
+"Blocks a second the elevator dives while sneak is held. A dive slows down near the ground and sets you down softly.": "Eğilme basılıyken asansörün daldığı hız, saniyede blok. Yere yakınken dalış yavaşlar ve sizi yumuşakça indirir.",
+"After a setback, walk to the first clear spot ahead before bouncing again. Off: the setback pause is the only fallback.": "Bir setback sonrası, yeniden zıplamadan önce önündeki ilk boş noktaya yürü. Kapalı: tek yedek, setback beklemesidir.",
+"With lock-yaw, steer back to the highway line when the bounce drifts off it. Uses the line through your start position along the locked yaw.": "lock-yaw açıkken, zıplama hattan kayınca highway çizgisine geri dön. Kilitli yaw boyunca başlangıç konumundan geçen çizgiyi kullanır.",
+"Blocks of drift allowed before the yaw is corrected.": "Yaw düzeltilmeden önce izin verilen kayma (blok).",
+"On landing, probe the highway line ahead and hand a wall or a hole to the obstacle passer before you hit it. Nothing happens when the line is clear.": "İnişte önündeki highway çizgisini yokla; duvar ya da boşluk varsa çarpmadan önce engel geçiciye devret. Çizgi boşsa hiçbir şey olmaz.",
+"Blocks probed ahead of you on landing.": "İnişte önünde yoklanan blok sayısı.",
+"Clear rows needed above the highway floor. A block in one of them counts as a wall.": "Highway tabanının üstünde gereken boş sıra sayısı. Birinde blok varsa duvar sayılır.",
+"How each ghost cell is dropped into Grim's prediction. ORPHAN: one sequence for the cell and the throwaway (current). FRESH: a new sequence for each cell packet, from the 0.6.2 changelog. Compare the two with ghost-debug on.": "Her ghost hücresinin Grim tahminine nasıl bırakıldığı. ORPHAN: hücre ve atılacak blok için tek sıra numarası (şu anki). FRESH: her hücre paketi için yeni sıra numarası, 0.6.2 changelog'una göre. İkisini ghost-debug açıkken karşılaştır.",
+"Stop the module after a fall of this many blocks without a ghost block under you.": "Altında ghost blok yokken bu kadar blok düştükten sonra modülü durdur.",
+"Log every plant attempt, its result and the landing phase.": "Her yerleştirme denemesini, sonucunu ve iniş aşamasını kaydet.",
+"Break a crystal that sits in the cell you want to place in, then place. Off: leave it alone.": "Yerleştirmek istediğin hücredeki kristali kır, sonra yerleştir. Kapalı: dokunma.",
+"A crystal fully blocked by a target's raised shield counts as no damage. Off: count it at full damage.": "Hedefin kalkanıyla tamamen bloklanan kristal hasar sayılmaz. Kapalı: tam hasar say.",
+"Surround every block your hitbox crosses, not only the one under your feet. Off: only the block under your feet.": "Ayaklarının altındaki değil, hitbox'ının değdiği her bloğu sar. Kapalı: sadece ayak altındaki blok."
 }
