@@ -1669,6 +1669,7 @@ public class KitMaker extends Module {
                         }
 
                         tc.updateContents(contents);
+                        ChestTrackerDataManager.saveData();
                     }
                 }
             }

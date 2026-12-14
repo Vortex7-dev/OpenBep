@@ -3,6 +3,7 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
+import bep.hax.util.PingTracker;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.ChestSwapReconciler;
@@ -42,7 +43,6 @@ import net.minecraft.item.ShovelItem;
 import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.component.type.FireworksComponent;
 import net.minecraft.component.DataComponentTypes;
 
@@ -656,8 +656,7 @@ public class Replenish extends Module {
     }
 
     private int roundTripTicks() {
-        PlayerListEntry info = this.mc.getNetworkHandler() == null ? null : this.mc.getNetworkHandler().getPlayerListEntry(this.mc.player.getUuid());
-        return Math.max(0, info == null ? 0 : info.getLatency()) / 50 + 2;
+        return PingTracker.get().latencyMs() / 50 + 2;
     }
 
     private void stopRefill(String reason, Replenish.RefillOperation op) {

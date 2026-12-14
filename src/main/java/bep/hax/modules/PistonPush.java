@@ -3,6 +3,7 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
+import bep.hax.util.PingTracker;
 import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.EnemyManager;
@@ -63,7 +64,6 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.block.ShapeContext;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
@@ -482,8 +482,7 @@ public class PistonPush extends Module {
     }
 
     private int timeout() {
-        PlayerListEntry info = this.mc.getNetworkHandler() == null ? null : this.mc.getNetworkHandler().getPlayerListEntry(this.mc.player.getUuid());
-        return Math.max((Integer)this.pushTimeout.get(), info == null ? 0 : (int)Math.ceil(info.getLatency() / 50.0) + 8);
+        return Math.max((Integer)this.pushTimeout.get(), (int)Math.ceil(PingTracker.get().latencyMs() / 50.0) + 8);
     }
 
     private double reach() {

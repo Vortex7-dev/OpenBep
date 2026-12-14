@@ -3,6 +3,7 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
+import bep.hax.util.PingTracker;
 import bep.hax.mixin.accessor.FireworkRocketEntityAccessor;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.FlightPathClearance;
@@ -47,7 +48,6 @@ import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.component.type.FireworksComponent;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.util.hit.HitResult.Type;
@@ -208,9 +208,9 @@ public class ControlFly extends Module {
         .add(
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("firework-boost"))
                             .description(
-                                "Enable RocketBoost while this module controls flight. Its amount and speed settings still apply; no speed or acceptance guarantee."
+                                "Enable RocketBoost while this module controls flight. Its amount and speed settings still apply; no speed or acceptance guarantee. Off by default: 2b2t's anticheat no longer accepts the boost."
                             ))
-                        .defaultValue(true))
+                        .defaultValue(false))
                     .onChanged(val -> {
                         if (this.isActive()) {
                             if (val) {
@@ -1115,8 +1115,7 @@ public class ControlFly extends Module {
     }
 
     private int latencyMs() {
-        PlayerListEntry info = this.mc.getNetworkHandler() == null ? null : this.mc.getNetworkHandler().getPlayerListEntry(this.mc.player.getUuid());
-        return info != null && info.getLatency() > 0 ? info.getLatency() : 200;
+        return PingTracker.get().latencyOr(200);
     }
 
     static int roundTripTicks(int ms) {

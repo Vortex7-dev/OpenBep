@@ -60,6 +60,7 @@ import bep.hax.modules.ElytraSwap;
 import bep.hax.modules.EmoteWheel;
 import bep.hax.modules.FlowESP;
 import bep.hax.modules.GhostContainer;
+import bep.hax.modules.GrimGhostJump;
 import bep.hax.modules.GhostMode;
 import bep.hax.modules.GrimAirPlace;
 import bep.hax.modules.GrimEntityBoost;
@@ -104,6 +105,7 @@ import bep.hax.modules.WordBlacklist;
 import bep.hax.modules.YCam;
 import bep.hax.modules.YawLock;
 import bep.hax.modules.arealoader.AreaLoader;
+import bep.hax.modules.chesttracker.ChestTrackerIndex;
 import bep.hax.modules.chesttracker.ChestTrackerModule;
 import bep.hax.modules.livemessage.LiveMessage;
 import bep.hax.modules.macro.MacroPlayer;
@@ -262,7 +264,10 @@ public class Bep extends MeteorAddon {
             Modules.get().add(new AntiSpawnSet());
             Modules.get().add(new AngleCalculator());
             Modules.get().add(new GhostContainer());
+            Modules.get().add(new GrimGhostJump());
             MeteorClient.EVENT_BUS.subscribe(EmojiChatHandler.INSTANCE);
+            // Build the block index once, so chest lookups do not scan the world.
+            ChestTrackerIndex.get();
             MountPathing.install();
             EmoteManager.init();
             this.packetManager = new PacketManager();

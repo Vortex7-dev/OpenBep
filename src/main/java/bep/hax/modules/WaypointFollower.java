@@ -58,6 +58,7 @@ public class WaypointFollower extends Module {
     private WaypointFollower.FlightMode activeFlightMode = WaypointFollower.FlightMode.None;
     private RocketFly rocketFly = null;
     private Pitch40 pitch40Util = null;
+    private TridentFly tridentFly = null;
     private boolean pitch40RocketsModified;
     private ElytraRecast elytraRecast = null;
     private boolean rocketRequested;
@@ -296,6 +297,7 @@ public class WaypointFollower extends Module {
         if (this.mc.world != null && this.mc.player != null) {
             this.rocketFly = (RocketFly)Modules.get().get(RocketFly.class);
             this.pitch40Util = (Pitch40)Modules.get().get(Pitch40.class);
+            this.tridentFly = (TridentFly)Modules.get().get(TridentFly.class);
             this.elytraRecast = (ElytraRecast)Modules.get().get(ElytraRecast.class);
             this.isDeactivating = false;
             this.isInNether = this.isInNether(this.mc.world);
@@ -334,6 +336,10 @@ public class WaypointFollower extends Module {
 
         if (this.pitch40Util != null && this.pitch40Util.isActive()) {
             this.pitch40Util.toggle();
+        }
+
+        if (this.tridentFly != null && this.tridentFly.isActive()) {
+            this.tridentFly.toggle();
         }
 
         this.currentBaritoneTarget = null;
@@ -419,6 +425,7 @@ public class WaypointFollower extends Module {
         return this.isActive() && !this.isPaused
             ? controller == this.rocketFly && this.activeFlightMode == WaypointFollower.FlightMode.RocketFly
                 || controller == this.pitch40Util && this.activeFlightMode == WaypointFollower.FlightMode.Pitch40
+                || controller == this.tridentFly && this.activeFlightMode == WaypointFollower.FlightMode.TridentFly
             : false;
     }
 
@@ -1018,7 +1025,8 @@ public class WaypointFollower extends Module {
         if (mode != this.activeFlightMode
             || mode != WaypointFollower.FlightMode.None
                 && (mode != WaypointFollower.FlightMode.RocketFly || this.rocketFly == null || !this.rocketFly.isActive())
-                && (mode != WaypointFollower.FlightMode.Pitch40 || this.pitch40Util == null || !this.pitch40Util.isActive())) {
+                && (mode != WaypointFollower.FlightMode.Pitch40 || this.pitch40Util == null || !this.pitch40Util.isActive())
+                && (mode != WaypointFollower.FlightMode.TridentFly || this.tridentFly == null || !this.tridentFly.isActive())) {
             this.stopFlightMode();
             switch (mode) {
                 case RocketFly:
@@ -1033,6 +1041,17 @@ public class WaypointFollower extends Module {
                         this.pitch40Util.toggle();
                         this.activeFlightMode = WaypointFollower.FlightMode.Pitch40;
                         return this.pitch40Util.isActive();
+                    }
+                    break;
+                case TridentFly:
+                    if (this.tridentFly != null) {
+                        if (!this.tridentFly.isActive()) {
+                            this.tridentFly.toggle();
+                        }
+
+                        this.tridentFly.startTravel();
+                        this.activeFlightMode = WaypointFollower.FlightMode.TridentFly;
+                        return this.tridentFly.isActive();
                     }
                     break;
                 case None:
@@ -1051,6 +1070,9 @@ public class WaypointFollower extends Module {
             this.rocketFly.toggle();
         } else if (this.activeFlightMode == WaypointFollower.FlightMode.Pitch40 && this.pitch40Util != null && this.pitch40Util.isActive()) {
             this.pitch40Util.toggle();
+        } else if (this.activeFlightMode == WaypointFollower.FlightMode.TridentFly && this.tridentFly != null && this.tridentFly.isActive()) {
+            this.tridentFly.stopTravel();
+            this.tridentFly.toggle();
         }
 
         if (this.pitch40RocketsModified) {
@@ -1465,6 +1487,9 @@ public class WaypointFollower extends Module {
                     case Pitch40:
                         this.handlePitch40Pathfinding(nextWaypoint);
                         break;
+                    case TridentFly:
+                        this.handleTridentFlyPathfinding(nextWaypoint);
+                        break;
                     case None:
                         this.handleManualPathfinding(nextWaypoint);
                 }
@@ -1485,6 +1510,39 @@ public class WaypointFollower extends Module {
 
                 if (this.startFlightMode(WaypointFollower.FlightMode.RocketFly) && (Boolean)this.showChatMessages.get()) {
                     this.info("Started RocketFly for pathfinding", new Object[0]);
+                }
+            }
+
+            Vec3d targetPos = this.getAdjustedWaypointPos(nextWaypoint);
+            this.rotateYawTowards(targetPos, ((Double)this.rotationSpeed.get()).floatValue());
+            double horizontalDistance = this.getHorizontalDistance(this.mc.player.getEntityPos(), targetPos);
+            if (horizontalDistance < (Double)this.reachDistance.get()) {
+                this.removeCurrentWaypoint(nextWaypoint);
+                if (this.waypointsToFollow.isEmpty()) {
+                    this.stopFlightMode();
+                    if ((Boolean)this.showChatMessages.get()) {
+                        this.info("All waypoints reached", new Object[0]);
+                    }
+
+                    this.playCompletionSound();
+                }
+            }
+        }
+    }
+
+    private void handleTridentFlyPathfinding(BlockPos nextWaypoint) {
+        if (this.tridentFly == null) {
+            if ((Boolean)this.showChatMessages.get()) {
+                this.error("TridentFly module not found.", new Object[0]);
+            }
+        } else {
+            if (!this.tridentFly.isActive()) {
+                if (!this.hasElytraEquipped()) {
+                    return;
+                }
+
+                if (this.startFlightMode(WaypointFollower.FlightMode.TridentFly) && (Boolean)this.showChatMessages.get()) {
+                    this.info("Started TridentFly for pathfinding", new Object[0]);
                 }
             }
 
@@ -1667,6 +1725,7 @@ public class WaypointFollower extends Module {
     public static enum FlightMode {
         RocketFly("RocketFly"),
         Pitch40("Pitch40"),
+        TridentFly("TridentFly"),
         None("None");
 
         private final String name;

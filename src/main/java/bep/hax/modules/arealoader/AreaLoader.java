@@ -116,7 +116,7 @@ public class AreaLoader extends Module {
         .add(
             ((Builder)((Builder)((Builder)new Builder().name("overworld-flight-mode"))
                         .description(
-                            "How AreaLoader flies in the Overworld and End. PITCH40 uses Pitch40, ROCKETS uses RocketFly, OTHER leaves control to you."
+                            "How AreaLoader flies in the Overworld and End. PITCH40 uses Pitch40, ROCKETS uses RocketFly, TRIDENT uses TridentFly, OTHER leaves control to you."
                         ))
                     .defaultValue(AreaLoader.OverworldFlightMode.PITCH40))
                 .build()
@@ -352,6 +352,7 @@ public class AreaLoader extends Module {
     public static enum OverworldFlightMode {
         ROCKETS,
         PITCH40,
+        TRIDENT,
         OTHER;
 
         private OverworldFlightMode() {

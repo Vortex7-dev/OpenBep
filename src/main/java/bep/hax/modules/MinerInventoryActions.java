@@ -3,6 +3,7 @@ package bep.hax.modules;
 import baritone.api.BaritoneAPI;
 import bep.hax.config.BepSettings;
 import bep.hax.util.GrimUtils;
+import bep.hax.util.PingTracker;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +19,6 @@ import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
-import net.minecraft.client.network.PlayerListEntry;
 
 final class MinerInventoryActions {
     static final int STRIKE_LIMIT = 3;
@@ -333,8 +333,7 @@ final class MinerInventoryActions {
 
                                 this.step++;
                                 this.requestedAt = this.ticks;
-                                PlayerListEntry info = MeteorClient.mc.getNetworkHandler().getPlayerListEntry(MeteorClient.mc.player.getUuid());
-                                int latency = info == null ? 0 : Math.max(0, info.getLatency());
+                                int latency = PingTracker.get().latencyMs();
                                 this.wait = Math.max(BepSettings.containerClickDelay(), latency / 50 + 2);
                             } else {
                                 this.fail("The inventory click was not sent; reopen the inventory before resuming.", false);

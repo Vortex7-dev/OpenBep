@@ -3,6 +3,7 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
+import bep.hax.util.PingTracker;
 import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.FireworkRocketEntityAccessor;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
@@ -57,7 +58,6 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.component.type.FireworksComponent;
 import net.minecraft.component.DataComponentTypes;
 
@@ -1548,10 +1548,7 @@ public class ElytraMace extends Module {
     }
 
     private int latencyMs() {
-        PlayerListEntry info = this.mc.getNetworkHandler() != null && this.mc.player != null
-            ? this.mc.getNetworkHandler().getPlayerListEntry(this.mc.player.getUuid())
-            : null;
-        return info != null && info.getLatency() > 0 ? info.getLatency() : 100;
+        return PingTracker.get().latencyOr(100);
     }
 
     private double strikeGapMs() {

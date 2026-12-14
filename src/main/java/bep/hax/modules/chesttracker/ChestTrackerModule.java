@@ -703,6 +703,10 @@ public class ChestTrackerModule extends Module {
             MathHelper.clamp(eye.y, box.minY, box.maxY),
             MathHelper.clamp(eye.z, box.minZ, box.maxZ)
         );
+        if (this.touchesContainer(pos)) {
+            aim = aim.lerp(box.getCenter(), 0.35);
+        }
+
         Vec3d direction = aim.subtract(eye);
         double length = direction.length();
         if (length < 1.0E-4) {
@@ -715,6 +719,16 @@ public class ChestTrackerModule extends Module {
                 );
             return hit.getType() == Type.BLOCK && hit.getBlockPos().equals(pos) ? hit : null;
         }
+    }
+
+    private boolean touchesContainer(BlockPos pos) {
+        for (Direction dir : Direction.values()) {
+            if (ChestTrackerIndex.container(this.mc.world.getBlockState(pos.offset(dir)).getBlock())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private BlockHitResult aimedHit(float yaw, float pitch, double reach) {

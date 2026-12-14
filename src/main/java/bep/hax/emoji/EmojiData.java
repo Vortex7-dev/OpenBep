@@ -1,6 +1,7 @@
 package bep.hax.emoji;
 
 import bep.hax.Bep;
+import bep.hax.config.BepSettings;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -28,14 +29,14 @@ public final class EmojiData {
     private static final IntSet CODEPOINTS = loadCodepoints();
 
     public static boolean enabled() {
-        return true;
+        return BepSettings.betterEmojis();
     }
 
     private EmojiData() {
     }
 
     public static boolean isEmoji(int codePoint) {
-        return CODEPOINTS.contains(codePoint);
+        return enabled() && CODEPOINTS.contains(codePoint);
     }
 
     private static IntSet loadCodepoints() {

@@ -3,6 +3,7 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
+import bep.hax.util.PingTracker;
 import bep.hax.managers.MiningManager;
 import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
@@ -81,7 +82,6 @@ import net.minecraft.network.packet.s2c.play.PlayerActionResponseS2CPacket;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.world.ClientWorld;
-import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.client.network.PendingUpdateManager;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -2102,13 +2102,7 @@ public class BepMine extends Module {
     }
 
     private long attrWindowMs() {
-        int latency = 200;
-        if (this.mc.getNetworkHandler() != null) {
-            PlayerListEntry info = this.mc.getNetworkHandler().getPlayerListEntry(this.mc.player.getUuid());
-            if (info != null && info.getLatency() > 0) {
-                latency = info.getLatency();
-            }
-        }
+        int latency = PingTracker.get().latencyOr(200);
 
         return latency * 3L / 2L + 200L;
     }
