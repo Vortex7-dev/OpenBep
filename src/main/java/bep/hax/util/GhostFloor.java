@@ -30,6 +30,14 @@ import net.minecraft.network.packet.s2c.play.PlayerActionResponseS2CPacket;
 import net.minecraft.client.network.PendingUpdateManager;
 
 public final class GhostFloor {
+    /** How one ghost cell is dropped into Grim's prediction. */
+    public enum Recipe {
+        /** One sequence for the cell and the throwaway. This is the current behaviour. */
+        ORPHAN,
+        /** A new sequence for each cell packet, as the 0.6.2 changelog describes. */
+        FRESH
+    }
+
     private static final float DOWN_PITCH = 89.9F;
     private static final int FILLERS = 11;
     private static final int GRIM_READBACK_TICKS = 5;
@@ -72,6 +80,10 @@ public final class GhostFloor {
     }
 
     public GhostFloor.Result plant(BlockPos cell, double reach, LongPredicate ghostCell) {
+        return this.plant(cell, reach, ghostCell, GhostFloor.Recipe.ORPHAN);
+    }
+
+    public GhostFloor.Result plant(BlockPos cell, double reach, LongPredicate ghostCell, GhostFloor.Recipe recipe) {
         if (MeteorClient.mc.player != null
             && MeteorClient.mc.world != null
             && MeteorClient.mc.getNetworkHandler() != null
@@ -121,7 +133,7 @@ public final class GhostFloor {
                                     new PlayerInteractBlockC2SPacket(
                                         Hand.MAIN_HAND,
                                         new BlockHitResult(Vec3d.ofCenter(throwaway).add(0.0, 0.5, 0.0), Direction.UP, throwaway, false),
-                                        sequence
+                                        recipe == GhostFloor.Recipe.FRESH ? nextSequence() : sequence
                                     )
                                 );
                                 if (slot != realSlot) {

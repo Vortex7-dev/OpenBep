@@ -15,7 +15,9 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import java.util.concurrent.ThreadLocalRandom;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
+import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.Setting;
+import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.combat.CrystalAura;
@@ -23,12 +25,16 @@ import meteordevelopment.meteorclient.systems.modules.combat.CrystalAura.AutoSwi
 import meteordevelopment.meteorclient.systems.modules.combat.CrystalAura.PauseMode;
 import meteordevelopment.meteorclient.systems.modules.combat.CrystalAura.SwingMode;
 import meteordevelopment.meteorclient.systems.modules.combat.CrystalAura.YawStepMode;
+import meteordevelopment.meteorclient.utils.entity.DamageUtils;
 import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.util.Hand;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.decoration.EndCrystalEntity;
+import java.util.List;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -93,6 +99,10 @@ public abstract class CrystalAuraMixin extends Module {
     @Shadow
     private boolean placing;
     @Unique
+    private Setting<Boolean> bephax$breakBlockers;
+    @Unique
+    private Setting<Boolean> bephax$shieldBlock;
+    @Unique
     private Entity bephax$pendingBreak;
     @Unique
     private boolean bephax$placeSwapSucceeded;
@@ -129,6 +139,21 @@ public abstract class CrystalAuraMixin extends Module {
     )
     private void bephax$init(CallbackInfo ci) {
         AttackCooldownTracker.getInstance();
+        SettingGroup sg = this.settings.createGroup("BepHax");
+        this.bephax$breakBlockers = sg.add(
+            new BoolSetting.Builder()
+                .name("break-blockers")
+                .description("Break a crystal that sits in the cell you want to place in, then place. Off: leave it alone.")
+                .defaultValue(true)
+                .build()
+        );
+        this.bephax$shieldBlock = sg.add(
+            new BoolSetting.Builder()
+                .name("shield-block")
+                .description("A crystal fully blocked by a target's raised shield counts as no damage. Off: count it at full damage.")
+                .defaultValue(true)
+                .build()
+        );
         bephax$overrideDefault(this.swingMode, SwingMode.Client);
         bephax$overrideDefault(this.noBowSwitch, false);
         bephax$overrideDefault(this.pauseOnUse, PauseMode.Both);
@@ -556,6 +581,29 @@ public abstract class CrystalAuraMixin extends Module {
     )
     private void bephax$gatePlace(BlockHitResult result, double damage, BlockPos supportBlock, CallbackInfo ci) {
         this.bephax$placeSwapSucceeded = true;
+        if (this.bephax$breakBlockers != null
+            && (Boolean)this.bephax$breakBlockers.get()
+            && this.mc.player != null
+            && this.mc.world != null
+            && this.mc.getNetworkHandler() != null) {
+            Entity blocker = this.bephax$blocker(supportBlock);
+            if (blocker != null && VanillaCrystalAttack.canTarget(blocker) && VanillaCrystalAttack.attack(blocker)) {
+                if (((SwingMode)this.swingMode.get()).client()) {
+                    this.mc.player.swingHand(Hand.MAIN_HAND);
+                } else {
+                    this.mc.getNetworkHandler().sendPacket(new HandSwingC2SPacket(Hand.MAIN_HAND));
+                }
+
+                this.attacks++;
+                if (BepSettings.debug()) {
+                    this.info("Crystal Aura: broke a blocker crystal at %s.", new Object[]{supportBlock.up().toShortString()});
+                }
+
+                ci.cancel();
+                return;
+            }
+        }
+
         if (this.bephax$enabled()) {
             Box box = new Box(result.getBlockPos());
             if (this.bephax$placeRayHits(box, this.mc.player.getBlockInteractionRange())) {
@@ -575,6 +623,34 @@ public abstract class CrystalAuraMixin extends Module {
                 ci.cancel();
             }
         }
+    }
+
+    @Redirect(
+        method = {"getDamageToTargets"},
+        at = @At(
+            value = "INVOKE",
+            target = "Lmeteordevelopment/meteorclient/utils/entity/DamageUtils;crystalDamage(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/util/math/Vec3d;ZLnet/minecraft/util/math/BlockPos;)F"
+        )
+    )
+    private float bephax$shieldedDamage(LivingEntity target, Vec3d crystal, boolean predict, BlockPos obsidian) {
+        float damage = DamageUtils.crystalDamage(target, crystal, predict, obsidian);
+        return this.bephax$shieldBlock != null && (Boolean)this.bephax$shieldBlock.get() && VanillaCrystalAttack.shielded(target, crystal)
+            ? 0.0F
+            : damage;
+    }
+
+    @Unique
+    private Entity bephax$blocker(BlockPos support) {
+        BlockPos cell = support.up();
+        List<EndCrystalEntity> crystals = this.mc.world.getEntitiesByClass(EndCrystalEntity.class, new Box(cell), crystal -> !crystal.isRemoved());
+
+        for (EndCrystalEntity crystal : crystals) {
+            if (crystal.getBlockPos().equals(cell) && this.getBreakDamage(crystal, false) > 0.0F) {
+                return crystal;
+            }
+        }
+
+        return null;
     }
 
     @Unique

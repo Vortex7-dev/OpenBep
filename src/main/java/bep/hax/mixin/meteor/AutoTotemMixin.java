@@ -3,6 +3,7 @@ package bep.hax.mixin.meteor;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.InventoryManager;
+import bep.hax.util.PingTracker;
 import bep.hax.util.TickPacer;
 import bep.hax.util.combat.TotemRefill;
 import java.util.Arrays;
@@ -32,7 +33,6 @@ import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
 import net.minecraft.client.world.ClientWorld;
-import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.component.DataComponentTypes;
 import org.spongepowered.asm.mixin.Final;
@@ -298,8 +298,7 @@ public abstract class AutoTotemMixin extends Module {
 
     @Unique
     private int bephax$roundTripTicks() {
-        PlayerListEntry info = this.mc.getNetworkHandler() == null ? null : this.mc.getNetworkHandler().getPlayerListEntry(this.mc.player.getUuid());
-        return Math.max(0, info == null ? 0 : info.getLatency()) / 50 + 2;
+        return PingTracker.get().latencyMs() / 50 + 2;
     }
 
     public void onDeactivate() {

@@ -98,7 +98,8 @@ public abstract class ClientPlayerInteractionManagerMixin {
         )}
     )
     private float bephax$useItemYaw(float original) {
-        return RotationUtils.getInstance().getSentYaw();
+        RotationUtils rotations = RotationUtils.getInstance();
+        return rotations.isRotating() || rotations.isWireFresh() ? rotations.getSentYaw() : original;
     }
 
     @ModifyExpressionValue(
@@ -109,6 +110,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
         )}
     )
     private float bephax$useItemPitch(float original) {
-        return RotationUtils.getInstance().getSentPitch();
+        RotationUtils rotations = RotationUtils.getInstance();
+        return rotations.isRotating() ? rotations.getSentPitch() : original;
     }
 }

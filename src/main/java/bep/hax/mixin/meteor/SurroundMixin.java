@@ -22,13 +22,16 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.combat.Surround;
 import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
+import meteordevelopment.meteorclient.utils.player.PlayerUtils;
 import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.util.Hand;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
+import net.minecraft.block.Block;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Box;
 import net.minecraft.block.BlockState;
 import net.minecraft.util.math.MathHelper;
@@ -55,8 +58,21 @@ public abstract class SurroundMixin extends Module {
     @Shadow
     @Final
     private Setting<Boolean> swing;
+    @Shadow
+    @Final
+    private Setting<Boolean> doubleHeight;
+    @Shadow
+    @Final
+    private Setting<Integer> blocksPerTick;
+    @Shadow
+    @Final
+    private Setting<List<Block>> blocks;
+    @Shadow
+    protected abstract boolean place(BlockPos pos, FindItemResult block);
     @Unique
     private static final double BEPHAX$REACH = 4.5;
+    @Unique
+    private static final Direction[] BEPHAX$HORIZONTAL = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
     @Unique
     private static final int BEPHAX$STAGE_TICKS = 20;
     @Unique
@@ -65,6 +81,8 @@ public abstract class SurroundMixin extends Module {
     private static final int BEPHAX$PROTECT_RETRY_TICKS = 5;
     @Unique
     private Setting<SurroundPlaceMode> bephax$placeMode;
+    @Unique
+    private Setting<Boolean> bephax$footprint;
     @Unique
     private Setting<Double> bephax$alignTolerance;
     @Unique
@@ -96,6 +114,13 @@ public abstract class SurroundMixin extends Module {
                             "Meteor: unchanged. Grim: aimed places on real faces, one per tick. AirPlace: Grim plus air placing where no face exists. AirPlaceAll: everything air-placed, fastest."
                         ))
                     .defaultValue(SurroundPlaceMode.AirPlace))
+                .build()
+        );
+        this.bephax$footprint = sg.add(
+            new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                .name("footprint")
+                .description("Surround every block your hitbox crosses, not only the one under your feet. Off: only the block under your feet.")
+                .defaultValue(true)
                 .build()
         );
         this.bephax$alignTolerance = sg.add(
@@ -223,6 +248,78 @@ public abstract class SurroundMixin extends Module {
             }
 
             return List.of();
+        }
+    }
+
+    @Redirect(
+        method = {"onTick"},
+        at = @At(
+            value = "INVOKE",
+            target = "Lmeteordevelopment/meteorclient/utils/player/PlayerUtils;centerPlayer()V"
+        )
+    )
+    private void bephax$keepOffCentre() {
+        if (this.bephax$footprint == null || !(Boolean)this.bephax$footprint.get()) {
+            PlayerUtils.centerPlayer();
+        }
+    }
+
+    @Inject(
+        method = {"onTick"},
+        at = {@At("TAIL")}
+    )
+    private void bephax$footprintPlace(Pre event, CallbackInfo ci) {
+        if (this.bephax$footprint == null || !(Boolean)this.bephax$footprint.get()) {
+            return;
+        }
+
+        if (this.mc.player == null || this.mc.world == null || !this.mc.player.isOnGround()) {
+            return;
+        }
+
+        Box box = this.mc.player.getBoundingBox();
+        int x0 = MathHelper.floor(box.minX + 1.0E-7);
+        int x1 = MathHelper.floor(box.maxX - 1.0E-7);
+        int z0 = MathHelper.floor(box.minZ + 1.0E-7);
+        int z1 = MathHelper.floor(box.maxZ - 1.0E-7);
+        if (x0 == x1 && z0 == z1) {
+            return;
+        }
+
+        int feetY = MathHelper.floor(box.minY + 1.0E-7);
+        List<Block> allowed = this.blocks.get();
+        FindItemResult item = InvUtils.findInHotbar(stack -> allowed.contains(Block.getBlockFromItem(stack.getItem())));
+        if (!item.found()) {
+            return;
+        }
+
+        int max = this.blocksPerTick.get();
+        int placed = 0;
+        int rows = (Boolean)this.doubleHeight.get() ? 2 : 1;
+
+        for (int row = 0; row < rows; row++) {
+            int y = feetY + row;
+
+            for (int x = x0; x <= x1; x++) {
+                for (int z = z0; z <= z1; z++) {
+                    for (Direction dir : BEPHAX$HORIZONTAL) {
+                        int tx = x + dir.getOffsetX();
+                        int tz = z + dir.getOffsetZ();
+                        if (tx >= x0 && tx <= x1 && tz >= z0 && tz <= z1) {
+                            continue;
+                        }
+
+                        BlockPos target = new BlockPos(tx, y, tz);
+                        if (!this.mc.world.getBlockState(target).isReplaceable()) {
+                            continue;
+                        }
+
+                        if (this.place(target, item) && ++placed >= max) {
+                            return;
+                        }
+                    }
+                }
+            }
         }
     }
 

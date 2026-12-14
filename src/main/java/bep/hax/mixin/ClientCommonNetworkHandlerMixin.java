@@ -2,6 +2,7 @@ package bep.hax.mixin;
 
 import bep.hax.modules.ElytraBounce;
 import bep.hax.util.ChestSwapGlide;
+import bep.hax.util.PingTracker;
 import meteordevelopment.meteorclient.MeteorClient;
 import net.minecraft.network.packet.s2c.common.CommonPingS2CPacket;
 import net.minecraft.client.network.ClientCommonNetworkHandler;
@@ -22,6 +23,7 @@ public abstract class ClientCommonNetworkHandlerMixin {
     )
     private void bephax$holdGlidePong(CommonPingS2CPacket packet, CallbackInfo ci) {
         if (MeteorClient.mc.isOnThread()) {
+            PingTracker.get().onPing();
             boolean hold = ChestSwapGlide.onPingMainThread(packet.getParameter());
             hold |= ElytraBounce.onPingMainThread(packet.getParameter());
             hold |= ChestSwapGlide.genericHoldPong(packet.getParameter());
