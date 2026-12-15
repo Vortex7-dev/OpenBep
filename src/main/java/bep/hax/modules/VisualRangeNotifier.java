@@ -49,6 +49,10 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.block.RespawnAnchorBlock;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.client.network.PlayerListEntry;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.ItemListSetting;
+import meteordevelopment.meteorclient.settings.SoundEventListSetting;
 
 public class VisualRangeNotifier extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -89,7 +93,7 @@ public class VisualRangeNotifier extends Module {
         );
     private final Setting<List<Item>> trackedItems = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.ItemListSetting.Builder)((meteordevelopment.meteorclient.settings.ItemListSetting.Builder)((meteordevelopment.meteorclient.settings.ItemListSetting.Builder)new meteordevelopment.meteorclient.settings.ItemListSetting.Builder()
+            ((ItemListSetting.Builder)((ItemListSetting.Builder)((ItemListSetting.Builder)new ItemListSetting.Builder()
                             .name("tracked-items"))
                         .description("Items to notify about when found on the ground."))
                     .defaultValue(
@@ -115,7 +119,7 @@ public class VisualRangeNotifier extends Module {
         );
     private final Setting<Integer> itemCooldown = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("item-cooldown"))
                             .description("Seconds before the same item entity triggers another notification."))
                         .defaultValue(30))
@@ -132,7 +136,7 @@ public class VisualRangeNotifier extends Module {
         );
     private final Setting<List<SoundEvent>> sound = this.sgSound
         .add(
-            ((meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder)((meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder)((meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder)((meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder)new meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder()
+            ((SoundEventListSetting.Builder)((SoundEventListSetting.Builder)((SoundEventListSetting.Builder)((SoundEventListSetting.Builder)new SoundEventListSetting.Builder()
                                 .name("sound"))
                             .description("Sound to play."))
                         .defaultValue(List.of((SoundEvent)SoundEvents.BLOCK_NOTE_BLOCK_PLING.value())))
@@ -141,7 +145,7 @@ public class VisualRangeNotifier extends Module {
         );
     private final Setting<Double> soundVolume = this.sgSound
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("sound-volume"))
                         .description("Volume of the notification sound."))
                     .defaultValue(1.0)
@@ -153,7 +157,7 @@ public class VisualRangeNotifier extends Module {
         );
     private final Setting<Double> soundPitch = this.sgSound
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("sound-pitch"))
                         .description("Pitch of the notification sound."))
                     .defaultValue(1.0)
@@ -208,7 +212,7 @@ public class VisualRangeNotifier extends Module {
         );
     private final Setting<Integer> pvpRange = this.sgPvp
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("pvp-range"))
                         .description("Maximum range to attribute crystal/anchor activity to a player."))
                     .defaultValue(6))

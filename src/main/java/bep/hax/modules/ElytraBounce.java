@@ -58,6 +58,9 @@ import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.PlayerInput;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.block.Blocks;
 import net.minecraft.util.math.BlockPos;
@@ -74,6 +77,9 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.network.packet.s2c.common.CommonPingS2CPacket;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.data.DataTracker.SerializedEntry;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class ElytraBounce extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -110,7 +116,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<Double> pitch = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("pitch"))
                         .description("Manual pitch. With auto-pitch on, only flown until its first solve after enabling, joining or changing dimension."))
                     .defaultValue(90.0)
@@ -120,7 +126,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<Integer> setbackPause = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("setback-pause"))
                             .description(
                                 "Ticks to stop bouncing for after the server teleports you back, so the module doesn't fight a setback loop. 0 disables."
@@ -138,6 +144,32 @@ public class ElytraBounce extends Module {
                             "After a setback, walk to the first clear spot ahead before bouncing again. Off: the setback pause is the only fallback."
                         ))
                     .defaultValue(false))
+                .build()
+        );
+    private final Setting<Boolean> autoWalk = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("auto-walk"))
+                            .description(
+                                "Hold forward for you while bouncing, so you fly along a highway without pressing W. Stuck notice uses this too."
+                            ))
+                        .defaultValue(false))
+                    .visible(this.bounce::get))
+                .build()
+        );
+    private final Setting<Boolean> stuckNotify = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("stuck-notify"))
+                            .description("Tell you in chat when auto-walk has not moved you horizontally for 20 ticks."))
+                        .defaultValue(true))
+                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.autoWalk.get()))
+                .build()
+        );
+    private final Setting<Boolean> stuckSound = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("stuck-sound"))
+                            .description("Also play a ping when the stuck notice fires."))
+                        .defaultValue(true))
+                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.autoWalk.get() && (Boolean)this.stuckNotify.get()))
                 .build()
         );
     private final Setting<Boolean> lockYaw = this.sgGeneral
@@ -159,7 +191,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<Double> recentreTolerance = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("recentre-tolerance"))
                         .description("Blocks of drift allowed before the yaw is corrected."))
                     .defaultValue(32.0)
@@ -186,9 +218,20 @@ public class ElytraBounce extends Module {
                     .visible(this.bounce::get))
                 .build()
         );
+    private final Setting<ElytraBounce.YawMode> yawMode = this.sgGeneral
+        .add(
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
+                                    .name("yaw-mode"))
+                                .description(
+                                    "Highway snaps your yaw to the closest 45-degree direction when the module starts, turns you to it, and keeps steering along it while bouncing."
+                                ))
+                            .defaultValue(ElytraBounce.YawMode.Default))
+                        .visible(this.bounce::get))
+                .build()
+        );
     private final Setting<Double> yaw = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("yaw"))
                         .description(
                             "Yaw to hold while bouncing. Auto-set to the closest 45-degree angle unless use-custom-yaw is on. Also affects the Baritone obstacle-passer goal."
@@ -212,7 +255,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<ElytraBounce.ObstacleMode> obstacleMode = this.sgObstaclePasser
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                                 .name("obstacle-mode"))
                             .description(
                                 "WALK hands the obstacle to Baritone, which walks around it back onto the highway line. MINE breaks the blocks on the line ahead of you and bounces straight on; a hole, a portal trap or unloaded chunks still go to Baritone."
@@ -223,7 +266,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<Integer> tunnelHeight = this.sgObstaclePasser
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("tunnel-height"))
                             .description("Rows cleared from the highway floor up in MINE mode: 2 is feet and head, 3 leaves the hop its room."))
                         .defaultValue(3))
@@ -239,7 +282,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<Double> distance = this.sgObstaclePasser
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("distance"))
                         .description("The distance to set the baritone goal for path realignment."))
                     .defaultValue(10.0)
@@ -258,7 +301,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<Integer> lookAheadDistance = this.sgObstaclePasser
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("look-ahead-distance"))
                             .description("Blocks probed ahead of you on landing."))
                         .defaultValue(12))
@@ -269,7 +312,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<Integer> hopClearance = this.sgObstaclePasser
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("hop-clearance"))
                             .description("Clear rows needed above the highway floor. A block in one of them counts as a wall."))
                         .defaultValue(3))
@@ -289,7 +332,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<Double> portalAvoidDistance = this.sgObstaclePasser
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("portal-avoid-distance"))
                         .description("The distance to a portal trap where the obstacle passer will takeover and go around it."))
                     .defaultValue(20.0)
@@ -300,7 +343,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<Integer> portalScanWidth = this.sgObstaclePasser
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("portal-scan-width"))
                             .description("The width on the axis of the highway that will be scanned for portal traps."))
                         .defaultValue(5))
@@ -348,7 +391,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<Integer> ghostFloorGap = this.sgGhostFloor
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("floor-gap"))
                             .description(
                                 "Only e-bounce when no real solid block sits within this many blocks below your feet, so it leaves normal terrain alone and only crosses gaps and the void."
@@ -361,10 +404,10 @@ public class ElytraBounce extends Module {
         );
     private final Setting<GhostFloor.Recipe> ghostRecipe = this.sgGhostFloor
         .add(
-            new meteordevelopment.meteorclient.settings.EnumSetting.Builder<GhostFloor.Recipe>()
+            new EnumSetting.Builder<GhostFloor.Recipe>()
                 .name("ghost-recipe")
                 .description(
-                    "How each ghost cell is dropped into Grim's prediction. ORPHAN: one sequence for the cell and the throwaway (current). FRESH: a new sequence for each cell packet, from the 0.6.2 changelog. Compare the two with ghost-debug on."
+                    "How each ghost cell is dropped into Grim's prediction. ORPHAN: same sequence for the cell and the throwaway; the cell stays in Grim's copy. FRESH: a new sequence per packet; the server ack reverts the cell. Diagnostic only."
                 )
                 .defaultValue(GhostFloor.Recipe.ORPHAN)
                 .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.ghostFloor.get())
@@ -412,6 +455,9 @@ public class ElytraBounce extends Module {
     private int targetY = 120;
     private BlockPos startPos = new BlockPos(0, 0, 0);
     private boolean highwayCaptured = false;
+    private Vec3d lastStillPos;
+    private int stillTicks;
+    private boolean stuckWarned;
     public float cameraPitch;
     private KillAura killAura;
     private Boolean killAuraUserState = null;
@@ -546,6 +592,9 @@ public class ElytraBounce extends Module {
             this.ghostLastY = Double.NaN;
             this.ghostFallNoted = false;
             this.ghostRefused = 0;
+            this.lastStillPos = null;
+            this.stillTicks = 0;
+            this.stuckWarned = false;
             Arrays.fill(this.ghostPktRing, 0);
             this.deploys = this.clearsPlaced = this.clearsLetGo = this.exposures = this.maxHold = this.swapsRefused = this.teleports = this.grimSetbacks = 0;
             this.lastClickSwapTick = -40;
@@ -554,6 +603,12 @@ public class ElytraBounce extends Module {
             this.outAtSendPending = false;
             this.lastResyncTick = -100;
             this.resyncTick = -1;
+            if ((Boolean)this.bounce.get() && this.yawMode.get() == ElytraBounce.YawMode.Highway) {
+                double snapped = Utils.angleOnAxis(this.mc.player.getYaw());
+                this.yaw.set(snapped);
+                this.mc.player.setYaw((float)snapped);
+            }
+
             if (!this.mc.player.getAbilities().allowFlying) {
                 if ((Boolean)this.bounce.get()
                     && this.mc.player.age > 0
@@ -602,9 +657,9 @@ public class ElytraBounce extends Module {
                 new ElytraBounce.Deferred(1, false, this::equipChestAfterStop);
             } else if ((Boolean)this.toggleElytra.get()
                 && !(Boolean)this.fakeFly.get()
-                && !this.mc.player.getEquippedStack(EquipmentSlot.CHEST).getItem().toString().contains("chestplate")) {
+                && !isChestArmor(this.mc.player.getEquippedStack(EquipmentSlot.CHEST))) {
                 new ElytraBounce.Deferred(2, true, () -> {
-                    if (!this.isActive() && !this.mc.player.getEquippedStack(EquipmentSlot.CHEST).getItem().toString().contains("chestplate")) {
+                    if (!this.isActive() && !isChestArmor(this.mc.player.getEquippedStack(EquipmentSlot.CHEST))) {
                         this.swapChestSafely();
                     }
                 });
@@ -780,11 +835,12 @@ public class ElytraBounce extends Module {
                         BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(new GoalBlock(goal));
                     } else {
                         this.paused = false;
+                        this.trackStuck();
                         if (!this.enabled()) {
                             return;
                         }
 
-                        if ((Boolean)this.lockYaw.get() && !this.ghostHoldsLook) {
+                        if (((Boolean)this.lockYaw.get() || this.yawMode.get() == ElytraBounce.YawMode.Highway) && !this.ghostHoldsLook) {
                             this.mc.player.setYaw(this.steeredYaw());
                         }
 
@@ -893,6 +949,56 @@ public class ElytraBounce extends Module {
         }
 
         this.paused = true;
+        this.lastStillPos = this.mc.player.getEntityPos();
+        this.stillTicks = 0;
+        this.stuckWarned = false;
+    }
+
+    public static PlayerInput applyAutoWalkInput(PlayerInput original) {
+        ElytraBounce bounce = instance;
+        if (bounce == null || !bounce.autoWalkActive()) {
+            return original;
+        } else {
+            return new PlayerInput(true, original.backward(), original.left(), original.right(), original.jump(), original.sneak(), original.sprint());
+        }
+    }
+
+    private boolean autoWalkActive() {
+        return this.isActive()
+            && (Boolean)this.bounce.get()
+            && (Boolean)this.autoWalk.get()
+            && !this.paused
+            && this.mc.player != null
+            && this.mc.currentScreen == null
+            && !this.mc.player.getAbilities().allowFlying;
+    }
+
+    private void trackStuck() {
+        Vec3d pos = this.mc.player.getEntityPos();
+        if (!(Boolean)this.autoWalk.get() || this.paused) {
+            this.lastStillPos = pos;
+            this.stillTicks = 0;
+            this.stuckWarned = false;
+        } else {
+            if (this.lastStillPos != null) {
+                double dx = pos.x - this.lastStillPos.x;
+                double dz = pos.z - this.lastStillPos.z;
+                if (dx * dx + dz * dz > 1.0E-4) {
+                    this.stillTicks = 0;
+                    this.stuckWarned = false;
+                } else if (++this.stillTicks >= 20 && !this.stuckWarned) {
+                    this.stuckWarned = true;
+                    if ((Boolean)this.stuckNotify.get()) {
+                        this.warning("Bounce is not moving; you may be stuck.");
+                        if ((Boolean)this.stuckSound.get()) {
+                            this.mc.player.playSound((SoundEvent)SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
+                        }
+                    }
+                }
+            }
+
+            this.lastStillPos = pos;
+        }
     }
 
     @EventHandler(
@@ -2423,6 +2529,22 @@ public class ElytraBounce extends Module {
         MINE;
 
         private ObstacleMode() {
+        }
+    }
+
+    public static enum YawMode {
+        Default("Default"),
+        Highway("Highway");
+
+        private final String title;
+
+        private YawMode(String title) {
+            this.title = title;
+        }
+
+        @Override
+        public String toString() {
+            return this.title;
         }
     }
 

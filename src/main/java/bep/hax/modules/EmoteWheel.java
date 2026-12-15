@@ -18,6 +18,10 @@ import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.gui.DrawContext;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class EmoteWheel extends Module {
     private static final double DEAD_ZONE = 18.0;
@@ -35,7 +39,7 @@ public class EmoteWheel extends Module {
         );
     private final Setting<Boolean> advanced = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("advanced"))
                         .description("Show advanced layout and color settings."))
                     .defaultValue(false))
@@ -43,7 +47,7 @@ public class EmoteWheel extends Module {
         );
     private final Setting<Integer> wheelRadius = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("wheel-radius"))
                         .description("Radius of the wheel in pixels."))
                     .defaultValue(110))
@@ -54,7 +58,7 @@ public class EmoteWheel extends Module {
         );
     private final Setting<Double> textScale = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("text-scale"))
                     .description("Scale of the emote labels."))
                 .defaultValue(1.0)
@@ -65,7 +69,7 @@ public class EmoteWheel extends Module {
         );
     private final Setting<Integer> slotsPerPage = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("slots-per-page"))
                             .description("Wheel slices per page, including the Stop slice. Scroll while open to change page."))
                         .defaultValue(8))
@@ -77,7 +81,7 @@ public class EmoteWheel extends Module {
         );
     private final Setting<Integer> wheelX = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("x-offset"))
                             .description("X offset from the center of the screen."))
                         .defaultValue(0))
@@ -89,7 +93,7 @@ public class EmoteWheel extends Module {
         );
     private final Setting<Integer> wheelY = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("y-offset"))
                             .description("Y offset from the center of the screen."))
                         .defaultValue(0))
@@ -101,7 +105,7 @@ public class EmoteWheel extends Module {
         );
     private final Setting<SettingColor> backgroundColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("background-color"))
                         .description("Background color of the wheel."))
                     .defaultValue(new SettingColor(40, 40, 40, 120))
@@ -110,7 +114,7 @@ public class EmoteWheel extends Module {
         );
     private final Setting<SettingColor> selectedColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("selected-color"))
                         .description("Color of the hovered slice."))
                     .defaultValue(new SettingColor(100, 200, 255, 160))
@@ -119,7 +123,7 @@ public class EmoteWheel extends Module {
         );
     private final Setting<SettingColor> textColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("text-color"))
                         .description("Color of the emote labels."))
                     .defaultValue(new SettingColor(255, 255, 255, 255))
@@ -128,7 +132,7 @@ public class EmoteWheel extends Module {
         );
     private final Setting<SettingColor> playingColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("playing-color"))
                         .description("Label color of the emote that is currently playing."))
                     .defaultValue(new SettingColor(100, 255, 100, 255))
@@ -137,7 +141,7 @@ public class EmoteWheel extends Module {
         );
     private final Setting<Boolean> fadeAnimation = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("fade-animation"))
                             .description("Smoothly fade the wheel in and out instead of snapping."))
                         .defaultValue(true))
@@ -146,7 +150,7 @@ public class EmoteWheel extends Module {
         );
     private final Setting<Double> fadeDuration = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("fade-duration"))
                         .description("How long the fade in/out takes, in seconds."))
                     .defaultValue(0.15)

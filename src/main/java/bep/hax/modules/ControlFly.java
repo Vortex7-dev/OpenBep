@@ -54,6 +54,9 @@ import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class ControlFly extends Module {
     public static ControlFly INSTANCE;
@@ -68,7 +71,7 @@ public class ControlFly extends Module {
         );
     private final Setting<ControlFly.HoverMode> hoverMode = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("hover-mode"))
                         .description(
                             "FREEZE pins your position, with a manual-physics fallback. FLIP_FLOP alternates yaw while thrust is available. Neither guarantees acceptance."
@@ -78,7 +81,7 @@ public class ControlFly extends Module {
         );
     private final Setting<Double> hoverPitch = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("hover-pitch"))
                         .description("Pitch angle when idle. Negative values angle upward to maintain altitude."))
                     .defaultValue(-1.25)
@@ -90,7 +93,7 @@ public class ControlFly extends Module {
         );
     private final Setting<Double> upAngle = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("up-angle"))
                     .description(
                         "Climb angle in degrees while holding jump with a direction key. 30-60 keeps the firework window saturated. Jump alone still climbs straight up."
@@ -103,7 +106,7 @@ public class ControlFly extends Module {
         );
     private final Setting<Double> downAngle = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("down-angle"))
                     .description(
                         "Dive angle in degrees while holding sneak with a direction key. Shallower than the climb by default. Sneak alone still drops straight down."
@@ -128,7 +131,7 @@ public class ControlFly extends Module {
         );
     private final Setting<ControlFly.Refire> refire = this.sgFirework
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                                 .name("refire"))
                             .description(
                                 "When the next rocket is lit. CONTINUOUS: early refire estimated from rocket life and latency. TIMED: fixed delay. ON_DEATH: when the current one dies."
@@ -139,7 +142,7 @@ public class ControlFly extends Module {
         );
     private final Setting<Double> fireworkDelay = this.sgFirework
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("firework-delay"))
                         .description("Base delay in seconds between firework uses."))
                     .defaultValue(1.5)
@@ -158,7 +161,7 @@ public class ControlFly extends Module {
         );
     private final Setting<Double> safetyMargin = this.sgFirework
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("safety-margin"))
                         .description("Seconds subtracted from the estimated refire time. Latency and server scheduling can still leave thrust gaps."))
                     .defaultValue(0.2)
@@ -186,7 +189,7 @@ public class ControlFly extends Module {
         );
     private final Setting<ControlFly.FuelOut> fuelOut = this.sgFirework
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                                 .name("fuel-out"))
                             .description(
                                 "What happens when the last rocket is gone. DISABLE turns the module off and hands the camera back. GLIDE keeps steering on the keys."
@@ -234,7 +237,7 @@ public class ControlFly extends Module {
         );
     private final Setting<Integer> porpoiseHeight = this.sgFirework
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("porpoise-height"))
                             .description(
                                 "Total climb-and-dive range in blocks, or the cap on the measured swing with fill-corridor on. A larger range needs more clear space."
@@ -276,7 +279,7 @@ public class ControlFly extends Module {
         );
     private final Setting<Double> corridorMargin = this.sgFirework
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("corridor-margin"))
                         .description("Blocks kept off the floor and ceiling of the measured corridor, covering a flip one tick late plus a block edge."))
                     .defaultValue(3.0)
@@ -288,7 +291,7 @@ public class ControlFly extends Module {
         );
     private final Setting<ControlFly.Economy> rocketEconomy = this.sgFirework
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                                 .name("rocket-economy"))
                             .description(
                                 "EVERY_WINDOW relights on the refire cadence whenever the swing flies. CLIMB_ONLY lights rockets only on climbs: about half the rockets at lower speed."

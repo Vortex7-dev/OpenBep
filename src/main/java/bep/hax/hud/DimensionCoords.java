@@ -14,6 +14,8 @@ import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.Identifier;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
 
 public class DimensionCoords extends HudElement {
     public static final HudElementInfo<DimensionCoords> INFO = new HudElementInfo(
@@ -32,7 +34,7 @@ public class DimensionCoords extends HudElement {
         );
     private final Setting<Double> textScale = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("text-scale"))
                     .description("Scale of the text."))
                 .defaultValue(1.0)
@@ -44,7 +46,7 @@ public class DimensionCoords extends HudElement {
         .add(((Builder)((Builder)((Builder)new Builder().name("text-shadow")).description("Render shadow behind the text.")).defaultValue(true)).build());
     private final Setting<SettingColor> titleColor = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("title-color"))
                     .description("Color for the title text."))
                 .defaultValue(new SettingColor(255, 255, 255, 255))
@@ -52,7 +54,7 @@ public class DimensionCoords extends HudElement {
         );
     private final Setting<SettingColor> overworldColor = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("overworld-color"))
                     .description("Color for overworld coordinates."))
                 .defaultValue(new SettingColor(0, 255, 0, 255))
@@ -60,7 +62,7 @@ public class DimensionCoords extends HudElement {
         );
     private final Setting<SettingColor> netherColor = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("nether-color"))
                     .description("Color for nether coordinates."))
                 .defaultValue(new SettingColor(255, 0, 0, 255))
@@ -68,7 +70,7 @@ public class DimensionCoords extends HudElement {
         );
     private final Setting<SettingColor> endColor = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("end-color"))
                     .description("Color for end coordinates."))
                 .defaultValue(new SettingColor(255, 0, 255, 255))

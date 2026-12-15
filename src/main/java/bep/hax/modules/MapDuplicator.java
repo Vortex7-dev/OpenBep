@@ -23,6 +23,7 @@ import net.minecraft.item.Items;
 import net.minecraft.network.packet.s2c.play.InventoryS2CPacket;
 import net.minecraft.network.packet.s2c.play.ScreenHandlerSlotUpdateS2CPacket;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class MapDuplicator extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -37,7 +38,7 @@ public class MapDuplicator extends Module {
         );
     private final Setting<Integer> craftingLoops = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("crafting-loops"))
                         .description("Number of times to duplicate each map stack."))
                     .defaultValue(1))

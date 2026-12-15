@@ -30,6 +30,8 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
 
 @Mixin(
     value = {BetterChat.class},
@@ -85,7 +87,7 @@ public class BetterChatMixin {
         BetterChatConfigHolder.setCustomFontSetting(this.bephax$customFont);
         this.bephax$chatAnimation = this.sgGeneral
             .add(
-                ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+                ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                                     .name("receive-animation"))
                                 .description("Animates incoming messages when using the custom font."))
                             .defaultValue(BetterChatConfigHolder.ChatAnimation.None))
@@ -95,7 +97,7 @@ public class BetterChatMixin {
         BetterChatConfigHolder.setAnimationSetting(this.bephax$chatAnimation);
         this.bephax$animationDuration = this.sgGeneral
             .add(
-                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                                 .name("animation-duration"))
                             .description("How long the receive animation takes, in seconds."))
                         .defaultValue(0.25)

@@ -41,6 +41,11 @@ import xaero.hud.minimap.waypoint.set.WaypointSet;
 import xaero.hud.minimap.world.MinimapWorld;
 import xaero.hud.path.XaeroPath;
 import xaero.map.mods.SupportMods;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.KeybindSetting;
 
 public class WaypointFollower extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -83,7 +88,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<WaypointFollower.FollowMode> followMode = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("follow-mode"))
                         .description("How to follow waypoints: Closest goes to nearest waypoint, Numerical follows in order"))
                     .defaultValue(WaypointFollower.FollowMode.Numerical))
@@ -91,7 +96,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<Double> reachDistance = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("reach-distance"))
                     .description("Horizontal distance to consider a waypoint reached (ignores Y level)"))
                 .defaultValue(20.0)
@@ -101,7 +106,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<Boolean> showStatistics = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-statistics"))
                         .description("Show session statistics in info string"))
                     .defaultValue(false))
@@ -109,7 +114,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<Boolean> showChatMessages = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-chat-messages"))
                         .description("Show chat notifications (disable to hide messages containing coordinates)"))
                     .defaultValue(true))
@@ -117,7 +122,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<Boolean> completionSound = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("completion-sound"))
                         .description("Play a sound when all waypoints have been reached"))
                     .defaultValue(true))
@@ -125,7 +130,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<WaypointFollower.CompletionAction> completionAction = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("on-completion"))
                         .description("Action to run after disabling Waypoint Follower when it runs out of waypoints to follow."))
                     .defaultValue(WaypointFollower.CompletionAction.None))
@@ -133,7 +138,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<Keybind> addWaypointKey = this.sgControl
         .add(
-            ((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)new meteordevelopment.meteorclient.settings.KeybindSetting.Builder()
+            ((KeybindSetting.Builder)((KeybindSetting.Builder)((KeybindSetting.Builder)new KeybindSetting.Builder()
                             .name("add-waypoint-key"))
                         .description("Key to add a hunt waypoint at mouse position on Xaero's map (works even when module is off)"))
                     .defaultValue(Keybind.fromKey(82)))
@@ -141,7 +146,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<Keybind> clearWaypoints = this.sgControl
         .add(
-            ((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)new meteordevelopment.meteorclient.settings.KeybindSetting.Builder()
+            ((KeybindSetting.Builder)((KeybindSetting.Builder)((KeybindSetting.Builder)new KeybindSetting.Builder()
                             .name("clear-waypoints"))
                         .description("Clears all follow waypoints (only works when Xaero's world map is open)"))
                     .defaultValue(Keybind.none()))
@@ -161,7 +166,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<Keybind> skipWaypointKey = this.sgControl
         .add(
-            ((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)new meteordevelopment.meteorclient.settings.KeybindSetting.Builder()
+            ((KeybindSetting.Builder)((KeybindSetting.Builder)((KeybindSetting.Builder)new KeybindSetting.Builder()
                             .name("skip-waypoint"))
                         .description("Skip to next waypoint in the list"))
                     .defaultValue(Keybind.none()))
@@ -182,7 +187,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<Keybind> pauseResumeKey = this.sgControl
         .add(
-            ((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)new meteordevelopment.meteorclient.settings.KeybindSetting.Builder()
+            ((KeybindSetting.Builder)((KeybindSetting.Builder)((KeybindSetting.Builder)new KeybindSetting.Builder()
                             .name("pause-resume"))
                         .description("Pause or resume waypoint following"))
                     .defaultValue(Keybind.none()))
@@ -206,7 +211,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<WaypointFollower.NetherFlightMode> netherFlightMode = this.sgFlight
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("nether-flight-mode"))
                         .description("Flight mode to use in the Nether (Baritone uses elytra pathfinding, None only rotates yaw)"))
                     .defaultValue(WaypointFollower.NetherFlightMode.Baritone))
@@ -214,7 +219,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<WaypointFollower.FlightMode> overworldFlightMode = this.sgFlight
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("overworld-flight-mode"))
                         .description("Flight mode to use in the Overworld"))
                     .defaultValue(WaypointFollower.FlightMode.Pitch40))
@@ -222,7 +227,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<WaypointFollower.FlightMode> endFlightMode = this.sgFlight
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("end-flight-mode"))
                         .description("Flight mode to use in the End"))
                     .defaultValue(WaypointFollower.FlightMode.Pitch40))
@@ -230,7 +235,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<Boolean> snapRotation = this.sgFlight
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("snap-rotation"))
                         .description("Snap yaw instantly to the waypoint heading instead of easing in. No drift, but more detectable."))
                     .defaultValue(false))
@@ -238,7 +243,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<Double> rotationSpeed = this.sgFlight
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("rotation-speed"))
                         .description("Fraction of the yaw error corrected each tick (0.01 smooth, 0.2 snappy). Higher reduces drift on far waypoints."))
                     .defaultValue(0.1)
@@ -249,7 +254,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<Double> yawDeadzone = this.sgFlight
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("yaw-deadzone"))
                     .description("Yaw error in degrees below which no correction is applied. Lower = tighter tracking; 0 always corrects."))
                 .defaultValue(0.5)
@@ -259,7 +264,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<Double> netherReachMultiplier = this.sgFlight
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("nether-reach-multiplier"))
                     .description("Multiplier for reach distance in the Nether (waypoints may be stored in overworld scale)"))
                 .defaultValue(5.0)
@@ -269,7 +274,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<Boolean> autoStartFlight = this.sgFlight
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("auto-start-flight"))
                         .description("Automatically trigger ElytraRecast to start flying after relog/activation."))
                     .defaultValue(true))
@@ -277,7 +282,7 @@ public class WaypointFollower extends Module {
         );
     private final Setting<Integer> startupDelay = this.sgFlight
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("startup-delay"))
                             .description("Ticks to wait after activation before starting flight."))
                         .defaultValue(5))

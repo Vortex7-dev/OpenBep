@@ -22,6 +22,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 @Mixin(
     value = {Timer.class},
@@ -93,7 +95,7 @@ public abstract class TimerMixin extends Module {
             );
         this.travelSpeedThreshold = this.sgGeneral
             .add(
-                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                                 .name("travel-speed-threshold"))
                             .description("Minimum speed (km/h) required for auto-adjust to activate."))
                         .defaultValue(30.0)
@@ -104,7 +106,7 @@ public abstract class TimerMixin extends Module {
             );
         this.minSpeed = this.sgGeneral
             .add(
-                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                                 .name("min-speed"))
                             .description("Minimum timer speed when chunks aren't loading (slows down time)."))
                         .defaultValue(0.2)
@@ -115,7 +117,7 @@ public abstract class TimerMixin extends Module {
             );
         this.maxSpeed = this.sgGeneral
             .add(
-                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                                 .name("max-speed"))
                             .description("Maximum timer speed when chunks load fine (1.0 = vanilla)."))
                         .defaultValue(1.0)
@@ -126,7 +128,7 @@ public abstract class TimerMixin extends Module {
             );
         this.checkRadius = this.sgGeneral
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("check-radius"))
                                 .description("Radius in chunks to check for loading (higher = more conservative)."))
                             .defaultValue(4))
@@ -137,7 +139,7 @@ public abstract class TimerMixin extends Module {
             );
         this.unloadedThreshold = this.sgGeneral
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("unloaded-threshold"))
                                 .description("Number of unloaded chunks before slowing down."))
                             .defaultValue(6))
@@ -148,7 +150,7 @@ public abstract class TimerMixin extends Module {
             );
         this.adjustSpeed = this.sgGeneral
             .add(
-                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                                 .name("adjust-speed"))
                             .description("How quickly timer adjusts to chunk loading (higher = faster)."))
                         .defaultValue(0.15)
@@ -159,7 +161,7 @@ public abstract class TimerMixin extends Module {
             );
         this.checkInterval = this.sgGeneral
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("check-interval"))
                                 .description("Ticks between chunk load checks (lower = more responsive)."))
                             .defaultValue(5))

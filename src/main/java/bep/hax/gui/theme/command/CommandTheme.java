@@ -4,6 +4,8 @@ import bep.hax.gui.theme.BepGuiTheme;
 import meteordevelopment.meteorclient.gui.tabs.TabScreen;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.IntSetting.Builder;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.StringSetting;
 
 public class CommandTheme extends BepGuiTheme {
     public static final String NAME = "BepHax Command";
@@ -17,7 +19,7 @@ public class CommandTheme extends BepGuiTheme {
         );
     public final Setting<Boolean> closeOnEnter = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("close-on-enter"))
                         .description("Closes the menu after Enter toggles a module."))
                     .defaultValue(false))
@@ -25,7 +27,7 @@ public class CommandTheme extends BepGuiTheme {
         );
     public final Setting<String> recentModules = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                 .name("recent-modules"))
                             .description("Modules last toggled or opened from the menu."))
                         .defaultValue(""))

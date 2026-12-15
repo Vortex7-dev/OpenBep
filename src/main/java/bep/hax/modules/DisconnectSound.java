@@ -15,6 +15,7 @@ import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
 
 public class DisconnectSound extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -26,7 +27,7 @@ public class DisconnectSound extends Module {
         );
     private final Setting<Double> soundPitch = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("sound-pitch"))
                     .description("Pitch of the sound."))
                 .defaultValue(0.5)
@@ -36,7 +37,7 @@ public class DisconnectSound extends Module {
         );
     private final Setting<Double> soundVolume = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("sound-volume"))
                     .description("Volume of the sound."))
                 .defaultValue(1.0)

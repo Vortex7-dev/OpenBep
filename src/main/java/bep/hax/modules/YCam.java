@@ -9,6 +9,7 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.client.option.Perspective;
+import meteordevelopment.meteorclient.settings.BoolSetting;
 
 public class YCam extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -22,7 +23,7 @@ public class YCam extends Module {
         );
     public final Setting<Boolean> togglePerspective = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("toggle-perspective"))
                         .description("Changes your perspective on toggle."))
                     .defaultValue(true))
@@ -38,7 +39,7 @@ public class YCam extends Module {
         );
     public final Setting<Boolean> syncYaw = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("sync-yaw"))
                         .description("Sync camera yaw with player yaw, allowing you to steer while keeping pitch independent."))
                     .defaultValue(true))

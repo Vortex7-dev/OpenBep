@@ -66,6 +66,9 @@ import net.minecraft.util.math.BlockPos.Mutable;
 import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class AutoBreed extends Module {
     private static final int LOVE_TICKS = 600;
@@ -118,7 +121,7 @@ public class AutoBreed extends Module {
         );
     private final Setting<Double> range = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("range"))
                     .description("Distance from your eyes to the mob's hitbox. The server rejects entity interactions past 3 blocks."))
                 .defaultValue(3.0)
@@ -129,7 +132,7 @@ public class AutoBreed extends Module {
         );
     private final Setting<Boolean> requireMate = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("require-mate"))
                         .description(
                             "Only feed a mob with a valid partner within 8 blocks, the range its breeding goal searches. Allays duplicate alone and ignore this."
@@ -139,7 +142,7 @@ public class AutoBreed extends Module {
         );
     private final Setting<Boolean> finishPairs = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("finish-pairs"))
                         .description("Feed the partner of an already loving mob first, so both love windows overlap instead of expiring one after the other."))
                     .defaultValue(true))
@@ -147,7 +150,7 @@ public class AutoBreed extends Module {
         );
     private final Setting<Boolean> lineOfSight = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("line-of-sight"))
                         .description("Skip mobs with a block between you and the point you would click."))
                     .defaultValue(true))
@@ -155,7 +158,7 @@ public class AutoBreed extends Module {
         );
     private final Setting<Boolean> feedBabies = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("feed-babies"))
                         .description("Also feed babies to speed up their growth. Costs one item per feed and never breeds anything."))
                     .defaultValue(false))
@@ -163,7 +166,7 @@ public class AutoBreed extends Module {
         );
     private final Setting<Boolean> pandaBamboo = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("panda-bamboo"))
                         .description("Only feed pandas with bamboo within 8 blocks; without it their breeding goal refuses to run."))
                     .defaultValue(true))
@@ -171,7 +174,7 @@ public class AutoBreed extends Module {
         );
     private final Setting<Boolean> notify = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("notify"))
                         .description("Warn in chat when a mob is skipped for a reason you can fix (scared armadillo, panda without bamboo)."))
                     .defaultValue(true))
@@ -179,7 +182,7 @@ public class AutoBreed extends Module {
         );
     private final Setting<Boolean> rotate = this.sgRotation
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("rotate"))
                         .description("Aim at the mob with the shared server-side rotation before clicking. Off only feeds mobs your crosshair is already on."))
                     .defaultValue(true))
@@ -187,7 +190,7 @@ public class AutoBreed extends Module {
         );
     private final Setting<Integer> feedDelay = this.sgTiming
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("feed-delay"))
                         .description("Ticks between two feeds."))
                     .defaultValue(6))
@@ -198,7 +201,7 @@ public class AutoBreed extends Module {
         );
     private final Setting<Integer> confirmTicks = this.sgTiming
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("confirm-timeout"))
                         .description("Ticks to wait for the server's love hearts before treating a feed as refused. Raise it on a high ping server."))
                     .defaultValue(12))

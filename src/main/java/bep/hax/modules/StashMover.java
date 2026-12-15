@@ -81,6 +81,12 @@ import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket.Mode;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
+import meteordevelopment.meteorclient.settings.BlockPosSetting;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.StringSetting;
 
 public class StashMover extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -101,7 +107,7 @@ public class StashMover extends Module {
         );
     private final Setting<Integer> areaRange = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("area-range"))
                         .description("Horizontal distance (blocks) from an input/output area that still counts as being 'at' it"))
                     .defaultValue(20))
@@ -112,7 +118,7 @@ public class StashMover extends Module {
         );
     private final Setting<Integer> areaRangeVertical = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("area-range-vertical"))
                         .description("Vertical distance (blocks) from an input/output area that still counts as being 'at' it"))
                     .defaultValue(20))
@@ -124,7 +130,7 @@ public class StashMover extends Module {
     private final SettingGroup sgRendering = this.settings.createGroup("Rendering");
     private final Setting<Integer> maxRetries = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("max-retries"))
                         .description("Maximum retries for failed actions"))
                     .defaultValue(5))
@@ -134,7 +140,7 @@ public class StashMover extends Module {
         );
     private final Setting<Boolean> onlyShulkers = this.sgInput
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("only-shulkers"))
                         .description("Only take shulker boxes from input chests"))
                     .defaultValue(true))
@@ -142,7 +148,7 @@ public class StashMover extends Module {
         );
     private final Setting<Boolean> breakEmptyContainers = this.sgInput
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("break-empty"))
                         .description("Break empty containers after emptying them"))
                     .defaultValue(true))
@@ -150,7 +156,7 @@ public class StashMover extends Module {
         );
     private final Setting<Boolean> fillEnderChest = this.sgInput
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("fill-enderchest"))
                             .description(
                                 "Also stash items in the ender chest. Pearl-forward only: when the forward method kills you, the ender chest is the only safe carrier."
@@ -161,7 +167,7 @@ public class StashMover extends Module {
         );
     private final Setting<StashMover.TransportMethod> forwardMethod = this.sgForward
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("forward-method"))
                         .description("How to travel from the input area to the output area"))
                     .defaultValue(StashMover.TransportMethod.PEARL))
@@ -169,7 +175,7 @@ public class StashMover extends Module {
         );
     private final Setting<String> forwardKillCommand = this.sgForward
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                 .name("forward-kill-command"))
                             .description("Command used to die when travelling Input\u2192Output (Kill Command method)"))
                         .defaultValue("/kill"))
@@ -178,7 +184,7 @@ public class StashMover extends Module {
         );
     private final Setting<Boolean> forwardKillRandom = this.sgForward
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("forward-kill-random-suffix"))
                             .description("Append random text after the kill command to bypass anti-spam (Input\u2192Output)"))
                         .defaultValue(true))
@@ -187,7 +193,7 @@ public class StashMover extends Module {
         );
     private final Setting<BlockPos> forwardDeathPos = this.sgForward
         .add(
-            ((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)new meteordevelopment.meteorclient.settings.BlockPosSetting.Builder()
+            ((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)new BlockPosSetting.Builder()
                                 .name("forward-death-pos"))
                             .description("Lava/drop block to walk into to die when travelling Input\u2192Output (Walk to Death method)"))
                         .defaultValue(new BlockPos(0, 64, 0)))
@@ -196,7 +202,7 @@ public class StashMover extends Module {
         );
     private final Setting<String> pearlPlayerName = this.sgPearl
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                 .name("pearl-player"))
                             .description("Player name to message for pearl loading (Input\u2192Output)"))
                         .defaultValue("PlayerName"))
@@ -205,7 +211,7 @@ public class StashMover extends Module {
         );
     private final Setting<String> pearlCommand = this.sgPearl
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                 .name("pearl-command"))
                             .description("Command to send for pearl loading (Input\u2192Output)"))
                         .defaultValue("pearl"))
@@ -214,7 +220,7 @@ public class StashMover extends Module {
         );
     private final Setting<Integer> pearlTimeout = this.sgPearl
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("pearl-timeout"))
                         .description("Timeout for pearl loading in seconds"))
                     .defaultValue(10))
@@ -224,7 +230,7 @@ public class StashMover extends Module {
         );
     private final Setting<StashMover.TransportMethod> goBackMethod = this.sgGoBack
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("go-back-method"))
                         .description("Method to go back to input area"))
                     .defaultValue(StashMover.TransportMethod.PEARL))
@@ -232,7 +238,7 @@ public class StashMover extends Module {
         );
     private final Setting<String> goBackPlayerName = this.sgGoBack
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                 .name("go-back-player"))
                             .description("Player name for go back pearl loading (Output\u2192Input)"))
                         .defaultValue("PlayerName"))
@@ -241,7 +247,7 @@ public class StashMover extends Module {
         );
     private final Setting<String> goBackCommand = this.sgGoBack
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                 .name("go-back-command"))
                             .description("Command for go back pearl loading (Output\u2192Input)"))
                         .defaultValue("back"))
@@ -250,7 +256,7 @@ public class StashMover extends Module {
         );
     private final Setting<String> goBackKillCommand = this.sgGoBack
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                 .name("go-back-kill-command"))
                             .description("Command used to die when going back Output\u2192Input (Kill Command method)"))
                         .defaultValue("/kill"))
@@ -259,7 +265,7 @@ public class StashMover extends Module {
         );
     private final Setting<Boolean> goBackKillRandom = this.sgGoBack
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("go-back-kill-random-suffix"))
                             .description("Append random text after the kill command to bypass anti-spam (Output\u2192Input)"))
                         .defaultValue(true))
@@ -268,7 +274,7 @@ public class StashMover extends Module {
         );
     private final Setting<BlockPos> goBackDeathPos = this.sgGoBack
         .add(
-            ((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)new meteordevelopment.meteorclient.settings.BlockPosSetting.Builder()
+            ((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)new BlockPosSetting.Builder()
                                 .name("go-back-death-pos"))
                             .description("Lava/drop block to walk into to die when going back Output\u2192Input (Walk to Death method)"))
                         .defaultValue(new BlockPos(0, 64, 0)))
@@ -277,7 +283,7 @@ public class StashMover extends Module {
         );
     private final Setting<BlockPos> outputPearlPickupPos = this.sgResetPearl
         .add(
-            ((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)new meteordevelopment.meteorclient.settings.BlockPosSetting.Builder()
+            ((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)new BlockPosSetting.Builder()
                                 .name("output-pickup-pos"))
                             .description("Position for pearl pickup at output"))
                         .defaultValue(new BlockPos(0, 64, 0)))
@@ -286,7 +292,7 @@ public class StashMover extends Module {
         );
     private final Setting<BlockPos> outputPearlThrowPos = this.sgResetPearl
         .add(
-            ((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)new meteordevelopment.meteorclient.settings.BlockPosSetting.Builder()
+            ((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)new BlockPosSetting.Builder()
                                 .name("output-throw-pos"))
                             .description("Position for pearl throw at output"))
                         .defaultValue(new BlockPos(0, 64, 0)))
@@ -311,7 +317,7 @@ public class StashMover extends Module {
         );
     private final Setting<BlockPos> inputPearlPickupPos = this.sgResetPearl
         .add(
-            ((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)new meteordevelopment.meteorclient.settings.BlockPosSetting.Builder()
+            ((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)new BlockPosSetting.Builder()
                                 .name("input-pickup-pos"))
                             .description("Position for pearl pickup at input"))
                         .defaultValue(new BlockPos(0, 64, 0)))
@@ -320,7 +326,7 @@ public class StashMover extends Module {
         );
     private final Setting<BlockPos> inputPearlThrowPos = this.sgResetPearl
         .add(
-            ((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)new meteordevelopment.meteorclient.settings.BlockPosSetting.Builder()
+            ((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)new BlockPosSetting.Builder()
                                 .name("input-throw-pos"))
                             .description("Position for pearl throw at input"))
                         .defaultValue(new BlockPos(0, 64, 0)))
@@ -345,7 +351,7 @@ public class StashMover extends Module {
         );
     private final Setting<Integer> pearlWaitTime = this.sgResetPearl
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("pearl-wait-time"))
                         .description("Time to wait after throwing pearl (seconds)"))
                     .defaultValue(5))
@@ -364,7 +370,7 @@ public class StashMover extends Module {
         );
     private final Setting<Integer> openDelay = this.sgDelays
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("open-delay"))
                         .description("Delay after opening container in ticks"))
                     .defaultValue(30))
@@ -374,7 +380,7 @@ public class StashMover extends Module {
         );
     private final Setting<Integer> transferDelay = this.sgDelays
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("transfer-delay"))
                         .description("Settle delay (ticks) after a container opens before moving items"))
                     .defaultValue(10))
@@ -384,7 +390,7 @@ public class StashMover extends Module {
         );
     private final Setting<Integer> moveDelay = this.sgDelays
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("move-delay"))
                         .description("Delay between movements in ticks"))
                     .defaultValue(5))
@@ -394,7 +400,7 @@ public class StashMover extends Module {
         );
     private final Setting<Boolean> renderSelection = this.sgRendering
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("render-selection"))
                         .description("Render selection areas"))
                     .defaultValue(true))
@@ -402,7 +408,7 @@ public class StashMover extends Module {
         );
     private final Setting<SettingColor> inputAreaColor = this.sgRendering
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("input-area-outline"))
                     .description("Outline color for input area"))
                 .defaultValue(new SettingColor(0, 255, 0, 255))
@@ -410,7 +416,7 @@ public class StashMover extends Module {
         );
     private final Setting<SettingColor> outputAreaColor = this.sgRendering
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("output-area-outline"))
                     .description("Outline color for output area"))
                 .defaultValue(new SettingColor(0, 100, 255, 255))
@@ -418,7 +424,7 @@ public class StashMover extends Module {
         );
     private final Setting<SettingColor> inputContainerColor = this.sgRendering
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("input-container-color"))
                     .description("Color for input containers (not empty)"))
                 .defaultValue(new SettingColor(0, 255, 0, 100))
@@ -426,7 +432,7 @@ public class StashMover extends Module {
         );
     private final Setting<SettingColor> outputContainerColor = this.sgRendering
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("output-container-color"))
                     .description("Color for output containers (not full)"))
                 .defaultValue(new SettingColor(0, 100, 255, 100))
@@ -434,7 +440,7 @@ public class StashMover extends Module {
         );
     private final Setting<SettingColor> activeContainerColor = this.sgRendering
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("active-container-color"))
                     .description("Color for currently active container"))
                 .defaultValue(new SettingColor(255, 255, 0, 150))

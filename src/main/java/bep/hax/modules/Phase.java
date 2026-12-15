@@ -36,6 +36,7 @@ import net.minecraft.block.ScaffoldingBlock;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.client.network.PendingUpdateManager;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
+import meteordevelopment.meteorclient.settings.BoolSetting;
 
 public class Phase extends Module {
     private final SettingGroup sgPearl = this.settings.createGroup("Pearl");
@@ -45,7 +46,7 @@ public class Phase extends Module {
         );
     private final Setting<Boolean> swapAlternative = this.sgPearl
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("swap-alternative"))
                         .description("Allows main-inventory pearls using a paced swap into the hotbar, restored after the throw."))
                     .defaultValue(true))
@@ -53,7 +54,7 @@ public class Phase extends Module {
         );
     private final Setting<Boolean> attack = this.sgPearl
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("attack"))
                         .description("Attacks entities in the way of the pearl phase."))
                     .defaultValue(false))
@@ -61,7 +62,7 @@ public class Phase extends Module {
         );
     private final Setting<Boolean> swing = this.sgPearl
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("swing"))
                         .description("Swings the hand when throwing pearls."))
                     .defaultValue(true))
@@ -69,7 +70,7 @@ public class Phase extends Module {
         );
     private final Setting<Boolean> instantRotation = this.sgPearl
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("instant-rotation"))
                         .description("Throw at the next tick's action phase with a single flick instead of turning over a few ticks."))
                     .defaultValue(false))
@@ -77,7 +78,7 @@ public class Phase extends Module {
         );
     private final Setting<Boolean> selfFill = this.sgPearl
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("self-fill"))
                         .description("Automatically fills blocks you are phasing on."))
                     .defaultValue(false))

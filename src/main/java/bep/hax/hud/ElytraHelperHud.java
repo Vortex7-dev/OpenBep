@@ -26,6 +26,8 @@ import net.minecraft.item.Items;
 import net.minecraft.enchantment.Enchantments;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.client.world.ClientWorld;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
 
 public class ElytraHelperHud extends HudElement {
     public static final HudElementInfo<ElytraHelperHud> INFO = new HudElementInfo(
@@ -41,7 +43,7 @@ public class ElytraHelperHud extends HudElement {
         .add(((Builder)((Builder)new Builder().name("text-scale")).description("Scale of the text.")).defaultValue(1.0).min(0.5).sliderRange(0.5, 3.0).build());
     private final Setting<Boolean> textShadow = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("text-shadow"))
                         .description("Render shadow behind text."))
                     .defaultValue(true))
@@ -49,7 +51,7 @@ public class ElytraHelperHud extends HudElement {
         );
     private final Setting<Boolean> compactMode = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("compact-mode"))
                         .description("Use shorter labels for a smaller HUD footprint."))
                     .defaultValue(false))
@@ -57,7 +59,7 @@ public class ElytraHelperHud extends HudElement {
         );
     private final Setting<Boolean> showTitle = this.sgSections
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-title"))
                         .description("Display the HUD title."))
                     .defaultValue(true))
@@ -65,7 +67,7 @@ public class ElytraHelperHud extends HudElement {
         );
     private final Setting<Boolean> showEquipped = this.sgSections
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-equipped"))
                         .description("Show equipped elytra durability and estimated remaining flight time."))
                     .defaultValue(true))
@@ -73,7 +75,7 @@ public class ElytraHelperHud extends HudElement {
         );
     private final Setting<Boolean> showInventory = this.sgSections
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-inventory"))
                         .description("Show total flight time from all elytras in inventory."))
                     .defaultValue(true))
@@ -81,7 +83,7 @@ public class ElytraHelperHud extends HudElement {
         );
     private final Setting<Boolean> showSession = this.sgSections
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-session"))
                         .description("Show session flying time and distance traveled."))
                     .defaultValue(true))
@@ -89,7 +91,7 @@ public class ElytraHelperHud extends HudElement {
         );
     private final Setting<Boolean> showSpeed = this.sgSections
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-speed"))
                         .description("Show current flight speed."))
                     .defaultValue(true))
@@ -97,7 +99,7 @@ public class ElytraHelperHud extends HudElement {
         );
     private final Setting<Boolean> showModuleStatus = this.sgSections
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-module-status"))
                         .description("Show status of hunt modules (AreaLoader, TrailFollower, ElytraSwap, etc.)."))
                     .defaultValue(true))
@@ -105,7 +107,7 @@ public class ElytraHelperHud extends HudElement {
         );
     private final Setting<SettingColor> titleColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("title-color"))
                     .description("Color for the title."))
                 .defaultValue(new SettingColor(255, 170, 0, 255))
@@ -113,7 +115,7 @@ public class ElytraHelperHud extends HudElement {
         );
     private final Setting<SettingColor> labelColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("label-color"))
                     .description("Color for labels."))
                 .defaultValue(new SettingColor(180, 180, 180, 255))
@@ -121,7 +123,7 @@ public class ElytraHelperHud extends HudElement {
         );
     private final Setting<SettingColor> valueColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("value-color"))
                     .description("Color for values."))
                 .defaultValue(new SettingColor(255, 255, 255, 255))
@@ -129,7 +131,7 @@ public class ElytraHelperHud extends HudElement {
         );
     private final Setting<SettingColor> goodColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("good-color"))
                     .description("Color for healthy durability / active modules."))
                 .defaultValue(new SettingColor(85, 255, 85, 255))
@@ -137,7 +139,7 @@ public class ElytraHelperHud extends HudElement {
         );
     private final Setting<SettingColor> warnColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("warn-color"))
                     .description("Color for medium durability warnings."))
                 .defaultValue(new SettingColor(255, 255, 85, 255))
@@ -145,7 +147,7 @@ public class ElytraHelperHud extends HudElement {
         );
     private final Setting<SettingColor> dangerColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("danger-color"))
                     .description("Color for low durability / inactive modules."))
                 .defaultValue(new SettingColor(255, 85, 85, 255))
@@ -153,7 +155,7 @@ public class ElytraHelperHud extends HudElement {
         );
     private final Setting<SettingColor> sectionColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("section-color"))
                     .description("Color for section headers."))
                 .defaultValue(new SettingColor(255, 170, 0, 255))

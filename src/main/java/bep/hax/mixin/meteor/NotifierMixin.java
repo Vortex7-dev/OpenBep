@@ -25,6 +25,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
 
 @Mixin(
     value = {Notifier.class},
@@ -92,7 +94,7 @@ public abstract class NotifierMixin extends Module {
             );
         this.notificationFormatting = this.sgJoinsLeaves
             .add(
-                ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+                ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                                     .name("greeter-notification-formatting"))
                                 .description("Which text formatting to apply to greeter-style notifications."))
                             .defaultValue(Utils.TextFormat.Italic))
@@ -114,7 +116,7 @@ public abstract class NotifierMixin extends Module {
             );
         this.mentionVolume = this.sgJoinsLeaves
             .add(
-                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                                 .name("mention-volume"))
                             .description("Volume of the mention sound."))
                         .defaultValue(1.0)

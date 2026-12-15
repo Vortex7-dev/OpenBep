@@ -43,6 +43,9 @@ import net.minecraft.component.DataComponentTypes;
 import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class ElytraRecast extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -58,7 +61,7 @@ public class ElytraRecast extends Module {
         );
     private final Setting<Integer> activationDelay = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("activation-delay"))
                         .description("Ticks to wait between jump and elytra activation attempts."))
                     .defaultValue(3))
@@ -68,7 +71,7 @@ public class ElytraRecast extends Module {
         );
     private final Setting<Integer> rocketDelay = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("rocket-delay"))
                         .description("Minimum ticks between rocket usages during ascent."))
                     .defaultValue(15))
@@ -85,7 +88,7 @@ public class ElytraRecast extends Module {
         );
     private final Setting<Double> minClimbSpeed = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("min-climb-speed"))
                         .description("Fire the next rocket only when vertical speed drops below this during ascent."))
                     .defaultValue(0.5)
@@ -96,7 +99,7 @@ public class ElytraRecast extends Module {
         );
     private final Setting<Integer> wallClearance = this.sgWallSafety
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("wall-clearance"))
                         .description("Blocks of clear space needed in the look direction before firing a rocket. Prevents boosting into walls."))
                     .defaultValue(20))
@@ -106,7 +109,7 @@ public class ElytraRecast extends Module {
         );
     private final Setting<ElytraRecast.WallHitAction> wallHitAction = this.sgWallSafety
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("on-wall-hit"))
                         .description("What to do when you take fly-into-wall damage."))
                     .defaultValue(ElytraRecast.WallHitAction.Pause))
@@ -114,7 +117,7 @@ public class ElytraRecast extends Module {
         );
     private final Setting<Integer> pauseDuration = this.sgWallSafety
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("pause-duration"))
                             .description("Ticks to pause recovery after taking wall damage."))
                         .defaultValue(20))
@@ -125,7 +128,7 @@ public class ElytraRecast extends Module {
         );
     private final Setting<Integer> maxWallHits = this.sgWallSafety
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("max-wall-hits"))
                             .description("Disable after this many wall impacts without 30 seconds of damage-free flight."))
                         .defaultValue(3))
@@ -136,7 +139,7 @@ public class ElytraRecast extends Module {
         );
     private final Setting<Double> rotationSpeed = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("rotation-speed"))
                     .description("Degrees per tick to adjust pitch when ascending. Lower = smoother & more realistic."))
                 .defaultValue(3.0)
@@ -146,7 +149,7 @@ public class ElytraRecast extends Module {
         );
     private final Setting<Double> targetPitch = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("target-pitch"))
                     .description("Target pitch angle when ascending. Negative = looking up."))
                 .defaultValue(-70.0)
@@ -156,7 +159,7 @@ public class ElytraRecast extends Module {
         );
     private final Setting<Integer> netherFallDelay = this.sgNether
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("fall-delay"))
                         .description(
                             "Ticks to wait after losing flight in mid air before recovering, in the Nether and under Pitch40, so a glide lost up high is re-deployed at once."
@@ -177,7 +180,7 @@ public class ElytraRecast extends Module {
         );
     private final Setting<Integer> overworldTargetAltitude = this.sgOverworld
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("target-altitude"))
                             .description("Target Y level to ascend to in Overworld/End. Ignored if use-pitch40-bounds is enabled."))
                         .defaultValue(360))
@@ -187,7 +190,7 @@ public class ElytraRecast extends Module {
         );
     private final Setting<Integer> overworldMinAltitude = this.sgOverworld
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("min-altitude"))
                             .description("Trigger recovery if Y drops below this in Overworld/End. Ignored if use-pitch40-bounds is enabled."))
                         .defaultValue(310))

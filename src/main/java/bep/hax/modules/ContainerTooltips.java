@@ -49,6 +49,10 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.client.gui.tooltip.TooltipBackgroundRenderer;
 import net.minecraft.util.hit.HitResult.Type;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.KeybindSetting;
 
 public class ContainerTooltips extends Module {
     private static final Identifier SLOT_TEXTURE = Identifier.ofVanilla("container/slot");
@@ -69,7 +73,7 @@ public class ContainerTooltips extends Module {
         );
     private final Setting<Keybind> showKey = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)new meteordevelopment.meteorclient.settings.KeybindSetting.Builder()
+            ((KeybindSetting.Builder)((KeybindSetting.Builder)((KeybindSetting.Builder)((KeybindSetting.Builder)new KeybindSetting.Builder()
                                 .name("show-key"))
                             .description("Key to hold to show tooltip (when auto-show is disabled)."))
                         .defaultValue(Keybind.fromKey(342)))
@@ -78,7 +82,7 @@ public class ContainerTooltips extends Module {
         );
     private final Setting<Double> maxDistance = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("max-distance"))
                     .description("Maximum distance to show container tooltips."))
                 .defaultValue(5.0)
@@ -94,7 +98,7 @@ public class ContainerTooltips extends Module {
         );
     private final Setting<ContainerTooltips.TooltipPosition> tooltipPosition = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("position"))
                         .description("Position of the tooltip on screen."))
                     .defaultValue(ContainerTooltips.TooltipPosition.TOP_CENTER))
@@ -102,7 +106,7 @@ public class ContainerTooltips extends Module {
         );
     private final Setting<Integer> offsetX = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("offset-x"))
                         .description("Horizontal offset from position."))
                     .defaultValue(0))
@@ -113,7 +117,7 @@ public class ContainerTooltips extends Module {
         );
     private final Setting<Integer> offsetY = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("offset-y"))
                         .description("Vertical offset from position."))
                     .defaultValue(0))

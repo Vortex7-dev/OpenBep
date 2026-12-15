@@ -28,6 +28,8 @@ import net.minecraft.component.ComponentMap;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.passive.TropicalFishEntity.Pattern;
 import net.minecraft.entity.passive.TropicalFishEntity.Variant;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.StringSetting;
 
 public class LoreLocator extends Module {
     private final SettingGroup sgRares = this.settings.createGroup("Rares Settings");
@@ -84,7 +86,7 @@ public class LoreLocator extends Module {
     private final Setting<String> metadataSearch = this.settings
         .getDefaultGroup()
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                             .name("metadata-search"))
                         .description("Fuzzy search for item NBT data. Notable usage examples: specific book authors, item names, or enchants."))
                     .defaultValue(""))
@@ -101,7 +103,7 @@ public class LoreLocator extends Module {
     public final Setting<SettingColor> color = this.settings
         .getDefaultGroup()
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)new ColorSetting.Builder()
                     .name("highlight-color"))
                 .defaultValue(new SettingColor(254, 0, 255, 119))
                 .build()

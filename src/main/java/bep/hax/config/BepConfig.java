@@ -7,20 +7,24 @@ import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.EnumSetting.Builder;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.StringListSetting;
 
 public class BepConfig {
     public static Setting<BepConfig.TurnSpeedMode> rotationTurnSpeedMode = ((Builder)new Builder().defaultValue(BepConfig.TurnSpeedMode.Normal)).build();
-    public static Setting<Double> rotationTurnSpeedCustom = new meteordevelopment.meteorclient.settings.DoubleSetting.Builder().defaultValue(45.0).build();
-    public static Setting<Boolean> illegalDisconnectButtonSetting = new meteordevelopment.meteorclient.settings.BoolSetting.Builder().build();
-    public static Setting<Boolean> disableMeteorClientTelemetry = new meteordevelopment.meteorclient.settings.BoolSetting.Builder().build();
-    public static Setting<Boolean> disableMeteorCapes = new meteordevelopment.meteorclient.settings.BoolSetting.Builder().build();
-    public static Setting<Boolean> streamerMode = new meteordevelopment.meteorclient.settings.BoolSetting.Builder().build();
-    public static Setting<Boolean> ignoreOverlayMessages = new meteordevelopment.meteorclient.settings.BoolSetting.Builder().build();
-    public static Setting<List<String>> overlayMessageFilter = new meteordevelopment.meteorclient.settings.StringListSetting.Builder().build();
+    public static Setting<Double> rotationTurnSpeedCustom = new DoubleSetting.Builder().defaultValue(45.0).build();
+    public static Setting<Boolean> illegalDisconnectButtonSetting = new BoolSetting.Builder().build();
+    public static Setting<Boolean> disableMeteorClientTelemetry = new BoolSetting.Builder().build();
+    public static Setting<Boolean> disableMeteorCapes = new BoolSetting.Builder().build();
+    public static Setting<Boolean> streamerMode = new BoolSetting.Builder().build();
+    public static Setting<Boolean> ignoreOverlayMessages = new BoolSetting.Builder().build();
+    public static Setting<List<String>> overlayMessageFilter = new StringListSetting.Builder().build();
     public static Setting<Utils.IllegalDisconnectMethod> illegalDisconnectMethodSetting = ((Builder)new Builder()
             .defaultValue(Utils.IllegalDisconnectMethod.Chat))
         .build();
-    public static Setting<SettingColor> enemyColorSetting = new meteordevelopment.meteorclient.settings.ColorSetting.Builder().build();
+    public static Setting<SettingColor> enemyColorSetting = new ColorSetting.Builder().build();
 
     public BepConfig() {
     }
@@ -37,7 +41,7 @@ public class BepConfig {
     public static void initialize() {
         SettingGroup sgBepHax = BepSystem.get().sgGeneral;
         illegalDisconnectButtonSetting = sgBepHax.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("illegal-disconnect-button"))
                         .description("Adds an Illegal Disconnect button to the menu."))
                     .defaultValue(false))
@@ -52,28 +56,28 @@ public class BepConfig {
                 .build()
         );
         disableMeteorClientTelemetry = sgBepHax.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("disable-meteor-telemetry"))
                         .description("Disables sending periodic telemetry pings to meteorclient.com for their online player count api."))
                     .defaultValue(true))
                 .build()
         );
         disableMeteorCapes = sgBepHax.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("disable-meteor-capes"))
                         .description("Disables fetching and rendering Meteor Client custom capes."))
                     .defaultValue(false))
                 .build()
         );
         streamerMode = sgBepHax.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("streamer-mode"))
                         .description("Hide coordinates in BepHax module menus (StashFinder, PearlLoader, StashMover). Modules still use the real coordinates."))
                     .defaultValue(false))
                 .build()
         );
         enemyColorSetting = sgBepHax.add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("enemy-color"))
                     .description("Color for enemy players in nametags and tablist."))
                 .defaultValue(new SettingColor(255, 0, 0, 255))
@@ -91,7 +95,7 @@ public class BepConfig {
         rotationTurnSpeedCustom = BepSystem.get()
             .sgAim
             .add(
-                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                                 .name("rotation-turn-speed-custom"))
                             .description("Custom per-tick turn cap in degrees (used when turn speed is set to Custom)."))
                         .defaultValue(45.0)
@@ -102,14 +106,14 @@ public class BepConfig {
                     .build()
             );
         ignoreOverlayMessages = sgBepHax.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("ignore-overlay-messages"))
                         .description("Overlay messages will be ignored if they match any of the provided filters."))
                     .defaultValue(false))
                 .build()
         );
         overlayMessageFilter = sgBepHax.add(
-            ((meteordevelopment.meteorclient.settings.StringListSetting.Builder)((meteordevelopment.meteorclient.settings.StringListSetting.Builder)((meteordevelopment.meteorclient.settings.StringListSetting.Builder)((meteordevelopment.meteorclient.settings.StringListSetting.Builder)new meteordevelopment.meteorclient.settings.StringListSetting.Builder()
+            ((StringListSetting.Builder)((StringListSetting.Builder)((StringListSetting.Builder)((StringListSetting.Builder)new StringListSetting.Builder()
                                 .name("overlay-message-filter"))
                             .description("Overlay messages will be ignored if they match any of the provided filters."))
                         .defaultValue(List.of("2b2t.org")))

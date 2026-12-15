@@ -23,6 +23,10 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.world.World;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EntityTypeListSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class MobInfo extends HudElement {
     public static final HudElementInfo<MobInfo> INFO = new HudElementInfo(Bep.HUD_GROUP, "MobInfo", "Track mob spawns and density.", MobInfo::new);
@@ -35,7 +39,7 @@ public class MobInfo extends HudElement {
         .add(((Builder)((Builder)((Builder)new Builder().name("track-spawn-rate")).description("Calculate spawns per hour.")).defaultValue(true)).build());
     private final Setting<Integer> rateUpdateInterval = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("rate-update"))
                             .description("Ticks between rate updates."))
                         .defaultValue(100))
@@ -49,7 +53,7 @@ public class MobInfo extends HudElement {
         .add(((Builder)((Builder)((Builder)new Builder().name("track-density")).description("Track mob density in area.")).defaultValue(true)).build());
     private final Setting<Integer> scanRadius = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("scan-radius"))
                             .description("Radius to scan in chunks."))
                         .defaultValue(8))
@@ -61,7 +65,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<Integer> densityAlert = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("density-alert"))
                             .description("Highlight when mob count exceeds this."))
                         .defaultValue(30))
@@ -77,7 +81,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<Double> textScale = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("text-scale"))
                     .description("Scale of the text."))
                 .defaultValue(1.0)
@@ -89,7 +93,7 @@ public class MobInfo extends HudElement {
         .add(((Builder)((Builder)((Builder)new Builder().name("text-shadow")).description("Render shadow behind text.")).defaultValue(true)).build());
     private final Setting<Set<EntityType<?>>> entities = this.sgFilter
         .add(
-            ((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)new meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder()
+            ((EntityTypeListSetting.Builder)((EntityTypeListSetting.Builder)((EntityTypeListSetting.Builder)new EntityTypeListSetting.Builder()
                             .name("entities"))
                         .description("Entities to track."))
                     .defaultValue(getDefaults()))
@@ -116,7 +120,7 @@ public class MobInfo extends HudElement {
         .add(((Builder)((Builder)((Builder)new Builder().name("mob-count-graph")).description("Show mob count graph.")).defaultValue(true)).build());
     private final Setting<Integer> graphWidth = this.sgGraph
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("width"))
                         .description("Graph width."))
                     .defaultValue(200))
@@ -127,7 +131,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<Integer> graphHeight = this.sgGraph
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("height"))
                         .description("Graph height."))
                     .defaultValue(60))
@@ -138,7 +142,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<Integer> graphPoints = this.sgGraph
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("data-points"))
                         .description("Number of data points."))
                     .defaultValue(30))
@@ -149,7 +153,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<Integer> graphUpdate = this.sgGraph
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("update-rate"))
                         .description("Ticks between graph updates."))
                     .defaultValue(20))
@@ -162,7 +166,7 @@ public class MobInfo extends HudElement {
         .add(((Builder)((Builder)((Builder)new Builder().name("grid")).description("Show grid lines.")).defaultValue(true)).build());
     private final Setting<SettingColor> titleColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("title-color"))
                     .description("Title text color."))
                 .defaultValue(new SettingColor(255, 255, 255))
@@ -170,7 +174,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<SettingColor> titleAlertColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("title-alert-color"))
                     .description("Title color when density alert triggered."))
                 .defaultValue(new SettingColor(255, 100, 100))
@@ -178,7 +182,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<SettingColor> rateHighColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("rate-high-color"))
                     .description("Spawn rate color (>3000/hr)."))
                 .defaultValue(new SettingColor(100, 200, 255))
@@ -186,7 +190,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<SettingColor> rateGoodColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("rate-good-color"))
                     .description("Spawn rate color (>1000/hr)."))
                 .defaultValue(new SettingColor(100, 255, 100))
@@ -194,7 +198,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<SettingColor> rateMedColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("rate-medium-color"))
                     .description("Spawn rate color (>300/hr)."))
                 .defaultValue(new SettingColor(255, 255, 100))
@@ -202,7 +206,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<SettingColor> rateLowColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("rate-low-color"))
                     .description("Spawn rate color (<300/hr)."))
                 .defaultValue(new SettingColor(255, 100, 100))
@@ -210,7 +214,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<SettingColor> nearbyHighColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("nearby-high-color"))
                     .description("Nearby count color (>=alert)."))
                 .defaultValue(new SettingColor(255, 100, 100))
@@ -218,7 +222,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<SettingColor> nearbyMedColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("nearby-medium-color"))
                     .description("Nearby count color (>=alert/2)."))
                 .defaultValue(new SettingColor(255, 255, 100))
@@ -226,7 +230,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<SettingColor> nearbyLowColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("nearby-low-color"))
                     .description("Nearby count color (<alert/2)."))
                 .defaultValue(new SettingColor(100, 200, 255))
@@ -234,7 +238,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<SettingColor> totalColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("total-color"))
                     .description("Total spawned color."))
                 .defaultValue(new SettingColor(255, 255, 255))
@@ -242,7 +246,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<SettingColor> densityColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("density-color"))
                     .description("Density value color."))
                 .defaultValue(new SettingColor(100, 255, 100))
@@ -250,7 +254,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<SettingColor> timeColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("time-color"))
                     .description("Session time color."))
                 .defaultValue(new SettingColor(200, 200, 200))
@@ -258,7 +262,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<SettingColor> graphBgColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("graph-background-color"))
                     .description("Graph background color."))
                 .defaultValue(new SettingColor(20, 20, 20, 180))
@@ -266,7 +270,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<SettingColor> graphGridColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("graph-grid-color"))
                     .description("Graph grid line color."))
                 .defaultValue(new SettingColor(60, 60, 60, 100))
@@ -274,7 +278,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<SettingColor> graphLabelColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("graph-label-color"))
                     .description("Graph label color."))
                 .defaultValue(new SettingColor(100, 255, 100))
@@ -282,7 +286,7 @@ public class MobInfo extends HudElement {
         );
     private final Setting<SettingColor> graphPeakColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("graph-peak-color"))
                     .description("Peak value label color."))
                 .defaultValue(new SettingColor(255, 100, 100))

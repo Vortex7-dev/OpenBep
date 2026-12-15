@@ -72,6 +72,10 @@ import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.client.gui.screen.Screen;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class BepGuiTheme extends BepStyledTheme {
     public static final String NAME = "BepHax";
@@ -103,7 +107,7 @@ public class BepGuiTheme extends BepStyledTheme {
         );
     public final Setting<Integer> cornerRadius = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("corner-radius"))
                         .description("How rounded windows and controls are. 0 is fully square."))
                     .defaultValue(this.style.defaults.cornerRadius))
@@ -113,7 +117,7 @@ public class BepGuiTheme extends BepStyledTheme {
         );
     public final Setting<Boolean> windowShadow = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("window-shadow"))
                             .description("Soft shadow under every window."))
                         .defaultValue(this.style.defaults.windowShadow))
@@ -122,7 +126,7 @@ public class BepGuiTheme extends BepStyledTheme {
         );
     public final Setting<AlignmentX> moduleAlignment = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("module-alignment"))
                         .description("How module titles are aligned."))
                     .defaultValue(AlignmentX.Left))
@@ -130,7 +134,7 @@ public class BepGuiTheme extends BepStyledTheme {
         );
     public final Setting<BepGuiTheme.ActiveIndicator> activeIndicator = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("active-indicator"))
                         .description("How an enabled module is marked in its row."))
                     .defaultValue(indicator(this.style.defaults)))
@@ -138,7 +142,7 @@ public class BepGuiTheme extends BepStyledTheme {
         );
     public final Setting<Boolean> showKeybinds = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-keybinds"))
                         .description("Show a module's bind at the end of its row."))
                     .defaultValue(true))
@@ -146,7 +150,7 @@ public class BepGuiTheme extends BepStyledTheme {
         );
     public final Setting<Boolean> categoryIcons = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("category-icons"))
                         .description("Adds item icons to module categories."))
                     .defaultValue(this.style.defaults.categoryIcons))
@@ -154,7 +158,7 @@ public class BepGuiTheme extends BepStyledTheme {
         );
     public final Setting<Boolean> modulesHelpText = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("modules-help-text"))
                         .description("Toggle help text in the modules screen."))
                     .defaultValue(false))
@@ -162,7 +166,7 @@ public class BepGuiTheme extends BepStyledTheme {
         );
     public final Setting<Boolean> hideHUD = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("hide-HUD"))
                             .description("Hide HUD when in GUI."))
                         .defaultValue(false))
@@ -175,7 +179,7 @@ public class BepGuiTheme extends BepStyledTheme {
         );
     public final Setting<BepGuiTheme.Animations> animations = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("animations"))
                         .description("How much the GUI animates. Reduced keeps fades and drops movement."))
                     .defaultValue(this.style.defaults.reducedMotion ? BepGuiTheme.Animations.Reduced : BepGuiTheme.Animations.Full))
@@ -192,7 +196,7 @@ public class BepGuiTheme extends BepStyledTheme {
         );
     public final Setting<Boolean> lowPower = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("low-power"))
                         .description("Draws the GUI flat and without animations while the game window is unfocused."))
                     .defaultValue(true))
@@ -200,7 +204,7 @@ public class BepGuiTheme extends BepStyledTheme {
         );
     public final Setting<Integer> backdropDim = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("backdrop-dim"))
                         .description("How much the world is darkened behind the GUI, in percent."))
                     .defaultValue(this.style.defaults.backdropDim))
@@ -249,7 +253,7 @@ public class BepGuiTheme extends BepStyledTheme {
     );
     public final Setting<SettingColor> shadowColor = this.sgBackground
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("shadow-color"))
                         .description("Color of window shadows."))
                     .defaultValue(sc(this.style.palette.shadow))
@@ -341,7 +345,7 @@ public class BepGuiTheme extends BepStyledTheme {
 
     private Setting<SettingColor> color(SettingGroup sg, String name, String description, SettingColor color, IVisible visible) {
         return sg.add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name(name + "-color"))
                         .description(description))
                     .defaultValue(color)

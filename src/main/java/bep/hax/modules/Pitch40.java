@@ -36,6 +36,9 @@ import net.minecraft.world.World;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.registry.RegistryKey;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class Pitch40 extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -53,7 +56,7 @@ public class Pitch40 extends Module {
         );
     private final Setting<Integer> rocketReserve = this.sgRockets
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("rocket-reserve"))
                             .description("With guarded-economy, keep this many rockets for recovery near the lower bound."))
                         .defaultValue(4))
@@ -68,7 +71,7 @@ public class Pitch40 extends Module {
     private String economyStatus = "calibrating";
     public final Setting<Double> pitch40LowerBounds = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("pitch40-lower-bounds"))
                         .description("Bottom height boundary. Below it you start pitching upwards. Synced with ElytraFly."))
                     .defaultValue(360.0)
@@ -79,7 +82,7 @@ public class Pitch40 extends Module {
         );
     public final Setting<Double> pitch40UpperBounds = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("pitch40-upper-bounds"))
                         .description(
                             "Upper height boundary that Keep rockets hold the corridor to. Synced with ElytraFly while Pitch40 runs; previous values are restored on release."
@@ -92,7 +95,7 @@ public class Pitch40 extends Module {
         );
     public final Setting<Pitch40.Rockets> rockets = this.sgRockets
         .add(
-            new meteordevelopment.meteorclient.settings.EnumSetting.Builder<Pitch40.Rockets>()
+            new EnumSetting.Builder<Pitch40.Rockets>()
                 .name("rockets")
                 .description(
                     "Off: free glide only, about 30 b/s. Keep: a rocket only when the corridor sinks below the bounds. Boost: Keep plus a rocket on every climb, about 40 b/s."
@@ -106,7 +109,7 @@ public class Pitch40 extends Module {
         );
     public final Setting<Double> heightTolerance = this.sgRockets
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("height-tolerance"))
                         .description(
                             "How far under the upper bounds the top of a cycle may fall before a rocket is spent on the next climb. Bigger means fewer rockets, lower corridor."
@@ -119,7 +122,7 @@ public class Pitch40 extends Module {
         );
     public final Setting<Integer> climbsPerRocket = this.sgRockets
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("climbs-per-rocket"))
                             .description(
                                 "Boost lights a rocket on every Nth climb and glides the others free. 1 is fastest; beyond 3 or 4 it is barely faster than the free glide."

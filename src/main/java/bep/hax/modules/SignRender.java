@@ -35,6 +35,10 @@ import net.minecraft.block.entity.SignBlockEntity;
 import net.minecraft.block.entity.HangingSignBlockEntity;
 import net.minecraft.block.entity.SignText;
 import org.joml.Vector3d;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class SignRender extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -52,7 +56,7 @@ public class SignRender extends Module {
         );
     private final Setting<Integer> maxSigns = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("max-signs"))
                         .description("Maximum number of signs to render."))
                     .defaultValue(500))
@@ -63,7 +67,7 @@ public class SignRender extends Module {
         );
     private final Setting<Boolean> filterEmpty = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("filter-empty"))
                         .description("Hide empty signs."))
                     .defaultValue(true))
@@ -71,7 +75,7 @@ public class SignRender extends Module {
         );
     private final Setting<Boolean> multilineDisplay = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("multiline-display"))
                         .description("Display sign text as multiple lines as they appear on the sign."))
                     .defaultValue(true))
@@ -79,7 +83,7 @@ public class SignRender extends Module {
         );
     private final Setting<SettingColor> textColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("text-color"))
                     .description("Text color."))
                 .defaultValue(new SettingColor(255, 255, 255, 255))
@@ -87,7 +91,7 @@ public class SignRender extends Module {
         );
     private final Setting<SettingColor> backgroundColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("background-color"))
                     .description("Background color."))
                 .defaultValue(new SettingColor(0, 0, 0, 49))
@@ -95,7 +99,7 @@ public class SignRender extends Module {
         );
     private final Setting<Boolean> showBackground = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-background"))
                         .description("Show background behind text."))
                     .defaultValue(true))
@@ -103,7 +107,7 @@ public class SignRender extends Module {
         );
     private final Setting<Boolean> forceDefaultFont = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("force-default-font"))
                         .description("Force sign text to render using the default font, even if a custom GUI font is selected in your Meteor config."))
                     .defaultValue(true))
@@ -111,7 +115,7 @@ public class SignRender extends Module {
         );
     private final Setting<Boolean> enableClustering = this.sgClustering
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("enable-clustering"))
                         .description("Group nearby signs to prevent overlap."))
                     .defaultValue(true))
@@ -129,7 +133,7 @@ public class SignRender extends Module {
         );
     private final Setting<SignRender.ClusterMode> clusterMode = this.sgClustering
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                                 .name("cluster-mode"))
                             .description("How to display clustered signs."))
                         .defaultValue(SignRender.ClusterMode.Count))
@@ -138,7 +142,7 @@ public class SignRender extends Module {
         );
     private final Setting<Integer> cycleTime = this.sgClustering
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("cycle-time"))
                             .description("Time in milliseconds between cycling signs."))
                         .defaultValue(2000))
@@ -150,7 +154,7 @@ public class SignRender extends Module {
         );
     private final Setting<Integer> maxClusterDisplay = this.sgClustering
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("max-cluster-display"))
                             .description("Maximum signs to show in a cluster."))
                         .defaultValue(5))
@@ -162,7 +166,7 @@ public class SignRender extends Module {
         );
     private final Setting<Boolean> showClusterCount = this.sgClustering
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("show-cluster-count"))
                             .description("Show the sign count on Cycle and Count clusters (a hidden overflow always shows +N)."))
                         .defaultValue(true))
@@ -171,7 +175,7 @@ public class SignRender extends Module {
         );
     private final Setting<SettingColor> clusterCountColor = this.sgClustering
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("cluster-count-color"))
                         .description("Color for cluster count indicator."))
                     .defaultValue(new SettingColor(255, 200, 100, 116))
@@ -190,7 +194,7 @@ public class SignRender extends Module {
         );
     private final Setting<Boolean> prioritizeClosest = this.sgOptimization
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("prioritize-closest"))
                         .description("Always show closest signs first."))
                     .defaultValue(true))
@@ -198,7 +202,7 @@ public class SignRender extends Module {
         );
     private final Setting<Boolean> cacheSignText = this.sgOptimization
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("cache-sign-text"))
                         .description("Cache sign text for better performance."))
                     .defaultValue(true))
@@ -206,7 +210,7 @@ public class SignRender extends Module {
         );
     private final Setting<Integer> updateInterval = this.sgOptimization
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("update-interval"))
                             .description("Ticks between full sign updates."))
                         .defaultValue(20))

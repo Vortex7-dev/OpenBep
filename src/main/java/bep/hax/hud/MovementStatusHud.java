@@ -15,6 +15,11 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 import net.minecraft.text.MutableText;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.StringSetting;
 
 public class MovementStatusHud extends HudElement {
     public static final HudElementInfo<MovementStatusHud> INFO = new HudElementInfo(
@@ -32,7 +37,7 @@ public class MovementStatusHud extends HudElement {
         );
     private final Setting<Boolean> showSneaking = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-sneaking"))
                         .description("Display sneaking status."))
                     .defaultValue(true))
@@ -40,7 +45,7 @@ public class MovementStatusHud extends HudElement {
         );
     private final Setting<Boolean> showSprinting = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-sprinting"))
                         .description("Display sprinting status."))
                     .defaultValue(true))
@@ -55,7 +60,7 @@ public class MovementStatusHud extends HudElement {
         );
     private final Setting<String> sneakingText = this.sgText
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                 .name("sneaking-text"))
                             .description("Text to display when sneaking."))
                         .defaultValue("[Sneaking]"))
@@ -66,7 +71,7 @@ public class MovementStatusHud extends HudElement {
         );
     private final Setting<String> sprintingText = this.sgText
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                 .name("sprinting-text"))
                             .description("Text to display when sprinting."))
                         .defaultValue("[Sprinting]"))
@@ -77,7 +82,7 @@ public class MovementStatusHud extends HudElement {
         );
     private final Setting<Double> textScale = this.sgText
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("text-scale"))
                         .description("Scale of the text."))
                     .defaultValue(1.0)
@@ -89,7 +94,7 @@ public class MovementStatusHud extends HudElement {
         );
     private final Setting<Boolean> textShadow = this.sgText
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("text-shadow"))
                             .description("Render shadow behind text."))
                         .defaultValue(true))
@@ -98,7 +103,7 @@ public class MovementStatusHud extends HudElement {
         );
     private final Setting<Double> iconScale = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("icon-scale"))
                         .description("Scale of the icons."))
                     .defaultValue(1.0)
@@ -110,7 +115,7 @@ public class MovementStatusHud extends HudElement {
         );
     private final Setting<String> actionBarSeparator = this.sgActionBar
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                 .name("separator"))
                             .description("Separator between sneaking and sprinting text."))
                         .defaultValue(" "))
@@ -119,7 +124,7 @@ public class MovementStatusHud extends HudElement {
         );
     private final Setting<String> actionBarPrefix = this.sgActionBar
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                 .name("prefix"))
                             .description("Text to show before the status."))
                         .defaultValue(""))
@@ -128,7 +133,7 @@ public class MovementStatusHud extends HudElement {
         );
     private final Setting<String> actionBarSuffix = this.sgActionBar
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                 .name("suffix"))
                             .description("Text to show after the status."))
                         .defaultValue(""))
@@ -137,7 +142,7 @@ public class MovementStatusHud extends HudElement {
         );
     private final Setting<Integer> actionBarFadeDelay = this.sgActionBar
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("fade-delay"))
                             .description("Ticks the action bar message stays visible (20 = 1 second). 0 clears it instantly when not active."))
                         .defaultValue(20))
@@ -149,7 +154,7 @@ public class MovementStatusHud extends HudElement {
         );
     private final Setting<SettingColor> sneakingColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("sneaking-color"))
                     .description("Color for sneaking status."))
                 .defaultValue(new SettingColor(100, 200, 255, 255))
@@ -157,7 +162,7 @@ public class MovementStatusHud extends HudElement {
         );
     private final Setting<SettingColor> sprintingColor = this.sgColors
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("sprinting-color"))
                     .description("Color for sprinting status."))
                 .defaultValue(new SettingColor(255, 200, 0, 255))

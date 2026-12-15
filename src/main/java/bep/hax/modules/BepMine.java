@@ -89,6 +89,11 @@ import net.minecraft.network.packet.c2s.play.ClientTickEndC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.KeybindSetting;
 
 public class BepMine extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -103,7 +108,7 @@ public class BepMine extends Module {
         );
     private final Setting<Boolean> multitaskConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("multitask"))
                             .description("Keeps mining while using items. Flags Grim's MultiActions checks on updated servers - leave off for 2b2t."))
                         .defaultValue(false))
@@ -112,7 +117,7 @@ public class BepMine extends Module {
         );
     public final Setting<Boolean> doubleBreakConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("double-break"))
                             .description(
                                 "Mine two blocks at once: a second click hands the first block to the server's own timer while the new one mines. Click the slow block first."
@@ -123,7 +128,7 @@ public class BepMine extends Module {
         );
     private final Setting<Boolean> clickQueueConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("click-queue"))
                             .description(
                                 "Clicking more blocks while mining queues them in order instead of replacing the current block. With double-break the queue keeps two breaking at once."
@@ -134,7 +139,7 @@ public class BepMine extends Module {
         );
     private final Setting<Integer> queueLimitConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("queue-limit"))
                             .description("Maximum blocks the click queue holds; extra clicks are ignored."))
                         .defaultValue(10))
@@ -146,7 +151,7 @@ public class BepMine extends Module {
         );
     private final Setting<Boolean> queueThroughConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("queue-through"))
                             .description(
                                 "Clicking a block already queued or mining queues the next free block behind it along the crosshair. One block per click."
@@ -157,7 +162,7 @@ public class BepMine extends Module {
         );
     private final Setting<Keybind> clearQueueKey = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)new meteordevelopment.meteorclient.settings.KeybindSetting.Builder()
+            ((KeybindSetting.Builder)((KeybindSetting.Builder)((KeybindSetting.Builder)((KeybindSetting.Builder)new KeybindSetting.Builder()
                                 .name("clear-queue-key"))
                             .description("Cancels the current mine(s) and clears the click queue when pressed."))
                         .defaultValue(Keybind.none()))
@@ -166,7 +171,7 @@ public class BepMine extends Module {
         );
     private final Setting<Double> rangeConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("range"))
                         .description(
                             "Range to mine blocks, measured from the eye to the closest point of the block and capped just inside the server's dig reach (interaction range + 1)."
@@ -179,7 +184,7 @@ public class BepMine extends Module {
         );
     private final Setting<Double> speedConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("speed"))
                         .description(
                             "Break progress at which the break packet is sent. 0.7 is the fastest legal (needs grim-bypass), 1.0 is exact vanilla timing."
@@ -193,7 +198,7 @@ public class BepMine extends Module {
         );
     private final Setting<Integer> breakDelayConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("break-delay"))
                             .description(
                                 "Minimum ticks between finishing a break and starting the next block. 0 lets the mirrored Grim spacing set the pace; raise it only to go slower."
@@ -207,7 +212,7 @@ public class BepMine extends Module {
         );
     private final Setting<Integer> breakDelayRandomConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("break-delay-random"))
                             .description(
                                 "Extra random ticks (0 to this) added to break-delay per block so queued blocks do not break at a constant rhythm. 0 = off."
@@ -241,7 +246,7 @@ public class BepMine extends Module {
         );
     private final Setting<Boolean> instantConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("instant"))
                         .description(
                             "Re-break the last mined block when it gets replaced (city block). Instant when the anticheat allows it, otherwise waits out the real timing first."
@@ -251,7 +256,7 @@ public class BepMine extends Module {
         );
     private final Setting<Integer> remineDelayConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("remine-delay"))
                             .description("Ticks to wait after the mined block reappears before re-breaking it. 0 = re-break the moment it is back."))
                         .defaultValue(0))
@@ -263,7 +268,7 @@ public class BepMine extends Module {
         );
     private final Setting<Boolean> predictRebreakConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("predict-rebreak"))
                             .description(
                                 "For self-placing farms (EChest Farmer): destroy the re-broken block client-side as the finish packet goes out, so it can be re-placed the same tick."
@@ -274,7 +279,7 @@ public class BepMine extends Module {
         );
     private final Setting<Keybind> instantToggleKey = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)new meteordevelopment.meteorclient.settings.KeybindSetting.Builder()
+            ((KeybindSetting.Builder)((KeybindSetting.Builder)((KeybindSetting.Builder)new KeybindSetting.Builder()
                             .name("instant-toggle-key"))
                         .description("Key to toggle the instant mining option"))
                     .defaultValue(Keybind.none()))
@@ -282,7 +287,7 @@ public class BepMine extends Module {
         );
     private final Setting<Boolean> persistentConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("persistent"))
                             .description(
                                 "Leave the break the server is already timing armed when the module turns off, so a block past the server's destroy line still pops."
@@ -293,7 +298,7 @@ public class BepMine extends Module {
         );
     private final Setting<Boolean> altSettleConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("alt-swap-settle"))
                             .description(
                                 "SILENT_ALT: zero one tick of movement input (sneak and sprint included) so the inventory click is legal, instead of waiting until you stand still."
@@ -304,7 +309,7 @@ public class BepMine extends Module {
         );
     private final Setting<Double> swapProgressConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("swap-at-progress"))
                         .description("Break progress at which the silent tool swap happens. 0.85 = swap at 85% of the break."))
                     .defaultValue(0.5)
@@ -316,7 +321,7 @@ public class BepMine extends Module {
         );
     private final Setting<Double> swapProgressRandomConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("swap-randomness"))
                         .description(
                             "Random jitter applied to the swap point per block (+/- this much progress) so the timing forms no fixed pattern. 0 = off."
@@ -330,7 +335,7 @@ public class BepMine extends Module {
         );
     private final Setting<Integer> swapDelayConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("swap-min-hold"))
                             .description("Minimum ticks the tool must be held and swung before the break packet: the safety floor for fast blocks."))
                         .defaultValue(1))
@@ -342,7 +347,7 @@ public class BepMine extends Module {
         );
     private final Setting<Integer> swapReleaseDelayConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("swap-release-delay"))
                             .description("Ticks the tool stays held after the break packet before swapping back, while the server re-checks the held item."))
                         .defaultValue(3))
@@ -354,7 +359,7 @@ public class BepMine extends Module {
         );
     private final Setting<Boolean> rotateConfig = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("rotate"))
                             .description("Silently rotates at the block while mining (Grim RotationBreak)"))
                         .defaultValue(false))
@@ -363,7 +368,7 @@ public class BepMine extends Module {
         );
     private final Setting<Keybind> autoMineKey = this.sgAutoMine
         .add(
-            ((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)new meteordevelopment.meteorclient.settings.KeybindSetting.Builder()
+            ((KeybindSetting.Builder)((KeybindSetting.Builder)((KeybindSetting.Builder)new KeybindSetting.Builder()
                             .name("auto-mine-key"))
                         .description("Key to toggle auto-mining enemies"))
                     .defaultValue(Keybind.none()))
@@ -371,7 +376,7 @@ public class BepMine extends Module {
         );
     private final Setting<Boolean> autoMine = this.sgAutoMine
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("auto-mine"))
                         .description("Automatically mines blocks around nearby enemies"))
                     .defaultValue(false))
@@ -379,7 +384,7 @@ public class BepMine extends Module {
         );
     private final Setting<Double> enemyRange = this.sgAutoMine
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("enemy-range"))
                         .description("Range to search for enemy players"))
                     .defaultValue(6.0)
@@ -390,7 +395,7 @@ public class BepMine extends Module {
         );
     private final Setting<Boolean> targetHead = this.sgAutoMine
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("target-head"))
                             .description("Also targets blocks at head level (Y+1)"))
                         .defaultValue(true))
@@ -399,7 +404,7 @@ public class BepMine extends Module {
         );
     private final Setting<Boolean> autoRotate = this.sgAutoMine
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("auto-rotate"))
                             .description("Rotates to enemy blocks (uses silent rotations)"))
                         .defaultValue(false))
@@ -408,7 +413,7 @@ public class BepMine extends Module {
         );
     private final Setting<Boolean> antiCrawl = this.sgAutoMine
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("anti-crawl"))
                             .description("Automatically mines block above your head when crawling to stand up"))
                         .defaultValue(false))
@@ -417,7 +422,7 @@ public class BepMine extends Module {
         );
     private final Setting<Boolean> render = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("render"))
                         .description("Whether or not to render the block being mined"))
                     .defaultValue(true))
@@ -427,7 +432,7 @@ public class BepMine extends Module {
         .add(((Builder)((Builder)((Builder)new Builder().name("shape-mode")).description("How the shapes are rendered")).defaultValue(ShapeMode.Both)).build());
     private final Setting<SettingColor> colorConfig = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("mine-color"))
                         .description("The mine render color"))
                     .defaultValue(new SettingColor(Color.BLUE))
@@ -436,7 +441,7 @@ public class BepMine extends Module {
         );
     private final Setting<SettingColor> colorDoneConfig = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("done-color"))
                         .description("The done render color"))
                     .defaultValue(new SettingColor(Color.CYAN))

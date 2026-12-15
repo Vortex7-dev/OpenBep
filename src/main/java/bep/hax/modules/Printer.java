@@ -61,6 +61,11 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.block.MultifaceBlock;
 import net.minecraft.util.math.BlockPos.Mutable;
+import meteordevelopment.meteorclient.settings.BlockListSetting;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class Printer extends Module {
     private static final boolean LITEMATICA = FabricLoader.getInstance().isModLoaded("litematica");
@@ -85,7 +90,7 @@ public class Printer extends Module {
         );
     private final Setting<Double> range = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("range"))
                     .description("Max placement distance from your eyes. Keep at or below 4.5 to satisfy Grim's reach check."))
                 .defaultValue(4.5)
@@ -96,7 +101,7 @@ public class Printer extends Module {
         );
     private final Setting<Boolean> onlySelected = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("only-selected-placement"))
                         .description("Build only the selected Litematica placement. Off: build every enabled placement in the schematic world."))
                     .defaultValue(true))
@@ -104,7 +109,7 @@ public class Printer extends Module {
         );
     private final Setting<Boolean> autoWalk = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("auto-walk"))
                         .description(
                             "When nothing in reach can be placed, walk with Baritone to the nearest block of the schematic you have the material for and keep building from there. Baritone's own breaking and placing are off while it walks; your own movement keys pause it."
@@ -114,7 +119,7 @@ public class Printer extends Module {
         );
     private final Setting<Boolean> pauseOnUse = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("pause-on-use"))
                         .description("Pause printing while you are using an item (eating, drawing a bow, etc.)."))
                     .defaultValue(true))
@@ -122,7 +127,7 @@ public class Printer extends Module {
         );
     private final Setting<List<Block>> ignoredBlocks = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BlockListSetting.Builder)((meteordevelopment.meteorclient.settings.BlockListSetting.Builder)new meteordevelopment.meteorclient.settings.BlockListSetting.Builder()
+            ((BlockListSetting.Builder)((BlockListSetting.Builder)new BlockListSetting.Builder()
                         .name("ignored-blocks"))
                     .description(
                         "Schematic blocks the printer never places. Defaults to creative-only and unobtainable blocks (end portal frames, spawners, infested blocks)."
@@ -169,7 +174,7 @@ public class Printer extends Module {
         );
     private final Setting<Integer> rotationHold = this.sgTiming
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("rotation-hold"))
                         .description(
                             "Ticks to keep aiming at a block after placing it so Grim's line-of-sight check passes. Raise if blocks fail or misplace when going fast."
@@ -181,7 +186,7 @@ public class Printer extends Module {
         );
     private final Setting<Integer> replaceCooldown = this.sgTiming
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("replace-cooldown"))
                         .description(
                             "Ticks before a placed position is re-checked. Raise on high-ping servers so blocks are not placed twice before the server confirms them."
@@ -193,7 +198,7 @@ public class Printer extends Module {
         );
     private final Setting<Double> alignTolerance = this.sgTiming
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("align-tolerance"))
                     .description("How closely the aim must match the target before placing (degrees)."))
                 .defaultValue(3.0)
@@ -204,7 +209,7 @@ public class Printer extends Module {
         );
     private final Setting<Boolean> render = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("render"))
                         .description("Render blocks queued for placement."))
                     .defaultValue(true))
@@ -218,7 +223,7 @@ public class Printer extends Module {
         );
     private final Setting<SettingColor> sideColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("side-color"))
                         .description("Side color of queued blocks."))
                     .defaultValue(new SettingColor(45, 225, 150, 40))
@@ -227,7 +232,7 @@ public class Printer extends Module {
         );
     private final Setting<SettingColor> lineColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("line-color"))
                         .description("Line color of queued blocks."))
                     .defaultValue(new SettingColor(45, 225, 150, 255))
@@ -236,7 +241,7 @@ public class Printer extends Module {
         );
     private final Setting<SettingColor> targetColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("target-color"))
                         .description("Color of the block currently being placed."))
                     .defaultValue(new SettingColor(255, 200, 0, 255))

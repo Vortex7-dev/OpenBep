@@ -63,6 +63,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 @Mixin(
     value = {Velocity.class},
@@ -181,7 +183,7 @@ public abstract class VelocityMixin extends Module {
             );
         this.bephax$conceal = this.bephax$sgAdvancedModes
             .add(
-                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("conceal"))
                             .description("Fixes velocity on servers with excessive setbacks"))
                         .defaultValue(true))
@@ -189,7 +191,7 @@ public abstract class VelocityMixin extends Module {
             );
         this.bephax$wallsGroundOnly = this.bephax$sgAdvancedModes
             .add(
-                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                     .name("ground-only"))
                                 .description("Only applies velocity in walls while on ground"))
                             .defaultValue(false))
@@ -198,7 +200,7 @@ public abstract class VelocityMixin extends Module {
             );
         this.bephax$wallsTrapped = this.bephax$sgAdvancedModes
             .add(
-                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                     .name("walls-trapped"))
                                 .description("Applies velocity while player head is trapped in blocks"))
                             .defaultValue(false))
@@ -207,7 +209,7 @@ public abstract class VelocityMixin extends Module {
             );
         this.bephax$pushBlocks = this.bephax$sgAdvancedModes
             .add(
-                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("nopush-blocks"))
                             .description("Prevent being pushed out of blocks (can leave you stuck inside). Required by GRIM_SKIP's in-wall exemption."))
                         .defaultValue(true))
@@ -215,7 +217,7 @@ public abstract class VelocityMixin extends Module {
             );
         this.bephax$pushLiquids = this.bephax$sgAdvancedModes
             .add(
-                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("nopush-liquids"))
                             .description("Prevents being pushed by flowing liquids in NORMAL and WALLS. GRIM_SKIP keeps vanilla currents."))
                         .defaultValue(true))
@@ -223,7 +225,7 @@ public abstract class VelocityMixin extends Module {
             );
         this.bephax$pushFishhook = this.bephax$sgAdvancedModes
             .add(
-                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("nopush-fishhook"))
                             .description("Prevents being pulled by fishing rod hooks"))
                         .defaultValue(true))
@@ -231,7 +233,7 @@ public abstract class VelocityMixin extends Module {
             );
         this.bephax$skipFreezeTicks = this.bephax$sgAdvancedModes
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("skip-freeze-ticks"))
                                 .description("Ticks to hold still after eating a velocity. Grim needs one clean tick; more only adds margin."))
                             .defaultValue(2))
@@ -243,7 +245,7 @@ public abstract class VelocityMixin extends Module {
             );
         this.bephax$skipInWall = this.bephax$sgAdvancedModes
             .add(
-                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                     .name("skip-in-wall"))
                                 .description(
                                     "Eat velocity while your box is inside a solid block with a free horizontal neighbour, the one condition Grim exempts. Needs nopush-blocks."
@@ -254,7 +256,7 @@ public abstract class VelocityMixin extends Module {
             );
         this.bephax$skipDebug = this.bephax$sgAdvancedModes
             .add(
-                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                     .name("skip-debug"))
                                 .description("Log why each velocity was eaten, taken, held or applied late"))
                             .defaultValue(false))
@@ -435,7 +437,7 @@ public abstract class VelocityMixin extends Module {
     @Unique
     private void bephax$takeKnockback(EntityVelocityUpdateS2CPacket packet, Vec3d original, Vec3d resolved) {
         if (resolved != original) {
-            ((meteordevelopment.meteorclient.mixin.EntityVelocityUpdateS2CPacketAccessor)packet).meteor$setVelocity(resolved);
+            ((EntityVelocityUpdateS2CPacketAccessor)packet).setVelocity(resolved);
         }
     }
 

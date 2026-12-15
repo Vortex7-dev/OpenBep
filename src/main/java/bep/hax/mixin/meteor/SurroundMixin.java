@@ -11,6 +11,7 @@ import bep.hax.util.SurroundPlaceMode;
 import bep.hax.util.VanillaCrystalAttack;
 import bep.hax.util.printer.AirPlaceExecutor;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.function.Predicate;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
@@ -46,6 +47,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
 
 @Mixin(
     value = {Surround.class},
@@ -97,6 +100,14 @@ public abstract class SurroundMixin extends Module {
     private int bephax$protectedId;
     @Unique
     private int bephax$protectRetry;
+    @Unique
+    private static final int BEPHAX$PLACE_WINDOW_TICKS = 6;
+    @Unique
+    private static final int BEPHAX$PLACE_WINDOW_MAX = 9;
+    @Unique
+    private final ArrayDeque<Integer> bephax$placeWindow = new ArrayDeque<>();
+    @Unique
+    private int bephax$windowTick;
 
     public SurroundMixin(Category category, String name, String description) {
         super(category, name, description);
@@ -117,14 +128,14 @@ public abstract class SurroundMixin extends Module {
                 .build()
         );
         this.bephax$footprint = sg.add(
-            new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            new BoolSetting.Builder()
                 .name("footprint")
                 .description("Surround every block your hitbox crosses, not only the one under your feet. Off: only the block under your feet.")
                 .defaultValue(true)
                 .build()
         );
         this.bephax$alignTolerance = sg.add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("align-tolerance"))
                         .description(
                             "Degrees of aim error tolerated before clicking. Surround blocks are adjacent, so a loose value still lands and places sooner."
@@ -144,6 +155,7 @@ public abstract class SurroundMixin extends Module {
     private void bephax$onTickPre(Pre event) {
         this.bephax$aimedThisTick = false;
         this.bephax$realPlacesThisTick = 0;
+        this.bephax$windowTick++;
         if (this.bephax$protectRetry > 0) {
             this.bephax$protectRetry--;
         }
@@ -157,6 +169,7 @@ public abstract class SurroundMixin extends Module {
             }
         } else {
             this.bephax$protectCrystal = null;
+            this.bephax$placeWindow.clear();
             this.bephax$dropAim();
         }
     }
@@ -168,6 +181,7 @@ public abstract class SurroundMixin extends Module {
     private void bephax$onDeactivate(CallbackInfo ci) {
         this.bephax$protectCrystal = null;
         this.bephax$protectRetry = 0;
+        this.bephax$placeWindow.clear();
         this.bephax$dropAim();
         SwapManager.getInstance().releaseNow(this);
         DeepSwapManager.getInstance().restoreNow(this);
@@ -309,6 +323,11 @@ public abstract class SurroundMixin extends Module {
                             continue;
                         }
 
+                        if (this.bephax$mode() != SurroundPlaceMode.Meteor
+                            && (this.bephax$windowBudget() <= 0 || this.bephax$realPlacesThisTick >= 1)) {
+                            return;
+                        }
+
                         BlockPos target = new BlockPos(tx, y, tz);
                         if (!this.mc.world.getBlockState(target).isReplaceable()) {
                             continue;
@@ -358,6 +377,8 @@ public abstract class SurroundMixin extends Module {
             ItemStack stack = item.isOffhand() ? this.mc.player.getOffHandStack() : this.mc.player.getInventory().getStack(item.slot());
             if (!(stack.getItem() instanceof BlockItem blockItem)) {
                 return false;
+            } else if (this.bephax$windowBudget() <= 0) {
+                return false;
             } else {
                 BlockState var11 = blockItem.getBlock().getDefaultState();
                 BlockHitResult support = PlacementUtils.getSupportHit(pos, 4.5);
@@ -369,7 +390,12 @@ public abstract class SurroundMixin extends Module {
                             return false;
                         }
 
-                        return AirPlaceExecutor.place(hit, pos, item.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND, var11);
+                        if (AirPlaceExecutor.place(hit, pos, item.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND, var11)) {
+                            this.bephax$recordPlace();
+                            return true;
+                        }
+
+                        return false;
                     }
                 }
 
@@ -404,6 +430,7 @@ public abstract class SurroundMixin extends Module {
                         if (!AirPlaceExecutor.silentPlace(support, pos, var11, hand, (Boolean)this.swing.get())) {
                             return false;
                         } else {
+                            this.bephax$recordPlace();
                             this.bephax$realPlacesThisTick++;
                             this.bephax$pending = null;
                             return true;
@@ -432,6 +459,21 @@ public abstract class SurroundMixin extends Module {
                 ? false
                 : SwapManager.getInstance().hold(this, item.slot(), 25, BepSettings.silentSwap(), 4);
         }
+    }
+
+    @Unique
+    private int bephax$windowBudget() {
+        while (!this.bephax$placeWindow.isEmpty()
+            && this.bephax$placeWindow.peekFirst() <= this.bephax$windowTick - BEPHAX$PLACE_WINDOW_TICKS) {
+            this.bephax$placeWindow.pollFirst();
+        }
+
+        return BEPHAX$PLACE_WINDOW_MAX - this.bephax$placeWindow.size();
+    }
+
+    @Unique
+    private void bephax$recordPlace() {
+        this.bephax$placeWindow.addLast(this.bephax$windowTick);
     }
 
     @Unique

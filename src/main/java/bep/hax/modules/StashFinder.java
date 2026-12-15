@@ -100,6 +100,14 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.MutableText;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.text.HoverEvent.ShowText;
+import meteordevelopment.meteorclient.settings.BlockListSetting;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.KeybindSetting;
+import meteordevelopment.meteorclient.settings.StringSetting;
+import meteordevelopment.meteorclient.utils.render.MeteorToast;
 
 public class StashFinder extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -160,7 +168,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Double> realertGrowth = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("re-alert-growth"))
                     .description("Announce a known base again only once it has grown this many times bigger. 0 = announce every base once."))
                 .defaultValue(2.0)
@@ -170,7 +178,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> ignoreStructures = this.sgDetection
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("ignore-vanilla-structures"))
                         .description(
                             "Recognise vanilla structures (villages, temples, mansions, ancient cities, bastions, end cities) and subtract their generated loot before scoring."
@@ -180,7 +188,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> oldChunksOnly = this.sgDetection
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("old-chunks-only"))
                         .description(
                             "Only count chunks the server already had saved, ignoring ones generated as you loaded them. A fresh chunk has never had a player in it."
@@ -190,7 +198,7 @@ public class StashFinder extends Module {
         );
     private final Setting<StashFinder.FrameMode> frameMode = this.sgDetection
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("item-frames"))
                         .description(
                             "Maps: only frames holding a map, which nothing generates. All: every filled frame, including those in mansions and end ships."
@@ -200,7 +208,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> detectEnderPearls = this.sgDetection
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("stasis-pearls"))
                         .description("Count ender pearls still sitting where they were first seen seconds later; a thrown pearl has long since landed."))
                     .defaultValue(true))
@@ -208,7 +216,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> detectNamedEntities = this.sgDetection
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("named-entities"))
                         .description("Count mobs and armour stands carrying a name tag."))
                     .defaultValue(true))
@@ -216,7 +224,7 @@ public class StashFinder extends Module {
         );
     private final Setting<List<Block>> ignoredSupports = this.sgDetection
         .add(
-            ((meteordevelopment.meteorclient.settings.BlockListSetting.Builder)((meteordevelopment.meteorclient.settings.BlockListSetting.Builder)((meteordevelopment.meteorclient.settings.BlockListSetting.Builder)new meteordevelopment.meteorclient.settings.BlockListSetting.Builder()
+            ((BlockListSetting.Builder)((BlockListSetting.Builder)((BlockListSetting.Builder)new BlockListSetting.Builder()
                             .name("ignored-support-blocks"))
                         .description(
                             "Ignore containers standing on these blocks. Empty by default: the structure filter does this job without blinding the module to common blocks."
@@ -226,7 +234,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> chatAlerts = this.sgAlerts
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("chat"))
                         .description("Print a line in chat, with the breakdown on hover and the coordinates on click."))
                     .defaultValue(true))
@@ -234,7 +242,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> toastAlerts = this.sgAlerts
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("toast"))
                         .description("Show a toast in the corner."))
                     .defaultValue(true))
@@ -242,7 +250,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> soundAlerts = this.sgAlerts
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("sound"))
                         .description("Play a rising three-note chime."))
                     .defaultValue(true))
@@ -250,7 +258,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Double> soundVolume = this.sgAlerts
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("sound-volume"))
                         .description("Volume of the chime."))
                     .defaultValue(1.0)
@@ -272,7 +280,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> hideCoordinates = this.sgPrivacy
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("hide-coordinates"))
                         .description("Hide coordinates in the main module widget."))
                     .defaultValue(true))
@@ -280,7 +288,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> noCoordChat = this.sgPrivacy
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("no-coord-chat"))
                         .description("Never show coordinates in chat messages or toasts."))
                     .defaultValue(true))
@@ -288,7 +296,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Keybind> openCoordListBind = this.sgPrivacy
         .add(
-            ((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)new meteordevelopment.meteorclient.settings.KeybindSetting.Builder()
+            ((KeybindSetting.Builder)((KeybindSetting.Builder)((KeybindSetting.Builder)new KeybindSetting.Builder()
                             .name("open-coordinate-list"))
                         .description("Keybind to open the stash list."))
                     .defaultValue(Keybind.none()))
@@ -296,7 +304,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> addWaypoints = this.sgWaypoints
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("add-waypoints"))
                             .description("Add Xaero waypoints for found bases."))
                         .defaultValue(true))
@@ -305,7 +313,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> tempWaypoints = this.sgWaypoints
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("temporary-waypoints"))
                             .description("Waypoints are removed when you disconnect."))
                         .defaultValue(false))
@@ -314,7 +322,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> useSymbols = this.sgWaypoints
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("use-symbols"))
                             .description("Name the waypoint after what actually carries the find, strongest first."))
                         .defaultValue(true))
@@ -323,7 +331,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> showQuantity = this.sgWaypoints
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("show-quantity"))
                             .description("Append the container count to the waypoint name."))
                         .defaultValue(true))
@@ -332,7 +340,7 @@ public class StashFinder extends Module {
         );
     private final Setting<MapUtil.WpColor> waypointColor = this.sgWaypoints
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                                 .name("waypoint-color"))
                             .description("Color of stash waypoints."))
                         .defaultValue(MapUtil.WpColor.Gold))
@@ -341,7 +349,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> discordEnabled = this.sgDiscord
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("discord-webhook"))
                         .description("Post alerts to the webhook configured in the BepHax tab."))
                     .defaultValue(false))
@@ -349,7 +357,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> discordIncludeCoords = this.sgDiscord
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("include-coordinates"))
                             .description("Include coordinates in Discord messages. Anyone who can read that channel can read them too."))
                         .defaultValue(false))
@@ -358,7 +366,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> discordIncludeBreakdown = this.sgDiscord
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("include-breakdown"))
                             .description("Include the container breakdown in Discord messages."))
                         .defaultValue(true))
@@ -367,7 +375,7 @@ public class StashFinder extends Module {
         );
     private final Setting<String> discordUsername = this.sgDiscord
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                 .name("webhook-username"))
                             .description("Name the webhook posts under."))
                         .defaultValue("StashFinder"))
@@ -376,7 +384,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> renderTracer = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("render-tracer"))
                         .description("Render tracers to found bases."))
                     .defaultValue(false))
@@ -384,7 +392,7 @@ public class StashFinder extends Module {
         );
     private final Setting<SettingColor> traceColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("tracer-color"))
                         .description("Color of stash tracers."))
                     .defaultValue(new SettingColor(255, 215, 0, 255))
@@ -411,7 +419,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Boolean> renderChunkColumn = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("render-column"))
                         .description("Render a vertical column at found bases."))
                     .defaultValue(false))
@@ -419,7 +427,7 @@ public class StashFinder extends Module {
         );
     private final Setting<SettingColor> columnColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("column-color"))
                         .description("Color of the chunk column."))
                     .defaultValue(new SettingColor(255, 215, 0, 255))
@@ -428,7 +436,7 @@ public class StashFinder extends Module {
         );
     private final Setting<Keybind> clearTracesBind = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)new meteordevelopment.meteorclient.settings.KeybindSetting.Builder()
+            ((KeybindSetting.Builder)((KeybindSetting.Builder)((KeybindSetting.Builder)new KeybindSetting.Builder()
                             .name("clear-traces"))
                         .description("Keybind to clear all active tracers."))
                     .defaultValue(Keybind.none()))
@@ -955,7 +963,7 @@ public class StashFinder extends Module {
         this.mc
             .getToastManager()
             .add(
-                new meteordevelopment.meteorclient.utils.render.MeteorToast.Builder(Lang.tr(alert.fresh() ? "Stash found" : "Stash grew"))
+                new MeteorToast.Builder(Lang.tr(alert.fresh() ? "Stash found" : "Stash grew"))
                     .icon(this.toastIcon(stash))
                     .text(text.toString())
                     .duration(5000L)

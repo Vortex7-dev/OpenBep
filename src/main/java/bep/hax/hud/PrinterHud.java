@@ -17,6 +17,10 @@ import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class PrinterHud extends HudElement {
     private static final boolean LITEMATICA = FabricLoader.getInstance().isModLoaded("litematica");
@@ -35,7 +39,7 @@ public class PrinterHud extends HudElement {
         );
     private final Setting<Boolean> showTitle = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-title"))
                         .description("Show the header line."))
                     .defaultValue(true))
@@ -43,7 +47,7 @@ public class PrinterHud extends HudElement {
         );
     private final Setting<Double> itemScale = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("item-scale"))
                     .description("Scale of the item icons."))
                 .defaultValue(1.0)
@@ -54,7 +58,7 @@ public class PrinterHud extends HudElement {
         );
     private final Setting<Double> textScale = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("text-scale"))
                     .description("Scale of the text."))
                 .defaultValue(1.0)
@@ -65,7 +69,7 @@ public class PrinterHud extends HudElement {
         );
     private final Setting<Integer> maxRows = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("max-rows"))
                         .description("Maximum materials to list."))
                     .defaultValue(16))
@@ -76,7 +80,7 @@ public class PrinterHud extends HudElement {
         );
     private final Setting<SettingColor> textColor = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("text-color"))
                     .description("Count text color."))
                 .defaultValue(new SettingColor(255, 255, 255, 255))
@@ -84,7 +88,7 @@ public class PrinterHud extends HudElement {
         );
     private final Setting<SettingColor> titleColor = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("title-color"))
                     .description("Header color."))
                 .defaultValue(new SettingColor(45, 225, 150, 255))
@@ -92,7 +96,7 @@ public class PrinterHud extends HudElement {
         );
     private final Setting<Boolean> textShadow = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("text-shadow"))
                         .description("Render text shadow."))
                     .defaultValue(true))

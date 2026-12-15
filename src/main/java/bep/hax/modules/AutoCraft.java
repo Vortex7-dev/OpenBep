@@ -41,6 +41,7 @@ import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.recipebook.RecipeResultCollection;
 import net.minecraft.registry.Registries;
 import net.minecraft.client.gui.screen.recipebook.RecipeResultCollection.RecipeFilterMode;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class AutoCraft extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -48,7 +49,7 @@ public class AutoCraft extends Module {
         .add(((Builder)((Builder)((Builder)new Builder().name("anti-desync")).description("Try to prevent inventory desync.")).defaultValue(false)).build());
     private final Setting<Integer> craftDelay = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("craft-delay"))
                         .description("Base delay between crafts in ticks (20 ticks = 1 second)."))
                     .defaultValue(4))
@@ -64,7 +65,7 @@ public class AutoCraft extends Module {
         );
     private final Setting<Integer> randomDelayRange = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("random-delay-range"))
                             .description("Random ticks to add (0 to this value)."))
                         .defaultValue(2))
@@ -75,7 +76,7 @@ public class AutoCraft extends Module {
         );
     private final Setting<Integer> buttonX = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("button-x"))
                         .description("X offset for buttons (negative = left of inventory)."))
                     .defaultValue(-1))
@@ -87,7 +88,7 @@ public class AutoCraft extends Module {
         );
     private final Setting<Integer> buttonY = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("button-y"))
                         .description("Y offset for buttons."))
                     .defaultValue(-84))
@@ -99,7 +100,7 @@ public class AutoCraft extends Module {
         );
     private final Setting<Integer> buttonWidth = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("button-width"))
                         .description("Width of each button."))
                     .defaultValue(60))
@@ -111,7 +112,7 @@ public class AutoCraft extends Module {
         );
     private final Setting<Integer> buttonHeight = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("button-height"))
                         .description("Height of each button."))
                     .defaultValue(20))
@@ -123,7 +124,7 @@ public class AutoCraft extends Module {
         );
     private final Setting<Integer> buttonSpacing = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("button-spacing"))
                         .description("Vertical spacing between buttons."))
                     .defaultValue(20))

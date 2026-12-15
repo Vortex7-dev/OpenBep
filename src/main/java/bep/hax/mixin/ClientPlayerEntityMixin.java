@@ -6,6 +6,7 @@ import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.modules.BepMine;
 import bep.hax.modules.ControlFly;
 import bep.hax.modules.ElytraBounce;
+import bep.hax.modules.GrimGhostJump;
 import bep.hax.modules.MountFly;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.InventoryManager;
@@ -234,7 +235,7 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
         )}
     )
     private PlayerInput bephax$rotateDeclaredInput(PlayerInput original) {
-        return RotationUtils.getInstance().rotateDeclaredInput(original);
+        return ElytraBounce.applyAutoWalkInput(GrimGhostJump.applyJumpInput(RotationUtils.getInstance().rotateDeclaredInput(original)));
     }
 
     @ModifyExpressionValue(

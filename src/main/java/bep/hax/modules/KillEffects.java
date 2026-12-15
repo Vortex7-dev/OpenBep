@@ -23,6 +23,10 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.client.world.ClientWorld;
+import meteordevelopment.meteorclient.settings.EntityTypeListSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.ParticleTypeListSetting;
+import meteordevelopment.meteorclient.settings.SoundEventListSetting;
 
 public class KillEffects extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -41,7 +45,7 @@ public class KillEffects extends Module {
         );
     private final Setting<Integer> entityAmount = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("entity-amount"))
                             .description("Number of entities to spawn."))
                         .defaultValue(1))
@@ -52,7 +56,7 @@ public class KillEffects extends Module {
         );
     private final Setting<List<ParticleType<?>>> particleTypes = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ParticleTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.ParticleTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.ParticleTypeListSetting.Builder)new meteordevelopment.meteorclient.settings.ParticleTypeListSetting.Builder()
+            ((ParticleTypeListSetting.Builder)((ParticleTypeListSetting.Builder)((ParticleTypeListSetting.Builder)new ParticleTypeListSetting.Builder()
                             .name("particle-types"))
                         .description("Types of particles to spawn."))
                     .defaultValue(new ParticleType[]{ParticleTypes.EXPLOSION})
@@ -61,7 +65,7 @@ public class KillEffects extends Module {
         );
     private final Setting<Integer> particleAmount = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("particle-amount"))
                             .description("Number of particles to spawn."))
                         .defaultValue(50))
@@ -72,7 +76,7 @@ public class KillEffects extends Module {
         );
     private final Setting<List<SoundEvent>> soundEvents = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder)((meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder)((meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder)new meteordevelopment.meteorclient.settings.SoundEventListSetting.Builder()
+            ((SoundEventListSetting.Builder)((SoundEventListSetting.Builder)((SoundEventListSetting.Builder)new SoundEventListSetting.Builder()
                             .name("sound-events"))
                         .description("Sound to play on kill. Only the first sound in the list is used."))
                     .defaultValue(new SoundEvent[]{SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER})
@@ -81,7 +85,7 @@ public class KillEffects extends Module {
         );
     private final Setting<Integer> soundVolume = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("sound-volume"))
                             .description("Volume of the sound."))
                         .defaultValue(100))
@@ -92,7 +96,7 @@ public class KillEffects extends Module {
         );
     private final Setting<Integer> maxDistance = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("max-distance"))
                         .description("Maximum distance to trigger effects (blocks)."))
                     .defaultValue(128))
@@ -103,7 +107,7 @@ public class KillEffects extends Module {
         );
     private final Setting<Integer> cooldown = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("cooldown"))
                         .description("Minimum time between effects (milliseconds)."))
                     .defaultValue(100))
@@ -115,7 +119,7 @@ public class KillEffects extends Module {
     private final SettingGroup sgEntityFilter = this.settings.createGroup("Entity Filter");
     private final Setting<Set<EntityType<?>>> entities = this.sgEntityFilter
         .add(
-            ((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)new meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder()
+            ((EntityTypeListSetting.Builder)((EntityTypeListSetting.Builder)new EntityTypeListSetting.Builder()
                         .name("entities"))
                     .description("Entities whose deaths trigger the kill effect."))
                 .defaultValue(new EntityType[]{EntityType.PLAYER})

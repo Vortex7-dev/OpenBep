@@ -50,6 +50,10 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import meteordevelopment.meteorclient.settings.BlockPosSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EntityTypeListSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 @Mixin(
     value = {AutoLog.class},
@@ -369,7 +373,7 @@ public abstract class AutoLogMixin extends Module {
             );
         this.yLevel = this.bephaxGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                                 .name("y-level"))
                             .description("Auto log out if below this Y level."))
                         .defaultValue(50.0)
@@ -400,7 +404,7 @@ public abstract class AutoLogMixin extends Module {
             );
         this.armorPercent = this.bephaxGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                                 .name("armor-percent"))
                             .description("Auto log out if armor durability is below this percent."))
                         .defaultValue(5.0)
@@ -426,7 +430,7 @@ public abstract class AutoLogMixin extends Module {
             );
         this.elytraDurabilityPercent = this.bephaxGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("elytra-durability-%"))
                                 .description("An elytra only counts if this much durability is left."))
                             .defaultValue(10))
@@ -437,7 +441,7 @@ public abstract class AutoLogMixin extends Module {
             );
         this.minElytras = this.bephaxGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("min-elytras"))
                                 .description("Auto log out below this many usable elytras."))
                             .defaultValue(1))
@@ -462,7 +466,7 @@ public abstract class AutoLogMixin extends Module {
             );
         this.portalTicks = this.bephaxGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("portal-ticks"))
                                 .description("The amount of ticks in a portal before you log out (80 ticks to go through a portal)."))
                             .defaultValue(30))
@@ -488,7 +492,7 @@ public abstract class AutoLogMixin extends Module {
             );
         this.position = this.bephaxGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)new meteordevelopment.meteorclient.settings.BlockPosSetting.Builder()
+                ((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)new BlockPosSetting.Builder()
                                     .name("position"))
                                 .description("The position to log out at. Y position is ignored."))
                             .defaultValue(new BlockPos(0, 0, 0)))
@@ -497,7 +501,7 @@ public abstract class AutoLogMixin extends Module {
             );
         this.distance = this.bephaxGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                                 .name("distance"))
                             .description("The distance from the position to log out at."))
                         .defaultValue(100.0)
@@ -521,7 +525,7 @@ public abstract class AutoLogMixin extends Module {
             );
         this.serverNotRespondingSecs = this.bephaxGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                                 .name("not-responding-seconds"))
                             .description("The amount of seconds the server is not responding before you log out."))
                         .defaultValue(10.0)
@@ -540,7 +544,7 @@ public abstract class AutoLogMixin extends Module {
             );
         this.secondsToReconnect = this.bephaxGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                                 .name("reconnect-delay"))
                             .description("Seconds to wait before reconnecting. Temporarily overrides Meteor's AutoReconnect delay."))
                         .defaultValue(60.0)
@@ -558,7 +562,7 @@ public abstract class AutoLogMixin extends Module {
             );
         this.fallDistance = this.bephaxTriggerGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("fall-distance"))
                                 .description("Only consider falls longer than this many blocks."))
                             .defaultValue(10))
@@ -636,7 +640,7 @@ public abstract class AutoLogMixin extends Module {
             );
         this.playerDistance = this.bephaxTriggerGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("player-distance"))
                                 .description("How close a player has to get."))
                             .defaultValue(64))
@@ -669,7 +673,7 @@ public abstract class AutoLogMixin extends Module {
             );
         this.entityTypes = this.bephaxTriggerGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)new meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder()
+                ((EntityTypeListSetting.Builder)((EntityTypeListSetting.Builder)((EntityTypeListSetting.Builder)new EntityTypeListSetting.Builder()
                                 .name("entity-types"))
                             .description("Which entities to watch for."))
                         .defaultValue(new EntityType[]{EntityType.TNT_MINECART})
@@ -678,7 +682,7 @@ public abstract class AutoLogMixin extends Module {
             );
         this.entityRange = this.bephaxTriggerGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                                 .name("entity-range"))
                             .description("How close a selected entity has to get."))
                         .defaultValue(10.0)
@@ -704,7 +708,7 @@ public abstract class AutoLogMixin extends Module {
             );
         this.minTotems = this.bephaxTriggerGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("min-totems"))
                                 .description("Auto log out below this many totems."))
                             .defaultValue(2))

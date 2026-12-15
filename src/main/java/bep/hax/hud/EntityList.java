@@ -25,6 +25,8 @@ import net.minecraft.entity.projectile.FireworkRocketEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.entity.projectile.thrown.EnderPearlEntity;
 import net.minecraft.entity.projectile.TridentEntity;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
 
 public class EntityList extends HudElement {
     public static final HudElementInfo<EntityList> INFO = new HudElementInfo(
@@ -49,7 +51,7 @@ public class EntityList extends HudElement {
         .add(((Builder)((Builder)((Builder)new Builder().name("show-rockets")).description("Show firework rockets.")).defaultValue(false)).build());
     private final Setting<Double> maxDistance = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("max-distance"))
                     .description("Maximum distance to show entities."))
                 .defaultValue(100.0)
@@ -69,7 +71,7 @@ public class EntityList extends HudElement {
         );
     private final Setting<Double> textScale = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("text-scale"))
                     .description("Scale of the text."))
                 .defaultValue(1.0)
@@ -81,7 +83,7 @@ public class EntityList extends HudElement {
         .add(((Builder)((Builder)((Builder)new Builder().name("text-shadow")).description("Render shadow behind the text.")).defaultValue(true)).build());
     private final Setting<SettingColor> titleColor = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("title-color"))
                     .description("Color for the title text."))
                 .defaultValue(new SettingColor(0, 255, 0, 255))
@@ -89,7 +91,7 @@ public class EntityList extends HudElement {
         );
     private final Setting<SettingColor> playerColor = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("player-color"))
                     .description("Color for player entities."))
                 .defaultValue(new SettingColor(0, 255, 0, 255))
@@ -97,7 +99,7 @@ public class EntityList extends HudElement {
         );
     private final Setting<SettingColor> mobColor = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("mob-color"))
                     .description("Color for mob entities."))
                 .defaultValue(new SettingColor(255, 0, 0, 255))
@@ -105,7 +107,7 @@ public class EntityList extends HudElement {
         );
     private final Setting<SettingColor> itemColor = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("item-color"))
                     .description("Color for item entities."))
                 .defaultValue(new SettingColor(255, 255, 255, 255))
@@ -113,7 +115,7 @@ public class EntityList extends HudElement {
         );
     private final Setting<SettingColor> projectileColor = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("projectile-color"))
                     .description("Color for projectile entities."))
                 .defaultValue(new SettingColor(150, 100, 255, 255))
@@ -121,7 +123,7 @@ public class EntityList extends HudElement {
         );
     private final Setting<SettingColor> rocketColor = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("rocket-color"))
                     .description("Color for firework rockets."))
                 .defaultValue(new SettingColor(255, 165, 0, 255))

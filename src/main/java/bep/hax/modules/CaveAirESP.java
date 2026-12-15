@@ -42,6 +42,9 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.BlockPos.Mutable;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class CaveAirESP extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -56,7 +59,7 @@ public class CaveAirESP extends Module {
         .add(((Builder)((Builder)((Builder)new Builder().name("end")).description("Scan in the End")).defaultValue(false)).build());
     private final Setting<Integer> minY = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("min-y"))
                         .description("Minimum Y level to scan"))
                     .defaultValue(-60))
@@ -65,7 +68,7 @@ public class CaveAirESP extends Module {
         );
     private final Setting<Integer> maxY = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("max-y"))
                         .description("Maximum Y level to scan"))
                     .defaultValue(128))
@@ -74,7 +77,7 @@ public class CaveAirESP extends Module {
         );
     private final Setting<Integer> renderDistance = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("render-distance"))
                         .description("Maximum distance to render"))
                     .defaultValue(128))
@@ -90,7 +93,7 @@ public class CaveAirESP extends Module {
         );
     private final Setting<Integer> maxPortalWidth = this.sgDetection
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("max-portal-width"))
                         .description("Maximum portal width (outer frame). Vanilla and AutoPortal portals are exactly 4; raise only for custom-built portals."))
                     .defaultValue(4))
@@ -99,7 +102,7 @@ public class CaveAirESP extends Module {
         );
     private final Setting<Integer> maxPortalHeight = this.sgDetection
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("max-portal-height"))
                         .description("Maximum portal height (outer frame). Vanilla and AutoPortal portals are exactly 5; raise only for custom-built portals."))
                     .defaultValue(5))
@@ -115,7 +118,7 @@ public class CaveAirESP extends Module {
         );
     private final Setting<Integer> maxOpenFaces = this.sgDetection
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("max-open-faces"))
                             .description("Percent of plane cells allowed to have regular air in front/behind (tolerates mined access tunnels)"))
                         .defaultValue(15))
@@ -134,7 +137,7 @@ public class CaveAirESP extends Module {
         );
     private final Setting<Integer> minFloorPercent = this.sgDetection
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("min-floor-percent"))
                             .description("Percent of bottom-row cells that must have a solid block below"))
                         .defaultValue(75))
@@ -150,7 +153,7 @@ public class CaveAirESP extends Module {
         );
     private final Setting<Integer> caveAirRenderDist = this.sgCaveAir
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("cave-air-render-distance"))
                             .description("Max distance to render cave air"))
                         .defaultValue(64))
@@ -160,7 +163,7 @@ public class CaveAirESP extends Module {
         );
     private final Setting<SettingColor> caveAirFillColor = this.sgCaveAir
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("cave-air-fill"))
                         .description("Fill color for cave air"))
                     .defaultValue(new SettingColor(50, 150, 255, 30))
@@ -169,7 +172,7 @@ public class CaveAirESP extends Module {
         );
     private final Setting<SettingColor> caveAirLineColor = this.sgCaveAir
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("cave-air-line"))
                         .description("Outline color for cave air"))
                     .defaultValue(new SettingColor(50, 150, 255, 80))
@@ -178,7 +181,7 @@ public class CaveAirESP extends Module {
         );
     private final Setting<ShapeMode> caveAirShapeMode = this.sgCaveAir
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                                 .name("cave-air-shape"))
                             .description("How to render cave air boxes"))
                         .defaultValue(ShapeMode.Both))
@@ -187,7 +190,7 @@ public class CaveAirESP extends Module {
         );
     private final Setting<SettingColor> disturbanceColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("disturbance-color"))
                     .description("Color for detected disturbances"))
                 .defaultValue(new SettingColor(255, 50, 50, 150))
@@ -195,7 +198,7 @@ public class CaveAirESP extends Module {
         );
     private final Setting<SettingColor> lineColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("line-color"))
                     .description("Outline color for disturbances"))
                 .defaultValue(new SettingColor(255, 100, 100, 255))
@@ -203,7 +206,7 @@ public class CaveAirESP extends Module {
         );
     private final Setting<ShapeMode> shapeMode = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("shape-mode"))
                         .description("How to render disturbance boxes"))
                     .defaultValue(ShapeMode.Both))
@@ -216,7 +219,7 @@ public class CaveAirESP extends Module {
         );
     private final Setting<Integer> beaconHeight = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("beacon-height"))
                             .description("Height of beacon line"))
                         .defaultValue(64))

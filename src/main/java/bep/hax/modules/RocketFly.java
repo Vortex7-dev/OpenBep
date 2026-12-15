@@ -27,6 +27,7 @@ import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
+import meteordevelopment.meteorclient.settings.BoolSetting;
 
 public class RocketFly extends Module {
     private long lastRocketUse = 0L;
@@ -48,7 +49,7 @@ public class RocketFly extends Module {
         );
     private final Setting<Boolean> useManualY = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("use-manual-y-level"))
                         .description("Use a manually set Y level instead of the Y level when activated."))
                     .defaultValue(false))
@@ -67,7 +68,7 @@ public class RocketFly extends Module {
     private final SettingGroup sgBoost = this.settings.createGroup("Firework Boost");
     private final Setting<Boolean> useBoost = this.sgBoost
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("firework-boost"))
                             .description(
                                 "Ride the firework window while holding the Y level. Rockets stay on RocketFly's timed delay. Only pays on diagonals unless boost-porpoise is on."
@@ -86,7 +87,7 @@ public class RocketFly extends Module {
         );
     private final Setting<Boolean> boostPorpoise = this.sgBoost
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("boost-porpoise"))
                             .description(
                                 "Alternate climb and dive legs instead of level flight, so the boost pays on any heading. Altitude stays within porpoise-height; jump and sneak bias the legs."
@@ -110,7 +111,7 @@ public class RocketFly extends Module {
         );
     private final Setting<Boolean> diagonalSnap = this.sgBoost
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("diagonal-snap"))
                             .description(
                                 "Veer travel onto the nearest 45-degree diagonal. Only worth it with boost-porpoise off; with the porpoise on it gains nothing and costs your heading."

@@ -5,6 +5,7 @@ import meteordevelopment.meteorclient.renderer.Renderer3D;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3fc;
+import meteordevelopment.meteorclient.utils.render.RenderUtils;
 
 public final class TracerRenderer {
     public static final double NEAR = 0.05;
@@ -21,11 +22,11 @@ public final class TracerRenderer {
 
     public static double pixelScale() {
         double cot = Math.sqrt(
-            meteordevelopment.meteorclient.utils.render.RenderUtils.projection.m01() * meteordevelopment.meteorclient.utils.render.RenderUtils.projection.m01()
-                + meteordevelopment.meteorclient.utils.render.RenderUtils.projection.m11()
-                    * meteordevelopment.meteorclient.utils.render.RenderUtils.projection.m11()
-                + meteordevelopment.meteorclient.utils.render.RenderUtils.projection.m21()
-                    * meteordevelopment.meteorclient.utils.render.RenderUtils.projection.m21()
+            RenderUtils.projection.m01() * RenderUtils.projection.m01()
+                + RenderUtils.projection.m11()
+                    * RenderUtils.projection.m11()
+                + RenderUtils.projection.m21()
+                    * RenderUtils.projection.m21()
         );
         if (!(cot > 0.0)) {
             cot = 1.0 / Math.tan(Math.toRadians(70.0) * 0.5);
@@ -96,7 +97,7 @@ public final class TracerRenderer {
     }
 
     public static void tracer(Renderer3D renderer, double tx, double ty, double tz, Color color, double widthPx, double gapPx, int fadeSegments) {
-        Vec3d center = meteordevelopment.meteorclient.utils.render.RenderUtils.center;
+        Vec3d center = RenderUtils.center;
         if (center != null) {
             Vec3d cam = MeteorClient.mc.gameRenderer.getCamera().getCameraPos();
             Vector3fc fwd = MeteorClient.mc.gameRenderer.getCamera().getHorizontalPlane();

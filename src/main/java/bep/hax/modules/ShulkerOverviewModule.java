@@ -15,6 +15,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.block.ShulkerBoxBlock;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.StringSetting;
 
 public class ShulkerOverviewModule extends Module {
     private final WeakHashMap<ItemStack, ShulkerOverviewModule.CachedShulkerData> shulkerCache = new WeakHashMap<>();
@@ -30,7 +32,7 @@ public class ShulkerOverviewModule extends Module {
         );
     public final Setting<ShulkerOverviewModule.IconPosition> iconPosition = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("icon-position"))
                         .description("Position of the item icon overlay."))
                     .defaultValue(ShulkerOverviewModule.IconPosition.Center))
@@ -38,7 +40,7 @@ public class ShulkerOverviewModule extends Module {
         );
     public final Setting<String> multipleText = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                             .name("multiple-indicator"))
                         .description("Text to show when shulker contains multiple item types."))
                     .defaultValue("+"))

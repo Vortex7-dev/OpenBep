@@ -45,6 +45,9 @@ import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.component.type.FireworksComponent;
 import net.minecraft.component.DataComponentTypes;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.ItemListSetting;
 
 public class Replenish extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -61,7 +64,7 @@ public class Replenish extends Module {
         );
     private final Setting<Boolean> pauseOnUse = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("pause-on-use"))
                         .description("Pause refilling while using items."))
                     .defaultValue(true))
@@ -69,7 +72,7 @@ public class Replenish extends Module {
         );
     private final Setting<Boolean> smartRefill = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("smart-refill"))
                         .description("Only refill when you're about to run out completely."))
                     .defaultValue(false))
@@ -77,7 +80,7 @@ public class Replenish extends Module {
         );
     private final Setting<Replenish.StackPreference> stackPreference = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("stack-preference"))
                         .description("Which stacks to prioritize when refilling."))
                     .defaultValue(Replenish.StackPreference.SmallStacks))
@@ -85,7 +88,7 @@ public class Replenish extends Module {
         );
     private final Setting<Boolean> refillBlocks = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("blocks"))
                         .description("Refill building blocks."))
                     .defaultValue(true))
@@ -93,7 +96,7 @@ public class Replenish extends Module {
         );
     private final Setting<Boolean> refillFood = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("food"))
                         .description("Refill food items."))
                     .defaultValue(true))
@@ -101,7 +104,7 @@ public class Replenish extends Module {
         );
     private final Setting<Boolean> refillTools = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("tools"))
                         .description("Refill tools (pickaxe, axe, shovel, etc)."))
                     .defaultValue(false))
@@ -109,7 +112,7 @@ public class Replenish extends Module {
         );
     private final Setting<Boolean> refillWeapons = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("weapons"))
                         .description("Refill weapons (sword, bow, crossbow)."))
                     .defaultValue(false))
@@ -117,7 +120,7 @@ public class Replenish extends Module {
         );
     private final Setting<Boolean> refillProjectiles = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("projectiles"))
                         .description("Refill projectiles (arrows, fireworks)."))
                     .defaultValue(true))
@@ -125,7 +128,7 @@ public class Replenish extends Module {
         );
     private final Setting<Boolean> refillPearls = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("ender-pearls"))
                         .description("Refill ender pearls."))
                     .defaultValue(true))
@@ -133,7 +136,7 @@ public class Replenish extends Module {
         );
     private final Setting<Boolean> refillPotions = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("potions"))
                         .description("Refill potions."))
                     .defaultValue(true))
@@ -141,7 +144,7 @@ public class Replenish extends Module {
         );
     private final Setting<Boolean> refillTotems = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("totems"))
                         .description("Refill totems of undying."))
                     .defaultValue(true))
@@ -149,7 +152,7 @@ public class Replenish extends Module {
         );
     private final Setting<Boolean> refillGaps = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("golden-apples"))
                         .description("Refill golden apples."))
                     .defaultValue(true))
@@ -157,7 +160,7 @@ public class Replenish extends Module {
         );
     private final Setting<Boolean> refillFireworks = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("fireworks"))
                         .description("Refill firework rockets."))
                     .defaultValue(true))
@@ -165,14 +168,14 @@ public class Replenish extends Module {
         );
     private final Setting<List<Item>> blacklist = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.ItemListSetting.Builder)((meteordevelopment.meteorclient.settings.ItemListSetting.Builder)new meteordevelopment.meteorclient.settings.ItemListSetting.Builder()
+            ((ItemListSetting.Builder)((ItemListSetting.Builder)new ItemListSetting.Builder()
                         .name("blacklist"))
                     .description("Items that will never be replenished, regardless of other settings."))
                 .build()
         );
     private final Setting<Boolean> useShiftClick = this.sgAdvanced
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("use-shift-click"))
                         .description("Use shift-click packets for faster refilling."))
                     .defaultValue(true))
@@ -180,7 +183,7 @@ public class Replenish extends Module {
         );
     private final Setting<Boolean> maintainTool = this.sgAdvanced
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("maintain-tool-type"))
                         .description("Only replace tools with the same type and material."))
                     .defaultValue(true))
@@ -188,7 +191,7 @@ public class Replenish extends Module {
         );
     private final Setting<Boolean> respectCustomNames = this.sgAdvanced
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("respect-custom-names"))
                         .description("Wait until custom-named items are completely empty before replacing with differently-named items."))
                     .defaultValue(true))
@@ -196,7 +199,7 @@ public class Replenish extends Module {
         );
     private final Setting<Boolean> refillAllStackable = this.sgAdvanced
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("refill-all-stackable"))
                         .description("Refill ALL stackable items, not just specific categories."))
                     .defaultValue(true))

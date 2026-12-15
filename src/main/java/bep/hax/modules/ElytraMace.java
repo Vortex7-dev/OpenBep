@@ -60,6 +60,10 @@ import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.component.type.FireworksComponent;
 import net.minecraft.component.DataComponentTypes;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EntityTypeListSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class ElytraMace extends Module {
     private static final int CHEST_MENU_SLOT = 6;
@@ -94,7 +98,7 @@ public class ElytraMace extends Module {
         );
     private final Setting<Set<EntityType<?>>> targets = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)new meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder()
+            ((EntityTypeListSetting.Builder)((EntityTypeListSetting.Builder)new EntityTypeListSetting.Builder()
                         .name("targets"))
                     .description("What the dive goes for. Players by default; any mob can be added to test the dive without a second player."))
                 .onlyAttackable()
@@ -103,7 +107,7 @@ public class ElytraMace extends Module {
         );
     private final Setting<Double> lookCone = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("look-cone"))
                         .description("Degrees off the camera a target may sit and still count as looked at."))
                     .defaultValue(25.0)
@@ -115,7 +119,7 @@ public class ElytraMace extends Module {
         );
     private final Setting<Double> range = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("range"))
                     .description("Blocks from you a target is looked for."))
                 .defaultValue(48.0)
@@ -126,7 +130,7 @@ public class ElytraMace extends Module {
         );
     private final Setting<Double> minDrop = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("min-drop"))
                     .description("Blocks the target must be below you before a dive starts: the fall the smash is made of."))
                 .defaultValue(8.0)
@@ -137,7 +141,7 @@ public class ElytraMace extends Module {
         );
     private final Setting<Boolean> ignoreFriends = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("ignore-friends"))
                         .description("Never dives on a Meteor friend."))
                     .defaultValue(true))
@@ -145,7 +149,7 @@ public class ElytraMace extends Module {
         );
     private final Setting<Boolean> enemiesOnly = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("enemies-only"))
                         .description("Only dives on players in the enemy list. Mobs in the target list are unaffected."))
                     .defaultValue(false))
@@ -153,7 +157,7 @@ public class ElytraMace extends Module {
         );
     private final Setting<Boolean> repeat = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("repeat"))
                         .description(
                             "Keeps diving on the same target until it dies: after each hit the escape climbs, turns back onto it and dives again as soon as a pass reaches it. Two dives in a row without a hit end the run; turn the module off to break it off."
@@ -163,7 +167,7 @@ public class ElytraMace extends Module {
         );
     private final Setting<Boolean> steer = this.sgDive
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("steer"))
                         .description(
                             "Flies the approach onto the target: the look is searched every tick for the pitch whose simulated glide reaches where the target will be. Off: you fly, the module drops, strikes and escapes. Always on under ControlFly, whose steering stands down for the dive."
@@ -173,7 +177,7 @@ public class ElytraMace extends Module {
         );
     private final Setting<Double> minFall = this.sgDive
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("min-fall"))
                     .description(
                         "Server fall distance needed before the mace swings. 1.5 is where the smash starts; 4 damage per block to 3, 2 to 8, 1 beyond."
@@ -195,7 +199,7 @@ public class ElytraMace extends Module {
         );
     private final Setting<Double> recoverPitch = this.sgEscape
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("recover-pitch"))
                     .description("Pitch flown after the hit (negative is up)."))
                 .defaultValue(-45.0)
@@ -206,7 +210,7 @@ public class ElytraMace extends Module {
         );
     private final Setting<Integer> rockets = this.sgEscape
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("rockets"))
                         .description(
                             "Rockets lit in the escape, the first as soon as the server has the glide again; with repeat, as many again in the turn back, each once the last has burnt out."
@@ -219,7 +223,7 @@ public class ElytraMace extends Module {
         );
     private final Setting<Integer> rocketSpacing = this.sgEscape
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("rocket-spacing"))
                         .description("Ticks between escape rockets."))
                     .defaultValue(20))
@@ -230,7 +234,7 @@ public class ElytraMace extends Module {
         );
     private final Setting<Boolean> rocketBoost = this.sgEscape
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                     .name("rocket-boost"))
                                 .description(
                                     "Turns RocketBoost on for the escape and the turn back, so their rockets climb and turn far faster. Any RocketBoost is held off from the approach to the hit: the dive is planned on vanilla glide physics."
@@ -246,7 +250,7 @@ public class ElytraMace extends Module {
         );
     private final Setting<Double> recoverHeight = this.sgEscape
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("recover-height"))
                     .description("Blocks climbed above the strike before the controls are handed back, or with repeat before turning back for the next dive."))
                 .defaultValue(12.0)
@@ -257,7 +261,7 @@ public class ElytraMace extends Module {
         );
     private final Setting<Integer> recoverTicks = this.sgEscape
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("recover-ticks"))
                         .description("Longest the escape keeps the controls."))
                     .defaultValue(60))

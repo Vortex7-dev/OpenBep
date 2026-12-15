@@ -78,6 +78,10 @@ import net.minecraft.component.DataComponentTypes;
 import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.ItemListSetting;
+import meteordevelopment.meteorclient.settings.ItemSetting;
 
 public class AutoRegear extends Module {
     private final SettingGroup sgTriggers = this.settings.createGroup("Triggers");
@@ -99,7 +103,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Integer> minRockets = this.sgTriggers
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("min-rockets"))
                         .description("Minimum rockets in inventory to trigger regear"))
                     .defaultValue(64))
@@ -109,7 +113,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Integer> minElytras = this.sgTriggers
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("min-elytras"))
                         .description("Minimum number of valid elytras to trigger regear"))
                     .defaultValue(2))
@@ -119,7 +123,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Integer> goalElytras = this.sgTriggers
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("goal-elytras"))
                         .description("Target number of valid elytras after regearing"))
                     .defaultValue(6))
@@ -129,7 +133,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Integer> elytraDurabilityThreshold = this.sgTriggers
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("elytra-durability-%"))
                         .description("Durability percentage threshold for valid elytra"))
                     .defaultValue(30))
@@ -139,7 +143,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Boolean> createWalls = this.sgPlatform
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("create-walls"))
                         .description("Create protective walls around platform"))
                     .defaultValue(true))
@@ -147,7 +151,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Boolean> encapsule = this.sgPlatform
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("encapsule"))
                             .description("Fully enclose with 2-level walls and roof"))
                         .defaultValue(true))
@@ -156,7 +160,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Integer> targetYOffset = this.sgPlatform
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("target-y-offset"))
                         .description("In Overworld/End: blocks below build limit to start platform creation. Ignored in Nether."))
                     .defaultValue(10))
@@ -167,7 +171,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Integer> eChestHotbarSlot = this.sgHotbar
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("ender-chest-slot"))
                             .description("Hotbar slot for ender chest (0-8)"))
                         .defaultValue(7))
@@ -178,7 +182,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Integer> shulkerHotbarSlot = this.sgHotbar
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("shulker-slot"))
                             .description("Hotbar slot for shulker boxes (0-8)"))
                         .defaultValue(6))
@@ -189,7 +193,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Integer> obsidianHotbarSlot = this.sgHotbar
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("obsidian-slot"))
                             .description("Hotbar slot for obsidian/blocks (0-8)"))
                         .defaultValue(5))
@@ -200,7 +204,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Integer> rocketHotbarSlot = this.sgHotbar
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("rocket-slot"))
                         .description("Hotbar slot for firework rockets (0-8)"))
                     .defaultValue(4))
@@ -210,7 +214,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Boolean> autoReEnable = this.sgRestock
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("auto-re-enable-flight"))
                         .description("Automatically re-enable flight modules after restocking"))
                     .defaultValue(true))
@@ -218,7 +222,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Boolean> swapToChestplate = this.sgRestock
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("swap-to-chestplate"))
                         .description("Swap to chestplate before dropping down"))
                     .defaultValue(true))
@@ -226,7 +230,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Boolean> restockTotems = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("restock-totems"))
                         .description("Restock totems of undying from shulkers during regear"))
                     .defaultValue(true))
@@ -234,7 +238,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Integer> goalTotems = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("goal-totems"))
                             .description("Target number of totems after regearing"))
                         .defaultValue(4))
@@ -245,7 +249,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Boolean> totemsTriggerRegear = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("totems-trigger-regear"))
                             .description("Low totems also trigger a regear"))
                         .defaultValue(false))
@@ -254,7 +258,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Integer> minTotems = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("min-totems"))
                             .description("Minimum totems in inventory to trigger regear"))
                         .defaultValue(1))
@@ -265,7 +269,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Boolean> restockFood = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("restock-food"))
                         .description("Restock food from shulkers during regear"))
                     .defaultValue(true))
@@ -273,7 +277,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Item> foodItem = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.ItemSetting.Builder)((meteordevelopment.meteorclient.settings.ItemSetting.Builder)((meteordevelopment.meteorclient.settings.ItemSetting.Builder)((meteordevelopment.meteorclient.settings.ItemSetting.Builder)new meteordevelopment.meteorclient.settings.ItemSetting.Builder()
+            ((ItemSetting.Builder)((ItemSetting.Builder)((ItemSetting.Builder)((ItemSetting.Builder)new ItemSetting.Builder()
                                 .name("food-item"))
                             .description("The food item to restock"))
                         .defaultValue(Items.ENCHANTED_GOLDEN_APPLE))
@@ -283,7 +287,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Integer> goalFood = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("goal-food"))
                             .description("Target number of food items after regearing"))
                         .defaultValue(32))
@@ -294,7 +298,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Boolean> foodTriggerRegear = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("food-trigger-regear"))
                             .description("Low food also triggers a regear"))
                         .defaultValue(false))
@@ -303,7 +307,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Integer> minFood = this.sgItems
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("min-food"))
                             .description("Minimum food items in inventory to trigger regear"))
                         .defaultValue(8))
@@ -314,7 +318,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Integer> placeDelay = this.sgDelays
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("place-delay"))
                         .description("Delay between block placements (ticks)"))
                     .defaultValue(5))
@@ -326,7 +330,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Integer> breakDelay = this.sgDelays
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("break-delay"))
                         .description("Delay after breaking blocks (ticks)"))
                     .defaultValue(8))
@@ -336,7 +340,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Integer> startupDelay = this.sgDelays
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("startup-delay"))
                         .description("Ticks to wait in survival mode before checking inventory. Prevents false triggers from queue."))
                     .defaultValue(100))
@@ -348,7 +352,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<Boolean> dumpTrash = this.sgTrash
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("dump-trash"))
                         .description(
                             "Throw non-essential items off the platform before building walls. Never dumps shulkers, ender chests, gear, enchanted items, totems, rockets or food."
@@ -358,7 +362,7 @@ public class AutoRegear extends Module {
         );
     private final Setting<List<Item>> keepItems = this.sgTrash
         .add(
-            ((meteordevelopment.meteorclient.settings.ItemListSetting.Builder)((meteordevelopment.meteorclient.settings.ItemListSetting.Builder)((meteordevelopment.meteorclient.settings.ItemListSetting.Builder)new meteordevelopment.meteorclient.settings.ItemListSetting.Builder()
+            ((ItemListSetting.Builder)((ItemListSetting.Builder)((ItemListSetting.Builder)new ItemListSetting.Builder()
                             .name("keep-items"))
                         .description("Extra items that are never dumped."))
                     .visible(this.dumpTrash::get))

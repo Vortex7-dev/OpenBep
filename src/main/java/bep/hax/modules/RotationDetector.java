@@ -33,6 +33,9 @@ import net.minecraft.world.chunk.ChunkStatus;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.BlockPos.Mutable;
 import net.minecraft.util.math.Direction.Axis;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class RotationDetector extends Module {
     private final SettingGroup sgBlocks = this.settings.getDefaultGroup();
@@ -59,7 +62,7 @@ public class RotationDetector extends Module {
         );
     private final Setting<Integer> minY = this.sgFilters
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("min-y"))
                         .description("Minimum Y level to scan."))
                     .defaultValue(-64))
@@ -68,7 +71,7 @@ public class RotationDetector extends Module {
         );
     private final Setting<Integer> maxY = this.sgFilters
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("max-y"))
                         .description("Maximum Y level to scan."))
                     .defaultValue(320))
@@ -83,7 +86,7 @@ public class RotationDetector extends Module {
         );
     private final Setting<Integer> airCheckDistance = this.sgFilters
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("air-check-distance"))
                             .description("Blocks above to check for air."))
                         .defaultValue(5))
@@ -94,7 +97,7 @@ public class RotationDetector extends Module {
         );
     private final Setting<ShapeMode> shapeMode = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("shape-mode"))
                         .description("How the shapes are rendered."))
                     .defaultValue(ShapeMode.Both))
@@ -102,7 +105,7 @@ public class RotationDetector extends Module {
         );
     private final Setting<SettingColor> sideColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("side-color"))
                     .description("Side color for detected blocks."))
                 .defaultValue(new SettingColor(255, 0, 0, 40))
@@ -110,7 +113,7 @@ public class RotationDetector extends Module {
         );
     private final Setting<SettingColor> lineColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("line-color"))
                     .description("Line color for detected blocks."))
                 .defaultValue(new SettingColor(255, 0, 0, 200))
@@ -118,7 +121,7 @@ public class RotationDetector extends Module {
         );
     private final Setting<Integer> renderDistance = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("render-distance"))
                         .description("Maximum render distance."))
                     .defaultValue(256))
@@ -128,7 +131,7 @@ public class RotationDetector extends Module {
         );
     private final Setting<Integer> chunksPerTick = this.sgPerformance
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("chunks-per-tick"))
                         .description("Chunks to scan per tick."))
                     .defaultValue(4))
@@ -138,7 +141,7 @@ public class RotationDetector extends Module {
         );
     private final Setting<Integer> maxCacheSize = this.sgPerformance
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("max-cache-size"))
                         .description("Maximum cached chunks."))
                     .defaultValue(4000))

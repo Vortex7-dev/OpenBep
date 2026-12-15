@@ -53,6 +53,10 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.StringListSetting;
 
 public class PearlLoader extends Module {
     private static final int MAX_INTERACT_RETRIES = 3;
@@ -84,7 +88,7 @@ public class PearlLoader extends Module {
         );
     private final Setting<Boolean> useWhitelist = this.sgWhitelist
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("Use Whitelist"))
                         .description("Only accept triggers from whitelisted players"))
                     .defaultValue(true))
@@ -92,7 +96,7 @@ public class PearlLoader extends Module {
         );
     private final Setting<List<String>> whitelistedPlayers = this.sgWhitelist
         .add(
-            ((meteordevelopment.meteorclient.settings.StringListSetting.Builder)((meteordevelopment.meteorclient.settings.StringListSetting.Builder)((meteordevelopment.meteorclient.settings.StringListSetting.Builder)((meteordevelopment.meteorclient.settings.StringListSetting.Builder)new meteordevelopment.meteorclient.settings.StringListSetting.Builder()
+            ((StringListSetting.Builder)((StringListSetting.Builder)((StringListSetting.Builder)((StringListSetting.Builder)new StringListSetting.Builder()
                                 .name("Whitelisted Players"))
                             .description("Players who can trigger pearl loading"))
                         .defaultValue(new ArrayList()))
@@ -101,7 +105,7 @@ public class PearlLoader extends Module {
         );
     private final Setting<Boolean> dropPearlOnLoad = this.sgPearlDrop
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("Drop Pearl To Player"))
                         .description("After each load, face the triggering player and toss them an ender pearl so they can re-arm the stasis."))
                     .defaultValue(true))
@@ -109,7 +113,7 @@ public class PearlLoader extends Module {
         );
     private final Setting<Double> reachThreshold = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("Reach Threshold"))
                     .description("Distance threshold for considering a position reached"))
                 .defaultValue(1.0)
@@ -120,7 +124,7 @@ public class PearlLoader extends Module {
         );
     private final Setting<Integer> coverStandHeight = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("Cover Stand Height"))
                         .description("Stand this many blocks higher at a cover trapdoor so your body keeps it closed."))
                     .defaultValue(1))
@@ -131,7 +135,7 @@ public class PearlLoader extends Module {
         );
     private final Setting<Integer> arrivalWaitTicks = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("Arrival Wait Ticks"))
                         .description("Ticks to settle after arriving at a position before acting"))
                     .defaultValue(19))
@@ -142,7 +146,7 @@ public class PearlLoader extends Module {
         );
     private final Setting<Integer> sequenceTimeout = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("Sequence Timeout"))
                         .description("Seconds without progress before a stalled load sequence aborts back to the anti-AFK loop."))
                     .defaultValue(30))

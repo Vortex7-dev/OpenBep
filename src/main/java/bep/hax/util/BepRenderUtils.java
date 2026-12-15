@@ -2,8 +2,8 @@ package bep.hax.util;
 
 import meteordevelopment.meteorclient.renderer.ShapeMode;
 
-public class RenderUtils {
-    public RenderUtils() {
+public class BepRenderUtils {
+    public BepRenderUtils() {
     }
 
     public static ShapeMode shapeMode(boolean fill, boolean outline) {

@@ -7,6 +7,8 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.EnumSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import net.minecraft.util.Util;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class UnfocusedFpsLimiter extends Module {
     private static UnfocusedFpsLimiter instance;
@@ -22,7 +24,7 @@ public class UnfocusedFpsLimiter extends Module {
         );
     private final Setting<Integer> unfocusedFps = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("unfocused-fps"))
                         .description(
                             "The FPS limit while the game window is not focused or minimized (replaces the game's own 10 FPS minimized limit). 20 is the floor: below it chunk uploads and the 20 ticks a second fall behind."
@@ -35,7 +37,7 @@ public class UnfocusedFpsLimiter extends Module {
         );
     private final Setting<Boolean> idleLimit = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("idle-limit"))
                         .description(
                             "Also limits an unfocused window after a while without keyboard or mouse input. The focused window always runs at the game's own max FPS."
@@ -45,7 +47,7 @@ public class UnfocusedFpsLimiter extends Module {
         );
     private final Setting<Integer> idleAfter = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("idle-after"))
                             .description("Minutes without input before the idle limit applies."))
                         .defaultValue(10))
@@ -57,7 +59,7 @@ public class UnfocusedFpsLimiter extends Module {
         );
     private final Setting<Integer> idleFps = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("idle-fps"))
                             .description(
                                 "The FPS limit while idle and unfocused. 20 is the floor: below it chunk uploads and the 20 ticks a second fall behind."

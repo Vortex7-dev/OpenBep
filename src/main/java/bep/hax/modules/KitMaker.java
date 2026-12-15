@@ -70,6 +70,9 @@ import net.minecraft.registry.Registries;
 import net.minecraft.component.type.ContainerComponent;
 import net.minecraft.component.type.ItemEnchantmentsComponent;
 import net.minecraft.component.DataComponentTypes;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.StringSetting;
 
 public class KitMaker extends Module {
     private final SettingGroup sgPositions = this.settings.createGroup("Positions");
@@ -102,7 +105,7 @@ public class KitMaker extends Module {
         );
     private final Setting<String> kitName = this.sgKit
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                             .name("kit-name"))
                         .description("Name applied to the finished shulker at the anvil (costs XP)."))
                     .defaultValue("Kit"))
@@ -110,7 +113,7 @@ public class KitMaker extends Module {
         );
     private final Setting<Integer> maxKits = this.sgBehavior
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("max-kits"))
                         .description("Stop after this many kits (0 = until input chest is empty)."))
                     .defaultValue(0))
@@ -120,7 +123,7 @@ public class KitMaker extends Module {
         );
     private final Setting<Integer> maxContainerRange = this.sgBehavior
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("max-container-range"))
                         .description(
                             "Only use indexed containers within this many blocks as item sources (0 = unlimited), to avoid pathing across the map for one item."
@@ -132,7 +135,7 @@ public class KitMaker extends Module {
         );
     private final Setting<Boolean> abortOnMissing = this.sgBehavior
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("abort-on-missing-item"))
                         .description("Stop the whole module if a kit item can't be found in the index. Otherwise skip that item."))
                     .defaultValue(true))
@@ -140,7 +143,7 @@ public class KitMaker extends Module {
         );
     private final Setting<Integer> breakDelay = this.sgDelays
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("break-delay"))
                         .description("Ticks to wait after a shulker is broken before picking it up."))
                     .defaultValue(4))
@@ -1692,7 +1695,7 @@ public class KitMaker extends Module {
             labels.putIfAbsent(e.signature, this.describe(e));
         }
 
-        for (java.util.Map.Entry<String, int[]> en : sums.entrySet()) {
+        for (Map.Entry<String, int[]> en : sums.entrySet()) {
             this.gatherNeeds.add(new KitMaker.GatherNeed(items.get(en.getKey()), en.getKey(), en.getValue()[0], labels.get(en.getKey())));
         }
     }

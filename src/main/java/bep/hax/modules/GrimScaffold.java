@@ -8,6 +8,7 @@ import bep.hax.util.GrimUtils;
 import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
 import bep.hax.util.printer.AirPlaceExecutor;
+import bep.hax.util.printer.AirPlaceLimiter;
 import bep.hax.util.printer.PlacementContextSim;
 import bep.hax.util.printer.PlacementSolver;
 import java.util.ArrayDeque;
@@ -43,6 +44,11 @@ import net.minecraft.block.BlockState;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.BlockPos.Mutable;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class GrimScaffold extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -52,7 +58,7 @@ public class GrimScaffold extends Module {
         .add(((Builder)((Builder)new Builder().name("blocks")).description("Selected blocks.")).build());
     private final Setting<GrimScaffold.ListMode> blocksFilter = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("blocks-filter"))
                         .description("How to use the block list setting"))
                     .defaultValue(GrimScaffold.ListMode.Blacklist))
@@ -60,15 +66,26 @@ public class GrimScaffold extends Module {
         );
     private final Setting<Boolean> tower = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("tower"))
                         .description("Towers up while holding jump: vanilla jumps with the support placed at the apex. No velocity modification."))
                     .defaultValue(false))
                 .build()
         );
+    private final Setting<Boolean> limiterAirPlace = this.sgGeneral
+        .add(
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
+                            .name("limiter-air-place"))
+                        .description(
+                            "Place into empty air with the 9b9t limiter: empty-hand clicks fill the server's interaction limit, ghost hops reach out from the last real support, then the block is clicked. Fillers, window and chain are in the BepHax tab."
+                        ))
+                    .defaultValue(false)
+                    .visible(BepSettings::allowAirPlace))
+                .build()
+        );
     private final Setting<Boolean> onlyOnClick = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("only-on-click"))
                         .description("Only places blocks when holding right click."))
                     .defaultValue(false))
@@ -76,7 +93,7 @@ public class GrimScaffold extends Module {
         );
     private final Setting<GrimScaffold.RotationMode> rotationMode = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("rotation-mode"))
                         .description(
                             "None sends no rotation (2b2t accepts unaimed places). Simple snaps the silent aim in one tick; Precise eases in like a real mouse turn."
@@ -86,7 +103,7 @@ public class GrimScaffold extends Module {
         );
     private final Setting<Double> extendDistance = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("extend-distance"))
                     .description("How far ahead to place blocks when moving."))
                 .defaultValue(0.1)
@@ -97,7 +114,7 @@ public class GrimScaffold extends Module {
         );
     private final Setting<Boolean> velocityPredict = this.sgSpeed
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("velocity-predict"))
                         .description("Predicts position based on velocity when falling fast."))
                     .defaultValue(true))
@@ -105,7 +122,7 @@ public class GrimScaffold extends Module {
         );
     private final Setting<Double> velocityMultiplier = this.sgSpeed
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("velocity-multiplier"))
                         .description("Multiplier for velocity prediction."))
                     .defaultValue(1.0)
@@ -117,7 +134,7 @@ public class GrimScaffold extends Module {
         );
     private final Setting<Boolean> adaptiveSpeed = this.sgSpeed
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("adaptive-speed"))
                         .description("Places more blocks per tick when falling fast."))
                     .defaultValue(true))
@@ -125,7 +142,7 @@ public class GrimScaffold extends Module {
         );
     private final Setting<Integer> maxBlocksPerTick = this.sgSpeed
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("max-blocks-per-tick"))
                             .description("Maximum blocks to place per tick when falling fast."))
                         .defaultValue(1))
@@ -136,7 +153,7 @@ public class GrimScaffold extends Module {
         );
     private final Setting<Boolean> safeWalk = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("safewalk"))
                         .description("Prevents you from walking off edges."))
                     .defaultValue(false))
@@ -144,7 +161,7 @@ public class GrimScaffold extends Module {
         );
     private final Setting<Boolean> render = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("render"))
                         .description("Renders blocks being placed."))
                     .defaultValue(true))
@@ -152,7 +169,7 @@ public class GrimScaffold extends Module {
         );
     private final Setting<ShapeMode> shapeMode = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                                 .name("shape-mode"))
                             .description("How the shapes are rendered."))
                         .defaultValue(ShapeMode.Both))
@@ -161,7 +178,7 @@ public class GrimScaffold extends Module {
         );
     private final Setting<SettingColor> sideColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("side-color"))
                         .description("Side color of rendered blocks."))
                     .defaultValue(new SettingColor(197, 137, 232, 10))
@@ -170,7 +187,7 @@ public class GrimScaffold extends Module {
         );
     private final Setting<SettingColor> lineColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("line-color"))
                         .description("Line color of rendered blocks."))
                     .defaultValue(new SettingColor(0, 1, 255))
@@ -212,6 +229,8 @@ public class GrimScaffold extends Module {
     }
 
     public void onDeactivate() {
+        AirPlaceLimiter.cancel();
+        AirPlaceLimiter.arm(false);
         this.placementLevel = null;
         this.renderedBlocks.clear();
         this.cooldown.clear();
@@ -234,6 +253,16 @@ public class GrimScaffold extends Module {
                 this.onActivate();
             }
 
+            AirPlaceLimiter.arm((Boolean)this.limiterAirPlace.get() && this.mc.currentScreen == null && this.mc.options.useKey.isPressed());
+            String limiterMessage = AirPlaceLimiter.takeMessage();
+            if (limiterMessage != null) {
+                this.warning(limiterMessage);
+            }
+
+            if (AirPlaceLimiter.active()) {
+                SwapManager.getInstance().hold(this, SwapManager.getInstance().getServerSlot(), 35, BepSettings.silentSwap(), 2);
+            }
+
             this.tick++;
             this.cooldown.values().removeIf(exp -> exp <= this.tick);
             if (!this.renderedBlocks.isEmpty()) {
@@ -253,7 +282,7 @@ public class GrimScaffold extends Module {
                     } else {
                         FindItemResult blockItem = this.findBlock(candidates.get(0));
                         if (blockItem.found() && (BepSettings.swapEnabled() || blockItem.getHand() != null)) {
-                            if (this.rotationMode.get() != GrimScaffold.RotationMode.None) {
+                            if (this.rotationMode.get() != GrimScaffold.RotationMode.None && !this.limiterNeeded(candidates.get(0))) {
                                 BlockPos pos = candidates.get(0);
                                 if (!pos.equals(this.aimPos)) {
                                     this.alignTicks = 0;
@@ -362,6 +391,15 @@ public class GrimScaffold extends Module {
         RotationUtils.getInstance().release(this);
     }
 
+    private boolean limiterNeeded(BlockPos pos) {
+        if (!(Boolean)this.limiterAirPlace.get()) {
+            return false;
+        } else {
+            double reach = Math.min(4.5, this.mc.player.getBlockInteractionRange());
+            return PlacementUtils.getSupportHit(pos, reach) == null;
+        }
+    }
+
     private BlockHitResult resolveHit(BlockPos pos) {
         double reach = Math.min(4.5, this.mc.player.getBlockInteractionRange());
         BlockHitResult hit = PlacementUtils.getSupportHit(pos, reach);
@@ -370,6 +408,19 @@ public class GrimScaffold extends Module {
 
     private boolean placeAt(BlockPos pos, BlockHitResult hit, FindItemResult blockItem) {
         if (this.mc.getNetworkHandler() != null && this.canPlace(pos)) {
+            if ((Boolean)this.limiterAirPlace.get()) {
+                if (AirPlaceLimiter.active()) {
+                    return false;
+                } else if (this.limiterNeeded(pos)) {
+                    if (SwapManager.getInstance().hold(this, blockItem.slot(), 35, BepSettings.silentSwap(), 2)) {
+                        double reach = Math.min(4.5, this.mc.player.getBlockInteractionRange());
+                        AirPlaceLimiter.begin(pos, reach, BepSettings.limiterChain());
+                    }
+
+                    return false;
+                }
+            }
+
             BlockState predicted = this.predictedState(pos, hit, blockItem);
             if (predicted == null) {
                 this.cooldown.put(pos.toImmutable(), this.tick + 6);
@@ -430,11 +481,11 @@ public class GrimScaffold extends Module {
     }
 
     private int windowBudget() {
-        while (!this.window.isEmpty() && this.window.peekFirst() <= this.tick - 6) {
+        while (!this.window.isEmpty() && this.window.peekFirst() <= this.tick - WINDOW_TICKS) {
             this.window.pollFirst();
         }
 
-        return 9 - this.window.size();
+        return WINDOW_MAX - this.window.size();
     }
 
     private int getBlocksPerTick() {

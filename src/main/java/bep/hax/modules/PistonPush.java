@@ -67,6 +67,11 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import net.minecraft.client.world.ClientWorld;
 
 public class PistonPush extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -82,7 +87,7 @@ public class PistonPush extends Module {
         );
     private final Setting<SortPriority> priority = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("priority"))
                         .description("Target order within the same shelter priority."))
                     .defaultValue(SortPriority.LowestDistance))
@@ -90,7 +95,7 @@ public class PistonPush extends Module {
         );
     private final Setting<Boolean> preferPhased = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("prefer-phased"))
                         .description("Try players intersecting solid blocks before other targets."))
                     .defaultValue(true))
@@ -98,7 +103,7 @@ public class PistonPush extends Module {
         );
     private final Setting<Boolean> onlyPhased = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("only-phased"))
                         .description("Only push players whose body intersects a solid block."))
                     .defaultValue(false))
@@ -106,7 +111,7 @@ public class PistonPush extends Module {
         );
     private final Setting<Boolean> enemiesOnly = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("enemies-only"))
                         .description("Only target players in the enemy list. Friends are always excluded."))
                     .defaultValue(false))
@@ -114,7 +119,7 @@ public class PistonPush extends Module {
         );
     private final Setting<Boolean> autoDisable = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("auto-disable"))
                         .description("Disable after the target actually moves into the planned exit."))
                     .defaultValue(true))
@@ -122,7 +127,7 @@ public class PistonPush extends Module {
         );
     private final Setting<Integer> targetCooldown = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("target-cooldown"))
                             .description("Ticks before pushing the same player again after a push."))
                         .defaultValue(10))
@@ -144,7 +149,7 @@ public class PistonPush extends Module {
         );
     private final Setting<Integer> pushTimeout = this.sgPlacement
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("timeout"))
                         .description(
                             "Ticks for the piston to fire and move the target before another push is tried; lining a placement up gets twice this. Raised automatically for your ping."
@@ -156,7 +161,7 @@ public class PistonPush extends Module {
         );
     private final Setting<Boolean> render = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("render"))
                         .description("Show the piston, power block and expected exit."))
                     .defaultValue(true))
@@ -164,7 +169,7 @@ public class PistonPush extends Module {
         );
     private final Setting<ShapeMode> shapeMode = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("shape-mode"))
                         .description("How to render the plan."))
                     .defaultValue(ShapeMode.Both))
@@ -172,7 +177,7 @@ public class PistonPush extends Module {
         );
     private final Setting<SettingColor> pistonColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("piston-color"))
                     .description("Piston placement color."))
                 .defaultValue(new SettingColor(255, 175, 45, 180))
@@ -180,7 +185,7 @@ public class PistonPush extends Module {
         );
     private final Setting<SettingColor> powerColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("power-color"))
                     .description("Redstone block placement color."))
                 .defaultValue(new SettingColor(255, 65, 65, 180))
@@ -188,7 +193,7 @@ public class PistonPush extends Module {
         );
     private final Setting<SettingColor> exitColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("exit-color"))
                     .description("Expected exposed body position."))
                 .defaultValue(new SettingColor(70, 230, 190, 180))
@@ -200,7 +205,7 @@ public class PistonPush extends Module {
     private final Map<BlockPos, Integer> failedPositions = new HashMap<>();
     private final Map<UUID, Integer> pushedTargets = new HashMap<>();
     private final Map<BlockPos, PistonPush.Prediction> unconfirmed = new HashMap<>();
-    private net.minecraft.client.world.ClientWorld context;
+    private ClientWorld context;
     private PlayerEntity target;
     private PistonPushPlanner.Plan plan;
     private PistonPushSequence sequence;
@@ -298,7 +303,7 @@ public class PistonPush extends Module {
     }
 
     private boolean place() {
-        PistonPush.ClientWorld world = new PistonPush.ClientWorld(this.target, true, true, new HashMap<>());
+        PistonPush.WorldView world = new PistonPush.WorldView(this.target, true, true, new HashMap<>());
         if (!PistonPushPlanner.stillValid(world, this.plan, this.target.getBoundingBox())) {
             this.abandon("Exit or target moved");
             return false;
@@ -397,7 +402,7 @@ public class PistonPush extends Module {
 
             for (Entity entity : candidates) {
                 PlayerEntity player = (PlayerEntity)entity;
-                PistonPushPlanner.Plan candidate = PistonPushPlanner.find(new PistonPush.ClientWorld(player, pistons, redstone, costs), player.getBoundingBox());
+                PistonPushPlanner.Plan candidate = PistonPushPlanner.find(new PistonPush.WorldView(player, pistons, redstone, costs), player.getBoundingBox());
                 if (candidate != null) {
                     this.target = player;
                     this.plan = candidate;
@@ -626,7 +631,7 @@ public class PistonPush extends Module {
         if (!event.isCancelled()) {
             Packet<?> packet = event.packet;
             if (packet instanceof BlockUpdateS2CPacket || packet instanceof ChunkDeltaUpdateS2CPacket || packet instanceof BlockEventS2CPacket || packet instanceof PlayerPositionLookS2CPacket) {
-                net.minecraft.client.world.ClientWorld level = this.context;
+                ClientWorld level = this.context;
                 PistonPushSequence attempt = this.sequence;
                 this.mc
                     .execute(
@@ -687,13 +692,13 @@ public class PistonPush extends Module {
         return this.target == null ? Lang.tr(this.status) : this.target.getName().getString() + " | " + Lang.tr(this.status);
     }
 
-    private final class ClientWorld implements PistonPushPlanner.World {
+    private final class WorldView implements PistonPushPlanner.World {
         private final PlayerEntity victim;
         private final boolean havePistons;
         private final boolean haveRedstone;
         private final Map<PistonPush.CostKey, Double> costs;
 
-        private ClientWorld(PlayerEntity victim, boolean havePistons, boolean haveRedstone, Map<PistonPush.CostKey, Double> costs) {
+        private WorldView(PlayerEntity victim, boolean havePistons, boolean haveRedstone, Map<PistonPush.CostKey, Double> costs) {
             this.victim = victim;
             this.havePistons = havePistons;
             this.haveRedstone = haveRedstone;

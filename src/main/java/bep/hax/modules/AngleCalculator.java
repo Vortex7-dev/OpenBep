@@ -11,6 +11,7 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import meteordevelopment.meteorclient.settings.BoolSetting;
 
 public class AngleCalculator extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -22,7 +23,7 @@ public class AngleCalculator extends Module {
         );
     private final Setting<Boolean> snapPitch = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("level-pitch"))
                         .description("Also set your pitch to 0 (level) when applying the angle."))
                     .defaultValue(true))

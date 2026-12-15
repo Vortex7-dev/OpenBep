@@ -68,6 +68,12 @@ import net.minecraft.registry.tag.TagKey;
 import net.minecraft.component.type.ContainerComponent;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.util.math.Direction.Type;
+import meteordevelopment.meteorclient.settings.BlockListSetting;
+import meteordevelopment.meteorclient.settings.BlockSetting;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.ItemListSetting;
 
 public class Miner extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -102,7 +108,7 @@ public class Miner extends Module {
         );
     private final Setting<Integer> toolsPerRefill = this.sgToolSwap
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("tools-per-refill"))
                             .description("How many tools to pull from the inventory toolbox into the hotbar each refill."))
                         .defaultValue(9))
@@ -113,7 +119,7 @@ public class Miner extends Module {
         );
     private final Setting<Double> replaceThreshold = this.sgToolSwap
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("replace-threshold"))
                         .description("Durability % at or below which a tool is considered spent and swapped out."))
                     .defaultValue(5.0)
@@ -124,7 +130,7 @@ public class Miner extends Module {
         );
     private final Setting<Boolean> disconnectNoTools = this.sgToolSwap
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("disconnect-no-tools"))
                             .description("Disconnect (and disable auto-reconnect) when no usable tools remain. Otherwise just turn the module off."))
                         .defaultValue(false))
@@ -133,7 +139,7 @@ public class Miner extends Module {
         );
     private final Setting<List<Block>> targetBlocks = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BlockListSetting.Builder)((meteordevelopment.meteorclient.settings.BlockListSetting.Builder)new meteordevelopment.meteorclient.settings.BlockListSetting.Builder()
+            ((BlockListSetting.Builder)((BlockListSetting.Builder)new BlockListSetting.Builder()
                         .name("target-blocks"))
                     .description("The blocks to mine."))
                 .defaultValue(new Block[]{Blocks.ANCIENT_DEBRIS})
@@ -141,7 +147,7 @@ public class Miner extends Module {
         );
     private final Setting<List<Item>> targetItems = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ItemListSetting.Builder)((meteordevelopment.meteorclient.settings.ItemListSetting.Builder)new meteordevelopment.meteorclient.settings.ItemListSetting.Builder()
+            ((ItemListSetting.Builder)((ItemListSetting.Builder)new ItemListSetting.Builder()
                         .name("target-items"))
                     .description("The items to collect and fill inventory with."))
                 .defaultValue(new Item[]{Items.ANCIENT_DEBRIS})
@@ -149,7 +155,7 @@ public class Miner extends Module {
         );
     private final Setting<Integer> actionDelay = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("action-delay"))
                         .description("Delay in ticks between major actions like placing/opening/breaking."))
                     .defaultValue(20))
@@ -159,7 +165,7 @@ public class Miner extends Module {
         );
     private final Setting<Integer> minimumPlaceY = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("minimum-place-y"))
                         .description("Minimum Y level for placing ender chest and shulkers. Will move to Y+2 above this value."))
                     .defaultValue(-64))
@@ -170,7 +176,7 @@ public class Miner extends Module {
         );
     private final Setting<Boolean> disconnectNoShulkers = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("disconnect-no-shulkers"))
                         .description("Disconnect and disable auto-reconnect if no empty shulkers remain in the ender chest."))
                     .defaultValue(false))
@@ -178,7 +184,7 @@ public class Miner extends Module {
         );
     private final Setting<Boolean> silkRecoverEC = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("silk-touch-recover"))
                         .description("Break the ender chest with a Silk Touch pickaxe and pick it back up instead of losing it to obsidian."))
                     .defaultValue(false))
@@ -186,7 +192,7 @@ public class Miner extends Module {
         );
     private final Setting<List<Block>> repairBlocks = this.sgRepair
         .add(
-            ((meteordevelopment.meteorclient.settings.BlockListSetting.Builder)((meteordevelopment.meteorclient.settings.BlockListSetting.Builder)((meteordevelopment.meteorclient.settings.BlockListSetting.Builder)new meteordevelopment.meteorclient.settings.BlockListSetting.Builder()
+            ((BlockListSetting.Builder)((BlockListSetting.Builder)((BlockListSetting.Builder)new BlockListSetting.Builder()
                             .name("repair-blocks"))
                         .description("The blocks to mine for repair (ores that drop exp)."))
                     .defaultValue(new Block[]{Blocks.NETHER_QUARTZ_ORE})
@@ -195,7 +201,7 @@ public class Miner extends Module {
         );
     private final Setting<Double> repairThreshold = this.sgRepair
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("repair-threshold"))
                         .description("The durability percentage at which to start repairing."))
                     .defaultValue(20.0)
@@ -206,7 +212,7 @@ public class Miner extends Module {
         );
     private final Setting<Double> mineThreshold = this.sgRepair
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("mine-threshold"))
                         .description("The durability percentage at which to resume mining."))
                     .defaultValue(70.0)
@@ -217,7 +223,7 @@ public class Miner extends Module {
         );
     private final Setting<Integer> toolHotbarSlot = this.sgSlots
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("tool-hotbar-slot"))
                         .description("The hotbar slot for the mining tool (0-8)."))
                     .defaultValue(0))
@@ -227,7 +233,7 @@ public class Miner extends Module {
         );
     private final Setting<Integer> shulkerHotbarSlot = this.sgSlots
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("shulker-hotbar-slot"))
                             .description("The hotbar slot for the shulker box (0-8)."))
                         .defaultValue(1))
@@ -238,7 +244,7 @@ public class Miner extends Module {
         );
     private final Setting<Integer> enderChestHotbarSlot = this.sgSlots
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("enderchest-hotbar-slot"))
                             .description("Hotbar slot reserved for ender chests (0-8), kept out of the loot area so a stack is never miscounted or dropped."))
                         .defaultValue(2))
@@ -249,7 +255,7 @@ public class Miner extends Module {
         );
     private final Setting<Boolean> enableThrowaway = this.sgThrowaway
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("enable-throwaway"))
                         .description("Enable the throwaway item feature."))
                     .defaultValue(false))
@@ -257,7 +263,7 @@ public class Miner extends Module {
         );
     private final Setting<Block> throwawayBlock = this.sgThrowaway
         .add(
-            ((meteordevelopment.meteorclient.settings.BlockSetting.Builder)((meteordevelopment.meteorclient.settings.BlockSetting.Builder)((meteordevelopment.meteorclient.settings.BlockSetting.Builder)new meteordevelopment.meteorclient.settings.BlockSetting.Builder()
+            ((BlockSetting.Builder)((BlockSetting.Builder)((BlockSetting.Builder)new BlockSetting.Builder()
                             .name("throwaway-block"))
                         .description("The block to use as throwaway item (e.g., cobblestone)."))
                     .defaultValue(Blocks.COBBLESTONE))
@@ -265,7 +271,7 @@ public class Miner extends Module {
         );
     private final Setting<List<Block>> throwawayMineBlocks = this.sgThrowaway
         .add(
-            ((meteordevelopment.meteorclient.settings.BlockListSetting.Builder)((meteordevelopment.meteorclient.settings.BlockListSetting.Builder)new meteordevelopment.meteorclient.settings.BlockListSetting.Builder()
+            ((BlockListSetting.Builder)((BlockListSetting.Builder)new BlockListSetting.Builder()
                         .name("throwaway-mine-blocks"))
                     .description(
                         "Blocks to mine when refilling throwaway items. Empty = mine the throwaway block itself (e.g. deepslate for cobbled deepslate)."
@@ -274,7 +280,7 @@ public class Miner extends Module {
         );
     private final Setting<Integer> throwawayHotbarSlot = this.sgThrowaway
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("throwaway-hotbar-slot"))
                             .description("The hotbar slot for the throwaway item (0-8)."))
                         .defaultValue(8))
@@ -285,7 +291,7 @@ public class Miner extends Module {
         );
     private final Setting<Integer> throwawayStackMinimum = this.sgThrowaway
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("throwaway-stack-minimum"))
                         .description("Minimum stack size that triggers refill for throwaway items."))
                     .defaultValue(16))
@@ -295,7 +301,7 @@ public class Miner extends Module {
         );
     private final Setting<Integer> throwawayStackGoal = this.sgThrowaway
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("throwaway-stack-goal"))
                         .description("Target stack size to reach when refilling throwaway items."))
                     .defaultValue(64))

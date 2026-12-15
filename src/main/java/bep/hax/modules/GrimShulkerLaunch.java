@@ -27,6 +27,10 @@ import net.minecraft.network.packet.s2c.play.BlockEventS2CPacket;
 import net.minecraft.block.BlockState;
 import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
 import net.minecraft.entity.attribute.EntityAttributes;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class GrimShulkerLaunch extends Module {
     private static final double PISTON = 0.51;
@@ -45,7 +49,7 @@ public class GrimShulkerLaunch extends Module {
         );
     private final Setting<Boolean> auto = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("auto"))
                         .description("Apply motion on every tick of the local estimated window, without a key."))
                     .defaultValue(false))
@@ -53,7 +57,7 @@ public class GrimShulkerLaunch extends Module {
         );
     private final Setting<GrimShulkerLaunch.Aim> aim = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("aim"))
                         .description("Direction to fit inside the estimated per-axis allowance. The box facing determines the main axis."))
                     .defaultValue(GrimShulkerLaunch.Aim.Up))
@@ -61,7 +65,7 @@ public class GrimShulkerLaunch extends Module {
         );
     private final Setting<Double> safety = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("safety"))
                     .description("Fraction of the estimated 0.51 allowance. Local contact and tick timing can differ from the server."))
                 .defaultValue(0.9)
@@ -71,7 +75,7 @@ public class GrimShulkerLaunch extends Module {
         );
     private final Setting<Integer> holdTicks = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("hold-ticks"))
                         .description(
                             "Local ticks to continue after contact. Two matches a five-entry queue with two inserts per scan; server timing can differ."
@@ -83,7 +87,7 @@ public class GrimShulkerLaunch extends Module {
         );
     private final Setting<Boolean> bonus = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("piston-bonus"))
                         .description("Include the 0.1 per-axis expansion from the nonzero-piston branch. Other uncertainty branches are not added."))
                     .defaultValue(true))
@@ -91,7 +95,7 @@ public class GrimShulkerLaunch extends Module {
         );
     private final Setting<Boolean> spendOffset = this.sgOffset
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("spend-offset"))
                         .description(
                             "Add a position step using the estimated hard-collision offset reduction. This changes observed movement and may affect prediction."
@@ -101,7 +105,7 @@ public class GrimShulkerLaunch extends Module {
         );
     private final Setting<Double> offsetAmount = this.sgOffset
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("offset-amount"))
                         .description(
                             "Position-step limit in blocks per tick, capped at the pinned 1.2 offset reduction. Other movement errors share that reduction."
@@ -115,7 +119,7 @@ public class GrimShulkerLaunch extends Module {
         );
     private final Setting<Boolean> offsetCollide = this.sgOffset
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("respect-blocks"))
                             .description("Skip a position step if the swept player box meets a local collision shape."))
                         .defaultValue(true))
@@ -124,7 +128,7 @@ public class GrimShulkerLaunch extends Module {
         );
     private final Setting<Boolean> reportSetbacks = this.sgTest
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("report-setbacks"))
                         .description(
                             "Report local launch measurements and position corrections received during a launch. A correction does not identify its cause."

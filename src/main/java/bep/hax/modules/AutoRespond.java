@@ -15,6 +15,10 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.StringSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.StringListSetting;
 
 public class AutoRespond extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -25,7 +29,7 @@ public class AutoRespond extends Module {
         .add(((Builder)((Builder)((Builder)new Builder().name("trigger")).description("Word or phrase to detect in messages.")).defaultValue("doh")).build());
     private final Setting<AutoRespond.MatchMode> matchMode = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("match-mode"))
                         .description("How to match the trigger in messages."))
                     .defaultValue(AutoRespond.MatchMode.Contains))
@@ -33,7 +37,7 @@ public class AutoRespond extends Module {
         );
     private final Setting<Boolean> caseSensitive = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("case-sensitive"))
                         .description("Whether trigger detection is case sensitive."))
                     .defaultValue(false))
@@ -41,7 +45,7 @@ public class AutoRespond extends Module {
         );
     private final Setting<List<String>> responses = this.sgResponses
         .add(
-            ((meteordevelopment.meteorclient.settings.StringListSetting.Builder)((meteordevelopment.meteorclient.settings.StringListSetting.Builder)((meteordevelopment.meteorclient.settings.StringListSetting.Builder)new meteordevelopment.meteorclient.settings.StringListSetting.Builder()
+            ((StringListSetting.Builder)((StringListSetting.Builder)((StringListSetting.Builder)new StringListSetting.Builder()
                             .name("responses"))
                         .description("List of responses. Use the + button to add more."))
                     .defaultValue(List.of("doh")))
@@ -49,7 +53,7 @@ public class AutoRespond extends Module {
         );
     private final Setting<AutoRespond.ResponseMode> responseMode = this.sgResponses
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("response-mode"))
                         .description("How to select responses from the list."))
                     .defaultValue(AutoRespond.ResponseMode.Random))
@@ -57,7 +61,7 @@ public class AutoRespond extends Module {
         );
     private final Setting<Boolean> usePrivateReply = this.sgResponses
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("private-reply"))
                         .description("Reply to whispers using /msg command."))
                     .defaultValue(true))
@@ -65,7 +69,7 @@ public class AutoRespond extends Module {
         );
     private final Setting<Integer> cooldown = this.sgTiming
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("cooldown"))
                         .description("Cooldown between responses in seconds."))
                     .defaultValue(60))
@@ -77,7 +81,7 @@ public class AutoRespond extends Module {
         );
     private final Setting<Integer> minDelay = this.sgTiming
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("min-delay"))
                         .description("Minimum delay before responding in milliseconds."))
                     .defaultValue(500))
@@ -89,7 +93,7 @@ public class AutoRespond extends Module {
         );
     private final Setting<Integer> maxDelay = this.sgTiming
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("max-delay"))
                         .description("Maximum delay before responding in milliseconds."))
                     .defaultValue(2000))
@@ -101,7 +105,7 @@ public class AutoRespond extends Module {
         );
     private final Setting<Boolean> respondToSelf = this.sgFilters
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("respond-to-self"))
                         .description("Respond to your own messages."))
                     .defaultValue(false))
@@ -109,7 +113,7 @@ public class AutoRespond extends Module {
         );
     private final Setting<Boolean> respondToWhispers = this.sgFilters
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("respond-to-whispers"))
                         .description("Respond to private/whisper messages."))
                     .defaultValue(true))
@@ -117,7 +121,7 @@ public class AutoRespond extends Module {
         );
     private final Setting<Boolean> ignoreServerMessages = this.sgFilters
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("ignore-server-messages"))
                         .description("Ignore messages from the server (no player name)."))
                     .defaultValue(false))
@@ -125,7 +129,7 @@ public class AutoRespond extends Module {
         );
     private final Setting<Boolean> logTriggers = this.sgFilters
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("log-triggers"))
                         .description("Log when trigger is detected (for debugging)."))
                     .defaultValue(false))

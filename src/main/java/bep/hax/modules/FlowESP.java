@@ -44,6 +44,11 @@ import net.minecraft.block.BlockState;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.fluid.FluidState;
 import net.minecraft.util.math.BlockPos.Mutable;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class FlowESP extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -68,7 +73,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Integer> renderDistance = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("render-distance"))
                         .description("Max render distance in blocks"))
                     .defaultValue(400))
@@ -77,7 +82,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Boolean> netherEnabled = this.sgNether
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("enabled"))
                         .description("Detect lava in nether"))
                     .defaultValue(true))
@@ -85,7 +90,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Integer> netherMinY = this.sgNether
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("min-y"))
                         .description("Skip lava ocean below this"))
                     .defaultValue(32))
@@ -94,7 +99,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Integer> roofY = this.sgNether
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("roof-y"))
                         .description("Y level for roof detection"))
                     .defaultValue(120))
@@ -103,7 +108,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Boolean> overworldEnabled = this.sgOverworld
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("enabled"))
                         .description("Detect water in overworld"))
                     .defaultValue(false))
@@ -111,7 +116,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Integer> overworldMinY = this.sgOverworld
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("min-y"))
                         .description("Minimum Y to scan"))
                     .defaultValue(0))
@@ -120,7 +125,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Integer> overworldMaxY = this.sgOverworld
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("max-y"))
                         .description("Skip surface ocean above this"))
                     .defaultValue(62))
@@ -129,7 +134,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Boolean> detectLavaOverworld = this.sgOverworld
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("detect-lava"))
                         .description("Also detect lava"))
                     .defaultValue(true))
@@ -137,7 +142,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Integer> maxCachedChunks = this.sgCache
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("max-chunks"))
                         .description("Max chunks in memory"))
                     .defaultValue(2000))
@@ -146,7 +151,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Integer> evictDistance = this.sgCache
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("evict-distance"))
                         .description("Remove chunks beyond this (in chunks)"))
                     .defaultValue(32))
@@ -155,7 +160,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Integer> saveInterval = this.sgCache
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("save-interval"))
                         .description("Auto-save seconds (0 = off)"))
                     .defaultValue(300))
@@ -164,7 +169,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Boolean> persistCache = this.sgCache
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("persist"))
                         .description("Save to disk"))
                     .defaultValue(true))
@@ -172,7 +177,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Double> minFlowRatio = this.sgFilters
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("min-flow-ratio"))
                     .description("Minimum flowing/source ratio"))
                 .defaultValue(0.5)
@@ -181,7 +186,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Integer> minSize = this.sgFilters
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("min-size"))
                         .description("Minimum blocks to show"))
                     .defaultValue(3))
@@ -190,7 +195,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Integer> maxSize = this.sgFilters
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("max-size"))
                         .description("Skip oceans/lakes above this"))
                     .defaultValue(500))
@@ -199,7 +204,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Boolean> gradientMode = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("gradient-mode"))
                         .description("Use gradient colors based on per-column flow maturity"))
                     .defaultValue(true))
@@ -235,7 +240,7 @@ public class FlowESP extends Module {
         );
     private final Setting<FlowESP.GradientSource> gradientSource = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                                 .name("gradient-source"))
                             .description(
                                 "What the gradient shows. FlowLength = blocks flowed from the source; ChunkAge = time since the chunk was first seen; Both = blend."
@@ -246,7 +251,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Integer> maxFlowLength = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("max-flow-length"))
                         .description("Number of blocks a fluid has flowed from its source (0 = source only) at which the column reaches the mature color."))
                     .defaultValue(10))
@@ -256,7 +261,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Integer> maxAgeSeconds = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("max-age-seconds"))
                             .description("Chunk age (seconds since first seen) at which the age gradient reaches full maturity."))
                         .defaultValue(3600))
@@ -267,7 +272,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Double> alphaFade = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("alpha-fade"))
                     .description("How much alpha decreases with flow maturity (0 = no fade, 1 = full fade to transparent)"))
                 .defaultValue(0.7)
@@ -278,7 +283,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Double> distanceFade = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("distance-fade"))
                     .description("How much alpha decreases with distance from player (0 = no fade, 1 = invisible at max range)"))
                 .defaultValue(0.3)
@@ -289,7 +294,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Boolean> fadeLoad = this.sgAnim
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("fade-load"))
                         .description("Smoothly fade flows in when they load into render range and out when they leave it."))
                     .defaultValue(true))
@@ -297,7 +302,7 @@ public class FlowESP extends Module {
         );
     private final Setting<Double> fadeDuration = this.sgAnim
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("fade-duration"))
                         .description("How long the load/unload fade takes, in seconds."))
                     .defaultValue(0.4)
@@ -822,10 +827,10 @@ public class FlowESP extends Module {
             }
 
             long nowMs = System.currentTimeMillis();
-            ObjectIterator<it.unimi.dsi.fastutil.longs.Long2ObjectMap.Entry<FlowESP.RenderState>> it = this.renderStates.long2ObjectEntrySet().iterator();
+            ObjectIterator<Long2ObjectMap.Entry<FlowESP.RenderState>> it = this.renderStates.long2ObjectEntrySet().iterator();
 
             while (it.hasNext()) {
-                it.unimi.dsi.fastutil.longs.Long2ObjectMap.Entry<FlowESP.RenderState> e = (it.unimi.dsi.fastutil.longs.Long2ObjectMap.Entry<FlowESP.RenderState>)it.next();
+                Long2ObjectMap.Entry<FlowESP.RenderState> e = (Long2ObjectMap.Entry<FlowESP.RenderState>)it.next();
                 FlowESP.RenderState st = (FlowESP.RenderState)e.getValue();
                 boolean active = this.inRange.contains(e.getLongKey());
                 float target = active ? 1.0F : 0.0F;

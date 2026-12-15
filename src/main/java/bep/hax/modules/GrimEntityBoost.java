@@ -30,6 +30,8 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
 import net.minecraft.entity.attribute.EntityAttributes;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
 
 public class GrimEntityBoost extends Module {
     private static final double PER_ENTITY = 0.08;
@@ -54,7 +56,7 @@ public class GrimEntityBoost extends Module {
         );
     private final Setting<Double> safety = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("safety"))
                         .description("Fraction of the estimated horizontal allowance. A margin cannot account for unknown server entity state or timing."))
                     .defaultValue(0.8)
@@ -65,7 +67,7 @@ public class GrimEntityBoost extends Module {
         );
     private final Setting<Boolean> vertical = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("vertical"))
                             .description("Add up to 0.05 vertical motion while gliding with current local contact; held horizontal counts do not extend this."))
                         .defaultValue(false))
@@ -74,7 +76,7 @@ public class GrimEntityBoost extends Module {
         );
     private final Setting<Boolean> airborneOnly = this.sgSafety
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("airborne-only"))
                         .description("Only apply motion while airborne. Contact and collision state still need to agree with the server."))
                     .defaultValue(true))
@@ -82,7 +84,7 @@ public class GrimEntityBoost extends Module {
         );
     private final Setting<Double> maxSpeed = this.sgSafety
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("max-speed"))
                     .description("Cap the horizontal velocity this module produces, in blocks per tick. Existing faster motion is left alone."))
                 .defaultValue(1.0)

@@ -15,76 +15,89 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtElement;
 import org.slf4j.LoggerFactory;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.StringSetting;
 
 public class BepSettings {
     public static Setting<Double> aimTurnSpeed = new Builder().defaultValue(180.0).build();
-    public static Setting<Boolean> snapPlaceAim = ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+    public static Setting<Boolean> snapPlaceAim = ((BoolSetting.Builder)new BoolSetting.Builder()
             .defaultValue(true))
         .build();
-    public static Setting<Boolean> grimRotations = ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+    public static Setting<Boolean> grimRotations = ((BoolSetting.Builder)new BoolSetting.Builder()
             .defaultValue(true))
         .build();
-    public static Setting<BepSettings.AutoSwap> autoSwap = ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+    public static Setting<BepSettings.AutoSwap> autoSwap = ((EnumSetting.Builder)new EnumSetting.Builder()
             .defaultValue(BepSettings.AutoSwap.SILENT_ALT))
         .build();
-    public static Setting<Integer> inventorySwapSlot = ((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+    public static Setting<Integer> inventorySwapSlot = ((IntSetting.Builder)new IntSetting.Builder()
             .defaultValue(0))
         .build();
-    public static Setting<Boolean> allowAirPlace = ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+    public static Setting<Boolean> allowAirPlace = ((BoolSetting.Builder)new BoolSetting.Builder()
             .defaultValue(true))
         .build();
-    public static Setting<Integer> placeDelay = ((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+    public static Setting<Integer> placeDelay = ((IntSetting.Builder)new IntSetting.Builder()
             .defaultValue(1))
         .build();
-    public static Setting<Integer> containerOpenDelay = ((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+    public static Setting<Integer> limiterFillers = ((IntSetting.Builder)new IntSetting.Builder()
+            .defaultValue(9))
+        .build();
+    public static Setting<Integer> limiterWindow = ((IntSetting.Builder)new IntSetting.Builder()
+            .defaultValue(450))
+        .build();
+    public static Setting<Integer> limiterChain = ((IntSetting.Builder)new IntSetting.Builder()
+            .defaultValue(4))
+        .build();
+    public static Setting<Integer> containerOpenDelay = ((IntSetting.Builder)new IntSetting.Builder()
             .defaultValue(10))
         .build();
-    public static Setting<Integer> containerContentsDelay = ((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+    public static Setting<Integer> containerContentsDelay = ((IntSetting.Builder)new IntSetting.Builder()
             .defaultValue(2))
         .build();
-    public static Setting<Integer> containerCloseDelay = ((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+    public static Setting<Integer> containerCloseDelay = ((IntSetting.Builder)new IntSetting.Builder()
             .defaultValue(20))
         .build();
-    public static Setting<Integer> containerTransferSpeed = ((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+    public static Setting<Integer> containerTransferSpeed = ((IntSetting.Builder)new IntSetting.Builder()
             .defaultValue(12))
         .build();
-    public static Setting<Integer> containerClickDelay = ((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+    public static Setting<Integer> containerClickDelay = ((IntSetting.Builder)new IntSetting.Builder()
             .defaultValue(3))
         .build();
-    public static Setting<Integer> navTimeout = ((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+    public static Setting<Integer> navTimeout = ((IntSetting.Builder)new IntSetting.Builder()
             .defaultValue(600))
         .build();
-    public static Setting<Boolean> pauseOnLag = ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+    public static Setting<Boolean> pauseOnLag = ((BoolSetting.Builder)new BoolSetting.Builder()
             .defaultValue(true))
         .build();
-    public static Setting<Boolean> debug = ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+    public static Setting<Boolean> debug = ((BoolSetting.Builder)new BoolSetting.Builder()
             .defaultValue(false))
         .build();
-    public static Setting<String> discordWebhookUrl = ((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+    public static Setting<String> discordWebhookUrl = ((StringSetting.Builder)new StringSetting.Builder()
             .defaultValue(""))
         .build();
-    public static Setting<String> discordPingId = ((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+    public static Setting<String> discordPingId = ((StringSetting.Builder)new StringSetting.Builder()
             .defaultValue(""))
         .build();
-    public static Setting<Boolean> catchUpPacing = ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+    public static Setting<Boolean> catchUpPacing = ((BoolSetting.Builder)new BoolSetting.Builder()
             .defaultValue(true))
         .build();
-    public static Setting<Integer> chestSwapInterval = ((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+    public static Setting<Integer> chestSwapInterval = ((IntSetting.Builder)new IntSetting.Builder()
             .defaultValue(8))
         .build();
-    public static Setting<Boolean> serverFolders = ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+    public static Setting<Boolean> serverFolders = ((BoolSetting.Builder)new BoolSetting.Builder()
             .defaultValue(true))
         .build();
-    public static Setting<Boolean> translateClient = ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+    public static Setting<Boolean> translateClient = ((BoolSetting.Builder)new BoolSetting.Builder()
             .defaultValue(true))
         .build();
-    public static Setting<Boolean> betterEmojis = ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+    public static Setting<Boolean> betterEmojis = ((BoolSetting.Builder)new BoolSetting.Builder()
             .defaultValue(true))
         .build();
-    public static Setting<Boolean> blockTelemetry = ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+    public static Setting<Boolean> blockTelemetry = ((BoolSetting.Builder)new BoolSetting.Builder()
             .defaultValue(true))
         .build();
-    public static Setting<Boolean> blockRealms = ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+    public static Setting<Boolean> blockRealms = ((BoolSetting.Builder)new BoolSetting.Builder()
             .defaultValue(false))
         .build();
 
@@ -130,6 +143,18 @@ public class BepSettings {
 
     public static int placeDelay() {
         return placeDelay == null ? 1 : (Integer)placeDelay.get();
+    }
+
+    public static int limiterFillers() {
+        return limiterFillers == null ? 9 : (Integer)limiterFillers.get();
+    }
+
+    public static int limiterWindow() {
+        return limiterWindow == null ? 450 : (Integer)limiterWindow.get();
+    }
+
+    public static int limiterChain() {
+        return limiterChain == null ? 4 : (Integer)limiterChain.get();
     }
 
     public static int containerOpenDelay() {
@@ -203,7 +228,7 @@ public class BepSettings {
         SettingGroup sgPlacement = BepSystem.get().sgPlacement;
         SettingGroup sgContainers = BepSystem.get().sgContainers;
         debug = sgGeneral.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("debug"))
                         .description(
                             "Print the debug chatter of every BepHax module that has any. One switch for all of them; a module only talks while it is doing something."
@@ -212,7 +237,7 @@ public class BepSettings {
                 .build()
         );
         discordWebhookUrl = sgGeneral.add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                             .name("discord-webhook-url"))
                         .description(
                             "The Discord webhook StashFinder, VisualRangeNotifier and TrailFollower post to when their own discord-webhook toggle is on."
@@ -221,14 +246,14 @@ public class BepSettings {
                 .build()
         );
         discordPingId = sgGeneral.add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                             .name("discord-ping-id"))
                         .description("Discord user id StashFinder and VisualRangeNotifier mention in their webhook posts. Empty for none."))
                     .defaultValue(""))
                 .build()
         );
         catchUpPacing = sgGeneral.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("catch-up-pacing"))
                         .description(
                             "Spread catch-up ticks after a client stall over the next frames instead of sending them at once, which gets you teleported back. Used by the flight modules."
@@ -237,7 +262,7 @@ public class BepSettings {
                 .build()
         );
         chestSwapInterval = sgGeneral.add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("chest-swap-interval"))
                         .description(
                             "Ticks between chest-swap glide restarts in ControlFly, Pitch40 and RocketBoost. Longer means fewer packets but a longer vanilla floating counter (kick at 80 ticks). A rocket due sooner brings the burst forward."
@@ -249,7 +274,7 @@ public class BepSettings {
                 .build()
         );
         serverFolders = sgGeneral.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("server-folders"))
                         .description(
                             "Folders and server aliases in the multiplayer server list. Off shows the vanilla list; folders stay on disk. Applies when the list is next opened."
@@ -258,7 +283,7 @@ public class BepSettings {
                 .build()
         );
         translateClient = sgGeneral.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("translate-client"))
                             .description("Show BepHax and Meteor in the game's language. Off keeps them in English. Module names stay English either way."))
                         .defaultValue(true))
@@ -271,7 +296,7 @@ public class BepSettings {
                 .build()
         );
         betterEmojis = sgGeneral.add(
-            new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            new BoolSetting.Builder()
                 .name("better-emojis")
                 .description(
                     "Show emoji in chat, the tab list and nametags, and turn :shortcode: into emoji. Off keeps the game's own glyphs and leaves :shortcode: as typed."
@@ -280,7 +305,7 @@ public class BepSettings {
                 .build()
         );
         blockTelemetry = sgGeneral.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("block-telemetry"))
                         .description(
                             "Keep the game's vanilla telemetry in the client: no event is sent to Mojang and nothing is written to logs/telemetry. Applies at once."
@@ -289,7 +314,7 @@ public class BepSettings {
                 .build()
         );
         blockRealms = sgGeneral.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("block-realms"))
                         .description(
                             "Refuse every request to the Realms service, the title screen's Realms checks included. The Realms button then shows an error."
@@ -309,7 +334,7 @@ public class BepSettings {
                 .build()
         );
         snapPlaceAim = sgAim.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("snap-place-aim"))
                         .description(
                             "Turn to a block in one tick (still capped by aim-turn-speed) instead of easing in, used by AutoTrap, Printer and PistonPush. The eased turn only avoids Grim's DuplicateRotPlace, which 2b2t does not enforce."
@@ -318,7 +343,7 @@ public class BepSettings {
                 .build()
         );
         grimRotations = sgAim.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("grim-rotations"))
                         .description(
                             "Route KillAura and CrystalAura aim through the BepHax rotation system and hold each action until the server-side look reaches the target. Off uses Meteor's aim."
@@ -327,7 +352,7 @@ public class BepSettings {
                 .build()
         );
         autoSwap = sgSwap.add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("auto-swap"))
                         .description(
                             "How modules put a needed item in hand. NORMAL: visible hotbar switch. SILENT: server-side only. SILENT_ALT: SILENT plus main-inventory items. NONE: only what you hold."
@@ -336,7 +361,7 @@ public class BepSettings {
                 .build()
         );
         inventorySwapSlot = sgSwap.add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("inventory-swap-slot"))
                             .description(
                                 "Hotbar slot SILENT_ALT stages main-inventory items into. 1-9 picks it, 0 auto-picks an empty slot. Your held slot is never used."
@@ -349,7 +374,7 @@ public class BepSettings {
                 .build()
         );
         allowAirPlace = sgPlacement.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("allow-air-place"))
                         .description(
                             "Place blocks with nothing to place against by clicking the empty cell itself; 2b2t accepts it. Off is for servers whose Grim cancels air places: Surround, AutoTrap, Printer, Miner, AutoRegear, GrimScaffold, AutoPortal, PistonPush, KitMaker and HighwayBuilder then click real block faces only, and GrimAirPlace refuses. Surround/AutoTrap in Meteor mode and HighwayBuilder's Meteor fallback keep Meteor's own logic."
@@ -358,7 +383,7 @@ public class BepSettings {
                 .build()
         );
         placeDelay = sgPlacement.add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("place-delay"))
                         .description(
                             "Ticks between block placements for every placing module (Printer, GrimScaffold, AutoPortal and more). 1 places every tick; higher slows building."
@@ -366,11 +391,45 @@ public class BepSettings {
                     .defaultValue(1))
                 .min(0)
                 .max(40)
-                .sliderRange(0, 10)
+                                    .sliderRange(0, 10)
+                    .build()
+        );
+        limiterFillers = sgPlacement.add(
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
+                            .name("limiter-fillers"))
+                        .description(
+                            "Empty-hand clicks sent first by the limiter air place (grim-air-place and GrimScaffold). Paper allows 9 interactions per window."
+                        ))
+                    .defaultValue(9))
+                .min(1)
+                .max(20)
+                .sliderRange(1, 20)
+                .build()
+        );
+        limiterWindow = sgPlacement.add(
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
+                            .name("limiter-window"))
+                        .description("Milliseconds the limiter air place waits for the interaction limit to reset before the real click."))
+                    .defaultValue(450))
+                .min(300)
+                .max(1000)
+                .sliderRange(300, 1000)
+                .build()
+        );
+        limiterChain = sgPlacement.add(
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
+                            .name("limiter-chain"))
+                        .description(
+                            "Most empty cells between the target of a limiter air place and a real support. Each cell costs one ghost block and one tick."
+                        ))
+                    .defaultValue(4))
+                .min(1)
+                .max(6)
+                .sliderRange(1, 6)
                 .build()
         );
         containerOpenDelay = sgContainers.add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("container-open-delay"))
                         .description(
                             "Ticks to wait for the server to confirm a container screen before clicking in it, used by KitMaker and AutoRegear. Below 5 ender chests get re-placed."
@@ -382,7 +441,7 @@ public class BepSettings {
                 .build()
         );
         containerContentsDelay = sgContainers.add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("container-contents-delay"))
                         .description(
                             "Ticks to leave a container open before its contents count as loaded, used by StashSorter and ChestTracker. Too low reads the container as empty."
@@ -394,7 +453,7 @@ public class BepSettings {
                 .build()
         );
         containerCloseDelay = sgContainers.add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("container-close-delay"))
                         .description(
                             "Ticks to stand still after closing a container before touching the next, used by StashMover and StashSorter. Also the backoff after a refused open."
@@ -406,7 +465,7 @@ public class BepSettings {
                 .build()
         );
         containerTransferSpeed = sgContainers.add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("container-transfer-speed"))
                         .description(
                             "Container clicks per tick while emptying or filling, used by StashSorter and StashMover. Higher is faster; too high makes laggy servers close the container."
@@ -418,7 +477,7 @@ public class BepSettings {
                 .build()
         );
         containerClickDelay = sgContainers.add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("container-click-delay"))
                         .description(
                             "Ticks between single inventory clicks, used by KitMaker, AutoRegear, Map Copier, Replenish, Miner, StashMover, the InventoryTweaks layout restock and AutoSmith's Interact mode. 3 holds on 2b2t; raise on high ping, or clicks outrun the server and leave items behind."
@@ -430,7 +489,7 @@ public class BepSettings {
                 .build()
         );
         navTimeout = sgContainers.add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("nav-timeout"))
                         .description(
                             "Hard cap on ticks spent walking to a single target before giving up, used by KitMaker, StashSorter and StashMover's ender chest approach. Raise it only for very long walks."
@@ -442,7 +501,7 @@ public class BepSettings {
                 .build()
         );
         pauseOnLag = sgContainers.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("pause-on-lag"))
                         .description(
                             "Hold still while the server is lagging instead of acting into the freeze, used by StashMover, StashSorter and AutoCraft's recipe requests. Container automations also stop counting a freeze toward their wait for the server's answer."

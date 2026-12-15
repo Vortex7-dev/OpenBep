@@ -19,6 +19,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 @Mixin(
     value = {BetterTab.class},
@@ -89,7 +91,7 @@ public class BetterTabMixin {
         BetterTabConfigHolder.setFadeSetting(this.bephax$fade);
         this.bephax$fadeDuration = this.sgGeneral
             .add(
-                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                                 .name("fade-duration"))
                             .description("How long the fade in/out takes, in seconds."))
                         .defaultValue(0.2)
@@ -117,7 +119,7 @@ public class BetterTabMixin {
         BetterTabConfigHolder.setFixedSectionWidthSetting(this.bephax$fixedSectionWidth);
         this.bephax$sectionWidth = this.sgGeneral
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("section-width"))
                                 .description("Width in pixels of each player-list column when fixed-section-width is enabled."))
                             .defaultValue(90))

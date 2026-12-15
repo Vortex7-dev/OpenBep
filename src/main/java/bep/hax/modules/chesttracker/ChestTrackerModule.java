@@ -75,6 +75,11 @@ import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
 import org.joml.Vector3d;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class ChestTrackerModule extends Module {
     private final ContainerOpenTracker openingTracker = ContainerOpenTracker.get();
@@ -95,7 +100,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<Boolean> autoOpenEnabled = this.sgAutoOpen
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("auto-open"))
                         .description("Automatically open nearby containers."))
                     .defaultValue(true))
@@ -103,7 +108,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<Double> autoOpenRange = this.sgAutoOpen
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("auto-open-range"))
                         .description("Range to search for containers to auto-open."))
                     .defaultValue(4.0)
@@ -116,7 +121,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<Integer> autoOpenDelay = this.sgAutoOpen
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("auto-open-delay"))
                             .description("Delay in ticks between opening containers."))
                         .defaultValue(3))
@@ -128,7 +133,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<Boolean> renderTracked = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("render-tracked"))
                         .description("Render all tracked containers."))
                     .defaultValue(false))
@@ -136,7 +141,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<Boolean> renderSearchResults = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("render-search-results"))
                         .description("Render search results."))
                     .defaultValue(true))
@@ -144,7 +149,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<Integer> renderDistance = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("render-distance"))
                         .description("Maximum render distance."))
                     .defaultValue(128))
@@ -155,7 +160,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<ShapeMode> shapeMode = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("shape-mode"))
                         .description("Render shape mode."))
                     .defaultValue(ShapeMode.Both))
@@ -163,7 +168,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<SettingColor> trackedColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("tracked-color"))
                     .description("Color for tracked containers."))
                 .defaultValue(new SettingColor(255, 255, 0, 75))
@@ -171,7 +176,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<SettingColor> searchColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("search-color"))
                     .description("Color for search results."))
                 .defaultValue(new SettingColor(0, 255, 0, 100))
@@ -179,7 +184,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<SettingColor> searchLineColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("search-line-color"))
                     .description("Line color for search results."))
                 .defaultValue(new SettingColor(0, 255, 0, 255))
@@ -187,7 +192,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<Boolean> searchTracers = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("search-tracers"))
                             .description("Draw tracer lines to search results."))
                         .defaultValue(false))
@@ -196,7 +201,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<Boolean> renderLabels = this.sgLabels
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("render-labels"))
                         .description("Render item icons on containers."))
                     .defaultValue(false))
@@ -204,7 +209,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<Double> labelScale = this.sgLabels
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("icon-scale"))
                     .description("Item icon scale."))
                 .defaultValue(1.0)
@@ -215,7 +220,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<Integer> labelMaxDistance = this.sgLabels
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("icon-max-distance"))
                         .description("Max distance for item icons."))
                     .defaultValue(64))
@@ -226,7 +231,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<Boolean> trackChests = this.sgFilter
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("track-chests"))
                         .description("Track chests and trapped chests."))
                     .defaultValue(true))
@@ -234,7 +239,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<Boolean> trackBarrels = this.sgFilter
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("track-barrels"))
                         .description("Track barrels."))
                     .defaultValue(true))
@@ -242,7 +247,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<Boolean> trackShulkers = this.sgFilter
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("track-shulkers"))
                         .description("Track shulker boxes."))
                     .defaultValue(true))
@@ -250,7 +255,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<Boolean> trackEnderChests = this.sgFilter
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("track-ender-chests"))
                         .description("Track ender chests."))
                     .defaultValue(false))
@@ -258,7 +263,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<Boolean> trackHoppers = this.sgFilter
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("track-hoppers"))
                         .description("Track hoppers."))
                     .defaultValue(true))
@@ -266,7 +271,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<Boolean> trackDispensers = this.sgFilter
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("track-dispensers"))
                         .description("Track dispensers and droppers."))
                     .defaultValue(true))
@@ -274,7 +279,7 @@ public class ChestTrackerModule extends Module {
         );
     private final Setting<Boolean> trackCopperChests = this.sgFilter
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("track-copper-chests"))
                         .description("Track copper chests (for modded servers)."))
                     .defaultValue(true))

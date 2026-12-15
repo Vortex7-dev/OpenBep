@@ -27,6 +27,13 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.gui.DrawContext;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.ItemSetting;
+import meteordevelopment.meteorclient.settings.StringSetting;
 
 public class WheelPicker extends Module {
     static final int MAX_PAGES = 6;
@@ -45,7 +52,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<Integer> pages = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("pages"))
                         .description("How many pages the wheel has. Scroll while the wheel is open to change page."))
                     .defaultValue(1))
@@ -56,7 +63,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<Boolean> rememberPage = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("remember-page"))
                             .description("Open the wheel on the page you used last instead of the first page."))
                         .defaultValue(false))
@@ -65,7 +72,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<Boolean> clickToRun = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("click-to-run"))
                         .description("Left click runs the slot you aim at and keeps the wheel open, so one hold can run several actions."))
                     .defaultValue(true))
@@ -73,7 +80,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<Integer> wheelRadius = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("wheel-radius"))
                         .description("Radius of the wheel in pixels."))
                     .defaultValue(200))
@@ -84,7 +91,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<Integer> wheelX = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("wheel-x-offset"))
                         .description("X offset from center of screen (negative = left, positive = right)."))
                     .defaultValue(0))
@@ -95,7 +102,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<Integer> wheelY = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("wheel-y-offset"))
                         .description("Y offset from center of screen (negative = up, positive = down)."))
                     .defaultValue(0))
@@ -107,7 +114,7 @@ public class WheelPicker extends Module {
     private final WheelPicker.PageConfig[] pageConfigs = new WheelPicker.PageConfig[6];
     private final Setting<Boolean> spamProtection = this.sgSpam
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("spam-protection"))
                         .description("Enable spam protection for messages."))
                     .defaultValue(true))
@@ -115,7 +122,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<Integer> messageDelay = this.sgSpam
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("message-delay"))
                             .description("Minimum delay between messages in milliseconds."))
                         .defaultValue(100))
@@ -127,7 +134,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<Boolean> insertRandomBrackets = this.sgSpam
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("insert-random-brackets"))
                             .description("Insert random text within [] brackets to bypass spam filters."))
                         .defaultValue(true))
@@ -136,7 +143,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<SettingColor> backgroundColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("background-color"))
                     .description("Background color of wheel sections."))
                 .defaultValue(new SettingColor(40, 40, 40, 120))
@@ -144,7 +151,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<SettingColor> selectedColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("selected-color"))
                     .description("Color of the selected section."))
                 .defaultValue(new SettingColor(100, 200, 255, 160))
@@ -152,7 +159,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<SettingColor> textColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("text-color"))
                     .description("Text color for labels."))
                 .defaultValue(new SettingColor(255, 255, 255, 255))
@@ -160,7 +167,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<SettingColor> moduleActiveColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("module-active-color"))
                     .description("Text color for active modules."))
                 .defaultValue(new SettingColor(100, 255, 100, 255))
@@ -168,7 +175,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<Double> textScale = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("text-scale"))
                     .description("Scale of the text labels."))
                 .defaultValue(2.0)
@@ -179,7 +186,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<Double> iconScale = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("icon-scale"))
                     .description("Scale of the item icons."))
                 .defaultValue(2.0)
@@ -190,7 +197,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<Boolean> showIcons = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-icons"))
                         .description("Show item icons on the wheel."))
                     .defaultValue(true))
@@ -198,7 +205,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<Boolean> showText = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-text"))
                         .description("Show text labels on the wheel."))
                     .defaultValue(true))
@@ -206,7 +213,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<Boolean> sliceDividers = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("slice-dividers"))
                         .description("Draw a line between the slots."))
                     .defaultValue(true))
@@ -214,7 +221,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<Boolean> showDetails = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-details"))
                         .description("Show what the slot you aim at does above the wheel."))
                     .defaultValue(true))
@@ -222,7 +229,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<Boolean> fadeAnimation = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("fade-animation"))
                         .description("Smoothly fade the wheel in and out instead of snapping when you open/close it."))
                     .defaultValue(true))
@@ -230,7 +237,7 @@ public class WheelPicker extends Module {
         );
     private final Setting<Double> fadeDuration = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("fade-duration"))
                         .description("How long the fade in/out takes, in seconds."))
                     .defaultValue(0.15)
@@ -1137,7 +1144,7 @@ public class WheelPicker extends Module {
         public PageConfig(int page) {
             SettingGroup group = WheelPicker.this.sgPages[page];
             this.name = group.add(
-                ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+                ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                     .name("page-name"))
                                 .description("Name shown with the page number under the wheel (leave empty for none)."))
                             .defaultValue(""))
@@ -1145,7 +1152,7 @@ public class WheelPicker extends Module {
                     .build()
             );
             this.slotCount = group.add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("slots"))
                                 .description("How many slots this page has. Slot 1 is at the top, the others follow clockwise."))
                             .defaultValue(8))
@@ -1180,7 +1187,7 @@ public class WheelPicker extends Module {
         public SlotConfig(SettingGroup group, int index, IVisible shown) {
             String key = "slot-" + (index + 1);
             this.action = group.add(
-                ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+                ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                                     .name(key + "-action"))
                                 .description("What this slot does."))
                             .defaultValue(WheelPicker.MacroAction.NONE))
@@ -1188,7 +1195,7 @@ public class WheelPicker extends Module {
                     .build()
             );
             this.icon = group.add(
-                ((meteordevelopment.meteorclient.settings.ItemSetting.Builder)((meteordevelopment.meteorclient.settings.ItemSetting.Builder)((meteordevelopment.meteorclient.settings.ItemSetting.Builder)((meteordevelopment.meteorclient.settings.ItemSetting.Builder)new meteordevelopment.meteorclient.settings.ItemSetting.Builder()
+                ((ItemSetting.Builder)((ItemSetting.Builder)((ItemSetting.Builder)((ItemSetting.Builder)new ItemSetting.Builder()
                                     .name(key + "-icon"))
                                 .description("Item shown as the icon of this slot."))
                             .defaultValue(Items.AIR))
@@ -1196,7 +1203,7 @@ public class WheelPicker extends Module {
                     .build()
             );
             this.customText = group.add(
-                ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+                ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                     .name(key + "-custom-text"))
                                 .description("Custom display text for this slot (leave empty for auto)."))
                             .defaultValue(""))
@@ -1204,7 +1211,7 @@ public class WheelPicker extends Module {
                     .build()
             );
             this.moduleName = group.add(
-                ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+                ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                     .name(key + "-module"))
                                 .description("Module name(s) to toggle (comma-separated for multiple, toggles based on majority state)."))
                             .defaultValue(""))
@@ -1212,7 +1219,7 @@ public class WheelPicker extends Module {
                     .build()
             );
             this.message = group.add(
-                ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+                ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                     .name(key + "-message"))
                                 .description("Message to send (use [] or [RANDOM] for random text)."))
                             .defaultValue(""))
@@ -1220,7 +1227,7 @@ public class WheelPicker extends Module {
                     .build()
             );
             this.command = group.add(
-                ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+                ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                     .name(key + "-command"))
                                 .description("Command to run (without /)."))
                             .defaultValue(""))

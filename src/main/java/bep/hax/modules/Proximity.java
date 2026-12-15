@@ -47,6 +47,11 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.util.math.MathHelper;
 import org.joml.Vector3d;
 import org.joml.Vector3fc;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.KeybindSetting;
 
 public class Proximity extends Module {
     private static final String CHAT_PREFIX = "\u00a78[\u00a7aProxChat\u00a78] \u00a7f";
@@ -85,7 +90,7 @@ public class Proximity extends Module {
         );
     private final Setting<Boolean> showOwn = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-own-messages"))
                         .description("Echo your sent proximity messages in your chat."))
                     .defaultValue(true))
@@ -93,7 +98,7 @@ public class Proximity extends Module {
         );
     private final Setting<Boolean> advanced = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("advanced"))
                         .description("Show advanced tuning settings (spam limits, sizes, timings, compatibility)."))
                     .defaultValue(false))
@@ -101,7 +106,7 @@ public class Proximity extends Module {
         );
     private final Setting<Boolean> showReceived = this.sgChat
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-messages"))
                         .description("Display proximity messages received from nearby players."))
                     .defaultValue(true))
@@ -109,7 +114,7 @@ public class Proximity extends Module {
         );
     private final Setting<Boolean> allowColorCodes = this.sgChat
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("allow-color-codes"))
                             .description("Keep \u00a7 formatting codes in received messages. Off strips them to prevent chat spoofing."))
                         .defaultValue(false))
@@ -118,7 +123,7 @@ public class Proximity extends Module {
         );
     private final Setting<Integer> maxDisplayLength = this.sgChat
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("max-length"))
                             .description("Received messages longer than this are truncated."))
                         .defaultValue(256))
@@ -129,7 +134,7 @@ public class Proximity extends Module {
         );
     private final Setting<Integer> chatSpamLimit = this.sgChat
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("spam-limit"))
                             .description("Max messages shown per sender per 5 seconds; the rest are dropped."))
                         .defaultValue(4))
@@ -140,7 +145,7 @@ public class Proximity extends Module {
         );
     private final Setting<Proximity.PatTrigger> patTrigger = this.sgPats
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("pat-trigger"))
                         .description("Hold while looking at an entity to pat it. Sneak + Use is PatPat's default (shift + right click)."))
                     .defaultValue(Proximity.PatTrigger.SneakUse))
@@ -148,7 +153,7 @@ public class Proximity extends Module {
         );
     private final Setting<Keybind> patKey = this.sgPats
         .add(
-            ((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)new meteordevelopment.meteorclient.settings.KeybindSetting.Builder()
+            ((KeybindSetting.Builder)((KeybindSetting.Builder)((KeybindSetting.Builder)((KeybindSetting.Builder)new KeybindSetting.Builder()
                                 .name("pat-key"))
                             .description("Custom key to hold while looking at an entity to pat it."))
                         .defaultValue(Keybind.none()))
@@ -157,7 +162,7 @@ public class Proximity extends Module {
         );
     private final Setting<Integer> patCooldown = this.sgPats
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("pat-cooldown"))
                             .description("Ticks between pats while holding the key."))
                         .defaultValue(4))
@@ -168,7 +173,7 @@ public class Proximity extends Module {
         );
     private final Setting<Boolean> swingHand = this.sgPats
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("swing-hand"))
                         .description("Swing your hand when patting."))
                     .defaultValue(true))
@@ -176,7 +181,7 @@ public class Proximity extends Module {
         );
     private final Setting<Boolean> showHand = this.sgPats
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-hand"))
                         .description("Render the patting hand above the patted entity."))
                     .defaultValue(true))
@@ -184,7 +189,7 @@ public class Proximity extends Module {
         );
     private final Setting<Double> handScale = this.sgPats
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("hand-scale"))
                         .description("Size of the patting hand, 1 being PatPat's original size."))
                     .defaultValue(1.0)
@@ -195,7 +200,7 @@ public class Proximity extends Module {
         );
     private final Setting<Boolean> squish = this.sgPats
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("squish"))
                         .description("Squish the patted entity's model."))
                     .defaultValue(true))
@@ -203,7 +208,7 @@ public class Proximity extends Module {
         );
     private final Setting<Double> squishStrength = this.sgPats
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("squish-strength"))
                         .description("How far the pat presses the entity down, in blocks."))
                     .defaultValue(0.7)
@@ -214,7 +219,7 @@ public class Proximity extends Module {
         );
     private final Setting<Integer> patDurationMs = this.sgPats
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("pat-duration"))
                             .description("Pat animation length in milliseconds."))
                         .defaultValue(240))
@@ -225,7 +230,7 @@ public class Proximity extends Module {
         );
     private final Setting<Boolean> patSound = this.sgPats
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("pat-sound"))
                         .description("Play the PatPat pat sound."))
                     .defaultValue(true))
@@ -233,7 +238,7 @@ public class Proximity extends Module {
         );
     private final Setting<Double> patVolume = this.sgPats
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("pat-volume"))
                         .description("Pat sound volume."))
                     .defaultValue(1.0)
@@ -244,7 +249,7 @@ public class Proximity extends Module {
         );
     private final Setting<Boolean> acceptPats = this.sgPats
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-received-pats"))
                         .description("Display pats from nearby PatPat/ProxChat users."))
                     .defaultValue(true))
@@ -252,7 +257,7 @@ public class Proximity extends Module {
         );
     private final Setting<Boolean> legacyPats = this.sgPats
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("legacy-pats"))
                             .description("Also accept old ProxChat-style pat packets (deduplicated against native ones)."))
                         .defaultValue(true))
@@ -261,7 +266,7 @@ public class Proximity extends Module {
         );
     private final Setting<Integer> patSpamLimit = this.sgPats
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("pat-spam-limit"))
                             .description("Max pats shown per sender per second; the rest are dropped."))
                         .defaultValue(6))
@@ -272,7 +277,7 @@ public class Proximity extends Module {
         );
     private final Setting<Boolean> sendEmotes = this.sgEmotes
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("send-emotes"))
                         .description("Broadcast your emotes to nearby ProxChat users."))
                     .defaultValue(true))
@@ -280,7 +285,7 @@ public class Proximity extends Module {
         );
     private final Setting<Boolean> showEmotes = this.sgEmotes
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-emotes"))
                         .description("Play emotes received from nearby players."))
                     .defaultValue(true))
@@ -288,7 +293,7 @@ public class Proximity extends Module {
         );
     private final Setting<Integer> emoteSpamLimit = this.sgEmotes
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("emote-spam-limit"))
                             .description("Max emote actions per sender per second; the rest are dropped."))
                         .defaultValue(4))

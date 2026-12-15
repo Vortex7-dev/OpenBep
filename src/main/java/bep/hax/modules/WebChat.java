@@ -37,6 +37,8 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.text.Text;
 import net.minecraft.text.Style;
 import net.minecraft.text.TranslatableTextContent;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.StringSetting;
 
 public class WebChat extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -51,7 +53,7 @@ public class WebChat extends Module {
         );
     private final Setting<Boolean> openBrowserButton = this.sgServer
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("open-in-browser"))
                         .description("Toggle this to open the web chat in your browser."))
                     .defaultValue(false))
@@ -59,7 +61,7 @@ public class WebChat extends Module {
         );
     private final Setting<Boolean> showTimestamps = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("timestamps"))
                         .description("Show timestamps for messages."))
                     .defaultValue(true))
@@ -67,7 +69,7 @@ public class WebChat extends Module {
         );
     private final Setting<Boolean> showCoordinates = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-coordinates"))
                         .description("Show current coordinates with dimension conversion."))
                     .defaultValue(false))
@@ -82,7 +84,7 @@ public class WebChat extends Module {
         );
     private final Setting<Boolean> showPlayerMessages = this.sgFilters
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-player-messages"))
                         .description("Show player chat messages."))
                     .defaultValue(true))
@@ -90,7 +92,7 @@ public class WebChat extends Module {
         );
     private final Setting<Boolean> showSystemMessages = this.sgFilters
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-system-messages"))
                         .description("Show system messages."))
                     .defaultValue(true))
@@ -98,7 +100,7 @@ public class WebChat extends Module {
         );
     private final Setting<Boolean> showDeathMessages = this.sgFilters
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-death-messages"))
                         .description("Show death messages."))
                     .defaultValue(true))
@@ -106,7 +108,7 @@ public class WebChat extends Module {
         );
     private final Setting<Boolean> hideChatInGame = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("hide-in-game-chat"))
                         .description("Hide the in-game chat HUD when web chat is active."))
                     .defaultValue(true))
@@ -114,7 +116,7 @@ public class WebChat extends Module {
         );
     private final Setting<String> pageTitle = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                             .name("page-title"))
                         .description("Title shown in browser tab (uses server address if empty)."))
                     .defaultValue(""))
@@ -122,7 +124,7 @@ public class WebChat extends Module {
         );
     private final Setting<Boolean> persistEnabled = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("persist-enabled"))
                         .description("Keep module enabled between game sessions (WARNING: May cause server hosting issues)."))
                     .defaultValue(false))

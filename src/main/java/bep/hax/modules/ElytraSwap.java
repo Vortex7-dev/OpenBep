@@ -18,6 +18,7 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.component.DataComponentTypes;
+import meteordevelopment.meteorclient.settings.BoolSetting;
 
 public class ElytraSwap extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -32,7 +33,7 @@ public class ElytraSwap extends Module {
         );
     private final Setting<Boolean> onlyWhileFlying = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("Only While Flying"))
                         .description("Only swap elytras while actively flying."))
                     .defaultValue(false))
@@ -40,7 +41,7 @@ public class ElytraSwap extends Module {
         );
     private final Setting<Boolean> pauseInInventory = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("Pause In Inventory"))
                         .description("Don't swap while inventory is open to prevent desync."))
                     .defaultValue(true))
@@ -67,7 +68,7 @@ public class ElytraSwap extends Module {
         );
     private final Setting<Boolean> notifySwap = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("Notify Swap"))
                         .description("Send a chat message when swapping elytras."))
                     .defaultValue(true))
@@ -76,7 +77,7 @@ public class ElytraSwap extends Module {
     private final SettingGroup sgCombat = this.settings.createGroup("Combat Protection");
     private final Setting<Boolean> swapOnHit = this.sgCombat
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("Swap On Hit"))
                         .description("Automatically swap elytra to chestplate when hit by an entity."))
                     .defaultValue(false))
@@ -95,7 +96,7 @@ public class ElytraSwap extends Module {
         );
     private final Setting<Boolean> autoSwapBack = this.sgCombat
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("Auto Swap Back"))
                             .description("Automatically swap back to elytra after protection duration."))
                         .defaultValue(true))

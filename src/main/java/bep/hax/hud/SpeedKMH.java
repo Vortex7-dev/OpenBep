@@ -13,6 +13,9 @@ import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import net.minecraft.util.math.Vec3d;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class SpeedKMH extends HudElement {
     public static final HudElementInfo<SpeedKMH> INFO = new HudElementInfo(Bep.HUD_GROUP, "SpeedKMH", "Displays movement speed in KM/H.", SpeedKMH::new);
@@ -27,7 +30,7 @@ public class SpeedKMH extends HudElement {
         );
     private final Setting<Integer> decimalPlaces = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("decimal-places"))
                         .description("Number of decimal places to show."))
                     .defaultValue(1))
@@ -38,7 +41,7 @@ public class SpeedKMH extends HudElement {
         );
     private final Setting<Double> textScale = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("text-scale"))
                     .description("Scale of the text."))
                 .defaultValue(1.0)
@@ -50,7 +53,7 @@ public class SpeedKMH extends HudElement {
         .add(((Builder)((Builder)((Builder)new Builder().name("text-shadow")).description("Render shadow behind the text.")).defaultValue(true)).build());
     private final Setting<SettingColor> titleColor = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("title-color"))
                     .description("Color for the title text."))
                 .defaultValue(new SettingColor(255, 255, 255, 255))
@@ -58,7 +61,7 @@ public class SpeedKMH extends HudElement {
         );
     private final Setting<SettingColor> speedColor = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("speed-color"))
                     .description("Color for the speed text."))
                 .defaultValue(new SettingColor(0, 255, 255, 255))

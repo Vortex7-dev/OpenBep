@@ -35,6 +35,7 @@ import meteordevelopment.meteorclient.systems.config.Config;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.render.NametagUtils;
 import meteordevelopment.meteorclient.utils.render.RenderUtils;
+import bep.hax.util.BepRenderUtils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
@@ -75,6 +76,11 @@ import net.minecraft.util.math.ChunkSectionPos;
 import net.minecraft.entity.vehicle.ChestBoatEntity;
 import net.minecraft.util.hit.HitResult.Type;
 import org.joml.Vector3d;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.ItemListSetting;
 
 public class VanityESP extends Module {
     private final SettingGroup sgFeatures = this.settings.getDefaultGroup();
@@ -127,7 +133,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> mapFillColor = this.sgMapFrames
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("side-color"))
                         .description("Fill color for map frames."))
                     .defaultValue(new SettingColor(255, 255, 0, 50))
@@ -136,7 +142,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> mapOutlineColor = this.sgMapFrames
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("line-color"))
                         .description("Outline color for map frames."))
                     .defaultValue(new SettingColor(255, 255, 0, 255))
@@ -163,7 +169,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> mapTracerColor = this.sgMapFrames
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("tracer-color"))
                         .description("Tracer color for map frames."))
                     .defaultValue(new SettingColor(255, 255, 0, 125))
@@ -172,7 +178,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> bannerFillColor = this.sgBanners
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("side-color"))
                         .description("Fill color for banners."))
                     .defaultValue(new SettingColor(255, 0, 0, 50))
@@ -181,7 +187,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> bannerOutlineColor = this.sgBanners
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("line-color"))
                         .description("Outline color for banners."))
                     .defaultValue(new SettingColor(255, 0, 0, 255))
@@ -208,7 +214,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> bannerTracerColor = this.sgBanners
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("tracer-color"))
                         .description("Tracer color for banners."))
                     .defaultValue(new SettingColor(255, 0, 0, 125))
@@ -217,7 +223,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> shulkerFillColor = this.sgShulkerFrames
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("side-color"))
                         .description("Fill color for shulker frames."))
                     .defaultValue(new SettingColor(152, 98, 43, 50))
@@ -226,7 +232,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> shulkerOutlineColor = this.sgShulkerFrames
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("line-color"))
                         .description("Outline color for shulker frames."))
                     .defaultValue(new SettingColor(85, 43, 19, 255))
@@ -235,7 +241,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> shulkerTracerColor = this.sgShulkerFrames
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("tracer-color"))
                         .description("Tracer color for shulker frames."))
                     .defaultValue(new SettingColor(166, 150, 101, 255))
@@ -262,7 +268,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> vaultFillColor = this.sgOminousVaults
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("side-color"))
                         .description("Fill color for ominous vaults."))
                     .defaultValue(new SettingColor(0, 120, 120, 50))
@@ -271,7 +277,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> vaultOutlineColor = this.sgOminousVaults
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("line-color"))
                         .description("Outline color for ominous vaults."))
                     .defaultValue(new SettingColor(31, 161, 159, 255))
@@ -280,7 +286,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> vaultTracerColor = this.sgOminousVaults
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("tracer-color"))
                         .description("Tracer color for ominous vaults."))
                     .defaultValue(new SettingColor(40, 200, 195, 255))
@@ -341,7 +347,7 @@ public class VanityESP extends Module {
         );
     private final Setting<Double> treasureVolume = this.sgTreasure
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("volume"))
                     .min(0.0)
                     .max(10.0)
@@ -353,7 +359,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> treasureFillColor = this.sgTreasure
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("side-color"))
                         .description("Fill color for treasure chests."))
                     .defaultValue(new SettingColor(147, 233, 190, 25))
@@ -362,7 +368,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> treasureOutlineColor = this.sgTreasure
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("line-color"))
                         .description("Outline color for treasure chests."))
                     .defaultValue(new SettingColor(147, 233, 190, 255))
@@ -371,7 +377,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> treasureTracerColor = this.sgTreasure
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("tracer-color"))
                         .description("Tracer color for treasure chests."))
                     .defaultValue(new SettingColor(147, 233, 190, 125))
@@ -398,7 +404,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> endermanFillColor = this.sgEnderman
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("side-color"))
                         .description("Fill color for endermen holding blocks."))
                     .defaultValue(new SettingColor(128, 0, 128, 50))
@@ -407,7 +413,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> endermanOutlineColor = this.sgEnderman
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("line-color"))
                         .description("Outline color for endermen holding blocks."))
                     .defaultValue(new SettingColor(200, 0, 200, 255))
@@ -436,7 +442,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> endermanTracerColor = this.sgEnderman
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("tracer-color"))
                         .description("Tracer color for endermen holding blocks."))
                     .defaultValue(new SettingColor(200, 0, 200, 125))
@@ -445,7 +451,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> xpOrbFillColor = this.sgXPOrbs
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("side-color"))
                         .description("Fill color for XP orbs."))
                     .defaultValue(new SettingColor(0, 255, 0, 75))
@@ -454,7 +460,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> xpOrbOutlineColor = this.sgXPOrbs
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("line-color"))
                         .description("Outline color for XP orbs."))
                     .defaultValue(new SettingColor(0, 255, 0, 255))
@@ -481,7 +487,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> xpOrbTracerColor = this.sgXPOrbs
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("tracer-color"))
                         .description("Tracer color for XP orbs."))
                     .defaultValue(new SettingColor(0, 255, 0, 125))
@@ -513,7 +519,7 @@ public class VanityESP extends Module {
         );
     private final Setting<Double> stackedEntitiesVolume = this.sgStackedEntities
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("volume"))
                     .min(0.0)
                     .max(10.0)
@@ -525,7 +531,7 @@ public class VanityESP extends Module {
         );
     private final Setting<Integer> stackedEntitiesMinCount = this.sgStackedEntities
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("min-stacked-count"))
                             .description("Minimum number of entities stacked together to trigger detection."))
                         .min(2)
@@ -552,7 +558,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> stackedEntitiesFillColor = this.sgStackedEntities
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("side-color"))
                         .description("Fill color for stacked entities."))
                     .defaultValue(new SettingColor(255, 165, 0, 75))
@@ -561,7 +567,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> stackedEntitiesOutlineColor = this.sgStackedEntities
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("line-color"))
                         .description("Outline color for stacked entities."))
                     .defaultValue(new SettingColor(255, 140, 0, 255))
@@ -588,7 +594,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> stackedEntitiesTracerColor = this.sgStackedEntities
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("tracer-color"))
                         .description("Tracer color for stacked entities."))
                     .defaultValue(new SettingColor(255, 165, 0, 200))
@@ -597,7 +603,7 @@ public class VanityESP extends Module {
         );
     private final Setting<VanityESP.ItemFilterMode> itemFilterMode = this.sgDroppedItems
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                                 .name("filter-mode"))
                             .description("Which dropped items to highlight."))
                         .defaultValue(VanityESP.ItemFilterMode.Whitelist))
@@ -606,7 +612,7 @@ public class VanityESP extends Module {
         );
     private final Setting<List<Item>> itemFilter = this.sgDroppedItems
         .add(
-            ((meteordevelopment.meteorclient.settings.ItemListSetting.Builder)((meteordevelopment.meteorclient.settings.ItemListSetting.Builder)((meteordevelopment.meteorclient.settings.ItemListSetting.Builder)new meteordevelopment.meteorclient.settings.ItemListSetting.Builder()
+            ((ItemListSetting.Builder)((ItemListSetting.Builder)((ItemListSetting.Builder)new ItemListSetting.Builder()
                             .name("items"))
                         .description("The items the filter applies to."))
                     .defaultValue(
@@ -632,7 +638,7 @@ public class VanityESP extends Module {
         );
     private final Setting<Integer> itemMinCount = this.sgDroppedItems
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("min-stack-size"))
                             .description("Ignore stacks smaller than this."))
                         .min(1)
@@ -645,7 +651,7 @@ public class VanityESP extends Module {
         );
     private final Setting<Integer> itemRange = this.sgDroppedItems
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("range"))
                             .description("Maximum distance to highlight dropped items at."))
                         .min(1)
@@ -658,7 +664,7 @@ public class VanityESP extends Module {
         );
     private final Setting<VanityESP.ItemColorMode> itemColorMode = this.sgDroppedItems
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                                 .name("color-mode"))
                             .description("Static uses the colors below as-is; Rarity and Distance replace their RGB and keep their alpha."))
                         .defaultValue(VanityESP.ItemColorMode.Rarity))
@@ -667,7 +673,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> itemFillColor = this.sgDroppedItems
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("side-color"))
                         .description("Fill color for dropped items."))
                     .defaultValue(new SettingColor(0, 255, 170, 50))
@@ -676,7 +682,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> itemOutlineColor = this.sgDroppedItems
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("line-color"))
                         .description("Outline color for dropped items."))
                     .defaultValue(new SettingColor(0, 255, 170, 255))
@@ -703,7 +709,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> itemTracerColor = this.sgDroppedItems
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("tracer-color"))
                         .description("Tracer color for dropped items."))
                     .defaultValue(new SettingColor(0, 255, 170, 125))
@@ -724,7 +730,7 @@ public class VanityESP extends Module {
         );
     private final Setting<Integer> itemLabelRange = this.sgDroppedItems
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("label-range"))
                             .description("Maximum distance to draw labels at."))
                         .min(1)
@@ -737,7 +743,7 @@ public class VanityESP extends Module {
         );
     private final Setting<Double> itemMergeRadius = this.sgDroppedItems
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("merge-radius"))
                         .description("Stacks within this many blocks share one label. 0 labels every stack separately."))
                     .min(0.0)
@@ -750,7 +756,7 @@ public class VanityESP extends Module {
         );
     private final Setting<Double> itemLabelScale = this.sgDroppedItems
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("label-scale"))
                         .description("Size of the labels."))
                     .min(0.1)
@@ -763,7 +769,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> itemLabelColor = this.sgDroppedItems
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("label-color"))
                         .description("Text color for labels."))
                     .defaultValue(new SettingColor(0, 255, 170, 255))
@@ -772,7 +778,7 @@ public class VanityESP extends Module {
         );
     private final Setting<SettingColor> itemLabelBackground = this.sgDroppedItems
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("label-background"))
                         .description("Background color for labels. Alpha 0 draws no background."))
                     .defaultValue(new SettingColor(0, 0, 0, 120))
@@ -804,7 +810,7 @@ public class VanityESP extends Module {
         );
     private final Setting<Double> itemVolume = this.sgDroppedItems
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("volume"))
                     .min(0.0)
                     .max(10.0)
@@ -1216,7 +1222,7 @@ public class VanityESP extends Module {
     }
 
     private ShapeMode getShapeMode(boolean renderFill, boolean renderOutline) {
-        return bep.hax.util.RenderUtils.shapeMode(renderFill, renderOutline);
+        return BepRenderUtils.shapeMode(renderFill, renderOutline);
     }
 
     private void renderBanners(Render3DEvent event, ShapeMode shapeMode) {

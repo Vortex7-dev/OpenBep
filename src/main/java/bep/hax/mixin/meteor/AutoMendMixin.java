@@ -29,6 +29,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 @Mixin(
     value = {AutoMend.class},
@@ -194,7 +195,7 @@ public abstract class AutoMendMixin extends Module {
             );
         this.repairThreshold = this.sgGeneral
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("repair-threshold"))
                             .description("Stop mending when remaining damage is at or below this percentage. Increase on laggy servers to waste less XP."))
                         .defaultValue(0))

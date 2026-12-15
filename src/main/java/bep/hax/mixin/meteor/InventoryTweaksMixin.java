@@ -14,6 +14,9 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 @Mixin(
     value = {InventoryTweaks.class},
@@ -72,7 +75,7 @@ public class InventoryTweaksMixin {
         InventoryTweaksConfigHolder.setHoverEffectSetting(this.bephax$hoverEffect);
         this.bephax$hoverEffectScale = this.bephax$sgBephax
             .add(
-                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                                 .name("hover-effect-scale"))
                             .description("How much the hovered item grows."))
                         .defaultValue(1.4)
@@ -92,7 +95,7 @@ public class InventoryTweaksMixin {
         InventoryTweaksConfigHolder.setFadeSetting(this.bephax$fade);
         this.bephax$fadeDuration = this.bephax$sgBephax
             .add(
-                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                                 .name("container-fade-duration"))
                             .description("How long the fade-in takes, in seconds."))
                         .defaultValue(0.15)
@@ -126,7 +129,7 @@ public class InventoryTweaksMixin {
         InventoryTweaksConfigHolder.setLayoutButtonsInInventorySetting(this.bephax$layoutButtonsInInventory);
         this.bephax$layoutOffsetX = this.bephax$sgLayout
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("offset-x"))
                                 .description("Horizontal offset of the Save/Restock buttons from their default spot right of the container."))
                             .defaultValue(0))
@@ -137,7 +140,7 @@ public class InventoryTweaksMixin {
         InventoryTweaksConfigHolder.setLayoutOffsetXSetting(this.bephax$layoutOffsetX);
         this.bephax$layoutOffsetY = this.bephax$sgLayout
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("offset-y"))
                                 .description("Vertical offset of the Save/Restock buttons from their default spot right of the container (negative = up)."))
                             .defaultValue(0))
@@ -170,7 +173,7 @@ public class InventoryTweaksMixin {
         InventoryTweaksConfigHolder.setRestockAutoCloseSetting(this.bephax$restockAutoClose);
         this.bephax$restockMode = this.bephax$sgLayout
             .add(
-                ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+                ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                                     .name("restock-mode"))
                                 .description(
                                     "Swap: number-key swaps, one packet per move, nothing left on the cursor. Click: pick up and put down like a hand; the only mode that tops up partial stacks."
@@ -182,7 +185,7 @@ public class InventoryTweaksMixin {
         InventoryTweaksConfigHolder.setRestockModeSetting(this.bephax$restockMode);
         this.bephax$restockVerify = this.bephax$sgLayout
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("restock-verify"))
                                 .description(
                                     "Ticks to wait once nothing is left to do before checking again, to catch moves the server did not accept. Raise on a laggy server."

@@ -57,6 +57,8 @@ import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
 import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class TridentFly extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -81,7 +83,7 @@ public class TridentFly extends Module {
         );
     private final Setting<Integer> cruiseSpeed = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("cruise-speed"))
                         .description(
                             "Target average speed, blocks a second. TridentFly paces pushes and pitch to hold this average. 2b2t's chunk streaming - not the anticheat - is the real ceiling, and flying flat out outruns the loading and stalls you mid-air. 80 is a safe highway default; raise it where chunks are already loaded, 720 = no cap."
@@ -93,7 +95,7 @@ public class TridentFly extends Module {
         );
     private final Setting<Integer> cruiseHeight = this.sgGeneral
         .add(
-            new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            new IntSetting.Builder()
                 .name("cruise-height")
                 .description("Height in blocks TridentFly holds while you fly forward with no space or sneak. It climbs over the relief ahead and stays under the build limit. 0 turns it off and keeps the old hold-your-height behaviour.")
                 .defaultValue(300)
@@ -103,7 +105,7 @@ public class TridentFly extends Module {
         );
     private final Setting<Integer> climbSpeed = this.sgGeneral
         .add(
-            new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            new IntSetting.Builder()
                 .name("climb-speed")
                 .description("Blocks a second the elevator climbs while space is held. A climb slows down ahead of a roof.")
                 .defaultValue(20)
@@ -113,7 +115,7 @@ public class TridentFly extends Module {
         );
     private final Setting<Integer> diveSpeed = this.sgGeneral
         .add(
-            new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            new IntSetting.Builder()
                 .name("dive-speed")
                 .description("Blocks a second the elevator dives while sneak is held. A dive slows down near the ground and sets you down softly.")
                 .defaultValue(32)
@@ -164,7 +166,7 @@ public class TridentFly extends Module {
         );
     private final Setting<TridentFly.PushSteering> pushSteering = this.sgSteering
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("push-steering"))
                         .description(
                             "Smart: look and pushes are worked out every tick to bring your flight closest to where you steer. Elytra: pushes only add speed along the way you fly. Aimed: pushes snap you onto where you steer."
@@ -174,7 +176,7 @@ public class TridentFly extends Module {
         );
     private final Setting<Integer> turnAngle = this.sgSteering
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("turn-push-angle"))
                             .description("Aimed: a push goes out at once when where you steer is more than this many degrees off where you fly. 180 = never."))
                         .defaultValue(60))

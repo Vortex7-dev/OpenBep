@@ -18,6 +18,11 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import java.util.function.Consumer;
 import net.minecraft.util.math.BlockPos;
+import meteordevelopment.meteorclient.settings.BlockPosSetting;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.StringSetting;
 
 public class AreaLoader extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -36,7 +41,7 @@ public class AreaLoader extends Module {
         );
     public final Setting<BlockPos> startPos = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)new meteordevelopment.meteorclient.settings.BlockPosSetting.Builder()
+            ((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)new BlockPosSetting.Builder()
                                 .name("start-position"))
                             .description("The coordinates to start the rectangle at. Y Pos is ignored"))
                         .defaultValue(new BlockPos(0, 0, 0)))
@@ -45,7 +50,7 @@ public class AreaLoader extends Module {
         );
     public final Setting<BlockPos> targetPos = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)((meteordevelopment.meteorclient.settings.BlockPosSetting.Builder)new meteordevelopment.meteorclient.settings.BlockPosSetting.Builder()
+            ((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)((BlockPosSetting.Builder)new BlockPosSetting.Builder()
                                 .name("end-position"))
                             .description("The coordinates to end the rectangle at. Y Pos is ignored"))
                         .defaultValue(new BlockPos(0, 0, 0)))
@@ -54,7 +59,7 @@ public class AreaLoader extends Module {
         );
     public final Setting<Integer> rowGap = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("path-gap"))
                         .description("The amount of chunks to space between each chunk path."))
                     .defaultValue(25))
@@ -64,7 +69,7 @@ public class AreaLoader extends Module {
         );
     public final Setting<Integer> zigzagLegLength = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("zigzag-leg-length"))
                             .description("How far to travel in blocks before turning (one leg of the zigzag)."))
                         .defaultValue(5000))
@@ -75,7 +80,7 @@ public class AreaLoader extends Module {
         );
     public final Setting<Integer> zigzagRowGap = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("zigzag-row-gap"))
                             .description("How far to shift sideways in blocks between legs."))
                         .defaultValue(192))
@@ -86,7 +91,7 @@ public class AreaLoader extends Module {
         );
     public final Setting<String> saveLocation = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                             .name("save-name"))
                         .description("The name to use for the folder that saves data. Leave blank to use 'default'."))
                     .defaultValue("world"))
@@ -94,7 +99,7 @@ public class AreaLoader extends Module {
         );
     public final Setting<Boolean> disconnectOnCompletion = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("disconnect-on-completion"))
                             .description("Disconnect when the path is complete. Also turns AutoReconnect off."))
                         .defaultValue(false))
@@ -103,7 +108,7 @@ public class AreaLoader extends Module {
         );
     public final Setting<Double> boatFlySpeed = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("boat-fly-speed"))
                         .description("Speed in blocks per second for ETA calculation."))
                     .defaultValue(30.0)
@@ -123,7 +128,7 @@ public class AreaLoader extends Module {
         );
     public final Setting<Boolean> pitch40AutoFirework = this.sgFlight
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("pitch40-auto-firework"))
                             .description("Enable auto-firework in Pitch40 when using PITCH40 mode."))
                         .defaultValue(false))
@@ -132,7 +137,7 @@ public class AreaLoader extends Module {
         );
     public final Setting<Integer> spiralCornerReachDistance = this.sgFlight
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("corner-reach-distance"))
                             .description(
                                 "How close to a spiral corner (Circle: waypoint) before turning. It also turns once you pass it, so this is mainly a fallback."
@@ -145,7 +150,7 @@ public class AreaLoader extends Module {
         );
     public final Setting<Integer> spiralMaxOffTrackDistance = this.sgFlight
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("max-off-track-distance"))
                             .description("How far off the spiral path before saving state and navigating back to recover."))
                         .defaultValue(500))
@@ -156,7 +161,7 @@ public class AreaLoader extends Module {
         );
     public final Setting<Integer> circleSegmentLength = this.sgFlight
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("circle-segment-length"))
                             .description(
                                 "Blocks flown along the arc between each heading update. Smaller is a rounder circle at the cost of more frequent turns."
@@ -169,7 +174,7 @@ public class AreaLoader extends Module {
         );
     public final Setting<Integer> circleTurnStep = this.sgFlight
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("circle-turn-step"))
                             .description("Maximum degrees the heading turns per segment. Caps how sharp the turns get on the tight inner loops."))
                         .defaultValue(10))
@@ -187,7 +192,7 @@ public class AreaLoader extends Module {
         );
     public final Setting<Integer> netherWaypointDistance = this.sgNether
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("nether-waypoint-distance"))
                             .description("Distance in blocks between Baritone waypoints in the Nether. Smaller = more accurate but slower."))
                         .defaultValue(200))
@@ -201,7 +206,7 @@ public class AreaLoader extends Module {
         );
     public final Setting<Integer> netherWaypointReachDistance = this.sgNether
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("nether-reach-distance"))
                             .description("How close to a waypoint before considering it reached and moving to next."))
                         .defaultValue(100))
@@ -212,7 +217,7 @@ public class AreaLoader extends Module {
         );
     public final Setting<Boolean> showGoalWaypoint = this.sgDebug
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-goal-waypoint"))
                         .description("Create a temporary Xaero waypoint at the current goal position."))
                     .defaultValue(false))

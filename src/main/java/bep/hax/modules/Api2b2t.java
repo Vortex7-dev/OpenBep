@@ -14,6 +14,8 @@ import net.minecraft.text.Text;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.toast.SystemToast;
 import net.minecraft.client.toast.SystemToast.Type;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class Api2b2t extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -25,7 +27,7 @@ public class Api2b2t extends Module {
         );
     public final Setting<Boolean> showPrefix = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-prefix"))
                         .description("Show the [2b2t] prefix in messages."))
                     .defaultValue(true))
@@ -33,7 +35,7 @@ public class Api2b2t extends Module {
         );
     public final Setting<Integer> toastDuration = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("toast-duration"))
                             .description("How long toasts are displayed (in seconds)."))
                         .defaultValue(6))
@@ -45,7 +47,7 @@ public class Api2b2t extends Module {
         );
     public final Setting<Integer> actionBarDuration = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("action-bar-duration"))
                             .description("How long action bar messages are displayed (in seconds)."))
                         .defaultValue(10))

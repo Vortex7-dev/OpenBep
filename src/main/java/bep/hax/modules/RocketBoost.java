@@ -43,6 +43,8 @@ import net.minecraft.component.DataComponentTypes;
 import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class RocketBoost extends Module {
     private static final boolean BARITONE = baritonePresent();
@@ -72,7 +74,7 @@ public class RocketBoost extends Module {
         );
     private final Setting<Double> speed = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("speed"))
                     .description(
                         "Cap on the resulting velocity in blocks per tick (1 b/t is 72 km/h). A boost the window cannot satisfy under this cap is declined."
@@ -85,7 +87,7 @@ public class RocketBoost extends Module {
         );
     private final Setting<Double> amount = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("amount"))
                     .description(
                         "Per-axis allowance of the firework window estimate, in blocks per tick. Grim uses 1.7. Step down towards 1.6 if you rubberband while boosting."
@@ -98,7 +100,7 @@ public class RocketBoost extends Module {
         );
     private final Setting<Double> alignment = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("alignment"))
                     .description(
                         "Maximum yaw (and, in manual flight, pitch) deviation from your aim in degrees within the estimated window. ControlFly selects pitch separately."
@@ -129,7 +131,7 @@ public class RocketBoost extends Module {
         );
     private final Setting<Integer> lookahead = this.sgSafety
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("lookahead"))
                         .description("Ticks of clear space to keep ahead. The speed is capped so obstacles stay at least this far away."))
                     .defaultValue(10))

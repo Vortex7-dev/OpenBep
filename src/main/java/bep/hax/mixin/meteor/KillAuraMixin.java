@@ -54,6 +54,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
 
 @Mixin(
     value = {KillAura.class},
@@ -170,7 +171,7 @@ public abstract class KillAuraMixin extends Module {
                 .build()
         );
         this.bephax$preChargeRange = sgSwap.add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("pre-charge-range"))
                         .description("Extra blocks beyond attack range at which the weapon hold starts."))
                     .defaultValue(10.0)

@@ -17,6 +17,7 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.render.RenderUtils;
+import bep.hax.util.BepRenderUtils;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.entity.Entity;
@@ -30,6 +31,11 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.registry.RegistryKey;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EntityTypeListSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.StringSetting;
 
 public class ODMob extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -58,7 +64,7 @@ public class ODMob extends Module {
         );
     private final Setting<Set<EntityType<?>>> netherMobs = this.sgNetherMobs
         .add(
-            ((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)new meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder()
+            ((EntityTypeListSetting.Builder)((EntityTypeListSetting.Builder)new EntityTypeListSetting.Builder()
                         .name("nether-mobs"))
                     .description("Nether mobs to detect when found outside the Nether."))
                 .defaultValue(
@@ -79,7 +85,7 @@ public class ODMob extends Module {
         );
     private final Setting<Set<EntityType<?>>> overworldMobs = this.sgOverworldMobs
         .add(
-            ((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)new meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder()
+            ((EntityTypeListSetting.Builder)((EntityTypeListSetting.Builder)new EntityTypeListSetting.Builder()
                         .name("overworld-mobs"))
                     .description("Overworld mobs to detect when found outside the Overworld."))
                 .defaultValue(
@@ -127,7 +133,7 @@ public class ODMob extends Module {
         );
     private final Setting<Set<EntityType<?>>> endMobs = this.sgEndMobs
         .add(
-            ((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)((meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder)new meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder()
+            ((EntityTypeListSetting.Builder)((EntityTypeListSetting.Builder)new EntityTypeListSetting.Builder()
                         .name("end-mobs"))
                     .description("End mobs to detect when found outside the End."))
                 .defaultValue(new EntityType[]{EntityType.ENDERMITE, EntityType.SHULKER, EntityType.ENDER_DRAGON})
@@ -154,7 +160,7 @@ public class ODMob extends Module {
         );
     private final Setting<Double> soundVolume = this.sgNotifications
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("volume"))
                         .description("Volume of the notification sound."))
                     .defaultValue(1.0)
@@ -182,7 +188,7 @@ public class ODMob extends Module {
         );
     private final Setting<String> waypointEmoji = this.sgWaypoints
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                 .name("waypoint-emoji"))
                             .description("Emoji/symbol to use for waypoint display."))
                         .defaultValue("\ud83c\udf00"))
@@ -191,7 +197,7 @@ public class ODMob extends Module {
         );
     private final Setting<MapUtil.WpColor> waypointColor = this.sgWaypoints
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                                 .name("waypoint-color"))
                             .description("Color of out-of-dimension mob waypoints."))
                         .defaultValue(MapUtil.WpColor.Purple))
@@ -200,7 +206,7 @@ public class ODMob extends Module {
         );
     private final Setting<SettingColor> fillColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("side-color"))
                     .description("Fill color for out-of-dimension mobs."))
                 .defaultValue(new SettingColor(255, 100, 255, 50))
@@ -208,7 +214,7 @@ public class ODMob extends Module {
         );
     private final Setting<SettingColor> outlineColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("line-color"))
                     .description("Outline color for out-of-dimension mobs."))
                 .defaultValue(new SettingColor(255, 150, 255, 255))
@@ -228,7 +234,7 @@ public class ODMob extends Module {
         .add(((Builder)((Builder)((Builder)new Builder().name("tracers")).description("Add tracers to out-of-dimension mobs.")).defaultValue(true)).build());
     private final Setting<SettingColor> tracerColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("tracer-color"))
                     .description("Tracer color for out-of-dimension mobs."))
                 .defaultValue(new SettingColor(255, 150, 255, 125))
@@ -428,6 +434,6 @@ public class ODMob extends Module {
     }
 
     private ShapeMode getShapeMode() {
-        return bep.hax.util.RenderUtils.shapeMode((Boolean)this.renderFill.get(), (Boolean)this.renderOutline.get());
+        return BepRenderUtils.shapeMode((Boolean)this.renderFill.get(), (Boolean)this.renderOutline.get());
     }
 }

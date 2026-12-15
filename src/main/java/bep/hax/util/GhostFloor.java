@@ -24,7 +24,6 @@ import net.minecraft.network.packet.Packet;
 import net.minecraft.block.BlockState;
 import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.network.packet.s2c.play.PlayerActionResponseS2CPacket;
 import net.minecraft.client.network.PendingUpdateManager;
@@ -32,14 +31,13 @@ import net.minecraft.client.network.PendingUpdateManager;
 public final class GhostFloor {
     /** How one ghost cell is dropped into Grim's prediction. */
     public enum Recipe {
-        /** One sequence for the cell and the throwaway. This is the current behaviour. */
+        /** Same sequence for the cell and the throwaway: the second packet overwrites the first list, so the cell stays in Grim's world. */
         ORPHAN,
-        /** A new sequence for each cell packet, as the 0.6.2 changelog describes. */
+        /** New sequence for each packet: the server ack reverts the cell. Diagnostic only. */
         FRESH
     }
 
-    private static final float DOWN_PITCH = 89.9F;
-    private static final int FILLERS = 11;
+    private int aimStep;
     private static final int GRIM_READBACK_TICKS = 5;
     private static final int PER_CELL = 2;
     private static GhostFloor instance;
@@ -74,7 +72,8 @@ public final class GhostFloor {
 
     public void aimDown() {
         if (MeteorClient.mc.player != null) {
-            RotationUtils.getInstance().setRotationFullInstant(this, 35, MeteorClient.mc.player.getYaw(), 89.9F);
+            float pitch = 89.8F + (this.aimStep++ & 3) * 0.05F;
+            RotationUtils.getInstance().setRotationFullInstant(this, 35, MeteorClient.mc.player.getYaw(), pitch);
             this.spoofed = true;
         }
     }
@@ -108,21 +107,14 @@ public final class GhostFloor {
                             if (this.budget < 2) {
                                 return GhostFloor.Result.NO_BUDGET;
                             } else {
-                                RotationUtils rot = RotationUtils.getInstance();
-                                float yaw = rot.getSentYaw();
-                                float pitch = rot.getSentPitch();
                                 int realSlot = SwapManager.getInstance().getServerSlot();
                                 if (realSlot < 0) {
                                     realSlot = ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot();
                                 }
 
-                                List<Packet<?>> burst = new ArrayList<>(15);
+                                List<Packet<?>> burst = new ArrayList<>(4);
                                 if (slot != realSlot) {
                                     burst.add(new UpdateSelectedSlotC2SPacket(slot));
-                                }
-
-                                for (int i = 0; i < 11; i++) {
-                                    burst.add(new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, nextSequence(), yaw, pitch));
                                 }
 
                                 int sequence = nextSequence();

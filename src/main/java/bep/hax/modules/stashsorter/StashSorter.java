@@ -76,6 +76,8 @@ import net.minecraft.registry.Registries;
 import net.minecraft.util.hit.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class StashSorter extends Module {
     private final ContainerSession session = new ContainerSession();
@@ -105,7 +107,7 @@ public class StashSorter extends Module {
         );
     private final Setting<Integer> minShulkersForOwnChest = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("min-shulkers-for-own-chest"))
                             .description(
                                 "Boxes of one kind needed before that kind gets its own chest. Kinds under the bar share the misc/kit chest. 1 gives every kind its own."
@@ -119,7 +121,7 @@ public class StashSorter extends Module {
         );
     private final Setting<StashSorter.LooseItems> looseItems = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("loose-items"))
                         .description(
                             "Non-shulker items. Mixed Items Chest: sweep them all into one chest. Own Chests: one chest per kind past min-items-for-own-chest. Leave Alone: don't touch them."
@@ -129,7 +131,7 @@ public class StashSorter extends Module {
         );
     private final Setting<Integer> minItemsForOwnChest = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("min-items-for-own-chest"))
                             .description(
                                 "Items of one loose kind needed before it may claim an empty chest. Smaller piles stay where they are. Shulker kinds ignore this."
@@ -152,7 +154,7 @@ public class StashSorter extends Module {
         );
     private final Setting<Integer> reservedHotbarSlots = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("reserved-hotbar-slots"))
                         .description(
                             "Leftmost hotbar slots the run never touches. Keep pearls, gapples and totems there so deposit-inventory-first cannot file them into a chest."
@@ -211,7 +213,7 @@ public class StashSorter extends Module {
         );
     private final Setting<Integer> overlayRange = this.sgOverlay
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("overlay-range"))
                             .description("How far the overlay reaches."))
                         .defaultValue(24))
@@ -223,7 +225,7 @@ public class StashSorter extends Module {
         );
     private final Setting<Integer> openDelay = this.sgTiming
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("open-delay"))
                         .description("Ticks to wait for a container's contents after clicking it. Raise it on a laggy server."))
                     .defaultValue(4))
@@ -233,7 +235,7 @@ public class StashSorter extends Module {
         );
     private final Setting<Integer> settleDelay = this.sgTiming
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("settle-delay"))
                         .description(
                             "Extra ticks standing still before a container is clicked, since anticheats flag clicks made while moving. 0 still waits for one clean tick."
@@ -245,7 +247,7 @@ public class StashSorter extends Module {
         );
     private final Setting<Integer> moveDelay = this.sgTiming
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("move-delay"))
                         .description("Ticks to settle between one leg of the run and the next."))
                     .defaultValue(2))

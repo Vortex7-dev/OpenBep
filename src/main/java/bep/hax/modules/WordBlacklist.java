@@ -11,6 +11,7 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.StringListSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
+import meteordevelopment.meteorclient.settings.BoolSetting;
 
 public class WordBlacklist extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -24,7 +25,7 @@ public class WordBlacklist extends Module {
         );
     private final Setting<Boolean> wholeWords = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("whole-words"))
                             .description("Match a word only where it stands alone. Off also matches it inside longer words."))
                         .defaultValue(true))
@@ -33,7 +34,7 @@ public class WordBlacklist extends Module {
         );
     private final Setting<Boolean> dropMessages = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("drop-messages"))
                             .description(
                                 "Hide a whole chat message or direct message that holds a word listed without a replacement, instead of only taking the word out."
@@ -44,7 +45,7 @@ public class WordBlacklist extends Module {
         );
     private final Setting<Boolean> chat = this.sgWhere
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("chat"))
                             .description("Filter received chat."))
                         .defaultValue(true))
@@ -53,7 +54,7 @@ public class WordBlacklist extends Module {
         );
     private final Setting<Boolean> directMessages = this.sgWhere
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("direct-messages"))
                             .description("Filter the conversations shown in LiveMessage windows. The saved history keeps the real text."))
                         .defaultValue(true))
@@ -62,7 +63,7 @@ public class WordBlacklist extends Module {
         );
     private final Setting<Boolean> nametags = this.sgWhere
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("nametags"))
                             .description("Filter player, entity and item names above heads, vanilla's and the Nametags module's."))
                         .defaultValue(true))
@@ -71,7 +72,7 @@ public class WordBlacklist extends Module {
         );
     private final Setting<Boolean> signs = this.sgWhere
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("signs"))
                             .description("Filter the text drawn on signs and hanging signs."))
                         .defaultValue(true))

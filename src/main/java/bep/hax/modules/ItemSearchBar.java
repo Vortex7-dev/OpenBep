@@ -20,6 +20,7 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.misc.Keybind;
 import meteordevelopment.meteorclient.utils.render.RenderUtils;
+import bep.hax.util.BepRenderUtils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
@@ -42,6 +43,10 @@ import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.registry.Registries;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.KeybindSetting;
 
 public class ItemSearchBar extends Module {
     private final WeakHashMap<ItemStack, Boolean> highlightCache = new WeakHashMap<>();
@@ -64,7 +69,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Boolean> caseSensitive = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("case-sensitive"))
                             .description("Whether the search should be case sensitive."))
                         .defaultValue(false))
@@ -73,7 +78,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Boolean> splitQueries = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("split-queries"))
                             .description("Split search queries by commas. Disable to treat commas literally."))
                         .defaultValue(true))
@@ -82,7 +87,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Boolean> searchItemName = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("search-item-name"))
                             .description("Search in item display names."))
                         .defaultValue(true))
@@ -91,7 +96,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Boolean> searchItemType = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("search-item-type"))
                             .description("Search in item type names."))
                         .defaultValue(true))
@@ -100,7 +105,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Boolean> searchLore = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("search-lore"))
                             .description("Search in item lore/tooltip text."))
                         .defaultValue(true))
@@ -109,7 +114,7 @@ public class ItemSearchBar extends Module {
         );
     public final Setting<SettingColor> highlightColor = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("highlight-color"))
                     .description("Color to highlight matching items."))
                 .defaultValue(new SettingColor(134, 219, 255, 203))
@@ -117,7 +122,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Boolean> ownInventory = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("inventory-highlight"))
                         .description("Highlight items in player inventory."))
                     .defaultValue(true))
@@ -125,7 +130,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Boolean> showSearchField = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-search-field"))
                         .description("Show search input field on top of container windows."))
                     .defaultValue(true))
@@ -133,7 +138,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Boolean> chestTrackerIntegration = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("chest-tracker-integration"))
                         .description("Automatically search in ChestTracker when searching items."))
                     .defaultValue(true))
@@ -141,7 +146,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Keybind> clickToSearchKey = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)((meteordevelopment.meteorclient.settings.KeybindSetting.Builder)new meteordevelopment.meteorclient.settings.KeybindSetting.Builder()
+            ((KeybindSetting.Builder)((KeybindSetting.Builder)((KeybindSetting.Builder)((KeybindSetting.Builder)new KeybindSetting.Builder()
                                 .name("click-to-search-key"))
                             .description("Key/button to click an item to search for it."))
                         .defaultValue(Keybind.fromButton(2)))
@@ -150,7 +155,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Integer> fieldWidth = this.sgGUI
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("field-width"))
                         .description("Width of the search field."))
                     .defaultValue(87))
@@ -162,7 +167,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Integer> fieldHeight = this.sgGUI
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("field-height"))
                         .description("Height of the search field."))
                     .defaultValue(12))
@@ -174,7 +179,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Integer> offsetX = this.sgGUI
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("offset-x"))
                         .description("Horizontal offset from container edge."))
                     .defaultValue(85))
@@ -186,7 +191,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Integer> offsetY = this.sgGUI
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("offset-y"))
                         .description("Vertical offset from container top (negative = above container)."))
                     .defaultValue(-18))
@@ -198,7 +203,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Boolean> highlightItemFrames = this.sgItemFrames
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("highlight-item-frames"))
                         .description("Highlight item frames containing matching items in the world."))
                     .defaultValue(true))
@@ -206,7 +211,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Integer> frameRenderDistance = this.sgItemFrames
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("render-distance"))
                             .description("Maximum distance to highlight item frames (blocks)."))
                         .defaultValue(256))
@@ -217,7 +222,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<SettingColor> frameFillColor = this.sgItemFrames
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("fill-color"))
                         .description("Fill color for item frame highlight."))
                     .defaultValue(new SettingColor(0, 38, 255, 50))
@@ -226,7 +231,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<SettingColor> frameOutlineColor = this.sgItemFrames
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("outline-color"))
                         .description("Outline color for item frame highlight."))
                     .defaultValue(new SettingColor(58, 172, 255, 255))
@@ -235,7 +240,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Boolean> frameRenderFill = this.sgItemFrames
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("render-fill"))
                             .description("Render fill of item frame highlight."))
                         .defaultValue(true))
@@ -244,7 +249,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Boolean> frameRenderOutline = this.sgItemFrames
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("render-outline"))
                             .description("Render outline of item frame highlight."))
                         .defaultValue(true))
@@ -253,7 +258,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<Boolean> frameRenderTracer = this.sgItemFrames
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("tracers"))
                             .description("Draw tracers to matching item frames."))
                         .defaultValue(false))
@@ -262,7 +267,7 @@ public class ItemSearchBar extends Module {
         );
     private final Setting<SettingColor> frameTracerColor = this.sgItemFrames
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("tracer-color"))
                         .description("Color of tracers to item frames."))
                     .defaultValue(new SettingColor(255, 255, 0, 125))
@@ -636,7 +641,7 @@ public class ItemSearchBar extends Module {
     }
 
     private ShapeMode getShapeMode(boolean renderFill, boolean renderOutline) {
-        return bep.hax.util.RenderUtils.shapeMode(renderFill, renderOutline);
+        return BepRenderUtils.shapeMode(renderFill, renderOutline);
     }
 
     private boolean matchesItemForFrame(ItemStack stack, String query) {

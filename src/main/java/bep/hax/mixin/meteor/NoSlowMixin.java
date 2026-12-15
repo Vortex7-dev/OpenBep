@@ -37,6 +37,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 @Mixin(
     value = {NoSlow.class},
@@ -90,7 +92,7 @@ public abstract class NoSlowMixin {
         NoSlowConfigHolder.setModeSetting(this.bephax$grimMode);
         this.bephax$grimWebBypass = this.sgGeneral
             .add(
-                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("grim-web-bypass"))
                             .description("Automatically mine the cobweb you are looking at while inside it, using normal mining progress."))
                         .defaultValue(false))
@@ -98,7 +100,7 @@ public abstract class NoSlowMixin {
             );
         this.bephax$strictMode = this.sgGeneral
             .add(
-                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                     .name("strict-mode"))
                                 .description("Strict NCP bypass for ground slowdowns"))
                             .defaultValue(true))
@@ -107,7 +109,7 @@ public abstract class NoSlowMixin {
             );
         this.bephax$disableOnElytra = this.sgGeneral
             .add(
-                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("disable-on-elytra"))
                             .description("Disables NoSlow while flying with an elytra"))
                         .defaultValue(true))
@@ -115,7 +117,7 @@ public abstract class NoSlowMixin {
             );
         this.bephax$unslowedTicks = this.sgGeneral
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                         .name("unslowed-ticks"))
                                     .description(
                                         "Unslowed ticks between each slowed one. 1 is the only value Grim cannot flag; above that you rely on violation decay."
@@ -129,7 +131,7 @@ public abstract class NoSlowMixin {
             );
         this.bephax$sprintWhileUsing = this.sgGeneral
             .add(
-                ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                     .name("sprint-while-using"))
                                 .description(
                                     "Allow starting a sprint while using an item. Exempt in the pinned Grim check on native 26.2; translated versions may differ."
@@ -141,7 +143,7 @@ public abstract class NoSlowMixin {
         NoSlowConfigHolder.setSprintWhileUsingSetting(this.bephax$sprintWhileUsing);
         SettingGroup experimental = ((NoSlow)(Object)this).settings.createGroup("Experimental", false);
         Setting<Boolean> bed = experimental.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("experimental-bed-noslow"))
                             .description(
                                 "Bed-top NoSlow experiment, unverified live. Requires native 26.2 protocol, DutyCycle, unslowed-ticks 1, strict-mode off and NoSlow alone."
@@ -151,7 +153,7 @@ public abstract class NoSlowMixin {
                 .build()
         );
         Setting<Boolean> debug = experimental.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("experimental-bed-debug"))
                             .description(
                                 "Log relative input, movement and eligibility, also with the experiment off. Rate limited; no coordinates or item identities."

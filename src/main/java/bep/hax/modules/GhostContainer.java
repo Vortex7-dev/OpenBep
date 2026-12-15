@@ -11,6 +11,8 @@ import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.PlayerScreenHandler;
 import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class GhostContainer extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -21,7 +23,7 @@ public class GhostContainer extends Module {
         );
     public final Setting<Integer> buttonWidth = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("button-width"))
                         .description("Width of the ghost-close button."))
                     .defaultValue(54))
@@ -31,7 +33,7 @@ public class GhostContainer extends Module {
         );
     public final Setting<Integer> offsetX = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("offset-x"))
                         .description("Horizontal offset from the container's top-left corner."))
                     .defaultValue(94))
@@ -40,7 +42,7 @@ public class GhostContainer extends Module {
         );
     public final Setting<Integer> offsetY = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("offset-y"))
                         .description("Vertical offset from the container's top-left corner."))
                     .defaultValue(-92))
@@ -49,7 +51,7 @@ public class GhostContainer extends Module {
         );
     public final Setting<Boolean> interceptClosePacket = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("intercept-close-packet"))
                         .description("Cancel every container close packet while active, so ESC and E also ghost-close."))
                     .defaultValue(false))
@@ -57,7 +59,7 @@ public class GhostContainer extends Module {
         );
     public final Setting<Boolean> notify = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("notify"))
                         .description("Print a chat message when a container is left open server-side."))
                     .defaultValue(true))

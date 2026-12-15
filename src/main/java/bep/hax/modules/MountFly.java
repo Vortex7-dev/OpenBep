@@ -31,6 +31,9 @@ import net.minecraft.network.packet.s2c.play.EntityPositionS2CPacket;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.registry.Registries;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class MountFly extends Module {
     private static final double FLOAT_THRESHOLD = 0.03125;
@@ -70,7 +73,7 @@ public class MountFly extends Module {
         );
     private final Setting<MountFly.Bypass> bypass = this.sgGeneral
         .add(
-            new meteordevelopment.meteorclient.settings.EnumSetting.Builder<MountFly.Bypass>()
+            new EnumSetting.Builder<MountFly.Bypass>()
                 .name("bypass")
                 .description(
                     "What covers the flight. NaN: sends NaN steering input through ViaFabricPlus's legacy steer packet, mobs only (needs a 1.21.1 or lower target). PigStack: boats only, on any protocol. Flies only while a mob in your boat carries a rider (a saddled pig with a second player on it), at about 2 blocks per tick whatever speed is set, and leaves the boat to vanilla without that stack. None: no cover."
@@ -84,7 +87,7 @@ public class MountFly extends Module {
         );
     private final Setting<Integer> nanDelay = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("nan-delay"))
                                 .description("Ordinary input ticks between NaN inputs."))
                             .defaultValue(0))
@@ -107,7 +110,7 @@ public class MountFly extends Module {
         );
     private final Setting<Boolean> pathLook = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("path-look"))
                         .description("On a #mount run, turn the camera toward the path so the mount faces where it flies; a boat's hull turns the same way."))
                     .defaultValue(true))

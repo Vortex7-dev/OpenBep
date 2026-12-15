@@ -33,6 +33,8 @@ import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
 import net.minecraft.registry.Registries;
 import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Handler;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class MacroRecorder extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -40,7 +42,7 @@ public class MacroRecorder extends Module {
         .add(((Builder)((Builder)((Builder)new Builder().name("macro-name")).description("Name for the saved macro file.")).defaultValue("macro")).build());
     private final Setting<Boolean> recordMovement = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("record-movement"))
                         .description("Record position and rotation changes."))
                     .defaultValue(true))
@@ -48,7 +50,7 @@ public class MacroRecorder extends Module {
         );
     private final Setting<Boolean> recordGuiClicks = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("record-gui-clicks"))
                         .description("Record inventory and GUI slot clicks."))
                     .defaultValue(true))
@@ -56,7 +58,7 @@ public class MacroRecorder extends Module {
         );
     private final Setting<Boolean> recordInteractions = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("record-interactions"))
                         .description("Record block and entity interactions."))
                     .defaultValue(true))
@@ -64,7 +66,7 @@ public class MacroRecorder extends Module {
         );
     private final Setting<Boolean> recordChat = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("record-chat"))
                         .description("Record chat messages sent."))
                     .defaultValue(false))
@@ -72,7 +74,7 @@ public class MacroRecorder extends Module {
         );
     private final Setting<Boolean> skipIdle = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("skip-idle"))
                         .description(
                             "Saves the macro without its idle ticks (nothing pressed or sent and nothing moving), so it plays faster. Pauses ended by a push, a teleport or a screen opening are kept, and the recorded click spacing stays known to the player."
@@ -82,7 +84,7 @@ public class MacroRecorder extends Module {
         );
     private final Setting<Integer> autoStopTicks = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("auto-stop-ticks"))
                         .description("Automatically stop recording after this many ticks (0 = disabled)."))
                     .defaultValue(0))

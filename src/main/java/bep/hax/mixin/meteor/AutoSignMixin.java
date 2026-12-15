@@ -23,6 +23,8 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.StringSetting;
 
 @Mixin(
     value = {AutoSign.class},
@@ -103,7 +105,7 @@ public abstract class AutoSignMixin extends Module {
             );
         this.line1 = this.bephaxGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+                ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                     .name("line-1"))
                                 .description("First line of the sign. Use %r% for random chars (e.g., %rrr% = 3 random)."))
                             .defaultValue(""))
@@ -112,7 +114,7 @@ public abstract class AutoSignMixin extends Module {
             );
         this.line2 = this.bephaxGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+                ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                     .name("line-2"))
                                 .description("Second line of the sign."))
                             .defaultValue(""))
@@ -121,7 +123,7 @@ public abstract class AutoSignMixin extends Module {
             );
         this.line3 = this.bephaxGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+                ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                     .name("line-3"))
                                 .description("Third line of the sign."))
                             .defaultValue(""))
@@ -130,7 +132,7 @@ public abstract class AutoSignMixin extends Module {
             );
         this.line4 = this.bephaxGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+                ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                     .name("line-4"))
                                 .description("Fourth line of the sign."))
                             .defaultValue(""))
@@ -145,7 +147,7 @@ public abstract class AutoSignMixin extends Module {
             );
         this.baseDelay = this.bephaxGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("base-delay"))
                                 .description("Base delay in ticks before sending sign (20 ticks = 1 second)."))
                             .defaultValue(15))
@@ -156,7 +158,7 @@ public abstract class AutoSignMixin extends Module {
             );
         this.maxRandomDelay = this.bephaxGroup
             .add(
-                ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+                ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                     .name("max-random-delay"))
                                 .description("Maximum additional random delay in ticks."))
                             .defaultValue(10))

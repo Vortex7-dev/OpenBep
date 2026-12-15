@@ -8306,4 +8306,9 @@
 "Clear rows needed above the highway floor. A block in one of them counts as a wall.": "Rangées libres exigées au-dessus du sol du highway. Un bloc dans l'une d'elles compte comme un mur.",
 "Stop the module after a fall of this many blocks without a ghost block under you.": "Arrêter le module après une chute de ce nombre de blocs sans bloc ghost sous vous.",
 "Log every plant attempt, its result and the landing phase.": "Journaliser chaque tentative de pose, son résultat et la phase d'atterrissage."
+,"Highway snaps your yaw to the closest 45-degree direction when the module starts, turns you to it, and keeps steering along it while bouncing.": "Highway aligne votre yaw sur la direction multiple de 45 degrés la plus proche au lancement du module, vous tourne vers elle et garde la trajectoire pendant les rebonds.",
+"Hold forward for you while bouncing, so you fly along a highway without pressing W. Stuck notice uses this too.": "Maintient la touche avant à votre place pendant les rebonds, pour longer une highway sans appuyer sur W. L'alerte de blocage s'utilise aussi avec ceci.",
+"Tell you in chat when auto-walk has not moved you horizontally for 20 ticks.": "Vous prévient dans le chat quand auto-walk ne vous a pas déplacé horizontalement pendant 20 ticks.",
+"Also play a ping when the stuck notice fires.": "Joue aussi un ping quand l'alerte de blocage se déclenche.",
+"Bounce is not moving; you may be stuck.": "Le bounce n'avance plus ; vous êtes peut-être bloqué."
 }

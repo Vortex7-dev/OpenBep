@@ -49,6 +49,9 @@ import net.minecraft.item.equipment.trim.ArmorTrim;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.screen.sync.ComponentChangesHash.ComponentHasher;
 import org.jetbrains.annotations.Nullable;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class AutoSmith extends Module {
     private final SettingGroup trimSettings = this.settings.createGroup("Armor Trims");
@@ -62,7 +65,7 @@ public class AutoSmith extends Module {
         );
     private final Setting<Integer> packetLimit = this.modeSettings
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("packet-limit"))
                             .description("Max packets to send at once in Packet mode. Decrease if getting kicked."))
                         .visible(() -> ((AutoSmith.ModuleMode)this.moduleMode.get()).equals(AutoSmith.ModuleMode.Packet)))
@@ -75,7 +78,7 @@ public class AutoSmith extends Module {
         .add(((Builder)((Builder)new Builder().name("smithing-mode")).defaultValue(AutoSmith.SmithingMode.Upgrade)).build());
     private final Setting<Boolean> overwriteTrims = this.modeSettings
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("overwrite-trims"))
                             .description("Trim armor pieces which already contain a different trim pattern or material."))
                         .defaultValue(false))
@@ -170,7 +173,7 @@ public class AutoSmith extends Module {
     private final Setting<Boolean> closeOnDone = this.settings
         .getDefaultGroup()
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("close-screen"))
                         .description("Automatically close the crafting screen when no more gear can be upgraded."))
                     .defaultValue(true))
@@ -179,7 +182,7 @@ public class AutoSmith extends Module {
     private final Setting<Boolean> disableOnDone = this.settings
         .getDefaultGroup()
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("disable-on-done"))
                         .description("Automatically disable the module when no more gear can be upgraded."))
                     .defaultValue(false))
@@ -188,7 +191,7 @@ public class AutoSmith extends Module {
     private final Setting<Boolean> pingOnDone = this.settings
         .getDefaultGroup()
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("sound-ping"))
                         .description("Play a sound cue when no more gear can be trimmed or upgraded."))
                     .defaultValue(true))
@@ -197,7 +200,7 @@ public class AutoSmith extends Module {
     private final Setting<Double> pingVolume = this.settings
         .getDefaultGroup()
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("ping-volume"))
                     .visible(this.pingOnDone::get))
                 .sliderMin(0.0)

@@ -4,6 +4,7 @@ import bep.hax.gui.theme.BepGuiTheme;
 import meteordevelopment.meteorclient.gui.tabs.TabScreen;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
+import meteordevelopment.meteorclient.settings.StringSetting;
 
 public class RailTheme extends BepGuiTheme {
     public static final String NAME = "BepHax Rail";
@@ -15,7 +16,7 @@ public class RailTheme extends BepGuiTheme {
         );
     public final Setting<String> lastCategory = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                 .name("last-category"))
                             .description("Last opened category."))
                         .defaultValue(""))

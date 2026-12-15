@@ -20,6 +20,12 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.util.Language;
 import net.minecraft.component.ComponentMap;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.StringSetting;
 
 public class ItemCounterHud extends HudElement {
     public static final HudElementInfo<ItemCounterHud> INFO = new HudElementInfo(
@@ -31,7 +37,7 @@ public class ItemCounterHud extends HudElement {
         .add(((Builder)((Builder)new Builder().name("items")).description("Items to track and display in the HUD.")).build());
     private final Setting<Boolean> showTitle = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-title"))
                         .description("Display the HUD title."))
                     .defaultValue(false))
@@ -39,7 +45,7 @@ public class ItemCounterHud extends HudElement {
         );
     private final Setting<String> titleText = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                 .name("title-text"))
                             .description("Custom title text."))
                         .defaultValue("Item Counter"))
@@ -48,7 +54,7 @@ public class ItemCounterHud extends HudElement {
         );
     private final Setting<Boolean> showZero = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-zero"))
                         .description("Show items with zero count."))
                     .defaultValue(false))
@@ -56,7 +62,7 @@ public class ItemCounterHud extends HudElement {
         );
     private final Setting<Boolean> showTotal = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-total"))
                         .description("Show total count of all tracked items."))
                     .defaultValue(false))
@@ -64,7 +70,7 @@ public class ItemCounterHud extends HudElement {
         );
     private final Setting<ItemCounterHud.Layout> layout = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("layout"))
                         .description("Layout of the displayed items."))
                     .defaultValue(ItemCounterHud.Layout.Vertical))
@@ -72,7 +78,7 @@ public class ItemCounterHud extends HudElement {
         );
     private final Setting<Double> itemScale = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("item-scale"))
                     .description("Scale of the item icons."))
                 .defaultValue(1.0)
@@ -83,7 +89,7 @@ public class ItemCounterHud extends HudElement {
         );
     private final Setting<Double> textScale = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("text-scale"))
                     .description("Scale of the count text."))
                 .defaultValue(1.0)
@@ -94,7 +100,7 @@ public class ItemCounterHud extends HudElement {
         );
     private final Setting<SettingColor> textColor = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("text-color"))
                     .description("Color of the count text."))
                 .defaultValue(new SettingColor(255, 255, 255, 255))
@@ -102,7 +108,7 @@ public class ItemCounterHud extends HudElement {
         );
     private final Setting<SettingColor> zeroColor = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("zero-color"))
                         .description("Color for items with zero count."))
                     .defaultValue(new SettingColor(128, 128, 128, 255))
@@ -111,7 +117,7 @@ public class ItemCounterHud extends HudElement {
         );
     private final Setting<SettingColor> lowCountColor = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("low-count-color"))
                     .description("Color for items with low count."))
                 .defaultValue(new SettingColor(255, 100, 100, 255))
@@ -119,7 +125,7 @@ public class ItemCounterHud extends HudElement {
         );
     private final Setting<Integer> lowCountThreshold = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("low-count-threshold"))
                         .description("Threshold for low count warning."))
                     .defaultValue(10))
@@ -130,7 +136,7 @@ public class ItemCounterHud extends HudElement {
         );
     private final Setting<Boolean> textShadow = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("text-shadow"))
                         .description("Render shadow behind the text."))
                     .defaultValue(true))
@@ -138,7 +144,7 @@ public class ItemCounterHud extends HudElement {
         );
     private final Setting<Boolean> showStackCount = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-stack-count"))
                         .description("Show count in stacks (e.g., 2.5 stacks)."))
                     .defaultValue(false))
@@ -146,7 +152,7 @@ public class ItemCounterHud extends HudElement {
         );
     private final Setting<Boolean> showItemName = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-item-name"))
                         .description("Show item name next to count."))
                     .defaultValue(false))
@@ -154,7 +160,7 @@ public class ItemCounterHud extends HudElement {
         );
     private final Setting<Integer> maxItemsPerRow = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("max-items-per-row"))
                             .description("Maximum items per row in grid layout."))
                         .defaultValue(8))

@@ -14,6 +14,7 @@ import meteordevelopment.orbit.EventHandler;
 import net.minecraft.network.packet.s2c.play.HealthUpdateS2CPacket;
 import net.minecraft.client.gui.screen.DeathScreen;
 import net.minecraft.network.packet.s2c.play.DeathMessageS2CPacket;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
 
 public class GhostMode extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -27,7 +28,7 @@ public class GhostMode extends Module {
         );
     private final Setting<Double> healthValue = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("health-value"))
                         .description("Health value to maintain while in ghost mode."))
                     .defaultValue(20.0)

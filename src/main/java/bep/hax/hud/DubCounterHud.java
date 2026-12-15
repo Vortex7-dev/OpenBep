@@ -39,6 +39,9 @@ import net.minecraft.block.entity.SmokerBlockEntity;
 import net.minecraft.block.entity.FurnaceBlockEntity;
 import net.minecraft.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.block.entity.CrafterBlockEntity;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
 
 public class DubCounterHud extends HudElement {
     public static final HudElementInfo<DubCounterHud> INFO = new HudElementInfo(
@@ -53,7 +56,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> showTitle = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-title"))
                         .description("Display the HUD title."))
                     .defaultValue(true))
@@ -61,7 +64,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> showChestBreakdown = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-chest-breakdown"))
                         .description("Show single and double chest counts (S:X D:X)."))
                     .defaultValue(false))
@@ -69,7 +72,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> showShulkerBreakdown = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-shulker-breakdown"))
                         .description("Display shulker boxes broken down by color."))
                     .defaultValue(false))
@@ -77,7 +80,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> sortShulkersByCount = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("sort-shulkers-by-count"))
                             .description("Sort shulker colors by count (highest first)."))
                         .defaultValue(true))
@@ -86,7 +89,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> showTotalValue = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-total-value"))
                         .description("Show estimated total storage slots."))
                     .defaultValue(true))
@@ -94,7 +97,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> compactMode = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("compact-mode"))
                         .description("Show counts in a more compact format."))
                     .defaultValue(false))
@@ -102,7 +105,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> showZeroCounts = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("show-zero-counts"))
                         .description("Always show toggled containers even when count is 0."))
                     .defaultValue(false))
@@ -110,7 +113,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> countChests = this.sgContainers
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("chests"))
                         .description("Count regular and trapped chests."))
                     .defaultValue(true))
@@ -118,7 +121,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> countBarrels = this.sgContainers
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("barrels"))
                         .description("Count barrels."))
                     .defaultValue(true))
@@ -126,7 +129,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> countShulkers = this.sgContainers
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("shulker-boxes"))
                         .description("Count shulker boxes."))
                     .defaultValue(true))
@@ -134,7 +137,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> countEnderChests = this.sgContainers
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("ender-chests"))
                         .description("Count ender chests."))
                     .defaultValue(true))
@@ -142,7 +145,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> countHoppers = this.sgContainers
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("hoppers"))
                         .description("Count hoppers (valuable for farms)."))
                     .defaultValue(true))
@@ -150,7 +153,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> countDroppers = this.sgContainers
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("droppers"))
                         .description("Count droppers."))
                     .defaultValue(false))
@@ -158,7 +161,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> countDispensers = this.sgContainers
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("dispensers"))
                         .description("Count dispensers."))
                     .defaultValue(false))
@@ -166,7 +169,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> countFurnaces = this.sgContainers
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("furnaces"))
                         .description("Count furnaces (includes blast furnaces and smokers)."))
                     .defaultValue(false))
@@ -174,7 +177,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> countBrewingStands = this.sgContainers
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("brewing-stands"))
                         .description("Count brewing stands."))
                     .defaultValue(false))
@@ -182,7 +185,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> countLecterns = this.sgContainers
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("lecterns"))
                         .description("Count lecterns (book holders)."))
                     .defaultValue(false))
@@ -190,7 +193,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> countCrafters = this.sgContainers
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("crafters"))
                         .description("Count crafters (auto-crafting blocks)."))
                     .defaultValue(false))
@@ -198,7 +201,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> countDecoratedPots = this.sgContainers
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("decorated-pots"))
                         .description("Count decorated pots."))
                     .defaultValue(false))
@@ -206,7 +209,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Double> textScale = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("text-scale"))
                     .description("Scale of the text."))
                 .defaultValue(1.0)
@@ -217,7 +220,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<SettingColor> titleColor = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("title-color"))
                     .description("Color of the title text."))
                 .defaultValue(new SettingColor(255, 255, 255, 255))
@@ -225,7 +228,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<SettingColor> textColor = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("text-color"))
                     .description("Color of the count text."))
                 .defaultValue(new SettingColor(200, 200, 200, 255))
@@ -233,7 +236,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<SettingColor> shulkerTextColor = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("shulker-text-color"))
                     .description("Color of the shulker count text."))
                 .defaultValue(new SettingColor(255, 200, 100, 255))
@@ -241,7 +244,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<SettingColor> valueTextColor = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                         .name("value-text-color"))
                     .description("Color of the value text."))
                 .defaultValue(new SettingColor(100, 255, 100, 255))
@@ -249,7 +252,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> textShadow = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("text-shadow"))
                         .description("Render shadow behind the text."))
                     .defaultValue(true))
@@ -257,7 +260,7 @@ public class DubCounterHud extends HudElement {
         );
     private final Setting<Boolean> rainbowTitle = this.sgDisplay
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("rainbow-title"))
                         .description("Rainbow colored title."))
                     .defaultValue(false))

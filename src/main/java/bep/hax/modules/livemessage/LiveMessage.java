@@ -22,6 +22,10 @@ import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.gui.screen.ChatScreen;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.StringSetting;
 
 public class LiveMessage extends Module {
     public static final Logger LOG = LoggerFactory.getLogger("Livemessage");
@@ -37,7 +41,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<Boolean> hideMessages = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("hide-messages"))
                         .description("Hide DMs from main chat."))
                     .defaultValue(true))
@@ -45,7 +49,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<Boolean> readOnReply = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("read-on-reply"))
                         .description("Mark messages as read when you reply."))
                     .defaultValue(true))
@@ -53,7 +57,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<Double> guiScale = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("gui-scale"))
                     .description("GUI scale for Livemessage windows."))
                 .defaultValue(1.0)
@@ -64,7 +68,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<Boolean> enableBlur = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("enable-blur"))
                         .description("Enable blur overlay when profile picture is enlarged."))
                     .defaultValue(false))
@@ -72,7 +76,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<Boolean> fadeAnimation = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("fade-animation"))
                         .description("Smoothly fade the whole GUI in when you open it and out when you close it."))
                     .defaultValue(true))
@@ -80,7 +84,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<Double> fadeDuration = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("fade-duration"))
                         .description("How long the GUI fade in/out takes, in seconds."))
                     .defaultValue(0.2)
@@ -91,7 +95,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<Integer> defaultChatWidth = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("default-chat-width"))
                         .description("Default width of chat windows."))
                     .defaultValue(400))
@@ -103,7 +107,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<Integer> defaultChatHeight = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("default-chat-height"))
                         .description("Default height of chat windows."))
                     .defaultValue(300))
@@ -115,7 +119,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<Boolean> openOnChatKey = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("open-on-chat-key"))
                         .description("Open Livemessage GUI when pressing the chat key."))
                     .defaultValue(false))
@@ -123,7 +127,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<Boolean> toastsEnabled = this.sgNotifications
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("toasts"))
                         .description("Show toast notifications for new DMs."))
                     .defaultValue(true))
@@ -131,7 +135,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<Boolean> soundsEnabled = this.sgNotifications
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("sounds"))
                         .description("Play notification sounds for new DMs."))
                     .defaultValue(true))
@@ -140,7 +144,7 @@ public class LiveMessage extends Module {
     private final SettingGroup sgIrc = this.settings.createGroup("IRC");
     public final Setting<Boolean> ircEnabled = this.sgIrc
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("irc"))
                         .description("Enable IRC chat functionality."))
                     .defaultValue(true))
@@ -148,7 +152,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<Boolean> ircUseCustomServer = this.sgIrc
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("use-custom-irc-server"))
                             .description("Connect to a custom IRC server instead of the official BepHax server."))
                         .defaultValue(false))
@@ -157,7 +161,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<String> ircServerUrl = this.sgIrc
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                     .name("irc-server-url"))
                                 .description("WebSocket URL for custom IRC server."))
                             .defaultValue("wss://irc.example.com"))
@@ -167,7 +171,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<String> ircChannel = this.sgIrc
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                     .name("irc-channel"))
                                 .description("IRC channel to join."))
                             .defaultValue("#chat"))
@@ -177,7 +181,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<String> ircChannelPassword = this.sgIrc
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                     .name("irc-channel-password"))
                                 .description("Password for the IRC channel (leave empty if none)."))
                             .defaultValue(""))
@@ -187,7 +191,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<String> ircNickname = this.sgIrc
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                     .name("irc-nickname"))
                                 .description("Nickname for custom IRC server (leave empty to use MC username)."))
                             .defaultValue(""))
@@ -197,7 +201,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<String> ircServerPassword = this.sgIrc
         .add(
-            ((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)((meteordevelopment.meteorclient.settings.StringSetting.Builder)new meteordevelopment.meteorclient.settings.StringSetting.Builder()
+            ((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)((StringSetting.Builder)new StringSetting.Builder()
                                     .name("irc-server-password"))
                                 .description("Password for the IRC server (leave empty if none)."))
                             .defaultValue(""))
@@ -207,7 +211,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<Boolean> ircShowJoinLeave = this.sgIrc
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("irc-show-join-leave"))
                             .description("Show join/leave messages in IRC."))
                         .defaultValue(false))
@@ -216,7 +220,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<Boolean> ircSoundNotifications = this.sgIrc
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("irc-sound-notifications"))
                             .description("Play sound for IRC mentions."))
                         .defaultValue(false))
@@ -225,7 +229,7 @@ public class LiveMessage extends Module {
         );
     public final Setting<Boolean> ircToastNotifications = this.sgIrc
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("irc-toast-notifications"))
                             .description("Show toast notifications for IRC mentions."))
                         .defaultValue(false))

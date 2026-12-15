@@ -61,6 +61,10 @@ import net.minecraft.registry.Registries;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.util.ActionResult.Success;
 import net.minecraft.util.ActionResult.SwingSource;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class MacroPlayer extends Module {
     private volatile AnvilScreenHandler renameMenu;
@@ -77,7 +81,7 @@ public class MacroPlayer extends Module {
         .add(((Builder)((Builder)((Builder)new Builder().name("macro-name")).description("Name of the macro file to play.")).defaultValue("macro")).build());
     private final Setting<Boolean> loop = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("loop"))
                         .description("Loop playback when reaching the end."))
                     .defaultValue(true))
@@ -85,7 +89,7 @@ public class MacroPlayer extends Module {
         );
     private final Setting<Integer> loopDelay = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("loop-delay"))
                         .description("Ticks to wait between loops."))
                     .defaultValue(20))
@@ -95,7 +99,7 @@ public class MacroPlayer extends Module {
         );
     private final Setting<Boolean> skipIdle = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("skip-idle"))
                         .description(
                             "Plays faster by dropping the recording's idle ticks: nothing pressed or sent and nothing moving. Pauses the world ended (a push, a teleport, a screen opening while screen-verify is off) are kept, and container clicks stay as far apart as recorded or container-click-delay, whichever is less."
@@ -105,7 +109,7 @@ public class MacroPlayer extends Module {
         );
     private final Setting<Boolean> screenVerify = this.sgSafety
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("screen-verify"))
                         .description("Verify correct screen is open before GUI clicks."))
                     .defaultValue(true))
@@ -113,7 +117,7 @@ public class MacroPlayer extends Module {
         );
     private final Setting<Integer> screenWaitTicks = this.sgSafety
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                             .name("screen-wait-ticks"))
                         .description("Max ticks to wait for expected screen to appear."))
                     .defaultValue(20))
@@ -123,7 +127,7 @@ public class MacroPlayer extends Module {
         );
     private final Setting<Double> positionTolerance = this.sgSafety
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("position-tolerance"))
                     .description("Max position drift in blocks before stopping playback."))
                 .defaultValue(2.0)
@@ -133,7 +137,7 @@ public class MacroPlayer extends Module {
         );
     private final Setting<Boolean> stopOnDeath = this.sgSafety
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("stop-on-death"))
                         .description("Stop playback when the player dies."))
                     .defaultValue(true))
@@ -141,7 +145,7 @@ public class MacroPlayer extends Module {
         );
     private final Setting<Boolean> requireNearOrigin = this.sgSafety
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("require-near-origin"))
                         .description("Require being near the recording origin to start playback."))
                     .defaultValue(true))
@@ -149,7 +153,7 @@ public class MacroPlayer extends Module {
         );
     private final Setting<Boolean> baritoneToOrigin = this.sgSafety
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("baritone-to-origin"))
                             .description("Use Baritone to walk to the recording origin before each playback cycle."))
                         .defaultValue(false))
@@ -158,7 +162,7 @@ public class MacroPlayer extends Module {
         );
     private final Setting<Double> originRadius = this.sgSafety
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("origin-radius"))
                         .description("Max distance from origin to allow starting without Baritone."))
                     .defaultValue(3.0)
@@ -169,7 +173,7 @@ public class MacroPlayer extends Module {
         );
     private final Setting<Boolean> rotationJitter = this.sgRealism
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("rotation-jitter"))
                         .description("Add slight random jitter to rotations."))
                     .defaultValue(false))
@@ -177,7 +181,7 @@ public class MacroPlayer extends Module {
         );
     private final Setting<Double> jitterAmount = this.sgRealism
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("jitter-amount"))
                         .description("Max degrees of random rotation jitter."))
                     .defaultValue(0.5)
@@ -188,7 +192,7 @@ public class MacroPlayer extends Module {
         );
     private final Setting<Boolean> renderOrigin = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("render-origin"))
                         .description("Render the recording origin position in the world."))
                     .defaultValue(true))
@@ -196,7 +200,7 @@ public class MacroPlayer extends Module {
         );
     private final Setting<SettingColor> originColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("origin-color"))
                         .description("Color of the origin marker."))
                     .defaultValue(new SettingColor(0, 255, 0, 100))
@@ -205,7 +209,7 @@ public class MacroPlayer extends Module {
         );
     private final Setting<SettingColor> originLineColor = this.sgRender
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder()
                             .name("origin-line-color"))
                         .description("Line color of the origin marker."))
                     .defaultValue(new SettingColor(0, 255, 0, 255))

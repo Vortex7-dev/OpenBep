@@ -12,8 +12,10 @@ import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
+import net.minecraft.util.PlayerInput;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import java.util.Objects;
 
 /**
  * Jumps in mid-air on a block that only the anticheat sees.
@@ -24,6 +26,7 @@ public class GrimGhostJump extends Module {
     private static final double REACH = 4.5;
     private static final int CELL_CAP = 1024;
     private static final int JUMP_COOLDOWN_TICKS = 4;
+    private static boolean jumpInputPending;
 
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
     private final Setting<Double> maxFall = this.sgGeneral
@@ -93,6 +96,10 @@ public class GrimGhostJump extends Module {
             this.lastY = Double.NaN;
         }
 
+        if (this.cooldown > 0) {
+            this.cooldown--;
+        }
+
         GhostFloor floor = GhostFloor.getInstance();
         this.trackFall();
         if (this.fall > (Double)this.maxFall.get()) {
@@ -140,9 +147,6 @@ public class GrimGhostJump extends Module {
 
         boolean have = this.cells.contains(cell.asLong())
             || !this.mc.world.getBlockState(cell).getCollisionShape(this.mc.world, cell).isEmpty();
-        if (this.cooldown > 0) {
-            this.cooldown--;
-        }
 
         if (phase == GhostLanding.Phase.NOW && !have && this.cooldown == 0) {
             this.note("planting");
@@ -163,9 +167,18 @@ public class GrimGhostJump extends Module {
         }
     }
 
+    public static PlayerInput applyJumpInput(PlayerInput original) {
+        if (!jumpInputPending) {
+            return original;
+        }
+
+        jumpInputPending = false;
+        return new PlayerInput(original.forward(), original.backward(), original.left(), original.right(), true, original.sneak(), original.sprint());
+    }
+
     private void jump(BlockPos cell) {
         this.mc.player.jump();
-        this.mc.options.jumpKey.setPressed(false);
+        jumpInputPending = true;
         this.fall = 0.0;
         this.cooldown = JUMP_COOLDOWN_TICKS;
         this.jumps++;
@@ -193,7 +206,7 @@ public class GrimGhostJump extends Module {
     }
 
     private void note(String why) {
-        if (!(Boolean)this.ghostDebug.get() || java.util.Objects.equals(why, this.idle)) {
+        if (!(Boolean)this.ghostDebug.get() || Objects.equals(why, this.idle)) {
             this.idle = why;
             return;
         }
@@ -207,6 +220,7 @@ public class GrimGhostJump extends Module {
     }
 
     private void reset() {
+        jumpInputPending = false;
         this.fall = 0.0;
         this.lastY = Double.NaN;
         this.cooldown = 0;

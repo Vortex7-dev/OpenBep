@@ -25,6 +25,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.block.BlockState;
 import net.minecraft.util.hit.BlockHitResult;
+import meteordevelopment.meteorclient.settings.BoolSetting;
 
 public class Stripper extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -58,7 +59,7 @@ public class Stripper extends Module {
         );
     private final Setting<Boolean> autoMine = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("auto-mine"))
                         .description("Automatically mine the stripped log"))
                     .defaultValue(true))

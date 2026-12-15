@@ -39,6 +39,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
 
 @Mixin(
     value = {AutoTrap.class},
@@ -112,7 +114,7 @@ public abstract class AutoTrapMixin extends Module {
                 .build()
         );
         this.bephax$alignTolerance = sg.add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("align-tolerance"))
                         .description(
                             "Degrees of aim error tolerated before clicking a real face. Grim raytraces the whole block, so a loose value still lands and places sooner."
@@ -124,7 +126,7 @@ public abstract class AutoTrapMixin extends Module {
                 .build()
         );
         this.bephax$waitForSentAim = sg.add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("wait-for-sent-aim"))
                             .description(
                                 "Click a real face only after the look the server already received hits it, one tick later per block. Only needed where Grim cancels places; 2b2t does not."

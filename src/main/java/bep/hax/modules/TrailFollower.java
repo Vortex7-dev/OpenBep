@@ -37,6 +37,9 @@ import xaeroplus.event.ChunkDataEvent;
 import xaeroplus.module.ModuleManager;
 import xaeroplus.module.impl.OldChunks;
 import xaeroplus.module.impl.PaletteNewChunks;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
 
 public class TrailFollower extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -58,7 +61,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<TrailFollower.TrailEndBehavior> trailEndBehavior = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("trail-end-behavior"))
                         .description("What to do when the trail ends."))
                     .defaultValue(TrailFollower.TrailEndBehavior.DISABLE))
@@ -66,7 +69,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<Double> trailEndYaw = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("trail-end-yaw"))
                         .description("The direction to go after the trail is abandoned."))
                     .defaultValue(0.0)
@@ -76,7 +79,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<TrailFollower.OverworldFlightMode> overworldFlightMode = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("overworld-flight-mode"))
                         .description("How TrailFollower flies in the Overworld. TRIDENT uses TridentFly. OTHER enables nothing and only turns your yaw towards the trail."))
                     .defaultValue(TrailFollower.OverworldFlightMode.PITCH40))
@@ -84,7 +87,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<TrailFollower.NetherPathMode> netherPathMode = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("nether-path-mode"))
                         .description(
                             "How TrailFollower paths with Baritone in the Nether. AVERAGE paths far along the route heading, OTHER paths to the end of the planned route."
@@ -94,7 +97,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<Boolean> pitch40Firework = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                                 .name("auto-firework"))
                             .description(
                                 "Raise Pitch40's Rockets mode from Off to Keep while the trail is followed, so a rocket holds the corridor through turns, and put it back afterwards."
@@ -105,7 +108,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<Double> rotateScaling = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("rotate-scaling"))
                     .description("Scaling of how fast the yaw changes. 1 = instant, 0 = doesn't change"))
                 .defaultValue(0.15)
@@ -114,7 +117,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<Boolean> oppositeDimension = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("opposite-dimension"))
                         .description("Follow trails from the opposite dimension. Requires that dimension already loaded in XaeroPlus."))
                     .defaultValue(false))
@@ -122,7 +125,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<Boolean> autoElytra = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("auto-start-baritone-elytra"))
                         .description("Starts baritone elytra for you."))
                     .defaultValue(true))
@@ -131,7 +134,7 @@ public class TrailFollower extends Module {
     private final SettingGroup sgAdvanced = this.settings.createGroup("Advanced", false);
     public final Setting<Double> pathDistance = this.sgAdvanced
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("path-distance"))
                     .description("Distance ahead in your facing direction to add trail positions. Ignored when following the Overworld from the Nether."))
                 .defaultValue(500.0)
@@ -140,7 +143,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<TrailFollower.FollowMode> flightMethod = this.sgAdvanced
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("flight-method"))
                         .description("How the goals are used. Leave on AUTO unless you want yaw lock in the Nether, for example."))
                     .defaultValue(TrailFollower.FollowMode.AUTO))
@@ -148,7 +151,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<Double> forwardConeAngle = this.sgAdvanced
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("forward-cone-angle"))
                     .description(
                         "During initial detection, only count trail chunks within this angle of where you faced when enabling. 90 = ahead only, 180 = all around."
@@ -180,7 +183,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<Double> lateralPenalty = this.sgAdvanced
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("lateral-penalty"))
                     .description(
                         "How much a sideways route target counts against it per chunk of offset. Lower turns into side branches more readily, higher holds the heading."
@@ -192,7 +195,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<TrailFollower.DirectionWeighting> directionWeighting = this.sgAdvanced
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("direction-weighting"))
                         .description(
                             "Which branch to prefer at a trail split. LEFT favours targets left of your heading, RIGHT to the right, NONE takes the straightest."
@@ -212,7 +215,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<Boolean> only112 = this.sgAdvanced
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("follow-only-1.12"))
                         .description("Will only follow 1.12 chunks and will ignore other ones."))
                     .defaultValue(false))
@@ -220,7 +223,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<Double> chunkFoundTimeout = this.sgAdvanced
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("chunk-found-timeout"))
                     .description("Milliseconds without a route ahead before weaving side to side to let the world load. Raise on laggy servers."))
                 .defaultValue(8000.0)
@@ -230,7 +233,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<TrailFollower.SearchBehavior> searchBehavior = this.sgAdvanced
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("search-behavior"))
                         .description(
                             "When no route ahead is known: SWEEP weaves around the heading, CIRCLE spins in place, STRAIGHT holds the heading. Baritone mode treats CIRCLE as STRAIGHT."
@@ -240,7 +243,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<Double> sweepAngle = this.sgAdvanced
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("sweep-angle"))
                         .description("Starting sweep amplitude off the heading. Widens up to 90 degrees the longer no route appears."))
                     .defaultValue(35.0)
@@ -251,7 +254,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<Double> circlingDegPerTick = this.sgAdvanced
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("Circling-degrees-per-tick"))
                     .description("The amount of degrees to change per tick while searching (circle spin rate / sweep speed)."))
                 .defaultValue(2.0)
@@ -261,7 +264,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<Double> trailTimeout = this.sgAdvanced
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("trail-timeout"))
                     .description("The amount of MS without a chunk found to stop following the trail."))
                 .defaultValue(30000.0)
@@ -271,7 +274,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<Double> maxTrailDeviation = this.sgAdvanced
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("max-trail-deviation"))
                     .description("Route targets more than this many degrees off your actual travel direction are ignored, so a dead end cannot turn you back."))
                 .defaultValue(110.0)
@@ -281,7 +284,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<Double> maxTurnRate = this.sgAdvanced
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                         .name("max-turn-rate"))
                     .description("Maximum degrees per second the committed heading can change, so a burst of sideways chunks cannot whip it around."))
                 .defaultValue(45.0)
@@ -291,7 +294,7 @@ public class TrailFollower extends Module {
         );
     public final Setting<Boolean> discordWebhook = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
                             .name("discord-webhook"))
                         .description("Post progress updates to the webhook configured in the BepHax tab."))
                     .defaultValue(false))

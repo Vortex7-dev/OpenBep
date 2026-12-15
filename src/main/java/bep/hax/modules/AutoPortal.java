@@ -43,6 +43,8 @@ import net.minecraft.util.math.Direction.Axis;
 import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
 
 public class AutoPortal extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -62,7 +64,7 @@ public class AutoPortal extends Module {
         );
     private final Setting<ShapeMode> shapeMode = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                             .name("shape-mode"))
                         .description("How the box is rendered."))
                     .defaultValue(ShapeMode.Both))
@@ -70,14 +72,14 @@ public class AutoPortal extends Module {
         );
     private final Setting<SettingColor> sideColor = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)new ColorSetting.Builder()
                     .name("side-color"))
                 .defaultValue(new SettingColor(100, 100, 255, 10))
                 .build()
         );
     private final Setting<SettingColor> lineColor = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.ColorSetting.Builder)new meteordevelopment.meteorclient.settings.ColorSetting.Builder()
+            ((ColorSetting.Builder)new ColorSetting.Builder()
                     .name("line-color"))
                 .defaultValue(new SettingColor(100, 100, 255, 255))
                 .build()
