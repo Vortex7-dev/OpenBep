@@ -125,6 +125,10 @@ public class DeepSwapManager {
         if (MeteorClient.mc.player == null || MeteorClient.mc.getNetworkHandler() == null || MeteorClient.mc.interactionManager == null || !this.context.ready()) {
             return false;
         } else if (invSlot >= 9 && invSlot < 36) {
+            if (InventoryManager.getInstance().slotPendingForInventory(MeteorClient.mc.player.playerScreenHandler, invSlot)) {
+                return false;
+            }
+
             DeepSwapManager.Session session = this.session(owner);
             if (session != null && session.restoring) {
                 return false;
@@ -626,6 +630,8 @@ public class DeepSwapManager {
             return false;
         } else if (((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot() == slot || slot == ChestSwapGlide.reservedPairSlot()) {
             return false;
+        } else if (InventoryManager.getInstance().slotPendingForInventory(MeteorClient.mc.player.playerScreenHandler, slot)) {
+            return false;
         } else {
             return this.heldByOther(owner, slot) ? false : !this.isReservedByOther(owner, slot);
         }
@@ -900,27 +906,36 @@ public class DeepSwapManager {
     private boolean click(DeepSwapManager.Session session, int invSlot) {
         if (this.heldByOther(session.owner, session.hotbarSlot)) {
             return false;
-        } else {
-            PlayerScreenHandler menu = MeteorClient.mc.player.playerScreenHandler;
-            ItemStack source = MeteorClient.mc.player.getInventory().getStack(invSlot).copy();
-            ItemStack hotbar = MeteorClient.mc.player.getInventory().getStack(session.hotbarSlot).copy();
-            this.clickedThisTick = true;
-            if (!InventoryManager.getInstance().click(menu, invSlot, session.hotbarSlot, SlotActionType.SWAP)) {
-                if (MeteorClient.mc.player != null && MeteorClient.mc.player.currentScreenHandler == menu) {
-                    MeteorClient.mc.player.getInventory().setStack(invSlot, source);
-                    MeteorClient.mc.player.getInventory().setStack(session.hotbarSlot, hotbar);
-                }
+        }
 
-                return false;
-            } else {
-                boolean exchanged = ItemStack.areEqual(MeteorClient.mc.player.getInventory().getStack(session.hotbarSlot), source)
-                    && ItemStack.areEqual(MeteorClient.mc.player.getInventory().getStack(invSlot), hotbar);
-                if (!exchanged) {
-                    LogUtil.warn("Deep swap refused: the dispatched click did not exchange the expected stacks.");
-                }
+        if (MeteorClient.mc.player == null) {
+            return false;
+        }
 
-                return exchanged;
+        PlayerScreenHandler menu = MeteorClient.mc.player.playerScreenHandler;
+        // InventoryManager.click already guards invSlot; also guard the hotbar slot this swap writes to.
+        if (InventoryManager.getInstance().slotPendingForInventory(menu, session.hotbarSlot)) {
+            return false;
+        }
+
+        ItemStack source = MeteorClient.mc.player.getInventory().getStack(invSlot).copy();
+        ItemStack hotbar = MeteorClient.mc.player.getInventory().getStack(session.hotbarSlot).copy();
+        this.clickedThisTick = true;
+        if (!InventoryManager.getInstance().click(menu, invSlot, session.hotbarSlot, SlotActionType.SWAP)) {
+            if (MeteorClient.mc.player.currentScreenHandler == menu) {
+                MeteorClient.mc.player.getInventory().setStack(invSlot, source);
+                MeteorClient.mc.player.getInventory().setStack(session.hotbarSlot, hotbar);
             }
+
+            return false;
+        } else {
+            boolean exchanged = ItemStack.areEqual(MeteorClient.mc.player.getInventory().getStack(session.hotbarSlot), source)
+                && ItemStack.areEqual(MeteorClient.mc.player.getInventory().getStack(invSlot), hotbar);
+            if (!exchanged) {
+                LogUtil.warn("Deep swap refused: the dispatched click did not exchange the expected stacks.");
+            }
+
+            return exchanged;
         }
     }
 
