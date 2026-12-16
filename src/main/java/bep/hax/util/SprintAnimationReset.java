@@ -1,5 +1,6 @@
 package bep.hax.util;
 
+import bep.hax.config.BepSettings;
 import bep.hax.managers.SwapManager;
 import java.util.ArrayDeque;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -56,7 +57,6 @@ public final class SprintAnimationReset {
     private final Module module;
     private final Setting<Boolean> keepSprint;
     private final Setting<Boolean> enabled;
-    private final Setting<Boolean> diagnostics;
     private final SprintAnimationReset.State state = new SprintAnimationReset.State();
     private final SprintAnimationReset.Trace trace = new SprintAnimationReset.Trace();
     private final AtomicInteger notices = new AtomicInteger();
@@ -74,16 +74,15 @@ public final class SprintAnimationReset {
     private SprintAnimationReset.Phase reportPhase = SprintAnimationReset.Phase.BETWEEN;
     private SprintAnimationReset.Reason reportReason = SprintAnimationReset.Reason.BASELINE;
 
-    private SprintAnimationReset(Module module, Setting<Boolean> keepSprint, Setting<Boolean> enabled, Setting<Boolean> diagnostics) {
+    private SprintAnimationReset(Module module, Setting<Boolean> keepSprint, Setting<Boolean> enabled) {
         this.module = module;
         this.keepSprint = keepSprint;
         this.enabled = enabled;
-        this.diagnostics = diagnostics;
         MeteorClient.EVENT_BUS.subscribe(this);
     }
 
-    public static void configure(Module module, Setting<Boolean> keepSprint, Setting<Boolean> enabled, Setting<Boolean> diagnostics) {
-        instance = new SprintAnimationReset(module, keepSprint, enabled, diagnostics);
+    public static void configure(Module module, Setting<Boolean> keepSprint, Setting<Boolean> enabled) {
+        instance = new SprintAnimationReset(module, keepSprint, enabled);
     }
 
     public static void invalidate() {
@@ -161,7 +160,7 @@ public final class SprintAnimationReset {
             this.state.reset();
         }
 
-        this.trace.enable(this.module.isActive() && (Boolean)this.diagnostics.get());
+        this.trace.enable(this.module.isActive() && BepSettings.debug());
         int pending = this.notices.getAndSet(0);
         if (pending != 0) {
             this.state.quiet(SprintAnimationReset.Reason.UNCERTAIN);

@@ -202,7 +202,8 @@ public abstract class CrystalAuraMixin extends Module {
                 this.bephax$holdTicks = 0;
             } else if (!this.bephax$noSpoofContext()) {
                 if (!SwapManager.getInstance().isForeignSession(this, 30)) {
-                    RotationUtils.getInstance().setRotationSilentDirect(this, 30, this.bephax$holdYaw, this.bephax$holdPitch, BepSettings.aimTurnSpeed());
+                    // Same tick as the hold: an instant aim keeps the look exact instead of easing back over several ticks.
+                    RotationUtils.getInstance().setRotationSilentInstant(this, 30, this.bephax$holdYaw, this.bephax$holdPitch);
                 }
             }
         }
@@ -619,8 +620,30 @@ public abstract class CrystalAuraMixin extends Module {
                     }
                 }
 
-                this.bephax$rotateTo(aim);
-                ci.cancel();
+                float[] rot = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), aim);
+                RotationUtils rm = RotationUtils.getInstance();
+                // Aim and place in the same tick only when the turn fits the speed cap: past it the look
+                // would land on the server after the interaction packet, so the place waits a tick instead.
+                double speed = BepSettings.aimTurnSpeed();
+                boolean fits = Math.abs(MathHelper.wrapDegrees(rot[0] - rm.getServerYaw())) <= speed
+                    && Math.abs(rot[1] - rm.getServerPitch()) <= speed;
+                if (!fits) {
+                    this.bephax$rotateTo(aim);
+                    ci.cancel();
+                    return;
+                }
+
+                this.bephax$holdYaw = rot[0];
+                this.bephax$holdPitch = rot[1];
+                if (!rm.setRotationSilentInstant(this, 30, rot[0], rot[1])) {
+                    ci.cancel();
+                    return;
+                }
+
+                this.bephax$holdTicks = BEPHAX$AIM_HOLD_TICKS;
+                if (BepSettings.debug()) {
+                    this.info("Crystal Aura: aimed and placed in one tick at %s.", new Object[]{result.getBlockPos().toShortString()});
+                }
             }
         }
     }

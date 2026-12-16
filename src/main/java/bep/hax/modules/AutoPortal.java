@@ -87,6 +87,7 @@ public class AutoPortal extends Module {
     private static final double REACH = 4.5;
     private static final int PLACE_CONFIRM_TICKS = 5;
     private static final int MAX_LIGHT_ATTEMPTS = 10;
+    private static final int STUCK_TIMEOUT_TICKS = 200;
     private static final int BREAK_TIMEOUT_TICKS = 200;
     private static final int MAX_BREAK_ATTEMPTS = 3;
     private final List<BlockPos> portalBlocks = new ArrayList<>();
@@ -96,6 +97,7 @@ public class AutoPortal extends Module {
     private int delay = 0;
     private int lightCooldown = 0;
     private int lightAttempts = 0;
+    private int stuckTicks = 0;
     private BlockPos breakingPos;
     private int breakTicks;
     private boolean breakingThisTick;
@@ -133,6 +135,7 @@ public class AutoPortal extends Module {
                 this.delay = 0;
                 this.lightCooldown = 0;
                 this.lightAttempts = 0;
+                this.stuckTicks = 0;
                 Direction forward = this.mc.player.getHorizontalFacing();
                 Direction right = forward.rotateYClockwise();
                 BlockPos standingPos = this.mc.player.getBlockPos();
@@ -220,6 +223,7 @@ public class AutoPortal extends Module {
         this.delay = 0;
         this.lightCooldown = 0;
         this.lightAttempts = 0;
+        this.stuckTicks = 0;
     }
 
     private void tickBreaking() {
@@ -264,6 +268,7 @@ public class AutoPortal extends Module {
 
                 MiningInput.getInstance().release(this);
                 this.breakingPos = null;
+                this.stuckTicks = 0;
             }
         }
     }
@@ -280,7 +285,12 @@ public class AutoPortal extends Module {
                     if (!this.breakingThisTick && this.breakingPos == null) {
                         List<BlockPos> missing = this.getMissingBlocks();
                         if (missing.isEmpty()) {
+                            this.stuckTicks = 0;
                             this.tryFinishPortal();
+                        } else if (++this.stuckTicks >= STUCK_TIMEOUT_TICKS) {
+                            this.error("AutoPortal: no progress for 10 s, giving up.", new Object[0]);
+                            this.toggle();
+                            return;
                         } else {
                             this.delay++;
                             if (this.delay >= BepSettings.placeDelay()) {
@@ -324,6 +334,7 @@ public class AutoPortal extends Module {
 
                                             this.placeCooldown.put(pos, 5);
                                             this.delay = 0;
+                                            this.stuckTicks = 0;
                                             return;
                                         }
                                     }
@@ -458,7 +469,7 @@ public class AutoPortal extends Module {
                 return false;
             } else {
                 float[] rotations = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), hit.getPos());
-                return rotation.setRotationSilent(this, priority, rotations[0], rotations[1], BepSettings.aimTurnSpeed())
+                return rotation.setRotationSilentInstant(this, priority, rotations[0], rotations[1])
                         && rotation.isRotating()
                         && rotation.isAlignedFor(this)
                     ? GrimUtils.sentAimHitsBlock(hit.getBlockPos(), this.interactionRange())

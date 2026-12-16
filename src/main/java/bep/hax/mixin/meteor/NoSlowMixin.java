@@ -152,17 +152,7 @@ public abstract class NoSlowMixin {
                     .onChanged(v -> NoSlowConfigHolder.resetBedExperiment()))
                 .build()
         );
-        Setting<Boolean> debug = experimental.add(
-            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
-                                .name("experimental-bed-debug"))
-                            .description(
-                                "Log relative input, movement and eligibility, also with the experiment off. Rate limited; no coordinates or item identities."
-                            ))
-                        .defaultValue(false))
-                    .onChanged(NoSlowConfigHolder::setBedDebugEnabled))
-                .build()
-        );
-        NoSlowConfigHolder.configureBedExperiment(bed, debug, this.items, this.bephax$strictMode, this.bephax$unslowedTicks);
+        NoSlowConfigHolder.configureBedExperiment(bed, this.items, this.bephax$strictMode, this.bephax$unslowedTicks);
     }
 
     @Inject(

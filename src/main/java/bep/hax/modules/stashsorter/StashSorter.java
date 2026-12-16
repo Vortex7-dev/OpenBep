@@ -71,6 +71,9 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.block.BarrelBlock;
 import net.minecraft.screen.ScreenHandlerType;
 import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.world.RaycastContext;
+import net.minecraft.world.RaycastContext.FluidHandling;
+import net.minecraft.world.RaycastContext.ShapeType;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.hit.HitResult.Type;
@@ -1703,6 +1706,9 @@ public class StashSorter extends Module {
             } else if (!this.turnTowards(hit.getPos())) {
                 this.alignTicks = 0;
                 return StashSorter.OpenStep.WAITING;
+            } else if (!this.lookingAt(hit)) {
+                this.alignTicks = 0;
+                return StashSorter.OpenStep.WAITING;
             } else if (this.alignTicks++ < 1) {
                 return StashSorter.OpenStep.WAITING;
             } else {
@@ -1733,6 +1739,18 @@ public class StashSorter extends Module {
     private void releaseMovement() {
         this.nav().stop();
         ContainerSession.stopMovement();
+    }
+
+    private boolean lookingAt(BlockHitResult hit) {
+        Vec3d eye = this.mc.player.getEyePos();
+        Vec3d end = eye.add(
+            RotationUtils.getRotationVector(this.mc.player.getPitch(), this.mc.player.getYaw())
+                .multiply(this.mc.player.getBlockInteractionRange())
+        );
+        BlockHitResult look = this.mc
+            .world
+            .raycast(new RaycastContext(eye, end, ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
+        return look.getType() == Type.BLOCK && look.getBlockPos().equals(hit.getBlockPos());
     }
 
     private boolean turnTowards(Vec3d point) {

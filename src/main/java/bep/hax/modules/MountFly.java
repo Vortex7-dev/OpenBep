@@ -334,9 +334,11 @@ public class MountFly extends Module {
             } else {
                 if ((Boolean)this.pathLook.get() && direction.horizontalLength() > 0.1) {
                     float yaw = (float)Math.toDegrees(Math.atan2(-direction.x, direction.z));
-                    this.mc.player.setYaw(turnToward(this.mc.player.getYaw(), yaw));
+                    // turnToward goes the short way round: wrapping first keeps the target within +/-180
+                    // of the current look, so the delta never crosses the 360 seam.
+                    this.mc.player.setYaw(turnToward(this.mc.player.getYaw(), MathHelper.wrapDegrees(yaw)));
                     if (e instanceof AbstractBoatEntity) {
-                        e.setYaw(turnToward(e.getYaw(), yaw));
+                        e.setYaw(turnToward(e.getYaw(), MathHelper.wrapDegrees(yaw)));
                     }
                 }
 

@@ -1796,13 +1796,6 @@ public class AutoRegear extends Module {
             if (this.managedPlace()) {
                 this.state = AutoRegear.RegearState.PLACING_ECHEST;
                 this.timer = 0;
-            } else if (this.stateTickCounter > 40) {
-                if (BepSettings.debug()) {
-                    this.info("Rotation timeout, placing anyway", new Object[0]);
-                }
-
-                this.state = AutoRegear.RegearState.PLACING_ECHEST;
-                this.timer = 2;
             } else {
                 BlockPos groundPos = this.echestPos.down();
                 Vec3d groundCenter = Vec3d.of(groundPos).add(0.5, 0.5, 0.5);
@@ -1863,6 +1856,18 @@ public class AutoRegear extends Module {
                         BlockHitResult placeHit = new BlockHitResult(
                             Vec3d.of(groundPos).add(0.5, 1.0, 0.5), Direction.UP, groundPos, false
                         );
+                        if (!this.lookAtReal(placeHit.getPos())) {
+                            this.timer = 1;
+                            return;
+                        }
+
+                        Vec3d eyePos = this.mc.player.getEyePos();
+                        BlockHitResult check = this.mc.world.raycast(new RaycastContext(eyePos, placeHit.getPos(), ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
+                        if (check.getType() != Type.BLOCK || !check.getBlockPos().equals(groundPos)) {
+                            this.timer = 1;
+                            return;
+                        }
+
                         this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, placeHit);
                         if (BepSettings.debug()) {
                             this.info("Placing ender chest", new Object[0]);
@@ -2424,20 +2429,21 @@ public class AutoRegear extends Module {
                         this.state = AutoRegear.RegearState.CHECK_NEXT_SHULKER;
                         this.placementAttempts = 0;
                     } else {
-                        Vec3d groundCenter = Vec3d.of(groundPos).add(0.5, 1.0, 0.5);
-                        Vec3d eyePos = this.mc.player.getEyePos();
-                        Vec3d lookVec = groundCenter.subtract(eyePos);
-                        double deltaX = lookVec.x;
-                        double deltaY = lookVec.y;
-                        double deltaZ = lookVec.z;
-                        double horizontalDist = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
-                        float targetYaw = (float)Math.toDegrees(Math.atan2(-deltaX, deltaZ));
-                        float targetPitch = (float)Math.toDegrees(Math.atan2(-deltaY, horizontalDist));
-                        this.mc.player.setYaw(targetYaw);
-                        this.mc.player.setPitch(targetPitch);
                         BlockHitResult placeHit = new BlockHitResult(
                             Vec3d.of(groundPos).add(0.5, 1.0, 0.5), Direction.UP, groundPos, false
                         );
+                        if (!this.lookAtReal(placeHit.getPos())) {
+                            this.timer = 1;
+                            return;
+                        }
+
+                        Vec3d eyePos = this.mc.player.getEyePos();
+                        BlockHitResult check = this.mc.world.raycast(new RaycastContext(eyePos, placeHit.getPos(), ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
+                        if (check.getType() != Type.BLOCK || !check.getBlockPos().equals(groundPos)) {
+                            this.timer = 1;
+                            return;
+                        }
+
                         this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, placeHit);
                         if (BepSettings.debug()) {
                             this.info("Placing shulker", new Object[0]);
@@ -4649,7 +4655,7 @@ public class AutoRegear extends Module {
 
     private boolean aimedAt(float yaw, float pitch) {
         RotationUtils rot = RotationUtils.getInstance();
-        return !rot.setRotationSilent(this, 35, yaw, pitch, BepSettings.aimTurnSpeed()) ? false : rot.isRotating() && rot.isAlignedFor(this, 3.0);
+        return !rot.setRotationSilentInstant(this, 35, yaw, pitch) ? false : rot.isRotating() && rot.isAlignedFor(this, 3.0);
     }
 
     private boolean aimedAt(Vec3d point) {

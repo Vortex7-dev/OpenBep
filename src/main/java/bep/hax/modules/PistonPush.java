@@ -571,7 +571,8 @@ public class PistonPush extends Module {
             if (air == null) {
                 return null;
             } else if (facing == null) {
-                return new PistonPush.Placement(air, 0.0F, 0.0F, false, null);
+                float[] look = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), air.getPos());
+                return new PistonPush.Placement(air, look[0], look[1], true, null);
             } else {
                 Vec3d eye = this.mc.player.getEyePos();
                 PistonPushPlanner.Aim aim = placedFirst == null ? null : PistonPushPlanner.aimedClick(eye, pos, facing, this.reach(), placedFirst);
@@ -589,9 +590,28 @@ public class PistonPush extends Module {
         }
     }
 
+    private boolean aimHits(BlockPos pos) {
+        RotationUtils rot = RotationUtils.getInstance();
+        Vec3d eye = this.mc.player.getEyePos();
+        double reach = this.reach();
+        float[][] looks = new float[][]{{rot.getServerYaw(), rot.getServerPitch()}, {rot.getSentYaw(), rot.getSentPitch()}};
+
+        for (float[] look : looks) {
+            Vec3d end = eye.add(RotationUtils.getRotationVector(look[1], look[0]).multiply(reach));
+            BlockHitResult hit = this.mc.world.raycast(new RaycastContext(eye, end, ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
+            if (hit.getType() == Type.BLOCK && hit.getBlockPos().equals(pos)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private BlockHitResult confirmedHit(PistonPush.Placement placement, BlockPos pos, Direction facing, ItemStack stack, Hand hand) {
         RotationUtils rot = RotationUtils.getInstance();
         if (facing != null && !PistonPushPlanner.rotationsFace(facing, rot.getServerYaw(), rot.getServerPitch(), rot.getSentYaw(), rot.getSentPitch())) {
+            return null;
+        } else if (placement.hit() == null || !this.aimHits(placement.hit().getBlockPos())) {
             return null;
         } else {
             BlockState desired = this.desired(stack, facing);

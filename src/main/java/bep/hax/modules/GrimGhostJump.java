@@ -1,6 +1,7 @@
 package bep.hax.modules;
 
 import bep.hax.Bep;
+import bep.hax.config.BepSettings;
 import bep.hax.util.GhostFloor;
 import bep.hax.util.GhostLanding;
 import java.util.LinkedHashSet;
@@ -37,14 +38,6 @@ public class GrimGhostJump extends Module {
                 .defaultValue(6.0)
                 .min(1.0)
                 .sliderRange(1.0, 20.0)
-                .build()
-        );
-    private final Setting<Boolean> ghostDebug = this.sgGeneral
-        .add(
-            new BoolSetting.Builder()
-                .name("ghost-debug")
-                .description("Log every plant attempt, its result and the landing phase.")
-                .defaultValue(false)
                 .build()
         );
 
@@ -158,7 +151,7 @@ public class GrimGhostJump extends Module {
                 }
 
                 this.jump(cell);
-            } else if ((Boolean)this.ghostDebug.get()) {
+            } else if (BepSettings.debug()) {
                 this.info("Ghost jump: miss %s - %s.", new Object[]{cell.toShortString(), this.reason(result, floor)});
             }
         } else {
@@ -182,7 +175,7 @@ public class GrimGhostJump extends Module {
         this.fall = 0.0;
         this.cooldown = JUMP_COOLDOWN_TICKS;
         this.jumps++;
-        if ((Boolean)this.ghostDebug.get()) {
+        if (BepSettings.debug()) {
             this.info("Ghost jump: #%d jumped on a ghost block at %s.", new Object[]{this.jumps, cell.toShortString()});
         }
     }
@@ -206,7 +199,7 @@ public class GrimGhostJump extends Module {
     }
 
     private void note(String why) {
-        if (!(Boolean)this.ghostDebug.get() || Objects.equals(why, this.idle)) {
+        if (!BepSettings.debug() || Objects.equals(why, this.idle)) {
             this.idle = why;
             return;
         }

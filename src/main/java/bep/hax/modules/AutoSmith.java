@@ -60,7 +60,7 @@ public class AutoSmith extends Module {
         .add(
             ((Builder)((Builder)((Builder)new Builder().name("module-mode"))
                         .description("Packet is significantly faster (stacked silent), Interact is safer but slower."))
-                    .defaultValue(AutoSmith.ModuleMode.Packet))
+                    .defaultValue(AutoSmith.ModuleMode.Interact))
                 .build()
         );
     private final Setting<Integer> packetLimit = this.modeSettings

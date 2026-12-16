@@ -1352,6 +1352,8 @@ public class StashMover extends Module {
             if (hit != null && !(eyePos.distanceTo(hit.getPos()) > this.openReach())) {
                 if (!this.lookAtReal(hit.getPos())) {
                     this.alignTicks = 0;
+                } else if (!this.lookingAt(hit)) {
+                    this.alignTicks = 0;
                 } else if (this.alignTicks++ >= 1) {
                     this.info("Opening container (attempt %s)", new Object[]{this.containerOpenFailures + 1});
                     this.openTarget = hit.getBlockPos().toImmutable();
@@ -1595,6 +1597,18 @@ public class StashMover extends Module {
 
     private static double clamp(double v, double min, double max) {
         return v < min ? min : (v > max ? max : v);
+    }
+
+    private boolean lookingAt(BlockHitResult hit) {
+        Vec3d eye = this.mc.player.getEyePos();
+        Vec3d end = eye.add(
+            RotationUtils.getRotationVector(this.mc.player.getPitch(), this.mc.player.getYaw())
+                .multiply(this.mc.player.getBlockInteractionRange())
+        );
+        BlockHitResult look = this.mc
+            .world
+            .raycast(new RaycastContext(eye, end, ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
+        return look.getType() == Type.BLOCK && look.getBlockPos().equals(hit.getBlockPos());
     }
 
     private boolean lookAtReal(Vec3d point) {
@@ -2075,7 +2089,7 @@ public class StashMover extends Module {
             if (this.closeEnoughToOpen(hit, this.ecStandTargets, this.ecOpenFailures)) {
                 this.cancelBaritone();
                 this.mc.options.sneakKey.setPressed(false);
-                if (!this.lookAtReal(hit.getPos())) {
+                if (!this.lookAtReal(hit.getPos()) || !this.lookingAt(hit)) {
                     this.alignTicks = 0;
                     if (++this.ecApproachTicks > BepSettings.navTimeout()) {
                         this.failEnderChest("could not aim at the ender chest");

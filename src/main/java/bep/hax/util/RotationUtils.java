@@ -24,6 +24,8 @@ public class RotationUtils {
     public static final double DEFAULT_TURN_SPEED = 45.0;
     public static final double DEFAULT_ALIGN_EPS = 2.0;
     public static final int DEFAULT_DECAY_TICKS = 4;
+    /** Ticks a silent aim is held after the action before the camera comes back. */
+    public static final int KEEP_TICKS = 2;
     public static final double DECAY_TURN_SPEED = 80.0;
     private float serverYaw = 0.0F;
     private float serverPitch = 0.0F;
@@ -36,7 +38,11 @@ public class RotationUtils {
     private static final float WIRE_NUDGE = 0.01F;
     private int wireFreshTicks = 0;
     private float wireNudge = 0.0F;
+    /** Smallest aim change Grim accepts between two looks: below it, AimDuplicateLook and DuplicateRotPlace flag. */
+    private static final float MIN_AIM_DELTA = 0.05F;
+    private int aimVaryStep;
     private int keepTicks = 0;
+    private boolean instant;
     private boolean decaying = false;
     private int decayTicks = 0;
     private Object decayOwner;
@@ -239,6 +245,8 @@ public class RotationUtils {
             } else if (this.alignedNow(2.0)) {
                 if (this.keepTicks > 0) {
                     this.keepTicks--;
+                } else if (this.instant) {
+                    this.clearAll();
                 } else {
                     this.decaying = true;
                     this.syncMovement = false;
@@ -307,13 +315,15 @@ public class RotationUtils {
             return false;
         } else {
             yaw = this.shortestYaw(yaw);
+            pitch = this.varyAimPitch(pitch);
             this.finalYaw = yaw;
             this.finalPitch = MathHelper.clamp(pitch, -90.0F, 90.0F);
             this.currentYaw = yaw;
             this.currentPitch = this.finalPitch;
             this.turnSpeed = 45.0;
             this.syncMovement = false;
-            this.keepTicks = 2;
+            this.keepTicks = KEEP_TICKS;
+            this.instant = true;
             this.decaying = false;
             this.offsetK = null;
             this.offsetKeepTicks = 0;
@@ -332,7 +342,8 @@ public class RotationUtils {
             this.currentPitch = MathHelper.clamp(pitch, -90.0F, 90.0F);
             this.turnSpeed = 45.0;
             this.syncMovement = true;
-            this.keepTicks = 2;
+            this.keepTicks = KEEP_TICKS;
+            this.instant = true;
             this.decaying = false;
             this.offsetK = null;
             this.offsetKeepTicks = 0;
@@ -362,6 +373,7 @@ public class RotationUtils {
             this.turnSpeed = turnSpeed;
             this.syncMovement = sync;
             this.keepTicks = 2;
+            this.instant = false;
             this.decaying = false;
             this.offsetK = null;
             this.offsetKeepTicks = 0;
@@ -380,6 +392,7 @@ public class RotationUtils {
             this.finalPitch = null;
             this.syncMovement = false;
             this.keepTicks = 0;
+            this.instant = false;
             this.decaying = false;
             this.decayTicks = 0;
             return true;
@@ -418,6 +431,7 @@ public class RotationUtils {
         this.decayOwner = null;
         this.inputStepsValid = false;
         this.direct = false;
+        this.instant = false;
     }
 
     public boolean isRotating() {
@@ -454,6 +468,15 @@ public class RotationUtils {
 
     public float getSentPitch() {
         return this.getRotationPitch();
+    }
+
+    /**
+     * Offsets a pitch by at least {@link #MIN_AIM_DELTA} from the previous aim, cycling over four steps, so Grim's
+     * AimDuplicateLook and DuplicateRotPlace never see the same look or the same delta twice. Yaw is left exact:
+     * the face and ray checks downstream depend on it.
+     */
+    public float varyAimPitch(float pitch) {
+        return MathHelper.clamp(pitch + (this.aimVaryStep++ & 3) * MIN_AIM_DELTA, -90.0F, 90.0F);
     }
 
     public boolean prepareItemUse() {

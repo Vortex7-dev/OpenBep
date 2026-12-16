@@ -47,6 +47,8 @@ public abstract class SprintMixin extends Module {
     @Unique
     private Setting<Boolean> bephax$animationReset;
     @Unique
+    private Setting<Boolean> bephax$newGrimSlow;
+    @Unique
     private boolean bephax$bypassed;
 
     public SprintMixin(Category category, String name, String description) {
@@ -87,16 +89,16 @@ public abstract class SprintMixin extends Module {
                     .onChanged(value -> SprintAnimationReset.invalidate()))
                 .build()
         );
-        Setting<Boolean> diagnostics = sg.add(
-            ((Builder)((Builder)((Builder)((Builder)new Builder().name("grim-animation-reset-debug"))
+        this.bephax$newGrimSlow = sg.add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("new-grim-slow"))
                             .description(
-                                "Log the animation-reset phases and packet types, also with the experiment off. Rate limited, re-toggle to rearm; no player IDs, names or positions."
+                                "New anticheat: keep the vanilla post-hit sprint slowdown Grim expects instead of lifting it with the slot reset."
                             ))
                         .defaultValue(false))
-                    .onChanged(value -> SprintAnimationReset.invalidate()))
+                    .visible(this.keepSprint::get))
                 .build()
         );
-        SprintAnimationReset.configure(this, this.keepSprint, this.bephax$animationReset, diagnostics);
+        SprintAnimationReset.configure(this, this.keepSprint, this.bephax$animationReset);
     }
 
     @Unique
@@ -160,6 +162,10 @@ public abstract class SprintMixin extends Module {
 
     @Unique
     private boolean bephax$shouldTakeVanillaSlow() {
+        if ((Boolean)this.bephax$newGrimSlow.get() && (Boolean)this.keepSprint.get()) {
+            return true;
+        }
+
         return this.bephax$animationResetEnabled()
             ? (Boolean)this.bephax$slowWhenBlocked.get() && !SprintAnimationReset.applied()
             : !this.bephax$bypassed && (Boolean)this.bephax$cooldownReset.get() && (Boolean)this.bephax$slowWhenBlocked.get() && (Boolean)this.keepSprint.get();
@@ -169,7 +175,7 @@ public abstract class SprintMixin extends Module {
     private boolean bephax$resetCooldownView(int entityId) {
         if (this.mc.player == null || this.mc.world == null || this.mc.getNetworkHandler() == null) {
             return false;
-        } else if (!(Boolean)this.keepSprint.get() || !(Boolean)this.bephax$cooldownReset.get()) {
+        } else if (!(Boolean)this.keepSprint.get() || !(Boolean)this.bephax$cooldownReset.get() || (Boolean)this.bephax$newGrimSlow.get()) {
             return false;
         } else if (!this.mc.player.isSprinting()) {
             return false;

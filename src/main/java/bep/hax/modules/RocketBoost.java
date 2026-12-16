@@ -168,7 +168,7 @@ public class RocketBoost extends Module {
                         .description(
                             "No elytra durability loss while flying by hand with RocketBoost: wear the elytra and carry a chestplate anywhere in the inventory - it is moved to the hotbar and swapped silently, any hotbar slot works. Swaps only run with enough clear air below. A rocket you light goes out with the next swap, a few ticks late; eating or any other held use pauses the swap until it is done. Off under ControlFly, Pitch40, RocketFly and Baritone (ControlFly and Pitch40 have their own chest-swap). Interval: chest-swap-interval in the BepHax tab. While it runs with the pair in a hotbar slot, every swap resets the weapon's attack charge on the server: KillAura does not swing and melee hits land weak."
                         ))
-                    .defaultValue(false))
+                    .defaultValue(true))
                 .build()
         );
     private final ChestSwapGlide glideSwap = new ChestSwapGlide(this, BepSettings::chestSwapInterval, this::flightContext);

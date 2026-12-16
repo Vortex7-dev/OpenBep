@@ -94,6 +94,8 @@ import meteordevelopment.meteorclient.settings.ColorSetting;
 import meteordevelopment.meteorclient.settings.DoubleSetting;
 import meteordevelopment.meteorclient.settings.IntSetting;
 import meteordevelopment.meteorclient.settings.KeybindSetting;
+import meteordevelopment.meteorclient.utils.player.FindItemResult;
+import meteordevelopment.meteorclient.utils.player.InvUtils;
 
 public class BepMine extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -232,6 +234,49 @@ public class BepMine extends Module {
                             ))
                         .defaultValue(BepMine.GrimBypass.ALWAYS))
                     .visible(() -> this.modeConfig.get() == BepMine.SpeedmineMode.PACKET))
+                .build()
+        );
+    private final Setting<Boolean> newGrimBypass = this.sgGeneral
+        .add(
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
+                            .name("new-grim-bypass"))
+                        .description(
+                            "Grim bypass on a real instantly-breakable block nearby (new anticheat). Off keeps the old air dig."
+                        ))
+                    .defaultValue(false))
+                .build()
+        );
+    private final Setting<Boolean> newGrimDouble = this.sgGeneral
+        .add(
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
+                            .name("new-grim-double"))
+                        .description(
+                            "New Grim double-break: the primary FINISH goes out explicitly before the next block's START, with the MiningManager lease released in between."
+                        ))
+                    .defaultValue(false))
+                .visible(() -> this.modeConfig.get() == BepMine.SpeedmineMode.PACKET)
+                .build()
+        );
+    private final Setting<Boolean> newGrimRebreak = this.sgGeneral
+        .add(
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
+                            .name("new-grim-rebreak"))
+                        .description(
+                            "New Grim re-break: dig START+STOP on the empty hole, then re-START the block as soon as the server puts it back."
+                        ))
+                    .defaultValue(false))
+                .visible(() -> (Boolean)this.instantConfig.get())
+                .build()
+        );
+    private final Setting<Boolean> rebreakFiller = this.sgGeneral
+        .add(
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
+                            .name("rebreak-filler"))
+                        .description(
+                            "Fallback when grim-bypass is OFF: place any instantly-breakable block from your hotbar into the hole, wait for the server to confirm it, then break it at once."
+                        ))
+                    .defaultValue(false))
+                .visible(() -> this.grimBypassConfig.get() == BepMine.GrimBypass.OFF)
                 .build()
         );
     private final Setting<BepMine.SwingMode> swingConfig = this.sgGeneral
@@ -510,6 +555,13 @@ public class BepMine extends Module {
     private int rebreakPredictInFlight;
     private int rebreakPredictStallTicks;
     private static final int REBREAK_PREDICT_MAX = 3;
+    private boolean newGrimAirDigSent;
+    private boolean newGrimRestartActive;
+    private boolean newGrimRestartSendStart;
+    private int newGrimRestartCountdown;
+    private int fillerReserve = -1;
+    private boolean fillerPlaced;
+    private boolean fillerConfirmed;
     private BlockPos farmPos;
     private Block noSilkBlock;
     private Block silkOnlyBlock;
@@ -823,6 +875,15 @@ public class BepMine extends Module {
                     if (this.rebreakReplacePending) {
                         this.rebreakReplacePending = false;
                         this.rebreakReplaceSeen = true;
+                        if (this.fillerModeActive() && this.fillerPlaced) {
+                            this.fillerPlaced = false;
+                            this.fillerConfirmed = true;
+                        } else if ((Boolean)this.newGrimRebreak.get()) {
+                            this.newGrimAirDigSent = false;
+                            this.newGrimRestartActive = true;
+                            this.newGrimRestartSendStart = true;
+                            this.newGrimRestartCountdown = 0;
+                        }
                     }
 
                     BlockState state = this.mc.world.getBlockState(this.rebreakPos);
@@ -831,12 +892,29 @@ public class BepMine extends Module {
                         this.rebreakReplaceSeen = true;
                         this.rebreakStaleTicks = 0;
                         this.rebreakSeenTicks = 0;
+                        if (this.fillerModeActive()) {
+                            this.tickRebreakFiller(this.rebreakPos);
+                        } else if ((Boolean)this.newGrimRebreak.get()) {
+                            this.newGrimRestartActive = false;
+                            this.newGrimRestartSendStart = false;
+                            this.sendNewGrimAirDig(this.rebreakPos);
+                        }
                         if ((Boolean)this.rotateConfig.get() && this.canSpoofAim() && ++this.rebreakAimParkTicks <= 60) {
                             this.assertMiningAim(this.rebreakPos);
                         }
                     } else if (!isBreakableState(state)) {
                         this.clearRebreak();
                     } else if (this.isValidTarget(this.rebreakPos)) {
+                        if ((Boolean)this.newGrimRebreak.get() && this.newGrimRestartActive && !this.fillerModeActive()) {
+                            this.sendNewGrimRebreakRestart(state);
+                            return;
+                        }
+
+                        if (this.fillerModeActive() && this.fillerConfirmed) {
+                            this.sendFillerBreak(state);
+                            return;
+                        }
+
                         if (state.getBlock() != this.rebreakBlock) {
                             if (!this.rebreakAirSeen) {
                                 this.noteRebreakAir();
@@ -871,6 +949,12 @@ public class BepMine extends Module {
                         } else {
                             if (!this.rebreakReplaceSeen) {
                                 if (++this.rebreakStaleTicks < 2) {
+                                    return;
+                                }
+
+                                if ((Boolean)this.newGrimRebreak.get() && !this.fillerModeActive()) {
+                                    this.sendBypassStart(this.rebreakPos);
+                                    this.clearRebreak();
                                     return;
                                 }
 
@@ -1030,6 +1114,13 @@ public class BepMine extends Module {
         this.rebreakPredictInFlight = 0;
         this.rebreakPredictStallTicks = 0;
         this.rebreakElapsedTicks = 0;
+        this.newGrimAirDigSent = false;
+        this.newGrimRestartActive = false;
+        this.newGrimRestartSendStart = false;
+        this.newGrimRestartCountdown = 0;
+        this.fillerReserve = -1;
+        this.fillerPlaced = false;
+        this.fillerConfirmed = false;
     }
 
     private void clearSecondary() {
@@ -1275,6 +1366,9 @@ public class BepMine extends Module {
                                                         this.sendSwing();
                                                         if (this.sendDig(Action.STOP_DESTROY_BLOCK, primary.pos, this.getInteractDirection(primary.pos))) {
                                                             this.noteFinishSent(predictedMs);
+                                                            if ((Boolean)this.newGrimDouble.get()) {
+                                                                MiningManager.get().endPacket(this, primary.pos);
+                                                            }
                                                             this.destroyDelayTicks = this.rollBreakDelay();
                                                             int holdTicks = Math.min(
                                                                 100, (int)Math.ceil((1.0F - Math.min(1.0F, primary.damage)) / Math.min(1.0F, delta)) + 2
@@ -1362,15 +1456,315 @@ public class BepMine extends Module {
 
     private void sendBypassStart(BlockPos pos) {
         if (MiningManager.get().owns(this, pos)) {
-            int y = Math.min(2000, pos.getY() + 955);
-            long now = System.currentTimeMillis();
-            this.bypassPacketTimes.addLast(now);
-            this.digPacketTimes.addLast(now);
-            this.lastDigSequence = GrimUtils.nextSequence();
-            if (this.sendOwnedDig(
-                new PlayerActionC2SPacket(Action.START_DESTROY_BLOCK, new BlockPos(pos.getX(), y, pos.getZ()), Direction.DOWN, this.lastDigSequence)
-            )) {
-                this.noteStartSent(true);
+            if (!(Boolean)this.newGrimBypass.get()) {
+                int y = Math.min(2000, pos.getY() + 955);
+                long now = System.currentTimeMillis();
+                this.bypassPacketTimes.addLast(now);
+                this.digPacketTimes.addLast(now);
+                this.lastDigSequence = GrimUtils.nextSequence();
+                if (this.sendOwnedDig(
+                    new PlayerActionC2SPacket(Action.START_DESTROY_BLOCK, new BlockPos(pos.getX(), y, pos.getZ()), Direction.DOWN, this.lastDigSequence)
+                )) {
+                    this.noteStartSent(true);
+                }
+            } else {
+                BepMine.BypassTarget target = this.findInstantBypassTarget();
+                if (target != null && this.ensureToolHeld(target.slot())) {
+                    BlockPos targetPos = target.pos();
+                    BlockState state = this.mc.world.getBlockState(targetPos);
+                    Direction direction = this.getInteractDirection(targetPos);
+                    double predictedMs = this.grimPredictedFromDelta(
+                        this.stackBreakingDelta(this.mc.player.getInventory().getStack(target.slot()), state, targetPos, this.serverAttrEfficiency)
+                    );
+                    long now = System.currentTimeMillis();
+                    this.bypassPacketTimes.addLast(now);
+                    this.digPacketTimes.addLast(now);
+                    this.lastDigSequence = GrimUtils.nextSequence();
+                    if (this.sendOwnedDig(new PlayerActionC2SPacket(Action.START_DESTROY_BLOCK, targetPos, direction, this.lastDigSequence))) {
+                        this.noteStartSent(false);
+                        this.digPacketTimes.addLast(System.currentTimeMillis());
+                        this.lastDigSequence = GrimUtils.nextSequence();
+                        if (this.sendOwnedDig(new PlayerActionC2SPacket(Action.STOP_DESTROY_BLOCK, targetPos, direction, this.lastDigSequence))) {
+                            this.noteFinishSent(predictedMs);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private BepMine.BypassTarget findInstantBypassTarget() {
+        if (this.mc.player == null || this.mc.world == null) {
+            return null;
+        }
+
+        List<Integer> slots = new ArrayList<>();
+
+        for (int i = 0; i < 9; i++) {
+            if (!this.mc.player.getInventory().getStack(i).isEmpty()) {
+                slots.add(i);
+            }
+        }
+
+        if (slots.isEmpty()) {
+            return null;
+        }
+
+        BlockPos center = this.mc.player.getBlockPos();
+        for (BlockPos pos : BlockPos.iterate(center.add(-6, -6, -6), center.add(6, 6, 6))) {
+            BlockPos target = pos.toImmutable();
+            BlockState state = this.mc.world.getBlockState(target);
+            if (state.isAir() || state.getHardness(this.mc.world, target) < 0.0F) {
+                continue;
+            }
+
+            for (int slot : slots) {
+                if (this.stackBreakingDelta(this.mc.player.getInventory().getStack(slot), state, target, this.serverAttrEfficiency) >= 1.0F) {
+                    return new BepMine.BypassTarget(target, slot);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private void sendNewGrimAirDig(BlockPos pos) {
+        if (this.newGrimAirDigSent || this.newGrimRestartActive || pos == null) {
+            return;
+        }
+
+        if (!this.canSendDigNow()) {
+            return;
+        }
+
+        if ((Boolean)this.rotateConfig.get() && this.canSpoofAim()) {
+            this.assertMiningAim(pos);
+            if (!this.sentAimHitsBlock(pos)) {
+                return;
+            }
+        }
+
+        Direction direction = this.getInteractDirection(pos);
+        if (this.sendDig(Action.START_DESTROY_BLOCK, pos, direction)) {
+            this.newGrimAirDigSent = true;
+            this.noteStartSent(true);
+            if (this.sendDig(Action.STOP_DESTROY_BLOCK, pos, direction)) {
+                this.noteFinishSent(0.0);
+            }
+        }
+    }
+
+    private void sendNewGrimRebreakRestart(BlockState state) {
+        BlockPos pos = this.rebreakPos;
+        if (pos == null) {
+            this.newGrimRestartActive = false;
+            return;
+        }
+
+        if (this.newGrimRestartSendStart) {
+            if (!this.canSendDigNow()) {
+                return;
+            }
+
+            if ((Boolean)this.rotateConfig.get() && this.canSpoofAim()) {
+                this.assertMiningAim(pos);
+                if (!this.sentAimHitsBlock(pos)) {
+                    return;
+                }
+            }
+
+            if (!this.ensureToolHeld(this.bestToolSlot(state))) {
+                return;
+            }
+
+            if (this.sendDig(Action.START_DESTROY_BLOCK, pos, this.getInteractDirection(pos))) {
+                this.noteStartSent(false);
+                this.lastStartPos = pos;
+                this.newGrimRestartSendStart = false;
+                this.newGrimRestartCountdown = PingTracker.get().latencyOr(100) / 50 + 1;
+                this.sendSwing();
+            }
+
+            return;
+        }
+
+        if (this.newGrimRestartCountdown > 0) {
+            this.newGrimRestartCountdown--;
+            if (this.newGrimRestartCountdown > 0) {
+                return;
+            }
+        }
+
+        if (!this.canSendDigNow()) {
+            return;
+        }
+
+        if ((Boolean)this.rotateConfig.get() && this.canSpoofAim()) {
+            this.assertMiningAim(pos);
+            if (!this.sentAimHitsBlock(pos)) {
+                return;
+            }
+        }
+
+        if (this.sendDig(Action.STOP_DESTROY_BLOCK, pos, this.getInteractDirection(pos))) {
+            double predictedMs = this.grimPredictedFromDelta(this.grimSampledBreakingDelta(state, pos));
+            this.noteFinishSent(predictedMs);
+            this.destroyDelayTicks = this.rollBreakDelay();
+            this.sendSwing();
+            this.rebreakAirSeen = false;
+            this.rebreakAirPending = false;
+            this.rebreakReplaceSeen = false;
+            this.rebreakReplacePending = false;
+            this.rebreakStaleTicks = 0;
+            this.rebreakSolidTicks = 0;
+            this.rebreakSeenTicks = 0;
+            this.rebreakAckSequence = this.lastDigSequence;
+            this.rebreakTimeMark = this.timePacketCount;
+            this.rebreakAimParkTicks = 0;
+            this.rebreakBlock = state.getBlock();
+            this.newGrimRestartActive = false;
+            this.newGrimRestartSendStart = false;
+            this.newGrimRestartCountdown = 0;
+            this.newGrimAirDigSent = false;
+        }
+    }
+
+    private boolean fillerModeActive() {
+        return (Boolean)this.rebreakFiller.get() && this.grimBypassConfig.get() == BepMine.GrimBypass.OFF;
+    }
+
+    private boolean isFillerStack(ItemStack stack) {
+        if (stack.isEmpty() || this.rebreakPos == null || this.mc.player == null || this.mc.world == null) {
+            return false;
+        }
+
+        Block block = Block.getBlockFromItem(stack.getItem());
+        if (block == Blocks.AIR) {
+            return false;
+        }
+
+        BlockState state = block.getDefaultState();
+        if (!state.isFullCube(this.mc.world, this.rebreakPos)) {
+            return false;
+        }
+
+        return this.canInstantBreak(state, this.rebreakPos);
+    }
+
+    private boolean canInstantBreak(BlockState state, BlockPos pos) {
+        if (this.stackBreakingDelta(this.heldTool(), state, pos, this.serverAttrEfficiency) >= 1.0F) {
+            return true;
+        }
+
+        for (int i = 0; i < 9; i++) {
+            ItemStack tool = this.mc.player.getInventory().getStack(i);
+            if (!tool.isEmpty() && this.stackBreakingDelta(tool, state, pos, this.serverAttrEfficiency) >= 1.0F) {
+                return true;
+            }
+        }
+
+        ItemStack off = this.mc.player.getOffHandStack();
+        return !off.isEmpty() && this.stackBreakingDelta(off, state, pos, this.serverAttrEfficiency) >= 1.0F;
+    }
+
+    private int countFillerItems() {
+        int total = 0;
+
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = this.mc.player.getInventory().getStack(i);
+            if (this.isFillerStack(stack)) {
+                total += stack.getCount();
+            }
+        }
+
+        ItemStack off = this.mc.player.getOffHandStack();
+        if (this.isFillerStack(off)) {
+            total += off.getCount();
+        }
+
+        return total;
+    }
+
+    private void tickRebreakFiller(BlockPos pos) {
+        if (this.fillerPlaced || this.fillerConfirmed) {
+            return;
+        }
+
+        if (this.fillerReserve < 0) {
+            this.fillerReserve = this.countFillerItems();
+        }
+
+        if (this.fillerReserve <= 0) {
+            this.clearRebreak();
+            return;
+        }
+
+        if (this.actionConflictTick()) {
+            return;
+        }
+
+        FindItemResult filler = InvUtils.findInHotbar(this::isFillerStack);
+        if (!filler.found()) {
+            this.fillerReserve = 0;
+            this.clearRebreak();
+            return;
+        }
+
+        if (PlacementUtils.placeBlock(pos, filler, true, true, true)) {
+            this.fillerPlaced = true;
+        }
+    }
+
+    private void sendFillerBreak(BlockState state) {
+        BlockPos pos = this.rebreakPos;
+        if (pos == null) {
+            this.fillerConfirmed = false;
+            return;
+        }
+
+        if (!this.canSendDigNow()) {
+            return;
+        }
+
+        if ((Boolean)this.rotateConfig.get() && this.canSpoofAim()) {
+            this.assertMiningAim(pos);
+            if (!this.sentAimHitsBlock(pos)) {
+                return;
+            }
+        }
+
+        if (!this.ensureToolHeld(this.bestToolSlot(state))) {
+            return;
+        }
+
+        Direction direction = this.getInteractDirection(pos);
+        double predictedMs = this.grimPredictedFromDelta(this.grimSampledBreakingDelta(state, pos));
+        if (this.sendDig(Action.START_DESTROY_BLOCK, pos, direction)) {
+            this.noteStartSent(false);
+            this.lastStartPos = pos;
+            if (this.sendDig(Action.STOP_DESTROY_BLOCK, pos, direction)) {
+                this.noteFinishSent(predictedMs);
+                this.destroyDelayTicks = this.rollBreakDelay();
+                this.sendSwing();
+                this.fillerConfirmed = false;
+                this.fillerPlaced = false;
+                this.fillerReserve--;
+                if (this.fillerReserve <= 0) {
+                    this.clearRebreak();
+                    return;
+                }
+
+                this.rebreakAirSeen = false;
+                this.rebreakAirPending = false;
+                this.rebreakReplaceSeen = false;
+                this.rebreakReplacePending = false;
+                this.rebreakStaleTicks = 0;
+                this.rebreakSolidTicks = 0;
+                this.rebreakSeenTicks = 0;
+                this.rebreakAckSequence = this.lastDigSequence;
+                this.rebreakTimeMark = this.timePacketCount;
+                this.rebreakAimParkTicks = 0;
+                this.rebreakBlock = state.getBlock();
             }
         }
     }
@@ -1386,6 +1780,10 @@ public class BepMine extends Module {
     }
 
     private boolean shouldBypass(double predictedMs) {
+        if ((Boolean)this.newGrimBypass.get() && (this.mc.player == null || !this.mc.player.isOnGround() || this.findInstantBypassTarget() == null)) {
+            return false;
+        }
+
         if (this.grimBypassConfig.get() != BepMine.GrimBypass.OFF && !this.grimSampleIsAir) {
             if (this.sinceFinish() < 275L) {
                 return false;
@@ -2504,6 +2902,9 @@ public class BepMine extends Module {
     }
 
     private record EffSample(long ms, double efficiency) {
+    }
+
+    private record BypassTarget(BlockPos pos, int slot) {
     }
 
     private static final class FadeEntry {

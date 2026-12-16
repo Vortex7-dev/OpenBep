@@ -10,6 +10,7 @@ import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.modules.ChatInteraction;
 import bep.hax.modules.ContainerSession;
 import bep.hax.modules.MenuRevision;
+import bep.hax.util.GrimUtils;
 import bep.hax.util.Lang;
 import bep.hax.util.RotationUtils;
 import bep.hax.util.TickPacer;
@@ -50,6 +51,7 @@ import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.InventoryS2CPacket;
 import net.minecraft.network.packet.s2c.play.ScreenHandlerSlotUpdateS2CPacket;
 import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
 import net.minecraft.network.packet.c2s.play.RenameItemC2SPacket;
 import net.minecraft.network.packet.c2s.play.SelectMerchantTradeC2SPacket;
 import net.minecraft.client.option.KeyBinding;
@@ -972,7 +974,18 @@ public class MacroPlayer extends Module {
                 case ATTACK_BLOCK: {
                     BlockPos pos = new BlockPos(action.blockX, action.blockY, action.blockZ);
                     Direction dir = Direction.valueOf(action.direction);
-                    this.mc.interactionManager.attackBlock(pos, dir);
+                    if (action.digAction != null && this.mc.getNetworkHandler() != null) {
+                        PlayerActionC2SPacket.Action dig;
+                        try {
+                            dig = PlayerActionC2SPacket.Action.valueOf(action.digAction);
+                        } catch (IllegalArgumentException var9) {
+                            dig = PlayerActionC2SPacket.Action.START_DESTROY_BLOCK;
+                        }
+
+                        this.mc.getNetworkHandler().sendPacket(new PlayerActionC2SPacket(dig, pos, dir, GrimUtils.nextSequence()));
+                    } else {
+                        this.mc.interactionManager.attackBlock(pos, dir);
+                    }
                     break;
                 }
                 case INTERACT_ITEM: {

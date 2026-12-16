@@ -282,10 +282,12 @@ public class EmoteWheel extends Module {
             this.cursorY = this.cursorY + (rawY - this.lastRawY) * this.mc.getWindow().getScaledHeight() / screenHeight;
         }
 
+        double radius = ((Integer)this.wheelRadius.get()).intValue();
+        this.cursorX = Math.max(-radius, Math.min(radius, this.cursorX));
+        this.cursorY = Math.max(-radius, Math.min(radius, this.cursorY));
         this.lastRawX = rawX;
         this.lastRawY = rawY;
         double distance = Math.sqrt(this.cursorX * this.cursorX + this.cursorY * this.cursorY);
-        double radius = ((Integer)this.wheelRadius.get()).intValue();
         if (distance > radius) {
             this.cursorX = this.cursorX / distance * radius;
             this.cursorY = this.cursorY / distance * radius;

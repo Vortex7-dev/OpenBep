@@ -371,6 +371,16 @@ public class ElytraBounce extends Module {
                     .defaultValue(false))
                 .build()
         );
+    private final Setting<Boolean> tridentBoost = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("trident-boost"))
+                            .description(
+                                "Boost with a Riptide trident push on each bounce when your speed is under TridentFly's cruise-speed and your height is within TridentFly's cruise-height window. Needs the same trident kit as TridentFly."
+                            ))
+                        .defaultValue(false))
+                    .visible(this.bounce::get))
+                .build()
+        );
     private final Setting<Boolean> toggleElytra = this.sgGeneral
         .add(
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("toggle-elytra"))
@@ -413,16 +423,6 @@ public class ElytraBounce extends Module {
                 .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.ghostFloor.get())
                 .build()
         );
-    private final Setting<Boolean> ghostDebug = this.sgGhostFloor
-        .add(
-            ((Builder)((Builder)((Builder)((Builder)new Builder().name("ghost-debug"))
-                            .description(
-                                "Log every drop (cell + sequence), the cell count, and every server teleport (Grim setback vs vanilla, with the pull-back vector). Send this log back."
-                            ))
-                        .defaultValue(false))
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.ghostFloor.get()))
-                .build()
-        );
     private static final double GHOST_FLOOR_REACH = 4.5;
     private int ghostFloorY = -1;
     private final LinkedHashSet<Long> grimCells = new LinkedHashSet<>();
@@ -463,6 +463,8 @@ public class ElytraBounce extends Module {
     private Boolean killAuraUserState = null;
     private int setbackTicks = 0;
     private volatile int preTick;
+    private static final double TRIDENT_BOOST_HEIGHT_WINDOW = 16.0;
+    private int lastTridentBoostTick = -100;
     private boolean wasOnGround;
     private boolean wasFallFlying;
     private int airTicks;
@@ -584,6 +586,7 @@ public class ElytraBounce extends Module {
             ChestSwapGlide.releaseClearHold(this);
             this.clearArrivalTick = -1;
             this.lastGroundTick = -1;
+            this.lastTridentBoostTick = -100;
             this.ghostFloorY = this.ghostFloor.get() ? this.mc.player.getBlockY() : -1;
             this.ghostHoldsLook = false;
             GhostFloor.getInstance().release();
@@ -698,6 +701,7 @@ public class ElytraBounce extends Module {
                 this.updateKillAura();
                 this.updateJumpKey();
                 this.updateElytraToggle();
+                this.tickTridentBoost();
                 if (this.enabled()
                     && this.mc.player.getHungerManager().canSprint()
                     && (this.mc.player.isSprinting() || !this.mc.player.hasStatusEffect(StatusEffects.BLINDNESS))) {
@@ -1232,6 +1236,37 @@ public class ElytraBounce extends Module {
         this.wasFallFlying = flying;
     }
 
+    private void tickTridentBoost() {
+        if (!this.isActive() || !(Boolean)this.bounce.get() || !(Boolean)this.tridentBoost.get()) {
+            return;
+        }
+
+        if (!this.deployEdge || this.paused || this.mc.player == null || this.mc.world == null) {
+            return;
+        }
+
+        if (this.preTick - this.lastTridentBoostTick < 2) {
+            return;
+        }
+
+        TridentFly tridentFly = (TridentFly)Modules.get().get(TridentFly.class);
+        if (tridentFly == null || !tridentFly.pushKitReady()) {
+            return;
+        }
+
+        double y = this.mc.player.getY();
+        if (Math.abs(y - (double)tridentFly.pushCruiseHeight()) > TRIDENT_BOOST_HEIGHT_WINDOW) {
+            return;
+        }
+
+        if (this.mc.player.getVelocity().horizontalLength() * 20.0 >= (double)tridentFly.pushCruiseSpeed()) {
+            return;
+        }
+
+        this.lastTridentBoostTick = this.preTick;
+        tridentFly.sendPushOnly(this.steeredYaw(), 0.0F);
+    }
+
     private void serviceGhostFloor() {
         this.ghostHoldsLook = false;
         GhostFloor floor = GhostFloor.getInstance();
@@ -1276,7 +1311,7 @@ public class ElytraBounce extends Module {
                 if (!ground && vy < 0.0 && y < this.ghostFloorY - 1.0E-4 && this.ghostFloorY - y <= 3.0) {
                     int lower = MathHelper.floor(y + 2.0 * vy);
                     if (this.ghostCatchSafe(y, vy, lower)) {
-                        if ((Boolean)this.ghostDebug.get()) {
+                        if (BepSettings.debug()) {
                             this.info("ghost: floor %d lost at y=%.2f vy=%.2f - new floor %d", new Object[]{this.ghostFloorY, y, vy, lower});
                         }
 
@@ -1287,7 +1322,7 @@ public class ElytraBounce extends Module {
                 int fy = this.ghostFloorY - 1;
                 double h = y - this.ghostFloorY;
                 BlockPos cell = new BlockPos(this.mc.player.getBlockX(), fy, this.mc.player.getBlockZ());
-                if ((Boolean)this.ghostDebug.get() && h < -0.6 && vy < 0.0 && this.preTick % 4 == 0) {
+                if (BepSettings.debug() && h < -0.6 && vy < 0.0 && this.preTick % 4 == 0) {
                     this.info(
                         "ghost: SINKING y=%.2f floor=%d vy=%.2f fall=%.1f onGround=%b air=%d yaw=%.0f sentPitch=%.0f inGrim=%b",
                         new Object[]{
@@ -1309,7 +1344,7 @@ public class ElytraBounce extends Module {
                 if (phase == GhostLanding.Phase.FREE) {
                     floor.release();
                 } else if (!this.ghostCatchSafe(y, vy, this.ghostFloorY)) {
-                    if (!this.ghostFallNoted && (Boolean)this.ghostDebug.get()) {
+                    if (!this.ghostFallNoted && BepSettings.debug()) {
                         this.ghostFallNoted = true;
                         this.info(
                             "ghost: not catching - vy=%.2f after %.1f blocks of fall, a landing here is fall damage (y=%.2f floor=%d)",
@@ -1332,7 +1367,7 @@ public class ElytraBounce extends Module {
                             }
 
                             this.ghostPktRing[Math.floorMod(this.preTick, this.ghostPktRing.length)] += floor.lastPackets();
-                            if ((Boolean)this.ghostDebug.get()) {
+                            if (BepSettings.debug()) {
                                 this.info(
                                     "ghost: drop #%d %s (total %d, y=%.2f floor=%d vy=%.2f yaw=%.0f, %d pkt/s%s)",
                                     new Object[]{
@@ -1348,7 +1383,7 @@ public class ElytraBounce extends Module {
                                     }
                                 );
                             }
-                        } else if ((Boolean)this.ghostDebug.get()) {
+                        } else if (BepSettings.debug()) {
                             this.info(
                                 "ghost: MISS %s - %s, look on the wire pitch %.0f, y=%.2f floor=%d vy=%.2f%s",
                                 new Object[]{cell.toShortString(), switch (result) {
@@ -1378,7 +1413,7 @@ public class ElytraBounce extends Module {
     private void noteGhostIdle(String reason) {
         if (!Objects.equals(reason, this.ghostIdle)) {
             this.ghostIdle = reason;
-            if ((Boolean)this.ghostDebug.get()) {
+            if (BepSettings.debug()) {
                 if (reason == null) {
                     this.info(
                         "ghost: live (floor %d, y=%.2f, %d cells)", new Object[]{this.ghostFloorY, this.mc.player.getY(), this.grimCells.size()}
@@ -1421,7 +1456,7 @@ public class ElytraBounce extends Module {
         for (GhostFloor.Refused r : GhostFloor.getInstance().drainRefused()) {
             this.grimCells.remove(r.cell().asLong());
             this.ghostRefused++;
-            if ((Boolean)this.ghostDebug.get()) {
+            if (BepSettings.debug()) {
                 this.info(
                     "ghost: REFUSED %s seq %d - %s (%d this activation)",
                     new Object[]{
@@ -1552,9 +1587,13 @@ public class ElytraBounce extends Module {
                 boolean grim = packet.teleportId() < 0;
                 if (grim) {
                     this.grimSetbacks++;
+                    BlockPos anchor = GhostFloor.getInstance().reset();
+                    if (anchor != null) {
+                        this.ghostFloorY = anchor.getY() + 1;
+                    }
                 }
 
-                if (BepSettings.debug() || (Boolean)this.ghostDebug.get() && (Boolean)this.ghostFloor.get()) {
+                if (BepSettings.debug()) {
                     this.logTeleport(packet, grim);
                 }
 

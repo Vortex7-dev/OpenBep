@@ -9,6 +9,7 @@ import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.util.ChatSenderParser;
 import bep.hax.util.InventoryManager;
+import bep.hax.util.GrimUtils;
 import bep.hax.util.Lang;
 import bep.hax.util.RotationUtils;
 import java.util.ArrayDeque;
@@ -820,6 +821,12 @@ public class PearlLoader extends Module {
                                 }
                                 break;
                             case INTERACT:
+                                if (!GrimUtils.sentAimHitsBlock(pos, 4.25)) {
+                                    this.ipPhase = PearlLoader.IPhase.SETTLE;
+                                    this.ipTicks = 0;
+                                    return PearlLoader.StepResult.BUSY;
+                                }
+
                                 this.mc.options.sneakKey.setPressed(false);
                                 this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, hit);
                                 this.mc.player.swingHand(Hand.MAIN_HAND);

@@ -279,7 +279,7 @@ public abstract class AutoTrapMixin extends Module {
                             if (!this.bephax$aimedThisTick) {
                                 float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), support.getPos());
                                 boolean claimed = BepSettings.snapPlaceAim()
-                                    ? rot.setRotationSilentDirect(this, 35, aim[0], aim[1], BepSettings.aimTurnSpeed())
+                                    ? rot.setRotationSilentInstant(this, 35, aim[0], aim[1])
                                     : rot.setRotationSilent(this, 35, aim[0], aim[1], BepSettings.aimTurnSpeed());
                                 if (!claimed) {
                                     return false;

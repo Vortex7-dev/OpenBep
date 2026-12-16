@@ -375,7 +375,7 @@ public class AutoBreed extends Module {
                     if (this.canRotate()) {
                         Vec3d aim = this.aimPoint(mob);
                         float[] rotation = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), aim);
-                        if (!RotationUtils.getInstance().setRotationSilent(this, 2, rotation[0], rotation[1], BepSettings.aimTurnSpeed())) {
+                        if (!RotationUtils.getInstance().setRotationSilentInstant(this, 2, rotation[0], rotation[1])) {
                             return;
                         }
 

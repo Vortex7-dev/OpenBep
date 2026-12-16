@@ -27,9 +27,13 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.network.packet.c2s.play.ClientTickEndC2SPacket;
 import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
+import java.util.HashMap;
+import java.util.Map;
 
 public class InventoryManager {
     private static InventoryManager INSTANCE;
+    /** Longest a slot stays blocked when the server never answers: 2 s at 50 ms a tick. */
+    private static final int MAX_GUARD_TICKS = 40;
     private volatile int serverSlot = -1;
     private volatile int lastSentSlot = -1;
     private boolean sendingPacket = false;
@@ -38,6 +42,15 @@ public class InventoryManager {
     private volatile PlayerInput serverInput = PlayerInput.DEFAULT;
     private ClickSlotC2SPacket lastClick;
     private final InventoryManager.ActionWindow window = new InventoryManager.ActionWindow();
+    /** (syncId << 32 | slot) -> click sent, still waiting for the server's answer. */
+    private final Map<Long, InventoryManager.PendingClick> slotGuardUntil = new HashMap<>();
+
+    /** Guard entry: revision we sent, tick we sent on, max ticks before the guard expires. */
+    private record PendingClick(int revision, int sentTick, int maxTicks) {}
+
+    private static long key(int syncId, int slot) {
+        return (long)syncId << 32 | slot & 0xffffffffL;
+    }
 
     private InventoryManager() {
         MeteorClient.EVENT_BUS.subscribe(this);
@@ -159,6 +172,7 @@ public class InventoryManager {
         this.serverInput = PlayerInput.DEFAULT;
         this.lastClick = null;
         this.window.reset();
+        this.slotGuardUntil.clear();
     }
 
     public boolean setSlotForced(int barSlot) {
@@ -201,9 +215,11 @@ public class InventoryManager {
             && MeteorClient.mc.interactionManager != null
             && MeteorClient.mc.getNetworkHandler() != null
             && MeteorClient.mc.player.currentScreenHandler == menu
-            && this.inventoryClickClean()) {
+            && this.inventoryClickClean()
+            && !this.slotPending(menu, slot)) {
             ClientPlayNetworkHandler connection = MeteorClient.mc.getNetworkHandler();
             ClickSlotC2SPacket previous = this.lastClick;
+            int revision = menu.getRevision();
             ItemStack[] before = ContainerSession.capture(menu);
             ItemStack offhand = MeteorClient.mc.player.getInventory().getStack(40).copy();
             MeteorClient.mc.interactionManager.clickSlot(menu.syncId, slot, button, input, MeteorClient.mc.player);
@@ -217,16 +233,44 @@ public class InventoryManager {
 
                 return false;
             } else {
-                return MeteorClient.mc.getNetworkHandler() == connection
+                boolean sent = MeteorClient.mc.getNetworkHandler() == connection
                     && this.lastClick != null
                     && this.lastClick.syncId() == menu.syncId
                     && this.lastClick.slot() == slot
                     && this.lastClick.button() == button
                     && this.lastClick.actionType() == input;
+                if (sent) {
+                    this.armSlotGuard(menu, slot, revision);
+                }
+
+                return sent;
             }
         } else {
             return false;
         }
+    }
+
+    /** True while a click on this slot is still waiting for the server's answer. */
+    public boolean slotPending(ScreenHandler menu, int slot) {
+        long key = key(menu.syncId, slot);
+        InventoryManager.PendingClick pending = this.slotGuardUntil.get(key);
+        if (pending == null) {
+            return false;
+        }
+
+        int now = TickPacer.clientTick();
+        // The server answers by bumping the screen revision, or the guard runs out.
+        if (menu.getRevision() != pending.revision || now - pending.sentTick > pending.maxTicks) {
+            this.slotGuardUntil.remove(key);
+            return false;
+        }
+
+        return true;
+    }
+
+    private void armSlotGuard(ScreenHandler menu, int slot, int revision) {
+        int ticks = Math.max(2, PingTracker.get().latencyOr(100) / 50 * 2 + 2);
+        this.slotGuardUntil.put(key(menu.syncId, slot), new InventoryManager.PendingClick(revision, TickPacer.clientTick(), Math.min(ticks, MAX_GUARD_TICKS)));
     }
 
     public void syncToClient() {

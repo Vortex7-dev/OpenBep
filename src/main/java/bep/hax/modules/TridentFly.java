@@ -3,10 +3,14 @@ package bep.hax.modules;
 import baritone.api.BaritoneAPI;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
+import bep.hax.managers.DeepSwapManager;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
+import bep.hax.util.ChestPieces;
 import bep.hax.util.ChestSwapGlide;
+import bep.hax.util.GhostFloor;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.RotationUtils;
+import bep.hax.util.ViaProtocolUtil;
 import meteordevelopment.meteorclient.events.entity.player.PlayerMoveEvent;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
@@ -67,9 +71,18 @@ public class TridentFly extends Module {
         .add(
             ((Builder)((Builder)((Builder)new Builder().name("start-use-trick"))
                         .description(
-                            "Newer Grim (2.3.74+, 2b2t) only counts a riptide if the hand was using an item first. A spyglass, shield or goat horn in the hotbar is started and the trident swapped in before the release."
+                            "Newer Grim (2.3.74+, 2b2t) only counts a riptide if the hand was using an item first. A spyglass or shield in the hotbar is started and the trident swapped in before the release."
                         ))
                     .defaultValue(true))
+                .build()
+        );
+    private final Setting<Boolean> dryWeather = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("dry-weather"))
+                        .description(
+                            "Let a push go out with no rain and no water at all: the trident alone, no bucket. Useless on 2b2t (its Grim checks the water), it is meant for servers still running old Grim. A 1.21.1 or older connection (seen through Via) gets this anyway, because old Grim cannot see the end of the tick."
+                        ))
+                    .defaultValue(false))
                 .build()
         );
     private final Setting<Boolean> autoTakeoff = this.sgGeneral
@@ -117,10 +130,10 @@ public class TridentFly extends Module {
         .add(
             new IntSetting.Builder()
                 .name("dive-speed")
-                .description("Blocks a second the elevator dives while sneak is held. A dive slows down near the ground and sets you down softly.")
-                .defaultValue(32)
-                .range(4, 80)
-                .sliderRange(4, 60)
+                .description("Blocks a second the elevator dives while sneak is held. A dive slows down near the ground and sets you down softly. Held sneak at the ground lands you without fall damage.")
+                .defaultValue(24)
+                .range(4, 24)
+                .sliderRange(4, 24)
                 .build()
         );
     private final Setting<Boolean> baritoneBoost = this.sgGeneral
@@ -141,18 +154,20 @@ public class TridentFly extends Module {
                     .defaultValue(false))
                 .build()
         );
-    private final Setting<Boolean> debugLog = this.sgGeneral
-        .add(
-            ((Builder)((Builder)((Builder)new Builder().name("debug-log"))
-                        .description("Print a trace of every decision to chat (also honours the BepHax debug toggle)."))
-                    .defaultValue(false))
-                .build()
-        );
     private final Setting<Boolean> autoForward = this.sgSteering
         .add(
             ((Builder)((Builder)((Builder)new Builder().name("auto-forward"))
                         .description("Fly forward by itself, as if W were held (A/D/S still steer, no hover)."))
                     .defaultValue(false))
+                .build()
+        );
+    private final Setting<Boolean> kitFromInventory = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("kit-from-inventory"))
+                        .description(
+                            "Take what the hotbar lacks from your inventory without opening it, keep your own items drawn in the hotbar, and put everything back when the module is turned off. Needs auto-swap on SILENT_ALT in the BepHax tab."
+                        ))
+                    .defaultValue(true))
                 .build()
         );
     private final Setting<Boolean> hover = this.sgSteering
@@ -196,7 +211,9 @@ public class TridentFly extends Module {
                 .build()
         );
     private static final int MIN_PUSH_TICKS = 3;
-    private static final long MIN_PUSH_MS = 465L;
+    private static final long PUSH_INTERVAL_MS = 520L;
+    /** Land and stop for good once the worn elytra has this much (or less) durability left. */
+    private static final int ELYTRA_MIN_DURABILITY = 30;
     private static final float STEADY_ANGLE = 8.0F;
     private static final int FILLERS = 11;
     private static final double DIP_VY = -0.06;
@@ -239,6 +256,10 @@ public class TridentFly extends Module {
     private Vec3d savedVelocity;
     private boolean hoverSetback;
     private int hoverDropTick = -100;
+    private boolean brakePending;
+    private int sneakGroundTicks;
+    private boolean landing;
+    private int landingStart;
     private int airborneTicks;
     private boolean warnedNoElytra;
     private boolean plannedVertical;
@@ -278,6 +299,9 @@ public class TridentFly extends Module {
     private int setbackStreak;
     private int chunkPaceWarnTick = -100;
     private int recoverUntilTick = -100;
+    private BlockPos ghostAnchor;
+    private int lastDurabilityRemaining;
+    private int lastDurabilityMax;
     private final ChestSwapGlide glideSwap = new ChestSwapGlide(this, BepSettings::chestSwapInterval, this::flightContext);
 
     private static boolean baritonePresent() {
@@ -293,7 +317,7 @@ public class TridentFly extends Module {
         super(
             Bep.CATEGORY,
             "trident-fly",
-            "Rocketless elytra flight with a Riptide trident, open air, any height, any weather (fake block and water only the anticheat sees). Needs a Riptide trident, a water bucket, a spyglass or shield and any full block. Turn on chest-swap for no wear."
+            "Rocketless elytra flight with a Riptide trident, open air, any height. In rain only the trident is needed; with no rain the fake block and water are sent for the anticheat, and a 1.21.1 or older connection (or dry-weather) flies on the trident alone. Needs a Riptide trident, a spyglass or shield, any full block and, when it has to fake water, a water bucket. Turn on chest-swap for no wear."
         );
     }
 
@@ -302,7 +326,7 @@ public class TridentFly extends Module {
     }
 
     private void dbg(String msg) {
-        if ((Boolean)this.debugLog.get() || BepSettings.debug()) {
+        if (BepSettings.debug()) {
             this.info("%s", new Object[]{msg});
         }
     }
@@ -329,7 +353,7 @@ public class TridentFly extends Module {
     }
 
     private void emitTelemetry() {
-        if (!(Boolean)this.debugLog.get() && !BepSettings.debug()) {
+        if (!BepSettings.debug()) {
             this.tTicks = this.tPushDue = this.tPushLanded = this.tSetback = this.tBurstSent = 0;
         } else if (this.mc.player != null && ++this.tTicks >= 20) {
             double spd = this.mc.player.getVelocity().horizontalLength() * 20.0;
@@ -441,6 +465,7 @@ public class TridentFly extends Module {
         this.warnedNoElytra = false;
         this.lastWhy = null;
         this.lastWhyTick = -100;
+        this.ghostAnchor = null;
         if (this.mc.player != null) {
             this.serverSlot = this.selectedSlot();
         }
@@ -466,6 +491,7 @@ public class TridentFly extends Module {
         }
 
         this.hovering = false;
+        this.restoreKit();
         ChestSwapGlide.releasePongs(this);
         this.glideSwap.reset();
         this.restoreBaritoneFireworks();
@@ -582,7 +608,58 @@ public class TridentFly extends Module {
                 }
 
                 boolean wasHovering = this.hovering;
-                this.hovering = steerKeys && !keys && climb == 0;
+                boolean keysPressed = keys || climb != 0;
+                boolean hoverWanted = steerKeys && !keysPressed;
+                if (hoverWanted && !wasHovering && !this.brakePending && speed > 5.0) {
+                    // Let go of the keys: brake once against the flight, then hover.
+                    this.brakePending = true;
+                    this.dbg(String.format("trident-fly: brake at %.1f b/s", speed));
+                }
+
+                if (this.brakePending) {
+                    Vec3d motion = this.mc.player.getVelocity();
+                    if (motion.horizontalLength() < 1.0E-4 || this.ticks - this.lastPushTick > 40) {
+                        this.brakePending = false;
+                    } else if (this.pushReady(speed, 100L)) {
+                        float opposite = (float)(Math.toDegrees(Math.atan2(motion.x, -motion.z)) + 180.0F);
+                        this.push(opposite, 0.0F);
+                        this.brakePending = false;
+                    }
+                }
+
+                this.hovering = hoverWanted && !this.brakePending;
+
+                // Held-sneak landing: level out two blocks over the ground, lift for a
+                // moment to clear the fall distance Grim has counted, then set down.
+                if (down && !this.hovering) {
+                    double ground = this.groundBelow(this.mc.player.getY());
+                    if (ground <= 2.0 && !this.mc.player.isOnGround()) {
+                        this.sneakGroundTicks++;
+                    } else {
+                        this.sneakGroundTicks = 0;
+                    }
+
+                    if (this.landing) {
+                        if (this.sneakGroundTicks > 0) {
+                            this.target = Math.floor(this.mc.player.getY()) + 0.03;
+                        }
+                        if (this.ticks - this.landingStart >= 3 || this.mc.player.isOnGround()) {
+                            this.landing = false;
+                            this.dbg(String.format("trident-fly: landed (fall %.2f)", this.mc.player.fallDistance));
+                        }
+                    } else if (this.sneakGroundTicks == 8 && this.pushReady(speed, 100L)) {
+                        // The lift that clears the counted fall distance.
+                        this.push(this.realYaw, -35.0F);
+                        this.landing = true;
+                        this.landingStart = this.ticks;
+                        this.sneakGroundTicks = 0;
+                        this.dbg(String.format("trident-fly: landing lift at y %.2f, fall %.2f", y, this.mc.player.fallDistance));
+                    }
+                } else {
+                    this.sneakGroundTicks = 0;
+                    this.landing = false;
+                }
+
                 if (this.hovering && wasHovering && !this.pushNext && !this.burstAfterTick && this.antiFloatDue()) {
                     this.hovering = false;
                     this.hoverDropTick = this.ticks;
@@ -704,6 +781,12 @@ public class TridentFly extends Module {
             if (!this.warnedNoElytra) {
                 this.warning("Auto-takeoff needs an elytra equipped.", new Object[0]);
                 this.warnedNoElytra = true;
+            }
+        } else if (!this.elytraRepaired()) {
+            // Refuse to restart on a worn elytra: the durability guard in postTick disabled the module,
+            // and takeoff must not put it back in the air on the same elytra.
+            if (this.autoTakeoff.get()) {
+                this.warning("Auto-takeoff refused: the elytra is down to %d durability, repair or replace it first.", new Object[]{this.lastDurabilityRemaining});
             }
         } else {
             this.warnedNoElytra = false;
@@ -846,8 +929,46 @@ public class TridentFly extends Module {
 
     @EventHandler
     private void onReceive(Receive event) {
-        if (event.packet instanceof PlayerPositionLookS2CPacket) {
+        if (event.packet instanceof PlayerPositionLookS2CPacket packet) {
             this.setbackSeen = true;
+            // Step 2: on a set-back (Grim answers with a negative teleport id), drop the
+            // ghost/water in flight and take the anchor back at once, in the packet handler,
+            // not on the next tick. A normal server TP (positive id) is left alone.
+            if (!event.isCancelled() && packet.teleportId() < 0 && this.isActive()) {
+                this.onSetBack();
+            }
+        }
+    }
+
+    private void onSetBack() {
+        // The event runs on the netty thread: every player/world/rotation touch goes back on the main thread.
+        if (this.mc.isOnThread()) {
+            this.cleanAfterSetBack();
+        } else {
+            this.mc.execute(this::cleanAfterSetBack);
+        }
+    }
+
+    private void cleanAfterSetBack() {
+        if (this.isActive() && this.mc.player != null && this.mc.world != null) {
+            // Do now what the next tick would do on setbackSeen: drop the push in flight, let go of the
+            // held look and pongs, and forget the hover we were holding.
+            this.pushNext = false;
+            this.burstAfterTick = false;
+            this.restoreAfterTick = false;
+            this.hovering = false;
+            this.hoverSetback = false;
+            this.savedVelocity = null;
+            ChestSwapGlide.releasePongs(this);
+            this.restoreRotation();
+            // Drop the ghost/water in flight and take the last cell back as the anchor to restart from.
+            this.ghostAnchor = GhostFloor.getInstance().reset();
+            this.target = Math.round(this.mc.player.getY()) + 0.03;
+            // setbackSeen stays set: the tick still books the setback (streak, recovery window).
+            this.dbg(
+                "trident-fly: set-back, ghost/water cleaned, anchor "
+                    + (this.ghostAnchor == null ? "none" : this.ghostAnchor.toShortString())
+            );
         }
     }
 
@@ -860,8 +981,68 @@ public class TridentFly extends Module {
         }
     }
 
+    private void landAndStop() {
+        this.hovering = false;
+        this.pushNext = this.burstAfterTick = this.restoreAfterTick = false;
+        this.glideSwap.reset();
+        ChestSwapGlide.releasePongs(this);
+        this.restoreRotation();
+        GhostFloor.getInstance().release();
+        if (this.mc.player != null && this.mc.player.isGliding()) {
+            this.mc.player.stopGliding();
+        }
+        this.restoreBaritoneFireworks();
+        this.warning(
+            "Elytra at %d of %d durability left: TridentFly is off and will not deploy again until it is repaired or replaced.",
+            new Object[]{this.lastDurabilityRemaining, this.lastDurabilityMax}
+        );
+    }
+
+    /** The elytra in play: the worn one, or the pair chest-swap has in the hotbar while it is out of the slot. */
+    private ItemStack elytraInPlay() {
+        if (this.mc.player == null) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack chest = this.mc.player.getEquippedStack(EquipmentSlot.CHEST);
+        if (!chest.isEmpty() && ChestPieces.isGlider(chest)) {
+            return chest;
+        }
+        if ((Boolean)this.chestSwap.get() && this.glideSwap.isEngaged()) {
+            return ChestSwapGlide.gliderStack();
+        }
+        return chest;
+    }
+
+    private boolean durabilityLow() {
+        ItemStack ely = this.elytraInPlay();
+        if (ely.isEmpty() || !ChestPieces.isGlider(ely)) {
+            return false;
+        }
+        this.lastDurabilityRemaining = ely.getMaxDamage() - ely.getDamage();
+        this.lastDurabilityMax = ely.getMaxDamage();
+        return this.lastDurabilityRemaining <= ELYTRA_MIN_DURABILITY;
+    }
+
+    private boolean elytraRepaired() {
+        ItemStack ely = this.elytraInPlay();
+        return ely.isEmpty() || !ChestPieces.isGlider(ely) || ely.getMaxDamage() - ely.getDamage() > ELYTRA_MIN_DURABILITY;
+    }
+
     private void postTick() {
         if (this.mc.player != null) {
+            // Step 1: land and refuse to redeploy when the elytra in play is down to 30 durability.
+            // Once it is that low the module turns itself off and stays off until the elytra is repaired.
+            if (this.durabilityLow()) {
+                if (this.isActive()) {
+                    this.dbg(String.format(
+                        "trident-fly: elytra %d/%d, at or below %d - landing and stopping",
+                        this.lastDurabilityRemaining, this.lastDurabilityMax, ELYTRA_MIN_DURABILITY));
+                    this.landAndStop();
+                    this.toggle();
+                }
+                return;
+            }
+
             if (this.hovering && this.savedVelocity != null) {
                 this.mc.player.setVelocity(this.savedVelocity);
             }
@@ -1103,17 +1284,47 @@ public class TridentFly extends Module {
         return this.ticks % 2 == 0 ? d : -d;
     }
 
+    private boolean dryAllowed() {
+        if ((Boolean)this.dryWeather.get()) {
+            return true;
+        } else {
+            int protocol = ViaProtocolUtil.targetProtocol();
+            return protocol >= 0 && protocol <= ViaProtocolUtil.PROTOCOL_1_21_1;
+        }
+    }
+
+    private boolean wetEnough() {
+        return this.mc.player.isTouchingWater() || this.mc.world.isRaining();
+    }
+
+    private boolean pushWeatherOk() {
+        return this.dryAllowed() || this.wetEnough();
+    }
+
+    // The fake water under you is only worth sending when the real riptide would not count:
+    // no rain, no water around, and a connection the anticheat still reads as dry-capable.
+    private boolean needsBucket() {
+        return !this.dryAllowed() && !this.mc.world.isRaining() && !this.mc.player.isTouchingWater();
+    }
+
     private boolean planColumn(double y) {
         double over = y - Math.floor(y - 1.889);
         if (!(over < 1.895) && !(over >= 2.09)) {
             TridentFly.Items_ found = this.findItems();
             if (found == null) {
                 return false;
+            } else if (!this.pushWeatherOk()) {
+                return this.why("no rain and no water (wait for rain, or join as 1.21.1 for a dry push)");
             } else {
                 int px = MathHelper.floor(this.mc.player.getX());
                 int pz = MathHelper.floor(this.mc.player.getZ());
                 int carpetY = MathHelper.floor(y - 1.889);
-                if (carpetY + 1 > this.mc.world.getTopYInclusive()) {
+                if (!this.needsBucket()) {
+                    this.items = found;
+                    this.planDirect = false;
+                    this.planCarpetY = carpetY;
+                    return true;
+                } else if (carpetY + 1 > this.mc.world.getTopYInclusive()) {
                     return this.why("above the build limit (y " + this.mc.world.getTopYInclusive() + ")");
                 } else if (!this.mc.world.getBlockState(new BlockPos(px, carpetY + 1, pz)).isAir()) {
                     return this.why("something where the water goes");
@@ -1154,8 +1365,9 @@ public class TridentFly extends Module {
             ChestSwapGlide.holdPongsFor(this, 1000L);
             float useYaw = this.burstYaw();
             float usePitch = this.burstPitch();
-            boolean dropped = false;
-            if (!this.planDirect && this.items.block >= 0) {
+            float wireYaw = this.rot().getSentYaw();
+            float wirePitch = this.rot().getSentPitch();
+            if (this.needsBucket() && !this.planDirect && this.items.block >= 0) {
                 this.holdSlot(this.items.block);
 
                 for (int i = 0; i < 11; i++) {
@@ -1170,37 +1382,60 @@ public class TridentFly extends Module {
                         GrimUtils.nextGhostSequence()
                     )
                 );
-                dropped = true;
             }
 
-            this.holdSlot(this.items.bucket);
-            con.sendPacket(
-                new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, GrimUtils.nextGhostSequence(), dropped ? useYaw : this.lockedYaw, dropped ? usePitch : this.lockedPitch)
-            );
-            if (this.serverSlot == this.items.trident) {
-                this.holdSlot(this.items.trident == 0 ? 1 : 0);
+            // In rain (or on a dry-capable connection) the game's own riptide counts: the trident alone is enough.
+            if (this.needsBucket() && this.items.bucket >= 0) {
+                this.holdSlot(this.items.bucket);
+                con.sendPacket(new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, GrimUtils.nextGhostSequence(), wireYaw, wirePitch));
+                if (this.serverSlot == this.items.trident) {
+                    this.holdSlot(this.items.trident == 0 ? 1 : 0);
+                }
             }
 
             this.holdSlot(this.items.trident);
             this.tBurstSent++;
-            this.dbg("trident-fly: burst, " + (this.planDirect ? "water on a real block" : "fake block at y " + this.planCarpetY));
+            this.dbg("trident-fly: burst, " + (!this.needsBucket() ? "dry trident" : this.planDirect ? "water on a real block" : "fake block at y " + this.planCarpetY));
         }
     }
 
     private void push(float yaw, float pitch) {
+        if (this.items != null) {
+            this.sendPushOnly(yaw, pitch);
+        }
+    }
+
+    public void sendPushOnly(float yaw, float pitch) {
+        if (this.mc.player == null || this.mc.world == null) {
+            return;
+        }
+
+        if (this.items == null) {
+            this.items = this.hotbarItems();
+        }
+
+        if (this.items == null) {
+            return;
+        }
+
         ClientPlayNetworkHandler con = this.mc.getNetworkHandler();
-        if (con != null && this.items != null) {
+        if (con != null) {
+            // Claim the rotation first, then read back what the wire will actually carry:
+            // shortest yaw around the server yaw, clamped pitch and the wire nudge - never 0/0.
+            this.smartLook(yaw, pitch, true);
+            float wireYaw = this.rot().getSentYaw();
+            float wirePitch = this.rot().getSentPitch();
             int trident = this.pushTrident();
             if ((Boolean)this.useTrick.get() && this.items.useItem >= 0) {
                 this.holdSlot(this.items.useItem);
-                con.sendPacket(new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, GrimUtils.nextGhostSequence(), yaw, pitch));
+                con.sendPacket(new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, GrimUtils.nextGhostSequence(), wireYaw, wirePitch));
             }
 
             this.holdSlot(trident);
             con.sendPacket(new PlayerActionC2SPacket(Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, Direction.DOWN));
             float strength = EnchantmentHelper.getTridentSpinAttackStrength(this.mc.player.getInventory().getStack(trident), this.mc.player);
-            float yawRad = yaw * (float) (Math.PI / 180.0);
-            float pitchRad = pitch * (float) (Math.PI / 180.0);
+            float yawRad = wireYaw * (float) (Math.PI / 180.0);
+            float pitchRad = wirePitch * (float) (Math.PI / 180.0);
             float pitchCos = TridentFly.OldTrig.cos(pitchRad);
             float x = -TridentFly.OldTrig.sin(yawRad) * pitchCos;
             float yy = -TridentFly.OldTrig.sin(pitchRad);
@@ -1220,6 +1455,50 @@ public class TridentFly extends Module {
                 )
             );
         }
+    }
+
+    public boolean pushKitReady() {
+        return this.mc.player != null && this.mc.world != null && this.hotbarItems() != null;
+    }
+
+    public int pushCruiseSpeed() {
+        return this.cruiseSpeed.get();
+    }
+
+    public int pushCruiseHeight() {
+        return this.cruiseHeight.get();
+    }
+
+    private TridentFly.Items_ hotbarItems() {
+        int trident = this.pickTrident();
+        if (trident < 0) {
+            return null;
+        }
+
+        int bucket = -1;
+        int useItem = -1;
+        int block = -1;
+        PlayerInventory inv = this.mc.player.getInventory();
+
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = inv.getStack(i);
+            if (stack.isOf(Items.TRIDENT)) {
+            } else if (stack.isOf(Items.WATER_BUCKET) && bucket < 0) {
+                bucket = i;
+            } else if (useItem >= 0 || !stack.isOf(Items.SPYGLASS) && !stack.isOf(Items.SHIELD)) {
+                if (block < 0 && this.fakeBlockItem(stack)) {
+                    block = i;
+                }
+            } else if (useItem < 0) {
+                useItem = i;
+            }
+        }
+
+        if ((Boolean)this.useTrick.get() && useItem < 0) {
+            return null;
+        }
+
+        return new TridentFly.Items_(trident, bucket, useItem, block);
     }
 
     private static final int CLIMB_SLOW_BLOCKS = 10;
@@ -1418,21 +1697,42 @@ public class TridentFly extends Module {
         int useItem = -1;
         int block = -1;
 
+        // kit-from-inventory: draw whatever the hotbar lacks from the inventory,
+        // silently (SILENT_ALT), without opening it. DeepSwapManager masks the
+        // original stacks in the hotbar and restores them on deactivate.
+        if ((Boolean)this.kitFromInventory.get() && BepSettings.deepSwap()) {
+            if (trident < 0) {
+                int s = DeepSwapManager.getInstance().reach(this, stack -> stack.isOf(Items.TRIDENT), 40, 20, true);
+                if (s >= 0) {
+                    trident = s;
+                }
+            }
+
+            if (useItem < 0 && (Boolean)this.useTrick.get()) {
+                useItem = DeepSwapManager.getInstance().reach(this, stack -> stack.isOf(Items.SPYGLASS) || stack.isOf(Items.SHIELD), 40, 20, true);
+            }
+
+            if (block < 0 && this.needsBucket()) {
+                block = DeepSwapManager.getInstance().reach(this, this::fakeBlockItem, 40, 20, true);
+            }
+
+            if (bucket < 0 && this.needsBucket()) {
+                bucket = DeepSwapManager.getInstance().reach(this, stack -> stack.isOf(Items.WATER_BUCKET), 40, 20, true);
+            }
+        }
+
         for (int i = 0; i < 9; i++) {
             ItemStack stack = inv.getStack(i);
-            if (!stack.isOf(Items.TRIDENT)) {
-                if (stack.isOf(Items.WATER_BUCKET)) {
-                    bucket = i;
-                } else if (useItem >= 0
-                    || !stack.isOf(Items.SPYGLASS) && !stack.isOf(Items.SHIELD) && !stack.isOf(Items.GOAT_HORN)
-                    )
-                 {
-                    if (block < 0 && this.fakeBlockItem(stack)) {
-                        block = i;
-                    }
-                } else {
-                    useItem = i;
+            if (stack.isOf(Items.TRIDENT)) {
+            } else if (stack.isOf(Items.WATER_BUCKET) && bucket < 0) {
+                bucket = i;
+            } else if (useItem >= 0
+                || !stack.isOf(Items.SPYGLASS) && !stack.isOf(Items.SHIELD)) {
+                if (block < 0 && this.fakeBlockItem(stack)) {
+                    block = i;
                 }
+            } else if (useItem < 0) {
+                useItem = i;
             }
         }
 
@@ -1442,12 +1742,17 @@ public class TridentFly extends Module {
         } else if ((Boolean)this.useTrick.get() && useItem < 0) {
             this.why("no spyglass or shield in the hotbar (for the start-use trick)");
             return null;
-        } else if (bucket < 0) {
+        } else if (bucket < 0 && this.needsBucket()) {
             this.why("no water bucket in the hotbar");
             return null;
         } else {
             return new TridentFly.Items_(trident, bucket, useItem, block);
         }
+    }
+
+    /** Put everything kit-from-inventory took back where it was. */
+    private void restoreKit() {
+        DeepSwapManager.getInstance().restoreNow(this);
     }
 
     private void markSure(long ms) {
@@ -1586,7 +1891,7 @@ public class TridentFly extends Module {
     private boolean pushReady(double speed, long leadMs) {
         int backoff = this.setbackStreak >= 3 ? 40 : 3;
         return this.ticks - this.lastPushTick >= 3
-            && System.currentTimeMillis() - this.lastPushMs >= 465L - leadMs
+            && System.currentTimeMillis() - this.lastPushMs >= PUSH_INTERVAL_MS - leadMs
             && this.ticks - this.lastSetbackTick > backoff
             && this.ticks != this.hoverDropTick
             && this.chunksAhead();
@@ -1648,10 +1953,14 @@ public class TridentFly extends Module {
     }
 
     private boolean levelLookClear() {
-        Vec3d eye = this.mc.player.getEyePos();
-        Vec3d end = eye.add(Vec3d.fromPolar(this.lockedPitch, this.lockedYaw).multiply(6.0));
-        BlockHitResult hit = this.mc.world.raycast(new RaycastContext(eye, end, ShapeType.OUTLINE, FluidHandling.SOURCE_ONLY, this.mc.player));
-        return hit.getType() == Type.MISS || this.why("a block in front of you (the bucket could really place)");
+        if (!this.needsBucket()) {
+            return true;
+        } else {
+            Vec3d eye = this.mc.player.getEyePos();
+            Vec3d end = eye.add(Vec3d.fromPolar(this.lockedPitch, this.lockedYaw).multiply(6.0));
+            BlockHitResult hit = this.mc.world.raycast(new RaycastContext(eye, end, ShapeType.OUTLINE, FluidHandling.SOURCE_ONLY, this.mc.player));
+            return hit.getType() == Type.MISS || this.why("a block in front of you (the bucket could really place)");
+        }
     }
 
     private double vyStar(double y, double speed) {

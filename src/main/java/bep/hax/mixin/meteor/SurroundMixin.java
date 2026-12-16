@@ -93,6 +93,8 @@ public abstract class SurroundMixin extends Module {
     @Unique
     private boolean bephax$aimedThisTick;
     @Unique
+    private int bephax$looksThisTick;
+    @Unique
     private int bephax$realPlacesThisTick;
     @Unique
     private Entity bephax$protectCrystal;
@@ -153,7 +155,12 @@ public abstract class SurroundMixin extends Module {
         priority = 200
     )
     private void bephax$onTickPre(Pre event) {
+        if (BepSettings.debug() && this.bephax$looksThisTick > 1) {
+            this.info("Surround: %d looks in one tick.", new Object[]{this.bephax$looksThisTick});
+        }
+
         this.bephax$aimedThisTick = false;
+        this.bephax$looksThisTick = 0;
         this.bephax$realPlacesThisTick = 0;
         this.bephax$windowTick++;
         if (this.bephax$protectRetry > 0) {
@@ -363,6 +370,7 @@ public abstract class SurroundMixin extends Module {
                     : rot.setRotationSilentDirect(this, 25, aim[0], aim[1], speed);
                 if (claimed) {
                     this.bephax$aimedThisTick = true;
+                    this.bephax$looksThisTick++;
                     this.bephax$pending = null;
                 }
             }
@@ -408,12 +416,13 @@ public abstract class SurroundMixin extends Module {
                         RotationUtils rot = RotationUtils.getInstance();
                         if (!this.bephax$aimedThisTick) {
                             float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), support.getPos());
-                            if (!rot.setRotationSilent(this, 25, aim[0], aim[1], BepSettings.aimTurnSpeed())) {
+                            if (!rot.setRotationSilentInstant(this, 25, aim[0], aim[1])) {
                                 return false;
                             }
 
                             this.bephax$pending = pos;
                             this.bephax$aimedThisTick = true;
+                            this.bephax$looksThisTick++;
                         } else if (!pos.equals(this.bephax$pending)) {
                             return false;
                         }

@@ -1,5 +1,6 @@
 package bep.hax.mixin.meteor;
 
+import bep.hax.config.BepSettings;
 import bep.hax.mixin.accessor.AccessorClientWorld;
 import bep.hax.mixin.accessor.EntityVelocityUpdateS2CPacketAccessor;
 import bep.hax.mixin.accessor.ExplosionS2CPacketAccessor;
@@ -115,8 +116,6 @@ public abstract class VelocityMixin extends Module {
     private Setting<Integer> bephax$skipFreezeTicks;
     @Unique
     private Setting<Boolean> bephax$skipInWall;
-    @Unique
-    private Setting<Boolean> bephax$skipDebug;
     @Unique
     private volatile boolean bephax$concealVelocity = false;
     @Unique
@@ -251,15 +250,6 @@ public abstract class VelocityMixin extends Module {
                                     "Eat velocity while your box is inside a solid block with a free horizontal neighbour, the one condition Grim exempts. Needs nopush-blocks."
                                 ))
                             .defaultValue(true))
-                        .visible(() -> this.bephax$mode.get() == InventoryManager.VelocityMode.GRIM_SKIP))
-                    .build()
-            );
-        this.bephax$skipDebug = this.bephax$sgAdvancedModes
-            .add(
-                ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
-                                    .name("skip-debug"))
-                                .description("Log why each velocity was eaten, taken, held or applied late"))
-                            .defaultValue(false))
                         .visible(() -> this.bephax$mode.get() == InventoryManager.VelocityMode.GRIM_SKIP))
                     .build()
             );
@@ -731,7 +721,7 @@ public abstract class VelocityMixin extends Module {
 
     @Unique
     private void bephax$skipLog(String message) {
-        if ((Boolean)this.bephax$skipDebug.get()) {
+        if (BepSettings.debug()) {
             this.mc.executeSync(() -> this.info(message, new Object[0]));
         }
     }

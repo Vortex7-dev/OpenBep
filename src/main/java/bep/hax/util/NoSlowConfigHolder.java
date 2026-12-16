@@ -1,5 +1,6 @@
 package bep.hax.util;
 
+import bep.hax.config.BepSettings;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicLong;
@@ -87,10 +88,9 @@ public class NoSlowConfigHolder {
     }
 
     public static void configureBedExperiment(
-        Setting<Boolean> enabled, Setting<Boolean> debug, Setting<Boolean> items, Setting<Boolean> strict, Setting<Integer> span
+        Setting<Boolean> enabled, Setting<Boolean> items, Setting<Boolean> strict, Setting<Integer> span
     ) {
         BED.enabled = enabled;
-        BED.debug = debug;
         BED.items = items;
         BED.strict = strict;
         BED.span = span;
@@ -102,10 +102,6 @@ public class NoSlowConfigHolder {
 
     public static void resetBedExperiment() {
         BED.revision.incrementAndGet();
-    }
-
-    public static void setBedDebugEnabled(boolean enabled) {
-        BED.budget.enable(enabled);
     }
 
     public static void beginBedInput(ClientPlayerEntity player, Vec2f input) {
@@ -207,7 +203,6 @@ public class NoSlowConfigHolder {
 
     private static final class BedExperiment {
         Setting<Boolean> enabled;
-        Setting<Boolean> debug;
         Setting<Boolean> items;
         Setting<Boolean> strict;
         Setting<Integer> span;
@@ -286,7 +281,7 @@ public class NoSlowConfigHolder {
                     this.state.impulse();
                 }
 
-                if ((Boolean)this.enabled.get() || (Boolean)this.debug.get() || this.state.enabled || this.state.recovery) {
+                if ((Boolean)this.enabled.get() || BepSettings.debug() || this.state.enabled || this.state.recovery) {
                     if (this.frame != null && this.frame.phase.equals("input")) {
                         this.state.invalidate();
                     }
@@ -637,9 +632,7 @@ public class NoSlowConfigHolder {
         private void onPost(Post event) {
             this.state.tick();
             this.finishSend();
-            if (this.debug != null) {
-                this.budget.enable((Boolean)this.debug.get());
-            }
+            this.budget.enable(BepSettings.debug());
 
             if (this.frame != null && this.budget.take(System.nanoTime())) {
                 LogUtil.info(

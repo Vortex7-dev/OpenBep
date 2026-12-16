@@ -700,8 +700,6 @@ public class Proximity extends Module {
                         EmoteManager emotes = EmoteManager.getInstance();
                         switch (emote.action) {
                             case 0:
-                                emotes.play(sender, emote.emoteUuid, emote.tick);
-                                break;
                             case 1:
                                 if (emotes.isPlaying(sender, emote.emoteUuid)) {
                                     emotes.touch(sender.getUuid());

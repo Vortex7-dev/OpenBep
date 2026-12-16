@@ -246,7 +246,8 @@ public class MacroRecorder extends Module {
                             packet.getPos().getX(),
                             packet.getPos().getY(),
                             packet.getPos().getZ(),
-                            packet.getDirection().name()
+                            packet.getDirection().name(),
+                            packetAction.name()
                         );
                     }
                 } else if (event.packet instanceof UpdateSelectedSlotC2SPacket packetx) {

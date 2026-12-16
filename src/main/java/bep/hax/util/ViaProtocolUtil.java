@@ -7,6 +7,7 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class ViaProtocolUtil {
     public static final int PROTOCOL_1_9 = 107;
     public static final int PROTOCOL_1_18_2 = 758;
+    public static final int PROTOCOL_1_21_1 = 767;
     public static final int PROTOCOL_1_21_2 = 768;
     public static final int UNKNOWN = -1;
     private static final String VFP = "com.viaversion.viafabricplus.";

@@ -26,6 +26,8 @@ public class MacroAction {
     @Nullable
     public String direction;
     @Nullable
+    public String digAction;
+    @Nullable
     public String hand;
     public int hotbarSlot;
     public boolean dropEntireStack;
@@ -98,12 +100,17 @@ public class MacroAction {
     }
 
     public static MacroAction attackBlock(int bx, int by, int bz, String direction) {
+        return attackBlock(bx, by, bz, direction, null);
+    }
+
+    public static MacroAction attackBlock(int bx, int by, int bz, String direction, String digAction) {
         MacroAction a = new MacroAction();
         a.type = MacroAction.Type.ATTACK_BLOCK;
         a.blockX = bx;
         a.blockY = by;
         a.blockZ = bz;
         a.direction = direction;
+        a.digAction = digAction;
         return a;
     }
 
