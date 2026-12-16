@@ -3,6 +3,7 @@ package bep.hax.modules;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.util.InventoryManager;
+import bep.hax.util.ViaProtocolUtil;
 import java.util.function.Predicate;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
@@ -260,6 +261,7 @@ public final class ContainerSession {
 
     private boolean dispatchClick(ScreenHandler current, int slot, int button, SlotActionType action) {
         ItemStack[] before = capture(current);
+        int revision = current.getRevision();
         this.dispatchedPacket = null;
         this.dispatching = true;
 
@@ -269,11 +271,21 @@ public final class ContainerSession {
             this.dispatching = false;
         }
 
+        boolean viaClick = this.dispatchedPacket == null
+            && ViaProtocolUtil.hidesClickPackets()
+            && MeteorClient.mc.player != null
+            && MeteorClient.mc.player.currentScreenHandler == current;
         if (this.dispatchedPacket instanceof ClickSlotC2SPacket packet
-            && packet.syncId() == current.syncId
-            && packet.slot() == slot
-            && packet.button() == button
-            && packet.actionType() == action) {
+                && packet.syncId() == current.syncId
+                && packet.slot() == slot
+                && packet.button() == button
+                && packet.actionType() == action
+            || viaClick) {
+            InventoryManager.getInstance().armClickGuard(current, slot, revision, before);
+            if (viaClick) {
+                InventoryAutomation.get().noteLocalClick();
+            }
+
             this.cursor = current.getCursorStack().copy();
             return true;
         } else {

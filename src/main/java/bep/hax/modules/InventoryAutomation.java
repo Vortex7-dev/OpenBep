@@ -67,6 +67,11 @@ public final class InventoryAutomation {
         return this.actions.clickedBy(owner);
     }
 
+    /** ViaFabricPlus replaces the click packet, so the Sent listener never sees it; mark the click locally. */
+    public void noteLocalClick() {
+        this.actions.click();
+    }
+
     @EventHandler(
         priority = 200
     )

@@ -4,6 +4,7 @@ import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
 import bep.hax.mixin.meteor.accessor.SettingAccessor;
+import bep.hax.modules.ElytraBounce;
 import bep.hax.util.AttackCooldownTracker;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.GrimUtils;
@@ -203,7 +204,9 @@ public abstract class KillAuraMixin extends Module {
                     this.autoSwitch.set(false);
                 }
 
-                if (this.attacking || (Boolean)this.bephax$preCharge.get() && !ChestSwapGlide.ownsChestSlot() && this.bephax$preChargeTargetNearby()) {
+                if (!ElytraBounce.ownsElytraHand()
+                    && (this.attacking
+                        || (Boolean)this.bephax$preCharge.get() && !ChestSwapGlide.ownsChestSlot() && this.bephax$preChargeTargetNearby())) {
                     int slot = this.bephax$weaponSlot();
                     int priority = this.attacking ? 20 : 3;
                     if (slot != -1 && !this.bephax$useBlocksSwap(slot)) {
@@ -313,7 +316,7 @@ public abstract class KillAuraMixin extends Module {
         remap = true
     )
     private ItemStack bephax$effectiveWeaponCheck(ClientPlayerEntity player) {
-        if (!BepSettings.swapEnabled()) {
+        if (!BepSettings.swapEnabled() || ElytraBounce.ownsElytraHand()) {
             return player.getMainHandStack();
         } else {
             int slot = this.bephax$weaponSlot();
@@ -355,7 +358,8 @@ public abstract class KillAuraMixin extends Module {
             }
         }
 
-        if (SwapManager.getInstance().isAttackBlockedTick()) {
+        if (SwapManager.getInstance().isAttackBlockedTick() || ElytraBounce.ownsElytraHand()) {
+            // Never swap or swing through the elytra/chestplate pair the bounce is holding mid-hop.
             return true;
         } else if (!BepSettings.swapEnabled()) {
             return false;

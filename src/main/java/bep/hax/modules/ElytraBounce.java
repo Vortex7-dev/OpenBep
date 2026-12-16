@@ -1946,6 +1946,17 @@ public class ElytraBounce extends Module {
             && (this.chestMode ? !this.holding : isGlider(this.mc.player.getEquippedStack(EquipmentSlot.CHEST)));
     }
 
+    /** True while the bounce is flying with its chest/elytra pair held in the main hand. */
+    public static boolean ownsElytraHand() {
+        ElytraBounce bounce = instance;
+        return bounce != null
+            && bounce.enabled()
+            && bounce.chestMode
+            && (Boolean)bounce.bounce.get()
+            && bounce.mc.player != null
+            && bounce.pairHand(bounce.mc.player.getEquippedStack(EquipmentSlot.CHEST)) == Hand.MAIN_HAND;
+    }
+
     public boolean isFreePitchEnabled() {
         return this.enabled() && (Boolean)this.bounce.get() && (Boolean)this.lockPitch.get() && (Boolean)this.freePitch.get();
     }

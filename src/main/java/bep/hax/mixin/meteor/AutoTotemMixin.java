@@ -3,10 +3,7 @@ package bep.hax.mixin.meteor;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.InventoryManager;
-import bep.hax.util.PingTracker;
-import bep.hax.util.TickPacer;
 import bep.hax.util.combat.TotemRefill;
-import java.util.Arrays;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
@@ -84,8 +81,6 @@ public abstract class AutoTotemMixin extends Module {
     private ClientPlayerEntity bephax$refillPlayer;
     @Unique
     private ClientWorld bephax$refillWorld;
-    @Unique
-    private final int[] bephax$answeredAt = new int[41];
 
     public AutoTotemMixin(Category category, String name, String description) {
         super(category, name, description);
@@ -293,12 +288,8 @@ public abstract class AutoTotemMixin extends Module {
 
     @Unique
     private boolean bephax$unanswered(int slot) {
-        return TickPacer.clientTick() < this.bephax$answeredAt[slot];
-    }
-
-    @Unique
-    private int bephax$roundTripTicks() {
-        return PingTracker.get().latencyMs() / 50 + 2;
+        return this.mc.player != null
+            && InventoryManager.getInstance().slotPendingForInventory(this.mc.player.currentScreenHandler, slot);
     }
 
     public void onDeactivate() {
@@ -309,7 +300,6 @@ public abstract class AutoTotemMixin extends Module {
     @EventHandler
     private void bephax$onGameLeft(GameLeftEvent event) {
         this.bephax$clearRefill();
-        Arrays.fill(this.bephax$answeredAt, 0);
     }
 
     @Unique
@@ -337,12 +327,7 @@ public abstract class AutoTotemMixin extends Module {
     private boolean bephax$offhandSwap(int invSlot) {
         int slotId = this.bephax$clickSlot(invSlot);
         if (slotId >= 0 && DeepSwapManager.getInstance().reserveUrgentClick()) {
-            if (!InventoryManager.getInstance().click(this.mc.player.currentScreenHandler, slotId, 40, SlotActionType.SWAP)) {
-                return false;
-            } else {
-                this.bephax$answeredAt[invSlot] = this.bephax$answeredAt[40] = TickPacer.clientTick() + this.bephax$roundTripTicks();
-                return true;
-            }
+            return InventoryManager.getInstance().click(this.mc.player.currentScreenHandler, slotId, 40, SlotActionType.SWAP);
         } else {
             return false;
         }

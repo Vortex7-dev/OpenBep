@@ -3,8 +3,11 @@ package bep.hax.util;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.mixin.accessor.UpdateSelectedSlotS2CPacketAccessor;
 import bep.hax.modules.ContainerSession;
+import bep.hax.modules.InventoryAutomation;
 import meteordevelopment.meteorclient.MeteorClient;
+import meteordevelopment.meteorclient.events.game.GameJoinedEvent;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
+import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Send;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
@@ -12,6 +15,7 @@ import meteordevelopment.orbit.EventHandler;
 import net.minecraft.util.PlayerInput;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.screen.ScreenHandler;
+import net.minecraft.screen.slot.Slot;
 import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
@@ -41,6 +45,7 @@ public class InventoryManager {
     private volatile boolean serverSprinting;
     private volatile PlayerInput serverInput = PlayerInput.DEFAULT;
     private ClickSlotC2SPacket lastClick;
+    private volatile boolean joinSyncPending;
     private final InventoryManager.ActionWindow window = new InventoryManager.ActionWindow();
     /** (syncId << 32 | slot) -> click sent, still waiting for the server's answer. */
     private final Map<Long, InventoryManager.PendingClick> slotGuardUntil = new HashMap<>();
@@ -54,6 +59,7 @@ public class InventoryManager {
 
     private InventoryManager() {
         MeteorClient.EVENT_BUS.subscribe(this);
+        this.joinSyncPending = MeteorClient.mc.player != null && MeteorClient.mc.getNetworkHandler() != null;
     }
 
     public static InventoryManager getInstance() {
@@ -164,7 +170,55 @@ public class InventoryManager {
     }
 
     @EventHandler
+    public void onGameJoined(GameJoinedEvent event) {
+        this.joinSyncPending = true;
+        this.syncSlotOnJoin();
+    }
+
+    @EventHandler
+    public void onJoinTick(Pre event) {
+        if (this.joinSyncPending) {
+            this.syncSlotOnJoin();
+        }
+    }
+
+    private void syncSlotOnJoin() {
+        if (MeteorClient.mc.player == null || MeteorClient.mc.getNetworkHandler() == null) {
+            return;
+        }
+
+        this.joinSyncPending = false;
+        this.forceSlot(((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot());
+    }
+
+    /** Sends the held slot even when the server is already on it: the anticheat never hears the slot restored at login. */
+    public boolean forceSlot(int barSlot) {
+        if (MeteorClient.mc.getNetworkHandler() == null || !PlayerInventory.isValidHotbarIndex(barSlot)) {
+            return false;
+        }
+
+        ClientPlayNetworkHandler connection = MeteorClient.mc.getNetworkHandler();
+        boolean previous = this.sendingPacket;
+        this.sendingPacket = true;
+
+        try {
+            connection.sendPacket(new UpdateSelectedSlotC2SPacket(barSlot));
+        } finally {
+            this.sendingPacket = previous;
+        }
+
+        if (MeteorClient.mc.getNetworkHandler() == connection) {
+            this.serverSlot = barSlot;
+            this.lastSentSlot = barSlot;
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    @EventHandler
     public void onDisconnect(GameLeftEvent event) {
+        this.joinSyncPending = false;
         this.serverSlot = -1;
         this.lastSentSlot = -1;
         this.isEating = false;
@@ -223,28 +277,44 @@ public class InventoryManager {
             ItemStack[] before = ContainerSession.capture(menu);
             ItemStack offhand = MeteorClient.mc.player.getInventory().getStack(40).copy();
             MeteorClient.mc.interactionManager.clickSlot(menu.syncId, slot, button, input, MeteorClient.mc.player);
+            boolean viaClick = false;
+            boolean sent;
             if (this.lastClick == previous) {
-                if (MeteorClient.mc.player != null && MeteorClient.mc.player.currentScreenHandler == menu) {
-                    ContainerSession.restore(menu, before);
-                    if (input == SlotActionType.SWAP && button == 40) {
-                        MeteorClient.mc.player.getInventory().setStack(40, offhand);
+                if (ViaProtocolUtil.hidesClickPackets()
+                    && MeteorClient.mc.player != null
+                    && MeteorClient.mc.player.currentScreenHandler == menu) {
+                    // ViaFabricPlus 1.21.4 and older replaces the vanilla click packet with its own,
+                    // so the local prediction was made and the click is on its way through Via.
+                    viaClick = true;
+                    sent = true;
+                } else {
+                    if (MeteorClient.mc.player != null && MeteorClient.mc.player.currentScreenHandler == menu) {
+                        ContainerSession.restore(menu, before);
+                        if (input == SlotActionType.SWAP && button == 40) {
+                            MeteorClient.mc.player.getInventory().setStack(40, offhand);
+                        }
                     }
-                }
 
-                return false;
+                    return false;
+                }
             } else {
-                boolean sent = MeteorClient.mc.getNetworkHandler() == connection
+                sent = MeteorClient.mc.getNetworkHandler() == connection
                     && this.lastClick != null
                     && this.lastClick.syncId() == menu.syncId
                     && this.lastClick.slot() == slot
                     && this.lastClick.button() == button
                     && this.lastClick.actionType() == input;
-                if (sent) {
-                    this.armSlotGuard(menu, slot, revision);
-                }
-
-                return sent;
             }
+
+            if (sent) {
+                this.armClickGuard(menu, slot, revision, before);
+                if (viaClick) {
+                    this.window.click();
+                    InventoryAutomation.get().noteLocalClick();
+                }
+            }
+
+            return sent;
         } else {
             return false;
         }
@@ -271,6 +341,34 @@ public class InventoryManager {
     private void armSlotGuard(ScreenHandler menu, int slot, int revision) {
         int ticks = Math.max(2, PingTracker.get().latencyOr(100) / 50 * 2 + 2);
         this.slotGuardUntil.put(key(menu.syncId, slot), new InventoryManager.PendingClick(revision, TickPacer.clientTick(), Math.min(ticks, MAX_GUARD_TICKS)));
+    }
+
+    /** Blocks every slot the click changed until the server answers, plus the clicked slot itself. */
+    public void armClickGuard(ScreenHandler menu, int slot, int revision, ItemStack[] before) {
+        this.armSlotGuard(menu, slot, revision);
+        int slots = Math.min(menu.slots.size(), before.length - 1);
+
+        for (int i = 0; i < slots; i++) {
+            if (!ItemStack.areEqual(before[i], menu.getSlot(i).getStack())) {
+                this.armSlotGuard(menu, i, revision);
+            }
+        }
+    }
+
+    /** True while a click that changed this inventory slot is still waiting for the server's answer. */
+    public boolean slotPendingForInventory(ScreenHandler menu, int invSlot) {
+        if (menu == null || MeteorClient.mc.player == null) {
+            return false;
+        } else {
+            for (int i = 0; i < menu.slots.size(); i++) {
+                Slot slot = menu.getSlot(i);
+                if (slot.inventory == MeteorClient.mc.player.getInventory() && slot.getIndex() == invSlot) {
+                    return this.slotPending(menu, i);
+                }
+            }
+
+            return false;
+        }
     }
 
     public void syncToClient() {

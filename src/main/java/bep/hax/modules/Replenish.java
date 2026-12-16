@@ -3,15 +3,12 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
-import bep.hax.util.PingTracker;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.ChestSwapReconciler;
 import bep.hax.util.InventoryManager;
-import bep.hax.util.TickPacer;
 import it.unimi.dsi.fastutil.ints.IntCollection;
 import it.unimi.dsi.fastutil.ints.IntIterator;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -208,7 +205,6 @@ public class Replenish extends Module {
     private int delayTicks;
     private final ContainerSession session = new ContainerSession();
     private final Map<Integer, ItemStack> hotbarItems = new HashMap<>();
-    private final int[] answeredAt = new int[36];
     private Object inventory;
     private Object world;
     private boolean clicking;
@@ -233,7 +229,6 @@ public class Replenish extends Module {
     private void reset() {
         this.delayTicks = 0;
         this.hotbarItems.clear();
-        Arrays.fill(this.answeredAt, 0);
         this.inventory = this.world = null;
         if (!this.session.closing()) {
             this.session.release();
@@ -414,7 +409,8 @@ public class Replenish extends Module {
     }
 
     private boolean unanswered(int slot) {
-        return TickPacer.clientTick() < this.answeredAt[slot];
+        return this.mc.player != null
+            && InventoryManager.getInstance().slotPendingForInventory(this.mc.player.playerScreenHandler, slot);
     }
 
     private void rememberHotbar() {
@@ -648,7 +644,6 @@ public class Replenish extends Module {
 
     private void completeRefill(Replenish.RefillOperation op) {
         this.delayTicks = BepSettings.containerClickDelay();
-        this.answeredAt[op.sourceSlot] = this.answeredAt[op.targetSlot - 36] = TickPacer.clientTick() + this.roundTripTicks();
         ItemStack target = op.menu.getSlot(op.targetSlot).getStack();
         if (ItemStack.areItemsAndComponentsEqual(target, op.sourceStack) && target.getCount() > op.targetStack.getCount()) {
             this.hotbarItems.put(op.targetSlot - 36, target.copy());
@@ -656,10 +651,6 @@ public class Replenish extends Module {
         } else {
             this.stopRefill("The selected hotbar slot was not replenished.", op);
         }
-    }
-
-    private int roundTripTicks() {
-        return PingTracker.get().latencyMs() / 50 + 2;
     }
 
     private void stopRefill(String reason, Replenish.RefillOperation op) {

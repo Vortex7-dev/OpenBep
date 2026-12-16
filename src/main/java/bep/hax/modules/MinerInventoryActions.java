@@ -4,6 +4,7 @@ import baritone.api.BaritoneAPI;
 import bep.hax.config.BepSettings;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.PingTracker;
+import bep.hax.util.ViaProtocolUtil;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -310,7 +311,11 @@ final class MinerInventoryActions {
                             int sentBefore = this.sentClicks;
                             this.sentMenu = this.sentSlot = -1;
                             MeteorClient.mc.interactionManager.clickSlot(this.menu.syncId, slot, button, type, MeteorClient.mc.player);
-                            if (this.sentClicks != sentBefore && this.sentMenu == this.menu.syncId && this.sentSlot == slot) {
+                            boolean viaSent = this.sentClicks == sentBefore
+                                && ViaProtocolUtil.hidesClickPackets()
+                                && MeteorClient.mc.player != null
+                                && MeteorClient.mc.player.currentScreenHandler == this.menu;
+                            if ((this.sentClicks != sentBefore && this.sentMenu == this.menu.syncId && this.sentSlot == slot) || viaSent) {
                                 for (int i = 0; i < before.size(); i++) {
                                     ItemStack now = this.itemAt(i);
                                     if (!ItemStack.areEqual(before.get(i), now)) {

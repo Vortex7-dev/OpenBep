@@ -9,8 +9,11 @@ import bep.hax.util.ChestPieces;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.GhostFloor;
 import bep.hax.util.GrimUtils;
+import bep.hax.util.InventoryManager;
 import bep.hax.util.RotationUtils;
+import bep.hax.util.TickPacer;
 import bep.hax.util.ViaProtocolUtil;
+import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.entity.player.PlayerMoveEvent;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
@@ -24,7 +27,9 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
+import meteordevelopment.orbit.listeners.ConsumerListener;
 import net.minecraft.util.Hand;
+import net.minecraft.util.PlayerInput;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.MovementType;
 import net.minecraft.entity.player.PlayerInventory;
@@ -71,7 +76,7 @@ public class TridentFly extends Module {
         .add(
             ((Builder)((Builder)((Builder)new Builder().name("start-use-trick"))
                         .description(
-                            "Newer Grim (2.3.74+, 2b2t) only counts a riptide if the hand was using an item first. A spyglass or shield in the hotbar is started and the trident swapped in before the release."
+                            "A spyglass, shield or enchanted golden apple in the hotbar starts the use; the trident is swapped in before the release. Needed for dry pushes on 1.21.1 connections; rain pushes on 1.21.2+ use the game's own trident charge."
                         ))
                     .defaultValue(true))
                 .build()
@@ -211,6 +216,9 @@ public class TridentFly extends Module {
                 .build()
         );
     private static final int MIN_PUSH_TICKS = 3;
+    private static final int TAKEOFF_MIN_WALK_TICKS = 3;
+    private static final int TAKEOFF_WALK_TICKS = 5;
+    private static volatile TridentFly instance;
     private static final long PUSH_INTERVAL_MS = 520L;
     /** Land and stop for good once the worn elytra has this much (or less) durability left. */
     private static final int ELYTRA_MIN_DURABILITY = 30;
@@ -261,6 +269,8 @@ public class TridentFly extends Module {
     private boolean landing;
     private int landingStart;
     private int airborneTicks;
+    private int takeoffWalkTicks;
+    private boolean forcingForward;
     private boolean warnedNoElytra;
     private boolean plannedVertical;
     private boolean plannedBaritone;
@@ -303,6 +313,7 @@ public class TridentFly extends Module {
     private int lastDurabilityRemaining;
     private int lastDurabilityMax;
     private final ChestSwapGlide glideSwap = new ChestSwapGlide(this, BepSettings::chestSwapInterval, this::flightContext);
+    private final TridentFly.Charge charge = new TridentFly.Charge();
 
     private static boolean baritonePresent() {
         try {
@@ -317,8 +328,73 @@ public class TridentFly extends Module {
         super(
             Bep.CATEGORY,
             "trident-fly",
-            "Rocketless elytra flight with a Riptide trident, open air, any height. In rain only the trident is needed; with no rain the fake block and water are sent for the anticheat, and a 1.21.1 or older connection (or dry-weather) flies on the trident alone. Needs a Riptide trident, a spyglass or shield, any full block and, when it has to fake water, a water bucket. Turn on chest-swap for no wear."
+            "Rocketless elytra flight with a Riptide trident, open air, any height. In rain only the trident is needed; with no rain the fake block and water are sent for the anticheat, and a 1.21.1 or older connection (or dry-weather) flies on the trident alone. Needs a Riptide trident, a spyglass, shield or enchanted golden apple, any full block and, when it has to fake water, a water bucket. Turn on chest-swap for no wear."
         );
+        instance = this;
+    }
+
+    public static PlayerInput applyTakeoffInput(PlayerInput original) {
+        TridentFly fly = instance;
+        if (fly == null
+            || !fly.forcingForward
+            || fly.mc.player == null
+            || fly.mc.player.isGliding()
+            || fly.mc.currentScreen != null) {
+            return original;
+        } else {
+            return new PlayerInput(true, false, original.left(), original.right(), original.jump(), original.sneak(), original.sprint());
+        }
+    }
+
+    private void stopForceForward() {
+        this.forcingForward = false;
+        this.takeoffWalkTicks = 0;
+    }
+
+    private boolean realCharge() {
+        int protocol = ViaProtocolUtil.targetProtocol();
+        boolean endTick = protocol < 0 || protocol >= ViaProtocolUtil.PROTOCOL_1_21_2;
+        return endTick && this.mc.player != null && this.mc.world != null && this.wetEnough();
+    }
+
+    private boolean riptideTrident(ItemStack stack) {
+        return this.mc.player != null
+            && !stack.isEmpty()
+            && stack.isOf(Items.TRIDENT)
+            && EnchantmentHelper.getTridentSpinAttackStrength(stack, this.mc.player) > 0.0F;
+    }
+
+    private boolean beginCharge(int preferredSlot) {
+        if (this.mc.player == null || this.mc.getNetworkHandler() == null || this.charge.active() || this.mc.player.isUsingItem()) {
+            return false;
+        }
+
+        PlayerInventory inventory = this.mc.player.getInventory();
+        int slot = preferredSlot >= 0 ? preferredSlot : (this.items != null ? this.pushTrident() : this.pickTrident());
+        if (!PlayerInventory.isValidHotbarIndex(slot) || !this.riptideTrident(inventory.getStack(slot))) {
+            slot = this.pickTrident();
+        }
+
+        if (!PlayerInventory.isValidHotbarIndex(slot) || !this.riptideTrident(inventory.getStack(slot))) {
+            return false;
+        } else {
+            this.charge.begin(slot);
+            return true;
+        }
+    }
+
+    private void cancelCharge() {
+        if (this.charge.active()) {
+            this.charge.cancel();
+        }
+    }
+
+    private boolean chargeBlocksPush() {
+        return this.realCharge() && !this.charge.ready();
+    }
+
+    private boolean isUseTrickItem(ItemStack stack) {
+        return stack.isOf(Items.SPYGLASS) || stack.isOf(Items.SHIELD) || stack.isOf(Items.ENCHANTED_GOLDEN_APPLE);
     }
 
     private RotationUtils rot() {
@@ -446,6 +522,8 @@ public class TridentFly extends Module {
     }
 
     public void onActivate() {
+        this.stopForceForward();
+        this.charge.clear();
         this.ticks = 0;
         this.lastPushTick = -100;
         this.lastPushMs = 0L;
@@ -474,6 +552,13 @@ public class TridentFly extends Module {
     }
 
     public void onDeactivate() {
+        this.stopForceForward();
+        if (this.charge.active() && this.mc.player != null && this.mc.getNetworkHandler() != null) {
+            this.charge.cancel();
+        } else {
+            this.charge.clear();
+        }
+
         // Give the hover and auto-forward settings back if travel is still on.
         this.stopTravel();
         if (this.mc.player != null) {
@@ -501,6 +586,8 @@ public class TridentFly extends Module {
         priority = 200
     )
     private void onGameLeft(GameLeftEvent event) {
+        this.stopForceForward();
+        this.charge.clear();
         this.onDeactivate();
     }
 
@@ -539,11 +626,14 @@ public class TridentFly extends Module {
                 }
             }
 
-            if (!this.pushNext && !this.burstAfterTick && !this.restoreAfterTick) {
+            if (this.charge.active()) {
+                this.serverSlot = this.charge.slot;
+            } else if (!this.pushNext && !this.burstAfterTick && !this.restoreAfterTick) {
                 this.serverSlot = this.selectedSlot();
             }
 
             if (this.ticks < this.recoverUntilTick) {
+                this.cancelCharge();
                 this.pushNext = this.burstAfterTick = false;
                 this.restoreRotation();
                 this.holdSlot(this.selectedSlot());
@@ -556,12 +646,18 @@ public class TridentFly extends Module {
 
                 this.pushNext = false;
                 this.hovering = false;
+                this.cancelCharge();
                 this.target = Math.round(this.mc.player.getY()) + 0.03;
                 this.glideSwap.tick(false);
-                if ((Boolean)this.autoTakeoff.get() && (!(Boolean)this.baritoneBoost.get() || !this.baritoneFlying())) {
+                if (this.mc.currentScreen == null
+                    && (Boolean)this.autoTakeoff.get()
+                    && (!(Boolean)this.baritoneBoost.get() || !this.baritoneFlying())) {
                     this.attemptTakeoff();
+                } else {
+                    this.stopForceForward();
                 }
             } else if ((Boolean)this.baritoneBoost.get() && this.baritoneFlying()) {
+                this.cancelCharge();
                 this.baritoneTick();
                 this.glideSwap
                     .tick(
@@ -575,6 +671,12 @@ public class TridentFly extends Module {
             } else {
                 if (this.baritoneActive) {
                     this.restoreBaritoneFireworks();
+                }
+
+                this.forcingForward = false;
+                this.takeoffWalkTicks = 0;
+                if (this.charge.active() && !this.realCharge()) {
+                    this.cancelCharge();
                 }
 
                 double y = this.mc.player.getY();
@@ -677,11 +779,17 @@ public class TridentFly extends Module {
                     if (this.pushNext) {
                         this.pushNext = false;
                         this.restoreAfterTick = true;
+                        this.cancelCharge();
                     }
                 } else if (this.smartSteering()) {
                     this.smartTick(y, speed, this.realYaw + moveOffset);
                 } else {
                     this.classicTick(y, vy, speed, moveOffset);
+                }
+
+                // Start the charge after the tick's steering so the use packet carries the same look as the move.
+                if (this.realCharge() && !this.charge.active() && !this.burstAfterTick && !this.pushNext && !this.restoreAfterTick) {
+                    this.beginCharge(-1);
                 }
 
                 this.glideSwap
@@ -694,6 +802,7 @@ public class TridentFly extends Module {
                             && !this.burstAfterTick
                             && !this.pushNext
                             && !this.restoreAfterTick
+                            && !this.realCharge()
                     );
             }
         }
@@ -777,6 +886,11 @@ public class TridentFly extends Module {
     }
 
     private void attemptTakeoff() {
+        if (this.mc.player.hasVehicle() || this.mc.player.isTouchingWater()) {
+            this.stopForceForward();
+            return;
+        }
+
         if (!this.mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA)) {
             if (!this.warnedNoElytra) {
                 this.warning("Auto-takeoff needs an elytra equipped.", new Object[0]);
@@ -792,9 +906,20 @@ public class TridentFly extends Module {
             this.warnedNoElytra = false;
             if (this.mc.player.isOnGround()) {
                 if (this.findItems() == null) {
+                    this.stopForceForward();
                     return;
                 }
 
+                boolean moving = this.mc.player.getVelocity().horizontalLength() > 0.04;
+                if (this.takeoffWalkTicks < TAKEOFF_MIN_WALK_TICKS
+                    || !moving && this.takeoffWalkTicks < TAKEOFF_WALK_TICKS) {
+                    this.forcingForward = true;
+                    this.takeoffWalkTicks++;
+                    return;
+                }
+
+                this.forcingForward = false;
+                this.takeoffWalkTicks = 0;
                 this.airborneTicks = 0;
                 this.mc.player.jump();
             } else if (!this.mc.player.isTouchingWater() && !this.mc.player.hasVehicle()) {
@@ -953,6 +1078,8 @@ public class TridentFly extends Module {
         if (this.isActive() && this.mc.player != null && this.mc.world != null) {
             // Do now what the next tick would do on setbackSeen: drop the push in flight, let go of the
             // held look and pongs, and forget the hover we were holding.
+            this.stopForceForward();
+            this.cancelCharge();
             this.pushNext = false;
             this.burstAfterTick = false;
             this.restoreAfterTick = false;
@@ -982,6 +1109,8 @@ public class TridentFly extends Module {
     }
 
     private void landAndStop() {
+        this.stopForceForward();
+        this.cancelCharge();
         this.hovering = false;
         this.pushNext = this.burstAfterTick = this.restoreAfterTick = false;
         this.glideSwap.reset();
@@ -1049,7 +1178,7 @@ public class TridentFly extends Module {
 
             if (this.restoreAfterTick) {
                 this.restoreAfterTick = false;
-                this.holdSlot(this.selectedSlot());
+                this.holdSlot(this.charge.active() ? this.charge.slot : this.selectedSlot());
                 ChestSwapGlide.releasePongs(this);
             }
 
@@ -1361,7 +1490,7 @@ public class TridentFly extends Module {
         if (con != null && this.items != null) {
             int px = MathHelper.floor(this.mc.player.getX());
             int pz = MathHelper.floor(this.mc.player.getZ());
-            this.serverSlot = this.selectedSlot();
+            this.serverSlot = this.charge.active() ? this.charge.slot : this.selectedSlot();
             ChestSwapGlide.holdPongsFor(this, 1000L);
             float useYaw = this.burstYaw();
             float usePitch = this.burstPitch();
@@ -1393,7 +1522,7 @@ public class TridentFly extends Module {
                 }
             }
 
-            this.holdSlot(this.items.trident);
+            this.holdSlot(this.charge.active() ? this.charge.slot : this.items.trident);
             this.tBurstSent++;
             this.dbg("trident-fly: burst, " + (!this.needsBucket() ? "dry trident" : this.planDirect ? "water on a real block" : "fake block at y " + this.planCarpetY));
         }
@@ -1420,19 +1549,44 @@ public class TridentFly extends Module {
 
         ClientPlayNetworkHandler con = this.mc.getNetworkHandler();
         if (con != null) {
+            int trident = this.pushTrident();
+            boolean charged = this.realCharge();
+            if (!charged && this.charge.active()) {
+                this.cancelCharge();
+            }
+
+            if (charged) {
+                if (!this.charge.active()) {
+                    if (!this.beginCharge(trident)) {
+                        return;
+                    }
+                }
+
+                trident = this.charge.slot;
+                if (!this.charge.ready()) {
+                    return;
+                }
+            }
+
             // Claim the rotation first, then read back what the wire will actually carry:
             // shortest yaw around the server yaw, clamped pitch and the wire nudge - never 0/0.
             this.smartLook(yaw, pitch, true);
             float wireYaw = this.rot().getSentYaw();
             float wirePitch = this.rot().getSentPitch();
-            int trident = this.pushTrident();
-            if ((Boolean)this.useTrick.get() && this.items.useItem >= 0) {
-                this.holdSlot(this.items.useItem);
-                con.sendPacket(new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, GrimUtils.nextGhostSequence(), wireYaw, wirePitch));
-            }
+            if (charged) {
+                if (!this.charge.release()) {
+                    return;
+                }
+            } else {
+                if ((Boolean)this.useTrick.get() && this.items.useItem >= 0) {
+                    this.holdSlot(this.items.useItem);
+                    con.sendPacket(new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, GrimUtils.nextGhostSequence(), wireYaw, wirePitch));
+                }
 
-            this.holdSlot(trident);
-            con.sendPacket(new PlayerActionC2SPacket(Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, Direction.DOWN));
+                this.holdSlot(trident);
+                con.sendPacket(new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, GrimUtils.nextGhostSequence(), wireYaw, wirePitch));
+                this.charge.sendRelease();
+            }
             float strength = EnchantmentHelper.getTridentSpinAttackStrength(this.mc.player.getInventory().getStack(trident), this.mc.player);
             float yawRad = wireYaw * (float) (Math.PI / 180.0);
             float pitchRad = wirePitch * (float) (Math.PI / 180.0);
@@ -1442,6 +1596,10 @@ public class TridentFly extends Module {
             float z = TridentFly.OldTrig.cos(yawRad) * pitchCos;
             float multiplier = strength / (float)Math.sqrt(x * x + yy * yy + z * z);
             double vyAdd = this.mc.player.verticalCollision ? 0.0 : (double)yy * multiplier;
+            if (!this.isActive() && this.mc.player != null) {
+                this.holdSlot(this.selectedSlot());
+            }
+
             this.mc.player.addVelocity(x * multiplier, vyAdd, z * multiplier);
             this.lastPushTick = this.ticks;
             this.lastPushMs = System.currentTimeMillis();
@@ -1485,7 +1643,7 @@ public class TridentFly extends Module {
             if (stack.isOf(Items.TRIDENT)) {
             } else if (stack.isOf(Items.WATER_BUCKET) && bucket < 0) {
                 bucket = i;
-            } else if (useItem >= 0 || !stack.isOf(Items.SPYGLASS) && !stack.isOf(Items.SHIELD)) {
+            } else if (useItem >= 0 || !this.isUseTrickItem(stack)) {
                 if (block < 0 && this.fakeBlockItem(stack)) {
                     block = i;
                 }
@@ -1709,7 +1867,7 @@ public class TridentFly extends Module {
             }
 
             if (useItem < 0 && (Boolean)this.useTrick.get()) {
-                useItem = DeepSwapManager.getInstance().reach(this, stack -> stack.isOf(Items.SPYGLASS) || stack.isOf(Items.SHIELD), 40, 20, true);
+                useItem = DeepSwapManager.getInstance().reach(this, this::isUseTrickItem, 40, 20, true);
             }
 
             if (block < 0 && this.needsBucket()) {
@@ -1726,8 +1884,7 @@ public class TridentFly extends Module {
             if (stack.isOf(Items.TRIDENT)) {
             } else if (stack.isOf(Items.WATER_BUCKET) && bucket < 0) {
                 bucket = i;
-            } else if (useItem >= 0
-                || !stack.isOf(Items.SPYGLASS) && !stack.isOf(Items.SHIELD)) {
+            } else if (useItem >= 0 || !this.isUseTrickItem(stack)) {
                 if (block < 0 && this.fakeBlockItem(stack)) {
                     block = i;
                 }
@@ -1740,7 +1897,7 @@ public class TridentFly extends Module {
             this.why("no Riptide trident in the hotbar");
             return null;
         } else if ((Boolean)this.useTrick.get() && useItem < 0) {
-            this.why("no spyglass or shield in the hotbar (for the start-use trick)");
+            this.why("no spyglass, shield or enchanted golden apple in the hotbar (for the start-use trick)");
             return null;
         } else if (bucket < 0 && this.needsBucket()) {
             this.why("no water bucket in the hotbar");
@@ -1894,7 +2051,8 @@ public class TridentFly extends Module {
             && System.currentTimeMillis() - this.lastPushMs >= PUSH_INTERVAL_MS - leadMs
             && this.ticks - this.lastSetbackTick > backoff
             && this.ticks != this.hoverDropTick
-            && this.chunksAhead();
+            && this.chunksAhead()
+            && !this.chargeBlocksPush();
     }
 
     private boolean chunksAhead() {
@@ -2246,6 +2404,248 @@ public class TridentFly extends Module {
             }
 
             return true;
+        }
+    }
+
+    /** Keeps the trident's own use alive for a 1.21.2+ client in rain: the server's using-item flag has to
+     *  stand for 10 tick ends with the trident selected before the release counts as a riptide. */
+    private final class Charge {
+        private boolean active;
+        private int slot = -1;
+        private int tickEnds;
+        private boolean serverUse;
+        private boolean releasing;
+        private boolean subscribed;
+        private int startTick;
+        private int readyTick = -1;
+        private int guardTicks;
+        private boolean useKeyForced;
+        private final ConsumerListener<Pre> preListener = new ConsumerListener<Pre>(Pre.class, this::onPre);
+        private final ConsumerListener<Send> sendListener = new ConsumerListener<Send>(Send.class, this::onSend);
+        private final ConsumerListener<Sent> sentListener = new ConsumerListener<Sent>(Sent.class, this::onSent);
+        private final ConsumerListener<GameLeftEvent> leftListener = new ConsumerListener<GameLeftEvent>(GameLeftEvent.class, this::onGameLeft);
+
+        boolean active() {
+            return this.active;
+        }
+
+        boolean ready() {
+            return this.active && this.serverUse && this.tickEnds >= 10;
+        }
+
+        void begin(int tridentSlot) {
+            this.active = true;
+            this.slot = tridentSlot;
+            this.tickEnds = 0;
+            this.serverUse = false;
+            this.releasing = false;
+            this.startTick = TickPacer.clientTick();
+            this.readyTick = -1;
+            this.guardTicks = 0;
+            TridentFly.this.holdSlot(tridentSlot);
+            TridentFly.this.mc.getNetworkHandler().sendPacket(
+                new PlayerInteractItemC2SPacket(
+                    Hand.MAIN_HAND,
+                    GrimUtils.nextGhostSequence(),
+                    TridentFly.this.rot().getSentYaw(),
+                    TridentFly.this.rot().getSentPitch()
+                )
+            );
+            this.subscribe();
+        }
+
+        private void subscribe() {
+            if (!this.subscribed) {
+                this.subscribed = true;
+                MeteorClient.EVENT_BUS.subscribe(this.preListener);
+                MeteorClient.EVENT_BUS.subscribe(this.sendListener);
+                MeteorClient.EVENT_BUS.subscribe(this.sentListener);
+                MeteorClient.EVENT_BUS.subscribe(this.leftListener);
+            }
+        }
+
+        void unsubscribe() {
+            if (this.subscribed) {
+                this.subscribed = false;
+                MeteorClient.EVENT_BUS.unsubscribe(this.preListener);
+                MeteorClient.EVENT_BUS.unsubscribe(this.sendListener);
+                MeteorClient.EVENT_BUS.unsubscribe(this.sentListener);
+                MeteorClient.EVENT_BUS.unsubscribe(this.leftListener);
+            }
+        }
+
+        private void releaseKey() {
+            if (this.useKeyForced) {
+                this.useKeyForced = false;
+                if (TridentFly.this.mc.options != null) {
+                    TridentFly.this.mc.options.useKey.setPressed(false);
+                }
+            }
+        }
+
+        private void clearClientUse() {
+            this.releaseKey();
+            if (TridentFly.this.mc.player != null) {
+                // clearActiveItem drops the local use without onStoppedUsing: stopUsingItem would run the
+                // trident's client-side riptide prediction a second time on top of the push sent here.
+                TridentFly.this.mc.player.clearActiveItem();
+            }
+        }
+
+        void sendRelease() {
+            if (TridentFly.this.mc.getNetworkHandler() != null) {
+                this.releasing = true;
+                try {
+                    TridentFly.this.mc.getNetworkHandler()
+                        .sendPacket(new PlayerActionC2SPacket(Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, Direction.DOWN));
+                } finally {
+                    this.releasing = false;
+                }
+            }
+        }
+
+        boolean release() {
+            if (!this.ready()) {
+                return false;
+            }
+
+            this.sendRelease();
+            this.active = false;
+            this.serverUse = false;
+            this.tickEnds = 0;
+            this.guardTicks = 10;
+            this.clearClientUse();
+            return true;
+        }
+
+        void cancel() {
+            if (!this.active) {
+                return;
+            }
+
+            int tridentSlot = this.slot;
+            int selected = TridentFly.this.selectedSlot();
+            int decoy = -1;
+            if (TridentFly.this.mc.player != null) {
+                if (selected != tridentSlot && !TridentFly.this.riptideTrident(TridentFly.this.mc.player.getInventory().getStack(selected))) {
+                    decoy = selected;
+                }
+
+                for (int i = 0; decoy < 0 && i < 9; i++) {
+                    if (i != tridentSlot && !TridentFly.this.riptideTrident(TridentFly.this.mc.player.getInventory().getStack(i))) {
+                        decoy = i;
+                    }
+                }
+            }
+
+            if (decoy < 0) {
+                decoy = (tridentSlot + 1) % 9;
+            }
+
+            this.active = false;
+            this.serverUse = false;
+            this.tickEnds = 0;
+            if (TridentFly.this.mc.getNetworkHandler() != null && TridentFly.this.mc.player != null) {
+                // Release from a slot without a riptide trident so the server does not launch it.
+                InventoryManager.getInstance().forceSlot(decoy);
+                TridentFly.this.serverSlot = decoy;
+                this.sendRelease();
+                if (selected != decoy) {
+                    TridentFly.this.holdSlot(selected);
+                }
+            }
+
+            this.guardTicks = 10;
+            this.clearClientUse();
+        }
+
+        void clear() {
+            this.active = false;
+            this.serverUse = false;
+            this.tickEnds = 0;
+            this.releasing = false;
+            this.guardTicks = 0;
+            this.readyTick = -1;
+            this.releaseKey();
+            this.unsubscribe();
+        }
+
+        private void serviceClientUse() {
+            if (TridentFly.this.mc.player == null || TridentFly.this.mc.options == null || !this.serverUse) {
+                return;
+            }
+
+            if (!TridentFly.this.mc.player.isUsingItem()) {
+                TridentFly.this.mc.player.setCurrentHand(Hand.MAIN_HAND);
+                if (!TridentFly.this.mc.player.isUsingItem()) {
+                    return;
+                }
+            }
+
+            this.useKeyForced = true;
+            if (!TridentFly.this.mc.options.useKey.isPressed()) {
+                TridentFly.this.mc.options.useKey.setPressed(true);
+            }
+        }
+
+        private void onSend(Send event) {
+            if (event.packet instanceof PlayerActionC2SPacket packet
+                && packet.getAction() == Action.RELEASE_USE_ITEM
+                && !this.releasing
+                && (this.active || this.guardTicks > 0)) {
+                event.cancel();
+                if (this.active) {
+                    // stopUsingItem() runs after this send and would call onStoppedUsing on the trident.
+                    this.serverUse = true;
+                    this.clearClientUse();
+                }
+            }
+        }
+
+        private void onSent(Sent event) {
+            if (this.active && event.packet instanceof ClientTickEndC2SPacket) {
+                this.tickEnds++;
+            }
+        }
+
+        private void onPre(Pre event) {
+            if (TridentFly.this.mc.player == null || TridentFly.this.mc.world == null) {
+                this.clear();
+                return;
+            }
+
+            if (this.active) {
+                if (InventoryManager.getInstance().getServerSlot() != this.slot) {
+                    InventoryManager.getInstance().forceSlot(this.slot);
+                }
+
+                if (TridentFly.this.mc.player.isUsingItem()) {
+                    this.serverUse = true;
+                }
+
+                if (this.serverUse) {
+                    this.serviceClientUse();
+                }
+
+                int now = TickPacer.clientTick();
+                if (this.ready()) {
+                    if (this.readyTick < 0) {
+                        this.readyTick = now;
+                    }
+
+                    if (now - this.readyTick > 24) {
+                        TridentFly.this.cancelCharge();
+                    }
+                } else if (now - this.startTick > 30) {
+                    TridentFly.this.cancelCharge();
+                }
+            } else if (this.guardTicks > 0 && --this.guardTicks <= 0) {
+                this.unsubscribe();
+            }
+        }
+
+        private void onGameLeft(GameLeftEvent event) {
+            this.clear();
         }
     }
 

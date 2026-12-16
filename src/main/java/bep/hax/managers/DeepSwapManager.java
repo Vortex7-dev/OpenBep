@@ -7,6 +7,7 @@ import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.ChestSwapReconciler;
 import bep.hax.util.InventoryManager;
 import bep.hax.util.LogUtil;
+import bep.hax.util.PingTracker;
 import bep.hax.util.TickPacer;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +37,8 @@ public class DeepSwapManager {
     private static final int SETTLE_COOLDOWN = 10;
     private static final int SETTLE_GAP_OK = 2;
     private static final int WANT_MAX_AGE = 3;
+    private static final int MAX_STAGE_REDO = 6;
+    private static final int MAX_RESTORE_REDO = 6;
     private static DeepSwapManager INSTANCE;
     private final List<DeepSwapManager.Session> sessions = new ArrayList<>();
     private final DeepSwapManager.SessionContext context = new DeepSwapManager.SessionContext();
@@ -129,6 +132,11 @@ public class DeepSwapManager {
                 return false;
             } else {
                 boolean live = session != null && this.verify(session);
+                if (session != null && !live && this.sessions.contains(session)) {
+                    // Restore in flight, rollback redo not possible this tick, or staged item not in place yet.
+                    return false;
+                }
+
                 if (live) {
                     session.priority = priority;
                     session.allowSettle = allowSettle;
@@ -250,7 +258,7 @@ public class DeepSwapManager {
         DeepSwapManager.Session session = this.session(owner);
         if (session != null) {
             session.requestRestore();
-            this.tryRestore(session, true);
+            this.serviceRestore(session, true);
         }
     }
 
@@ -469,8 +477,13 @@ public class DeepSwapManager {
                         session.restoring = true;
                     }
 
+                    if (!session.restoring
+                        && this.stageTakenBack(session, MeteorClient.mc.player.getInventory().getStack(session.hotbarSlot))) {
+                        this.redoStage(session);
+                    }
+
                     if (session.restoring) {
-                        this.tryRestore(session, true);
+                        this.serviceRestore(session, true);
                     }
                 }
             }
@@ -494,7 +507,7 @@ public class DeepSwapManager {
 
                 for (DeepSwapManager.Session session : this.sessions.toArray(new DeepSwapManager.Session[0])) {
                     if (session.restoring) {
-                        this.tryRestore(session, true);
+                        this.serviceRestore(session, true);
                         if (!this.sessions.contains(session)) {
                             landed = true;
                         }
@@ -665,7 +678,19 @@ public class DeepSwapManager {
         return -1;
     }
 
+    private void serviceRestore(DeepSwapManager.Session session, boolean allowSettle) {
+        if (session.restoreSent && !this.restoreSettled(session)) {
+            return;
+        }
+
+        this.tryRestore(session, allowSettle);
+    }
+
     private void tryRestore(DeepSwapManager.Session session, boolean allowSettle) {
+        if (session.restoreSent) {
+            return;
+        }
+
         if (session.equipment == null
             || ChestSwapReconciler.get().ready() && !SwapManager.getInstance().isHolding(session.owner) && !SwapManager.getInstance().isActionConflictTick()) {
             if (this.verify(session)) {
@@ -681,13 +706,102 @@ public class DeepSwapManager {
                                 this.requestSettle(session.allowSettle, false);
                             }
                         } else if (!this.clickBudgetSpent()) {
+                            int revision = MeteorClient.mc.player.playerScreenHandler.getRevision();
                             if (this.click(session, target)) {
-                                this.sessions.remove(session);
+                                // Keep the session until the server answers the restore click; a restore it
+                                // takes back is redone instead of being left in the hotbar.
+                                session.restoreSent = true;
+                                session.restoreRevision = revision;
+                                session.restoreSentAt = TickPacer.clientTick();
                             }
                         }
                     }
                 }
             }
+        }
+    }
+
+    private boolean restoreSettled(DeepSwapManager.Session session) {
+        if (MeteorClient.mc.player == null) {
+            return false;
+        }
+
+        PlayerScreenHandler menu = MeteorClient.mc.player.playerScreenHandler;
+        boolean answered = menu.getRevision() != session.restoreRevision;
+        boolean expired = TickPacer.clientTick() - session.restoreSentAt > Math.max(10, PingTracker.get().latencyOr(150) / 50 * 2 + 4);
+        if (!answered && !expired) {
+            return false;
+        }
+
+        PlayerInventory inventory = MeteorClient.mc.player.getInventory();
+        ItemStack inHotbar = inventory.getStack(session.hotbarSlot);
+        if (HeldItemIdentity.matches(session.homeStack, inHotbar)) {
+            this.sessions.remove(session);
+            return false;
+        } else if (session.recognizes(inHotbar)) {
+            session.restoreSent = false;
+            if (++session.restoreAttempts > MAX_RESTORE_REDO) {
+                LogUtil.warn("Deep swap dropped: the server kept taking back the restore in hotbar slot " + (session.hotbarSlot + 1) + ".");
+                this.sessions.remove(session);
+                return false;
+            }
+
+            return true;
+        } else {
+            LogUtil.warn("Deep swap dropped: the inventory moved while restoring hotbar slot " + (session.hotbarSlot + 1) + ".");
+            this.sessions.remove(session);
+            return false;
+        }
+    }
+
+    private boolean stageTakenBack(DeepSwapManager.Session session, ItemStack inHotbar) {
+        if (session.restoring || session.restoreSent || MeteorClient.mc.player == null || session.stagedItem == null && session.equipment == null) {
+            return false;
+        }
+
+        if (!HeldItemIdentity.matches(session.homeStack, inHotbar)) {
+            return false;
+        }
+
+        ItemStack atHome = MeteorClient.mc.player.getInventory().getStack(session.homeSlot);
+        if (atHome.isEmpty()) {
+            return false;
+        } else {
+            return session.equipment != null ? session.equipment.recognizes(atHome) : atHome.getItem() == session.stagedItem;
+        }
+    }
+
+    private boolean redoStage(DeepSwapManager.Session session) {
+        if (MeteorClient.mc.player == null) {
+            return false;
+        }
+
+        int now = TickPacer.clientTick();
+        if (now < session.redoAt
+            || !this.canClickIgnoringMovement()
+            || !this.movementClean()
+            || this.clickBudgetSpent()
+            || this.heldByOther(session.owner, session.hotbarSlot)) {
+            return false;
+        }
+
+        if (now - session.redoAt > 10) {
+            session.redoAttempts = 0;
+        }
+
+        if (session.redoAttempts >= MAX_STAGE_REDO) {
+            LogUtil.warn("Deep swap dropped: the server kept taking back the staged item in hotbar slot " + (session.hotbarSlot + 1) + ".");
+            this.sessions.remove(session);
+            return false;
+        }
+
+        session.redoAttempts++;
+        session.redoAt = now + 2;
+        if (this.click(session, session.homeSlot)) {
+            session.staged(MeteorClient.mc.player.getInventory().getStack(session.hotbarSlot).getItem());
+            return true;
+        } else {
+            return false;
         }
     }
 
@@ -741,10 +855,16 @@ public class DeepSwapManager {
             return false;
         } else {
             this.checkContext();
-            if (this.sessions.contains(session) && this.context.ready()) {
+            if (this.sessions.contains(session) && session.restoreSent) {
+                // Local prediction already swapped the stacks; wait for the server's answer before judging.
+                return false;
+            } else if (this.sessions.contains(session) && this.context.ready()) {
                 ItemStack inHotbar = MeteorClient.mc.player.getInventory().getStack(session.hotbarSlot);
                 if (session.recognizes(inHotbar) && this.restoreSlot(session) != -1) {
                     return true;
+                } else if (this.stageTakenBack(session, inHotbar)) {
+                    // The server rolled the stage back: stage it again instead of dropping the session.
+                    return this.redoStage(session);
                 } else {
                     LogUtil.warn("Deep swap dropped: the inventory moved under the staged item, leaving it in hotbar slot " + (session.hotbarSlot + 1) + ".");
                     this.sessions.remove(session);
@@ -851,6 +971,12 @@ public class DeepSwapManager {
         private int restoreTicks;
         private boolean allowSettle;
         private boolean restoring;
+        private int redoAt;
+        private int redoAttempts;
+        private boolean restoreSent;
+        private int restoreRevision;
+        private int restoreSentAt;
+        private int restoreAttempts;
 
         private Session(Object owner) {
             this.owner = owner;
