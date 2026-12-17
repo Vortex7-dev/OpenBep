@@ -52,6 +52,14 @@ public class RocketBoost extends Module {
     private static final double ANTI_TICK_SKIPPING = 0.05;
     private static final double MAX_PLAUSIBLE_MOVEMENT = 40.0;
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
+    private final Setting<Boolean> groundTimer = this.sgGeneral
+        .add(
+            new meteordevelopment.meteorclient.settings.BoolSetting.Builder().name("ground-timer")
+                .description("9b9t bypass: x4 timer while on the ground, 1.0 in the air.")
+                .defaultValue(true)
+                .onChanged(value -> bep.hax.util.GroundTimer.set(this, (Boolean)value && this.isActive()))
+                .build()
+        );
     private final SettingGroup sgSafety = this.settings.createGroup("Safety");
     private final SettingGroup sgChestSwap = this.settings.createGroup("Chest Swap");
     private final Setting<Boolean> guardedFlight = this.sgSafety
@@ -215,6 +223,7 @@ public class RocketBoost extends Module {
     }
 
     public void onActivate() {
+        bep.hax.util.GroundTimer.set(this, (Boolean)this.groundTimer.get());
         this.glideSwap.reset();
         this.rocketWantedTicks = 0;
         this.trackedPlayer = this.mc.player;
@@ -237,6 +246,7 @@ public class RocketBoost extends Module {
     }
 
     public void onDeactivate() {
+        bep.hax.util.GroundTimer.release(this);
         this.glideSwap.reset();
         this.rocketWantedTicks = 0;
         this.trackedPlayer = this.trackedWorld = null;

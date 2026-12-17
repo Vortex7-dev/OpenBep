@@ -30,6 +30,14 @@ public class GrimGhostJump extends Module {
     private static boolean jumpInputPending;
 
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
+    private final Setting<Boolean> groundTimer = this.sgGeneral
+        .add(
+            new meteordevelopment.meteorclient.settings.BoolSetting.Builder().name("ground-timer")
+                .description("9b9t bypass: x4 timer while on the ground, 1.0 in the air.")
+                .defaultValue(true)
+                .onChanged(value -> bep.hax.util.GroundTimer.set(this, (Boolean)value && this.isActive()))
+                .build()
+        );
     private final Setting<Double> maxFall = this.sgGeneral
         .add(
             new DoubleSetting.Builder()
@@ -58,12 +66,14 @@ public class GrimGhostJump extends Module {
     }
 
     public void onActivate() {
+        bep.hax.util.GroundTimer.set(this, (Boolean)this.groundTimer.get());
         this.reset();
         this.cells.clear();
         this.jumps = 0;
     }
 
     public void onDeactivate() {
+        bep.hax.util.GroundTimer.release(this);
         GhostFloor.getInstance().release();
         this.reset();
         this.cells.clear();

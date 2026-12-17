@@ -17,6 +17,7 @@ import bep.hax.util.Lang;
 import bep.hax.util.ManagedPlaceMode;
 import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
+import bep.hax.util.ViaProtocolUtil;
 import bep.hax.util.printer.AirPlaceExecutor;
 import bep.hax.util.printer.PlacementSolver;
 import java.util.ArrayList;
@@ -2933,6 +2934,10 @@ public class AutoRegear extends Module {
     }
 
     private boolean settledForInventoryClick() {
+        if (ViaProtocolUtil.atMost(ViaProtocolUtil.PROTOCOL_1_21_2)) {
+            return true;
+        }
+
         boolean stoppedPath = false;
         IBaritone baritone = BaritoneAPI.getProvider().getPrimaryBaritone();
         if (baritone != null && (baritone.getPathingBehavior().isPathing() || baritone.getPathingBehavior().getInProgress().isPresent())) {

@@ -71,6 +71,14 @@ import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class TridentFly extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
+    private final Setting<Boolean> groundTimer = this.sgGeneral
+        .add(
+            new meteordevelopment.meteorclient.settings.BoolSetting.Builder().name("ground-timer")
+                .description("9b9t bypass: x4 timer while on the ground, 1.0 in the air.")
+                .defaultValue(true)
+                .onChanged(value -> bep.hax.util.GroundTimer.set(this, (Boolean)value && this.isActive()))
+                .build()
+        );
     private final SettingGroup sgSteering = this.settings.createGroup("Steering");
     private final Setting<Boolean> useTrick = this.sgGeneral
         .add(
@@ -522,6 +530,7 @@ public class TridentFly extends Module {
     }
 
     public void onActivate() {
+        bep.hax.util.GroundTimer.set(this, (Boolean)this.groundTimer.get());
         this.stopForceForward();
         this.charge.clear();
         this.ticks = 0;
@@ -552,6 +561,7 @@ public class TridentFly extends Module {
     }
 
     public void onDeactivate() {
+        bep.hax.util.GroundTimer.release(this);
         this.stopForceForward();
         if (this.charge.active() && this.mc.player != null && this.mc.getNetworkHandler() != null) {
             this.charge.cancel();
@@ -1422,8 +1432,22 @@ public class TridentFly extends Module {
         }
     }
 
+    private boolean rainFallsHere() {
+        if (this.mc.player == null || this.mc.world == null) {
+            return false;
+        } else if (this.mc.player.isTouchingWater()) {
+            return true;
+        } else if (!this.mc.world.isRaining()) {
+            return false;
+        } else {
+            // The server only lets rain fall where the biome accepts it and the sky is visible.
+            BlockPos pos = this.mc.player.getBlockPos();
+            return this.mc.world.hasRain(pos);
+        }
+    }
+
     private boolean wetEnough() {
-        return this.mc.player.isTouchingWater() || this.mc.world.isRaining();
+        return this.rainFallsHere();
     }
 
     private boolean pushWeatherOk() {

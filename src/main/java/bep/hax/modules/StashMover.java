@@ -15,6 +15,7 @@ import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.GrimUtils;
+import bep.hax.util.InventoryManager;
 import bep.hax.util.Lang;
 import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
@@ -1735,15 +1736,30 @@ public class StashMover extends Module {
 
     private boolean quickMove(GenericContainerScreenHandler menu, Slot slot, boolean reserved) {
         if (this.mc.player.currentScreenHandler == menu && this.readyForContainerAction()) {
-            if (!reserved && !DeepSwapManager.getInstance().reserveInventoryClick(false)) {
+            if (InventoryManager.getInstance().slotPending(menu, slot.id)) {
+                return false;
+            } else if (!reserved && !DeepSwapManager.getInstance().reserveInventoryClick(false)) {
                 return false;
             } else {
-                this.mc.interactionManager.clickSlot(menu.syncId, slot.id, 0, SlotActionType.QUICK_MOVE, this.mc.player);
+                this.clickWithGuard(menu, slot.id, 0, SlotActionType.QUICK_MOVE);
                 return true;
             }
         } else {
             return false;
         }
+    }
+
+    private void clickWithGuard(ScreenHandler menu, int slot, int button, SlotActionType action) {
+        int revision = menu.getRevision();
+        ItemStack[] before = ContainerSession.capture(menu);
+        this.mc.interactionManager.clickSlot(menu.syncId, slot, button, action, this.mc.player);
+        InventoryManager.getInstance().armClickGuard(menu, slot, revision, before);
+    }
+
+    private boolean swapPending(ScreenHandler menu, int clickedSlot, int button) {
+        int partner = button == 40 ? 45 : button >= 0 && button < 9 ? 36 + button : -1;
+        return InventoryManager.getInstance().slotPending(menu, clickedSlot)
+            || partner >= 0 && partner < menu.slots.size() && InventoryManager.getInstance().slotPending(menu, partner);
     }
 
     private boolean closeContainer() {
@@ -3308,11 +3324,13 @@ public class StashMover extends Module {
             } else {
                 ItemStack cargo = (cursorCargo ? cursor : this.mc.player.getOffHandStack()).copy();
                 if (cursorCargo) {
-                    if (!DeepSwapManager.getInstance().reserveInventoryClick(false)) {
+                    if (InventoryManager.getInstance().slotPending(this.mc.player.playerScreenHandler, emptySlot)) {
+                        return true;
+                    } else if (!DeepSwapManager.getInstance().reserveInventoryClick(false)) {
                         return true;
                     }
 
-                    this.mc.interactionManager.clickSlot(this.mc.player.playerScreenHandler.syncId, emptySlot, 0, SlotActionType.PICKUP, this.mc.player);
+                    this.clickWithGuard(this.mc.player.playerScreenHandler, emptySlot, 0, SlotActionType.PICKUP);
                 } else if (!this.swapPlayerSlots(45, emptySlot)) {
                     return true;
                 }
@@ -4110,10 +4128,12 @@ public class StashMover extends Module {
                 button = pickupSlotId - 36;
             }
 
-            if (!DeepSwapManager.getInstance().reserveInventoryClick(false)) {
+            if (this.swapPending(this.mc.player.playerScreenHandler, clickedSlot, button)) {
+                return false;
+            } else if (!DeepSwapManager.getInstance().reserveInventoryClick(false)) {
                 return false;
             } else {
-                this.mc.interactionManager.clickSlot(this.mc.player.playerScreenHandler.syncId, clickedSlot, button, SlotActionType.SWAP, this.mc.player);
+                this.clickWithGuard(this.mc.player.playerScreenHandler, clickedSlot, button, SlotActionType.SWAP);
                 return true;
             }
         } else {

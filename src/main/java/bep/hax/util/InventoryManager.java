@@ -270,7 +270,7 @@ public class InventoryManager {
             && MeteorClient.mc.getNetworkHandler() != null
             && MeteorClient.mc.player.currentScreenHandler == menu
             && this.inventoryClickClean()
-            && !this.slotPending(menu, slot)) {
+            && (ViaProtocolUtil.hidesClickPackets() || !this.slotPending(menu, slot))) {
             ClientPlayNetworkHandler connection = MeteorClient.mc.getNetworkHandler();
             ClickSlotC2SPacket previous = this.lastClick;
             int revision = menu.getRevision();

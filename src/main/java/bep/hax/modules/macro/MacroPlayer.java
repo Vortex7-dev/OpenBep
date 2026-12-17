@@ -11,6 +11,7 @@ import bep.hax.modules.ChatInteraction;
 import bep.hax.modules.ContainerSession;
 import bep.hax.modules.MenuRevision;
 import bep.hax.util.GrimUtils;
+import bep.hax.util.InventoryManager;
 import bep.hax.util.Lang;
 import bep.hax.util.RotationUtils;
 import bep.hax.util.TickPacer;
@@ -526,7 +527,17 @@ public class MacroPlayer extends Module {
                     if (action.type != MacroAction.Type.SEND_CHAT) {
                         boolean guiAction = MacroPlaybackRules.isGuiAction(action.type);
                         if (guiAction) {
-                            if (!this.prepareGuiAction(frame, action) || !this.dispatchGuiAction(action)) {
+                            if (!this.prepareGuiAction(frame, action)) {
+                                return;
+                            }
+
+                            if (action.type == MacroAction.Type.CLICK_SLOT
+                                && this.mc.player.currentScreenHandler != null
+                                && InventoryManager.getInstance().slotPending(this.mc.player.currentScreenHandler, action.slotId)) {
+                                return;
+                            }
+
+                            if (!this.dispatchGuiAction(action)) {
                                 return;
                             }
                         } else {
@@ -649,6 +660,7 @@ public class MacroPlayer extends Module {
 
     private boolean dispatchGuiAction(MacroAction action) {
         ScreenHandler menu = this.mc.player.currentScreenHandler;
+        int revision = menu.getRevision();
         ItemStack[] before = ContainerSession.capture(menu);
         this.dispatchedPacket = null;
         this.dispatchedPackets = 0;
@@ -667,6 +679,10 @@ public class MacroPlayer extends Module {
         if (!this.isActive()) {
             return false;
         } else if (this.dispatchedPackets == 1 && MacroPlaybackRules.dispatched(action, menu.syncId, this.dispatchedPacket)) {
+            if (action.type == MacroAction.Type.CLICK_SLOT && this.mc.player.currentScreenHandler == menu) {
+                InventoryManager.getInstance().armClickGuard(menu, action.slotId, revision, before);
+            }
+
             this.guiSession.dispatched(this.mc.player.currentScreenHandler, action.type == MacroAction.Type.CLOSE_SCREEN);
             this.expectedCursor = this.mc.player.currentScreenHandler.getCursorStack().copy();
             this.lastGuiRecordedTick = this.recordedTicks[this.played[this.currentFrame]];

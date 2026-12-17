@@ -40,6 +40,14 @@ public class RocketFly extends Module {
     private Object flightPlayer;
     private Object flightWorld;
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
+    private final Setting<Boolean> groundTimer = this.sgGeneral
+        .add(
+            new meteordevelopment.meteorclient.settings.BoolSetting.Builder().name("ground-timer")
+                .description("9b9t bypass: x4 timer while on the ground, 1.0 in the air.")
+                .defaultValue(true)
+                .onChanged(value -> bep.hax.util.GroundTimer.set(this, (Boolean)value && this.isActive()))
+                .build()
+        );
     private final Setting<Integer> fireworkDelay = this.sgGeneral
         .add(
             ((Builder)((Builder)((Builder)new Builder().name("timed-delay")).description("The delay between firework usages in milliseconds."))
@@ -138,6 +146,7 @@ public class RocketFly extends Module {
     }
 
     public void onActivate() {
+        bep.hax.util.GroundTimer.set(this, (Boolean)this.groundTimer.get());
         this.rocket.reset();
         this.attachedRockets = Set.of();
         this.flightPlayer = this.mc.player;
@@ -163,6 +172,7 @@ public class RocketFly extends Module {
     }
 
     public void onDeactivate() {
+        bep.hax.util.GroundTimer.release(this);
         this.releaseJumpKey();
         this.endPorpoise();
         this.disableBoost();

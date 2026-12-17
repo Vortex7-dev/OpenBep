@@ -3,6 +3,7 @@ package bep.hax.modules;
 import baritone.api.BaritoneAPI;
 import bep.hax.config.BepSettings;
 import bep.hax.util.GrimUtils;
+import bep.hax.util.InventoryManager;
 import bep.hax.util.PingTracker;
 import bep.hax.util.ViaProtocolUtil;
 import java.util.ArrayDeque;
@@ -305,8 +306,12 @@ final class MinerInventoryActions {
                             }
                         }
 
-                        if (this.automation.reserve(this)) {
-                            List<ItemStack> before = this.menu.slots.stream().map(s -> s.getStack().copy()).toList();
+                        if (InventoryManager.getInstance().slotPending(this.menu, slot)) {
+                            this.wait = 1;
+                            this.requestedAt = this.ticks;
+                        } else if (this.automation.reserve(this)) {
+                            int revision = this.menu.getRevision();
+                            ItemStack[] before = ContainerSession.capture(this.menu);
                             boolean emptyCursor = this.menu.getCursorStack().isEmpty();
                             int sentBefore = this.sentClicks;
                             this.sentMenu = this.sentSlot = -1;
@@ -316,9 +321,10 @@ final class MinerInventoryActions {
                                 && MeteorClient.mc.player != null
                                 && MeteorClient.mc.player.currentScreenHandler == this.menu;
                             if ((this.sentClicks != sentBefore && this.sentMenu == this.menu.syncId && this.sentSlot == slot) || viaSent) {
-                                for (int i = 0; i < before.size(); i++) {
+                                InventoryManager.getInstance().armClickGuard(this.menu, slot, revision, before);
+                                for (int i = 0; i < this.menu.slots.size(); i++) {
                                     ItemStack now = this.itemAt(i);
-                                    if (!ItemStack.areEqual(before.get(i), now)) {
+                                    if (!ItemStack.areEqual(before[i], now)) {
                                         int index = i;
                                         this.expected.removeIf(expectedSlot -> expectedSlot.slot == index);
                                         this.expected.add(new MinerInventoryActions.ExpectedSlot(i, now.copy()));

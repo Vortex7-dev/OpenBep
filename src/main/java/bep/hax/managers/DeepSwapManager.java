@@ -9,6 +9,7 @@ import bep.hax.util.InventoryManager;
 import bep.hax.util.LogUtil;
 import bep.hax.util.PingTracker;
 import bep.hax.util.TickPacer;
+import bep.hax.util.ViaProtocolUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -125,7 +126,8 @@ public class DeepSwapManager {
         if (MeteorClient.mc.player == null || MeteorClient.mc.getNetworkHandler() == null || MeteorClient.mc.interactionManager == null || !this.context.ready()) {
             return false;
         } else if (invSlot >= 9 && invSlot < 36) {
-            if (InventoryManager.getInstance().slotPendingForInventory(MeteorClient.mc.player.playerScreenHandler, invSlot)) {
+            if (!ViaProtocolUtil.hidesClickPackets()
+                && InventoryManager.getInstance().slotPendingForInventory(MeteorClient.mc.player.playerScreenHandler, invSlot)) {
                 return false;
             }
 
@@ -714,11 +716,16 @@ public class DeepSwapManager {
                         } else if (!this.clickBudgetSpent()) {
                             int revision = MeteorClient.mc.player.playerScreenHandler.getRevision();
                             if (this.click(session, target)) {
-                                // Keep the session until the server answers the restore click; a restore it
-                                // takes back is redone instead of being left in the hotbar.
-                                session.restoreSent = true;
-                                session.restoreRevision = revision;
-                                session.restoreSentAt = TickPacer.clientTick();
+                                if (ViaProtocolUtil.hidesClickPackets()) {
+                                    // Via rewrites the click packet: send the swap and finish without waiting for an ack.
+                                    this.sessions.remove(session);
+                                } else {
+                                    // Keep the session until the server answers the restore click; a restore it
+                                    // takes back is redone instead of being left in the hotbar.
+                                    session.restoreSent = true;
+                                    session.restoreRevision = revision;
+                                    session.restoreSentAt = TickPacer.clientTick();
+                                }
                             }
                         }
                     }
@@ -914,7 +921,8 @@ public class DeepSwapManager {
 
         PlayerScreenHandler menu = MeteorClient.mc.player.playerScreenHandler;
         // InventoryManager.click already guards invSlot; also guard the hotbar slot this swap writes to.
-        if (InventoryManager.getInstance().slotPendingForInventory(menu, session.hotbarSlot)) {
+        if (!ViaProtocolUtil.hidesClickPackets()
+            && InventoryManager.getInstance().slotPendingForInventory(menu, session.hotbarSlot)) {
             return false;
         }
 
