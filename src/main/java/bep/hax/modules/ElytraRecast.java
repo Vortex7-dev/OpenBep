@@ -49,6 +49,14 @@ import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class ElytraRecast extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
+    private final Setting<Boolean> groundTimer = this.sgGeneral
+        .add(
+            new meteordevelopment.meteorclient.settings.BoolSetting.Builder().name("ground-timer")
+                .description("9b9t bypass: x4 timer while on the ground, 1.0 in the air.")
+                .defaultValue(true)
+                .onChanged(value -> bep.hax.util.GroundTimer.set(this, (Boolean)value && this.isActive()))
+                .build()
+        );
     private final SettingGroup sgWallSafety = this.settings.createGroup("Wall Safety");
     private final SettingGroup sgNether = this.settings.createGroup("Nether");
     private final SettingGroup sgOverworld = this.settings.createGroup("Overworld/End");
@@ -234,6 +242,7 @@ public class ElytraRecast extends Module {
     }
 
     public void onActivate() {
+        bep.hax.util.GroundTimer.set(this, (Boolean)this.groundTimer.get());
         this.resetRecovery();
         if (this.mc.player != null) {
             if (!this.gliderReachable()) {
@@ -279,6 +288,7 @@ public class ElytraRecast extends Module {
     }
 
     public void onDeactivate() {
+        bep.hax.util.GroundTimer.release(this);
         this.releaseJumpKey();
         SwapManager.getInstance().releaseNow(this);
         DeepSwapManager.getInstance().restoreNow(this);

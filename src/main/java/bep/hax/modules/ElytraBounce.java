@@ -83,6 +83,14 @@ import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class ElytraBounce extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
+    private final Setting<Boolean> groundTimer = this.sgGeneral
+        .add(
+            new meteordevelopment.meteorclient.settings.BoolSetting.Builder().name("ground-timer")
+                .description("9b9t bypass: x4 timer while on the ground, 1.0 in the air.")
+                .defaultValue(true)
+                .onChanged(value -> bep.hax.util.GroundTimer.set(this, (Boolean)value && this.isActive()))
+                .build()
+        );
     private final SettingGroup sgObstaclePasser = this.settings.createGroup("Obstacle Passer");
     private final SettingGroup sgGhostFloor = this.settings.createGroup("Ghost Floor");
     private final Setting<Boolean> bounce = this.sgGeneral
@@ -543,6 +551,7 @@ public class ElytraBounce extends Module {
     }
 
     public void onActivate() {
+        bep.hax.util.GroundTimer.set(this, (Boolean)this.groundTimer.get());
         this.resetAutoPitch("land to calibrate");
         if (this.mc.player != null) {
             this.startSprinting = this.mc.player.isSprinting();
@@ -639,6 +648,7 @@ public class ElytraBounce extends Module {
     }
 
     public void onDeactivate() {
+        bep.hax.util.GroundTimer.release(this);
         this.restoreKillAura();
         this.stopMining(false);
         this.resetAutoPitch("inactive");

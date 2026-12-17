@@ -2,9 +2,21 @@ package bep.hax.modules;
 
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
+import bep.hax.managers.DeepSwapManager;
+import bep.hax.managers.SwapManager;
+import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.GrimPigStack;
+import bep.hax.util.GrimUtils;
+import bep.hax.util.InventoryManager;
 import bep.hax.util.MountPathing;
+import bep.hax.util.ViaProtocolUtil;
+import bep.hax.util.printer.AirPlaceExecutor;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.game.GameJoinedEvent;
@@ -32,8 +44,26 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.registry.Registries;
 import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
 import meteordevelopment.meteorclient.settings.EnumSetting;
 import meteordevelopment.meteorclient.settings.IntSetting;
+import net.minecraft.block.BlockState;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.fluid.FluidState;
+import net.minecraft.fluid.Fluids;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
+import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
+import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
+import net.minecraft.util.Hand;
+import net.minecraft.util.PlayerInput;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 
 public class MountFly extends Module {
     private static final double FLOAT_THRESHOLD = 0.03125;
@@ -41,7 +71,21 @@ public class MountFly extends Module {
     private static final int DIP_TICKS = 2;
     private static final long FLOAT_RESET_MS = 2000L;
     private static final float PATH_TURN = 8.0F;
+    private static final double ICE_LIFT = 1.0 / 32.0;
+    private static final int ICE_RELAY_TICKS = 5;
+    private static final int ICE_SWAP_PRIORITY = 35;
+    private static final int ICE_SWAP_RELEASE_TICKS = 2;
+    private static final int ICE_ANTI_KICK_INTERVAL = 40;
+    private static final int RIPTIDE_CHARGE_TICKS = 10;
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
+    private final Setting<Boolean> groundTimer = this.sgGeneral
+        .add(
+            new meteordevelopment.meteorclient.settings.BoolSetting.Builder().name("ground-timer")
+                .description("9b9t bypass: x4 timer while on the ground, 1.0 in the air.")
+                .defaultValue(true)
+                .onChanged(value -> bep.hax.util.GroundTimer.set(this, (Boolean)value && this.isActive()))
+                .build()
+        );
     private final Setting<Double> speed = this.sgGeneral
         .add(
             ((Builder)((Builder)new Builder().name("speed"))
@@ -82,6 +126,8 @@ public class MountFly extends Module {
                 .onChanged(value -> {
                     this.resetNan();
                     this.resetStack();
+                    this.resetRiptide();
+                    this.resetIce();
                 })
                 .build()
         );
@@ -95,6 +141,118 @@ public class MountFly extends Module {
                         .sliderRange(0, 20)
                         .visible(() -> this.bypass.get() == MountFly.Bypass.NaN))
                     .onChanged(value -> this.resetNan()))
+                .build()
+        );
+    private final Setting<Double> maxClimb = this.sgGeneral
+        .add(
+            new DoubleSetting.Builder().name("max-climb")
+                .description("Riptide mode: blocks a jump climbs and how far the look pitch can climb per tick.")
+                .defaultValue(1.0)
+                .range(0.1, 3.0)
+                .sliderRange(0.1, 3.0)
+                .visible(() -> this.bypass.get() == MountFly.Bypass.Riptide)
+                .build()
+        );
+    private final Setting<Integer> slowInterval = this.sgGeneral
+        .add(
+            new IntSetting.Builder().name("slow-interval")
+                .description(
+                    "Riptide mode: extra ticks to wait after a dash before the next charge while holding S (total between two dashes = this value + 10 charge ticks)."
+                )
+                .defaultValue(10)
+                .range(2, 40)
+                .sliderRange(2, 40)
+                .visible(() -> this.bypass.get() == MountFly.Bypass.Riptide)
+                .build()
+        );
+    private final Setting<Boolean> noFall = this.sgGeneral
+        .add(
+            new BoolSetting.Builder().name("no-fall")
+                .description("Riptide mode: clears fall distance so the mount lands without fall damage.")
+                .defaultValue(true)
+                .visible(() -> this.bypass.get() == MountFly.Bypass.Riptide)
+                .build()
+        );
+    private final Setting<MountFly.RiptideVertical> vertical = this.sgGeneral
+        .add(
+            new EnumSetting.Builder<MountFly.RiptideVertical>().name("vertical")
+                .description("Riptide mode: Keys climbs with jump and descends with sprint; Look follows the camera pitch.")
+                .defaultValue(MountFly.RiptideVertical.Keys)
+                .visible(() -> this.bypass.get() == MountFly.Bypass.Riptide)
+                .build()
+        );
+    private final Setting<MountFly.IceBoatMode> boatMode = this.sgGeneral
+        .add(
+            new EnumSetting.Builder<MountFly.IceBoatMode>().name("boat-mode")
+                .description("IceRoad mode: Quiet lays a continuous road, Fast places one air block per tick at a higher speed.")
+                .defaultValue(MountFly.IceBoatMode.Quiet)
+                .visible(() -> this.bypass.get() == MountFly.Bypass.IceRoad)
+                .build()
+        );
+    private final Setting<Integer> fastSpeed = this.sgGeneral
+        .add(
+            new IntSetting.Builder().name("fast-speed")
+                .description("IceRoad mode: boat speed in blocks per second in Fast mode.")
+                .defaultValue(73)
+                .range(10, 80)
+                .sliderRange(10, 80)
+                .visible(() -> this.bypass.get() == MountFly.Bypass.IceRoad)
+                .build()
+        );
+    private final Setting<Integer> quietSpeed = this.sgGeneral
+        .add(
+            new IntSetting.Builder().name("quiet-speed")
+                .description("IceRoad mode: boat speed in blocks per second in Quiet mode.")
+                .defaultValue(36)
+                .range(10, 40)
+                .sliderRange(10, 40)
+                .visible(() -> this.bypass.get() == MountFly.Bypass.IceRoad)
+                .build()
+        );
+    private final Setting<Integer> packetLimit = this.sgGeneral
+        .add(
+            new IntSetting.Builder().name("packet-limit")
+                .description("IceRoad mode: placement packets per second, spread over the road segment each tick.")
+                .defaultValue(150)
+                .range(40, 200)
+                .sliderRange(40, 200)
+                .visible(() -> this.bypass.get() == MountFly.Bypass.IceRoad)
+                .build()
+        );
+    private final Setting<MountFly.IceSteer> steer = this.sgGeneral
+        .add(
+            new EnumSetting.Builder<MountFly.IceSteer>().name("steer")
+                .description("IceRoad mode: Smooth turns heading with A/D and cancels speed when keys are released; Keys keeps vanilla boat steering.")
+                .defaultValue(MountFly.IceSteer.Smooth)
+                .visible(() -> this.bypass.get() == MountFly.Bypass.IceRoad)
+                .build()
+        );
+    private final Setting<Double> turnRate = this.sgGeneral
+        .add(
+            new DoubleSetting.Builder().name("turn-rate")
+                .description("IceRoad mode: degrees the heading turns each tick while holding A or D in Smooth steering.")
+                .defaultValue(30.0)
+                .range(5.0, 90.0)
+                .sliderRange(5.0, 90.0)
+                .visible(() -> this.bypass.get() == MountFly.Bypass.IceRoad)
+                .build()
+        );
+    private final Setting<Integer> roadWidth = this.sgGeneral
+        .add(
+            new IntSetting.Builder().name("road-width")
+                .description("IceRoad mode: width in blocks of the ice road under and ahead of the boat.")
+                .defaultValue(1)
+                .range(1, 3)
+                .sliderRange(1, 3)
+                .visible(() -> this.bypass.get() == MountFly.Bypass.IceRoad)
+                .build()
+        );
+    private final Setting<Boolean> antiKick = this.sgGeneral
+        .add(
+            new BoolSetting.Builder().name("anti-kick")
+                .description("IceRoad mode: every 40 ticks lifts the boat by 1/32 block, then lowers it again.")
+                .defaultValue(true)
+                .visible(() -> this.bypass.get() == MountFly.Bypass.IceRoad)
                 .build()
         );
     private final Setting<Double> pathLookahead = this.sgGeneral
@@ -129,6 +287,22 @@ public class MountFly extends Module {
     private volatile long stackDroveAt;
     private volatile long stackDismountAt;
     private final ConcurrentLinkedQueue<String> stackEvents = new ConcurrentLinkedQueue<>();
+    private int riptideCooldown;
+    private boolean riptideCharging;
+    private int riptideChargeTicks;
+    private int riptideChargeSlot = -1;
+    private int riptideReturnSlot = -1;
+    private boolean riptideUseKeyWasPressed;
+    private Vec3d riptideVelocity = Vec3d.ZERO;
+    private boolean riptideDriving;
+    private float iceHeading;
+    private boolean iceHeadingSet;
+    private final Deque<MountFly.IceRoadCell> roadCells = new ArrayDeque<>();
+    private final Set<Long> roadPending = new HashSet<>();
+    private Vec3d iceVelocity = Vec3d.ZERO;
+    private int iceTicks;
+    private int iceAntiKickTicks;
+    private boolean iceAntiKickRaised;
 
     public MountFly() {
         super(Bep.CATEGORY, "mount-fly", "Flies the mob or boat you ride: WASD steer, jump climbs, sprint descends.");
@@ -142,7 +316,9 @@ public class MountFly extends Module {
 
     public static boolean stillsPaddles() {
         MountFly module = instance;
-        return drivesVehicle() && module.bypass.get() != MountFly.Bypass.PigStack;
+        return drivesVehicle()
+            && module.bypass.get() != MountFly.Bypass.PigStack
+            && !(module.bypass.get() == MountFly.Bypass.IceRoad && module.steer.get() == MountFly.IceSteer.Keys);
     }
 
     public static boolean drivesVehicle() {
@@ -155,15 +331,21 @@ public class MountFly extends Module {
     }
 
     public void onActivate() {
+        bep.hax.util.GroundTimer.set(this, (Boolean)this.groundTimer.get());
         this.resetNan();
         this.resetStack();
+        this.resetRiptide();
+        this.resetIce();
         this.lastDescent = System.currentTimeMillis();
         this.dipTicks = 0;
     }
 
     public void onDeactivate() {
+        bep.hax.util.GroundTimer.release(this);
         this.resetNan();
         this.resetStack();
+        this.resetRiptide();
+        this.resetIce();
         MountPathing.stop();
     }
 
@@ -185,10 +367,33 @@ public class MountFly extends Module {
         this.stackEvents.clear();
     }
 
+    private void resetRiptide() {
+        this.riptideCooldown = 0;
+        this.riptideVelocity = Vec3d.ZERO;
+        this.riptideDriving = false;
+        this.cancelRiptideCharge();
+    }
+
+    private void resetIce() {
+        this.iceHeading = 0.0F;
+        this.iceHeadingSet = false;
+        this.clearRoad();
+        this.iceVelocity = Vec3d.ZERO;
+        this.iceTicks = 0;
+        this.iceAntiKickTicks = 0;
+        this.iceAntiKickRaised = false;
+    }
+
     @EventHandler
     private void onPreTick(Pre event) {
         MountPathing.tick();
         Entity mount = this.mc.player == null ? null : this.mc.player.getVehicle();
+        if (this.bypass.get() == MountFly.Bypass.Riptide) {
+            this.tickRiptide(mount);
+        } else if (this.bypass.get() == MountFly.Bypass.IceRoad) {
+            this.tickIceRoad(mount);
+        }
+
         boolean eligible = this.bypass.get() == MountFly.Bypass.NaN && this.controlsMount(mount);
         nanActive = eligible && this.nanTicks == 0;
         this.nanTicks = eligible && this.nanTicks < this.nanDelay.get() ? this.nanTicks + 1 : 0;
@@ -201,6 +406,8 @@ public class MountFly extends Module {
     private void onGameLeft(GameLeftEvent event) {
         this.resetNan();
         this.resetStack();
+        this.resetRiptide();
+        this.resetIce();
         MountPathing.stop();
     }
 
@@ -208,6 +415,8 @@ public class MountFly extends Module {
     private void onGameJoined(GameJoinedEvent event) {
         this.resetNan();
         this.resetStack();
+        this.resetRiptide();
+        this.resetIce();
         this.lastDescent = System.currentTimeMillis();
         this.dipTicks = 0;
     }
@@ -297,6 +506,12 @@ public class MountFly extends Module {
 
     @EventHandler
     private void onPacketReceive(Receive event) {
+        if (this.bypass.get() == MountFly.Bypass.IceRoad && event.packet instanceof BlockUpdateS2CPacket update) {
+            if (!update.getState().isAir()) {
+                this.confirmRoadCell(update.getPos());
+            }
+        }
+
         int boat = this.stackBoatId;
         if (boat != -1 && this.mc.player != null && BepSettings.debug()) {
             long now = System.currentTimeMillis();
@@ -321,6 +536,530 @@ public class MountFly extends Module {
                 && (now - this.stackDroveAt < 1000L || now - this.stackDismountAt < 2000L)) {
                 this.stackEvents.add("snap");
             }
+        }
+    }
+
+    private void holdMountSlot(int slot) {
+        if (this.mc.player == null || this.mc.getNetworkHandler() == null) {
+            return;
+        }
+
+        if (InventoryManager.getInstance().getServerSlot() != slot) {
+            InventoryManager.getInstance().forceSlot(slot);
+        }
+
+        if (((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot() != slot) {
+            ((PlayerInventoryAccessor)this.mc.player.getInventory()).setSelectedSlot(slot);
+        }
+    }
+
+    private int findRiptideTrident() {
+        PlayerInventory inventory = this.mc.player.getInventory();
+        int best = -1;
+        float bestStrength = 0.0F;
+
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = inventory.getStack(i);
+            if (stack.isOf(Items.TRIDENT)) {
+                float strength = EnchantmentHelper.getTridentSpinAttackStrength(stack, this.mc.player);
+                if (strength > bestStrength) {
+                    bestStrength = strength;
+                    best = i;
+                }
+            }
+        }
+
+        if (best < 0 && BepSettings.deepSwap()) {
+            int reached = DeepSwapManager.getInstance()
+                .reach(
+                    this,
+                    stack -> stack.isOf(Items.TRIDENT) && EnchantmentHelper.getTridentSpinAttackStrength(stack, this.mc.player) > 0.0F,
+                    40,
+                    20,
+                    true
+                );
+            if (reached >= 0) {
+                best = reached;
+            }
+        }
+
+        return best;
+    }
+
+    private boolean hasWaterBucket() {
+        PlayerInventory inventory = this.mc.player.getInventory();
+
+        for (int i = 0; i < 9; i++) {
+            if (inventory.getStack(i).isOf(Items.WATER_BUCKET)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private boolean hasBlockInHotbar() {
+        PlayerInventory inventory = this.mc.player.getInventory();
+
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = inventory.getStack(i);
+            if (stack.getItem() instanceof BlockItem item
+                && !stack.isOf(Items.WATER_BUCKET)
+                && item.getBlock().getDefaultState().isFullCube(this.mc.world, BlockPos.ORIGIN)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void tickRiptide(Entity mount) {
+        if (!this.isActive()
+            || this.mc.player == null
+            || this.mc.world == null
+            || !(mount instanceof LivingEntity)
+            || !drivable(mount)) {
+            this.abortRiptide();
+            return;
+        }
+
+        if ((Boolean)this.noFall.get()) {
+            this.mc.player.fallDistance = 0.0;
+            mount.fallDistance = 0.0;
+        }
+
+        boolean wet = this.mc.world.isRaining()
+            || ViaProtocolUtil.atMost(ViaProtocolUtil.PROTOCOL_1_21_1) && this.hasWaterBucket();
+        int tridentSlot = wet && this.hasBlockInHotbar() ? this.findRiptideTrident() : -1;
+        if (tridentSlot < 0) {
+            this.abortRiptide();
+            return;
+        }
+
+        if (this.riptideCooldown > 0) {
+            this.riptideCooldown--;
+        }
+
+        boolean slow = this.mc.player.input.playerInput.backward();
+        if (this.riptideCharging) {
+            if (this.riptideChargeSlot == tridentSlot) {
+                this.continueRiptideCharge(mount, tridentSlot, slow);
+                return;
+            }
+
+            this.cancelRiptideCharge();
+        }
+
+        if (this.riptideCooldown <= 0) {
+            this.beginRiptideCharge(tridentSlot);
+        }
+    }
+
+    private void beginRiptideCharge(int tridentSlot) {
+        if (this.mc.player == null || this.mc.getNetworkHandler() == null) {
+            return;
+        }
+
+        this.riptideReturnSlot = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+        this.holdMountSlot(tridentSlot);
+        this.riptideCharging = true;
+        this.riptideChargeTicks = 0;
+        this.riptideChargeSlot = tridentSlot;
+        if (this.mc.options != null) {
+            this.riptideUseKeyWasPressed = this.mc.options.useKey.isPressed();
+            this.mc.options.useKey.setPressed(true);
+        }
+
+        this.mc.getNetworkHandler()
+            .sendPacket(
+                new PlayerInteractItemC2SPacket(
+                    Hand.MAIN_HAND, GrimUtils.nextGhostSequence(), this.mc.player.getYaw(), this.mc.player.getPitch()
+                )
+            );
+        this.prepareClientUse();
+    }
+
+    private void continueRiptideCharge(Entity mount, int tridentSlot, boolean slow) {
+        if (this.mc.player == null || this.mc.getNetworkHandler() == null) {
+            this.cancelRiptideCharge();
+            return;
+        }
+
+        this.holdMountSlot(tridentSlot);
+        this.prepareClientUse();
+        if (++this.riptideChargeTicks >= RIPTIDE_CHARGE_TICKS) {
+            this.releaseRiptide(mount, tridentSlot, slow);
+        }
+    }
+
+    private void prepareClientUse() {
+        if (this.mc.options != null && !this.mc.options.useKey.isPressed()) {
+            this.mc.options.useKey.setPressed(true);
+        }
+
+        if (this.mc.player != null && !this.mc.player.isUsingItem()) {
+            this.mc.player.setCurrentHand(Hand.MAIN_HAND);
+        }
+    }
+
+    private void releaseRiptide(Entity mount, int tridentSlot, boolean slow) {
+        if (this.mc.getNetworkHandler() != null) {
+            this.holdMountSlot(tridentSlot);
+            this.mc.getNetworkHandler()
+                .sendPacket(new PlayerActionC2SPacket(Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, Direction.DOWN));
+        }
+
+        this.riptideCharging = false;
+        this.riptideChargeTicks = 0;
+        this.riptideChargeSlot = -1;
+        this.finishRiptideUse();
+        if (this.mc.player == null || this.mc.world == null) {
+            this.stopRiptide();
+            return;
+        }
+
+        Vec3d dash = this.riptideDash(this.mc.player, tridentSlot);
+        mount.setYaw(this.mc.player.getYaw());
+        mount.setPitch(this.mc.player.getPitch());
+        mount.setVelocity(dash);
+        this.riptideVelocity = dash;
+        this.riptideDriving = true;
+        // slow-interval is extra wait on top of the 10 charge ticks: release at tick T, next charge at T + N, next release at T + N + 10.
+        this.riptideCooldown = slow ? Math.max(1, (Integer)this.slowInterval.get()) : 0;
+    }
+
+    private Vec3d riptideDash(ClientPlayerEntity player, int tridentSlot) {
+        double yawRad = Math.toRadians(player.getYaw());
+        double pitchRad = Math.toRadians(player.getPitch());
+        double dx = -Math.sin(yawRad) * Math.cos(pitchRad);
+        double dz = Math.cos(yawRad) * Math.cos(pitchRad);
+        double lookY = -Math.sin(pitchRad);
+        float strength = EnchantmentHelper.getTridentSpinAttackStrength(player.getInventory().getStack(tridentSlot), player);
+        double speed = 1.0 + Math.max(1.0F, strength) * 0.4;
+        double climb = (Double)this.maxClimb.get();
+        double vy;
+        if (this.vertical.get() == MountFly.RiptideVertical.Look) {
+            vy = lookY * speed;
+        } else {
+            boolean up = this.mc.options.jumpKey.isPressed();
+            boolean down = this.mc.options.sprintKey.isPressed();
+            vy = up && !down ? climb : down && !up ? -climb : 0.0;
+        }
+
+        return new Vec3d(dx * speed, MathHelper.clamp(vy, -climb, climb), dz * speed);
+    }
+
+    private void finishRiptideUse() {
+        if (this.mc.options != null) {
+            this.mc.options.useKey.setPressed(this.riptideUseKeyWasPressed);
+        }
+
+        if (this.mc.player != null) {
+            this.mc.player.clearActiveItem();
+        }
+
+        if (this.mc.player != null && this.riptideReturnSlot >= 0) {
+            this.holdMountSlot(this.riptideReturnSlot);
+        }
+
+        this.riptideReturnSlot = -1;
+    }
+
+    private void cancelRiptideCharge() {
+        if (!this.riptideCharging) {
+            return;
+        }
+
+        int tridentSlot = this.riptideChargeSlot;
+        if (tridentSlot >= 0 && this.mc.player != null && this.mc.getNetworkHandler() != null) {
+            // Release from a slot without a Riptide trident so an early cancel cannot launch it.
+            this.holdMountSlot(this.nonRiptideSlot(tridentSlot));
+            this.mc.getNetworkHandler()
+                .sendPacket(new PlayerActionC2SPacket(Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, Direction.DOWN));
+        }
+
+        this.riptideCharging = false;
+        this.riptideChargeTicks = 0;
+        this.riptideChargeSlot = -1;
+        this.finishRiptideUse();
+    }
+
+    private int nonRiptideSlot(int tridentSlot) {
+        if (this.mc.player != null) {
+            PlayerInventory inventory = this.mc.player.getInventory();
+            for (int i = 0; i < 9; i++) {
+                if (i != tridentSlot
+                    && EnchantmentHelper.getTridentSpinAttackStrength(inventory.getStack(i), this.mc.player) <= 0.0F) {
+                    return i;
+                }
+            }
+        }
+
+        return (tridentSlot + 1) % 9;
+    }
+
+    private void stopRiptide() {
+        this.riptideVelocity = Vec3d.ZERO;
+        this.riptideDriving = false;
+    }
+
+    private void abortRiptide() {
+        this.cancelRiptideCharge();
+        this.stopRiptide();
+    }
+
+    private boolean travelRiptide(Entity e) {
+        if (!this.isActive()
+            || this.mc.player == null
+            || this.mc.world == null
+            || !(e instanceof LivingEntity)
+            || !drivable(e)
+            || !this.riptideDriving) {
+            return false;
+        } else {
+            e.setVelocity(this.riptideVelocity);
+            e.move(MovementType.SELF, this.riptideVelocity);
+            e.onLanding();
+            return true;
+        }
+    }
+
+    private int findIceSlot() {
+        if (this.mc.player == null) {
+            return -1;
+        }
+
+        PlayerInventory inventory = this.mc.player.getInventory();
+        int blue = -1;
+        int packed = -1;
+        int ice = -1;
+
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = inventory.getStack(i);
+            if (blue < 0 && stack.isOf(Items.BLUE_ICE)) {
+                blue = i;
+            } else if (packed < 0 && stack.isOf(Items.PACKED_ICE)) {
+                packed = i;
+            } else if (ice < 0 && stack.isOf(Items.ICE)) {
+                ice = i;
+            }
+        }
+
+        return blue >= 0 ? blue : packed >= 0 ? packed : ice;
+    }
+
+    private boolean isLavaAt(BlockPos pos) {
+        if (this.mc.world == null) {
+            return false;
+        }
+
+        FluidState fluid = this.mc.world.getBlockState(pos).getFluidState();
+        return fluid.getFluid() == Fluids.LAVA || fluid.getFluid() == Fluids.FLOWING_LAVA;
+    }
+
+    private boolean isSolidAt(BlockPos pos) {
+        if (this.mc.world == null) {
+            return false;
+        }
+
+        BlockState state = this.mc.world.getBlockState(pos);
+        return !state.isAir() && state.isSolidBlock(this.mc.world, pos);
+    }
+
+    /** Ice road: always click the cell itself with face DOWN and the cursor at its centre, never a support face. */
+    private boolean placeIceAt(BlockPos cell, int iceSlot) {
+        if (this.mc.player == null
+            || this.mc.world == null
+            || this.mc.getNetworkHandler() == null
+            || this.isLavaAt(cell)
+            || !this.mc.world.getBlockState(cell).isReplaceable()
+            || !this.mc.world.getWorldBorder().contains(cell)) {
+            return false;
+        }
+
+        ItemStack stack = this.mc.player.getInventory().getStack(iceSlot);
+        if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem item)) {
+            return false;
+        }
+
+        if (!SwapManager.getInstance().hold(this, iceSlot, ICE_SWAP_PRIORITY, BepSettings.silentSwap(), ICE_SWAP_RELEASE_TICKS)) {
+            return false;
+        }
+
+        BlockState predicted = item.getBlock().getDefaultState();
+        BlockHitResult hit = new BlockHitResult(Vec3d.ofCenter(cell), Direction.DOWN, cell, false);
+        return AirPlaceExecutor.silentPlace(hit, cell, predicted, Hand.MAIN_HAND, false);
+    }
+
+    private void confirmRoadCell(BlockPos pos) {
+        long key = pos.asLong();
+        if (this.roadPending.remove(key)) {
+            this.roadCells.removeIf(cell -> cell.pos().equals(pos));
+        }
+    }
+
+    private void clearRoad() {
+        this.roadCells.clear();
+        this.roadPending.clear();
+    }
+
+    private void tickIceRoad(Entity mount) {
+        if (!this.isActive() || this.mc.player == null || this.mc.world == null) {
+            this.iceVelocity = Vec3d.ZERO;
+            return;
+        }
+
+        if (!(mount instanceof AbstractBoatEntity boat) || !drivable(boat)) {
+            this.iceVelocity = Vec3d.ZERO;
+            return;
+        }
+
+        this.iceTicks++;
+        // Keep the anti-kick lift balanced even when the route stops early this tick.
+        this.applyIceAntiKick(boat);
+        int iceSlot = this.findIceSlot();
+        if (iceSlot < 0) {
+            this.iceVelocity = Vec3d.ZERO;
+            return;
+        }
+
+        if (!this.iceHeadingSet) {
+            this.iceHeading = boat.getYaw();
+            this.iceHeadingSet = true;
+        }
+
+        this.updateIceSteering(boat);
+        int roadY = MathHelper.floor(boat.getY() + 1.0E-3) - 1;
+        BlockPos under = new BlockPos(MathHelper.floor(boat.getX()), roadY, MathHelper.floor(boat.getZ()));
+        if (this.isLavaAt(under)) {
+            this.clearRoad();
+            return;
+        }
+
+        if (!this.isSolidAt(under)) {
+            // Covers the reconnect case where the boat was left in the air: put a real block under it first.
+            if (this.placeIceAt(under, iceSlot)) {
+                this.queueRoadCell(under);
+            }
+
+            return;
+        }
+
+        int budget = Math.max(1, (int)Math.floor((Integer)this.packetLimit.get() / 20.0));
+        int used = this.relayRoadCells(iceSlot, budget);
+        if (used < 0) {
+            return;
+        }
+
+        this.layRoadSegment(boat, iceSlot, roadY, used, budget);
+    }
+
+    private void updateIceSteering(AbstractBoatEntity boat) {
+        if (this.steer.get() != MountFly.IceSteer.Smooth) {
+            this.iceHeading = boat.getYaw();
+            return;
+        }
+
+        double speed = (double)(this.boatMode.get() == MountFly.IceBoatMode.Fast ? (Integer)this.fastSpeed.get() : (Integer)this.quietSpeed.get()) / 20.0;
+        PlayerInput input = this.mc.player.input.playerInput;
+        float turn = ((Double)this.turnRate.get()).floatValue();
+        if (input.left() && !input.right()) {
+            this.iceHeading -= turn;
+        } else if (input.right() && !input.left()) {
+            this.iceHeading += turn;
+        }
+
+        this.iceHeading = MathHelper.wrapDegrees(this.iceHeading);
+        double move = input.forward() == input.backward() ? 0.0 : (input.forward() ? 1.0 : -1.0);
+        double rad = Math.toRadians(this.iceHeading);
+        this.iceVelocity = new Vec3d(-Math.sin(rad) * speed * move, 0.0, Math.cos(rad) * speed * move);
+        boat.setYaw(this.iceHeading);
+        boat.setVelocity(this.iceVelocity);
+    }
+
+    /** Re-sends road cells that are still not confirmed, oldest first. Returns -1 when lava stops the route. */
+    private int relayRoadCells(int iceSlot, int budget) {
+        int used = 0;
+        for (Iterator<MountFly.IceRoadCell> it = this.roadCells.iterator(); it.hasNext() && used < budget; ) {
+            MountFly.IceRoadCell cell = it.next();
+            if (this.iceTicks - cell.sentTick() < ICE_RELAY_TICKS) {
+                continue;
+            }
+
+            if (this.isLavaAt(cell.pos())) {
+                this.clearRoad();
+                return -1;
+            }
+
+            if (this.isSolidAt(cell.pos())) {
+                this.roadPending.remove(cell.pos().asLong());
+                it.remove();
+            } else if (this.placeIceAt(cell.pos(), iceSlot)) {
+                cell.sentTick(this.iceTicks);
+                used++;
+            }
+        }
+
+        return used;
+    }
+
+    /** Lays the road cells ahead of the boat for this tick; lava stops the route. */
+    private void layRoadSegment(AbstractBoatEntity boat, int iceSlot, int roadY, int used, int budget) {
+        boolean fast = this.boatMode.get() == MountFly.IceBoatMode.Fast;
+        int stations = fast ? 1 : budget;
+        double start = fast ? 1.0 : 0.0;
+        double rad = Math.toRadians(this.iceHeading);
+        double dx = -Math.sin(rad);
+        double dz = Math.cos(rad);
+        double perpX = -dz;
+        double perpZ = dx;
+        int width = (Integer)this.roadWidth.get();
+
+        for (int s = 0; s < stations && used < budget; s++) {
+            double dist = start + s + 1.0;
+            int baseX = MathHelper.floor(boat.getX() + dx * dist);
+            int baseZ = MathHelper.floor(boat.getZ() + dz * dist);
+
+            for (int w = 0; w < width && used < budget; w++) {
+                int offset = w - (width - 1) / 2;
+                BlockPos cell = new BlockPos(
+                    baseX + (int)Math.round(perpX * offset), roadY, baseZ + (int)Math.round(perpZ * offset)
+                );
+                if (this.isLavaAt(cell)) {
+                    this.clearRoad();
+                    return;
+                }
+
+                if (this.isSolidAt(cell) || this.roadPending.contains(cell.asLong())) {
+                    continue;
+                }
+
+                if (this.placeIceAt(cell, iceSlot)) {
+                    this.queueRoadCell(cell);
+                    used++;
+                }
+            }
+        }
+    }
+
+    private void applyIceAntiKick(AbstractBoatEntity boat) {
+        if (!(Boolean)this.antiKick.get()) {
+            return;
+        }
+
+        if (this.iceAntiKickRaised) {
+            boat.setPosition(boat.getX(), boat.getY() - ICE_LIFT, boat.getZ());
+            this.iceAntiKickRaised = false;
+            this.iceAntiKickTicks = 0;
+        } else if (++this.iceAntiKickTicks >= ICE_ANTI_KICK_INTERVAL) {
+            boat.setPosition(boat.getX(), boat.getY() + ICE_LIFT, boat.getZ());
+            this.iceAntiKickRaised = true;
+        }
+    }
+
+    private void queueRoadCell(BlockPos pos) {
+        if (this.roadPending.add(pos.asLong())) {
+            this.roadCells.addLast(new MountFly.IceRoadCell(pos, this.iceTicks));
         }
     }
 
@@ -383,7 +1122,9 @@ public class MountFly extends Module {
     }
 
     public boolean travel(Entity e) {
-        if (!this.controlsMount(e)) {
+        if (this.bypass.get() == MountFly.Bypass.Riptide) {
+            return this.travelRiptide(e);
+        } else if (!this.controlsMount(e)) {
             return false;
         } else {
             Vec3d path = this.pathVelocity(e);
@@ -424,6 +1165,15 @@ public class MountFly extends Module {
     public boolean driveBoat(Entity e) {
         if (!this.controlsBoat(e)) {
             return false;
+        } else if (this.bypass.get() == MountFly.Bypass.IceRoad) {
+            if (this.steer.get() == MountFly.IceSteer.Keys) {
+                return false;
+            } else {
+                e.setVelocity(this.iceVelocity);
+                e.move(MovementType.SELF, this.iceVelocity);
+                e.onLanding();
+                return true;
+            }
         } else {
             boolean stack = this.bypass.get() == MountFly.Bypass.PigStack;
             if (stack && this.stackTicks < 5) {
@@ -545,9 +1295,57 @@ public class MountFly extends Module {
     public static enum Bypass {
         NaN,
         PigStack,
+        IceRoad,
+        Riptide,
         None;
 
         private Bypass() {
+        }
+    }
+
+    private static enum RiptideVertical {
+        Keys,
+        Look;
+
+        private RiptideVertical() {
+        }
+    }
+
+    private static enum IceBoatMode {
+        Quiet,
+        Fast;
+
+        private IceBoatMode() {
+        }
+    }
+
+    private static enum IceSteer {
+        Smooth,
+        Keys;
+
+        private IceSteer() {
+        }
+    }
+
+    private static final class IceRoadCell {
+        private final BlockPos pos;
+        private long sentTick;
+
+        private IceRoadCell(BlockPos pos, long sentTick) {
+            this.pos = pos;
+            this.sentTick = sentTick;
+        }
+
+        private BlockPos pos() {
+            return this.pos;
+        }
+
+        private long sentTick() {
+            return this.sentTick;
+        }
+
+        private void sentTick(long tick) {
+            this.sentTick = tick;
         }
     }
 }

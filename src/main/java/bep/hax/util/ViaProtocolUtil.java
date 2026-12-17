@@ -63,6 +63,11 @@ public final class ViaProtocolUtil {
         }
     }
 
+    public static boolean atMost(int protocol) {
+        int target = targetProtocol();
+        return target != UNKNOWN && target <= protocol;
+    }
+
     public static boolean isLegacyBand(int protocol) {
         return protocol >= 107 && protocol < 758;
     }

@@ -1518,6 +1518,11 @@ public class BepMine extends Module {
                 continue;
             }
 
+            double distSq = this.mc.player.squaredDistanceTo(Vec3d.ofCenter(target));
+            if (distSq > 25.0) {
+                continue;
+            }
+
             for (int slot : slots) {
                 if (this.stackBreakingDelta(this.mc.player.getInventory().getStack(slot), state, target, this.serverAttrEfficiency) >= 1.0F) {
                     return new BepMine.BypassTarget(target, slot);
