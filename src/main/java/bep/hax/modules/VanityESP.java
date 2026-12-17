@@ -348,7 +348,7 @@ public class VanityESP extends Module {
     private final Setting<Double> treasureVolume = this.sgTreasure
         .add(
             ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
-                        .name("volume"))
+                        .name("volume")).description("Sound volume.")
                     .min(0.0)
                     .max(10.0)
                     .sliderMin(0.0)
@@ -520,7 +520,7 @@ public class VanityESP extends Module {
     private final Setting<Double> stackedEntitiesVolume = this.sgStackedEntities
         .add(
             ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
-                        .name("volume"))
+                        .name("volume")).description("Sound volume.")
                     .min(0.0)
                     .max(10.0)
                     .sliderMin(0.0)
@@ -811,7 +811,7 @@ public class VanityESP extends Module {
     private final Setting<Double> itemVolume = this.sgDroppedItems
         .add(
             ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
-                        .name("volume"))
+                        .name("volume")).description("Sound volume.")
                     .min(0.0)
                     .max(10.0)
                     .sliderMin(0.0)

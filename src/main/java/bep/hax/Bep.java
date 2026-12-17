@@ -52,6 +52,7 @@ import bep.hax.modules.BepMine;
 import bep.hax.modules.CaveAirESP;
 import bep.hax.modules.ContainerTooltips;
 import bep.hax.modules.ControlFly;
+import bep.hax.modules.CoordHider;
 import bep.hax.modules.DisconnectSound;
 import bep.hax.modules.ElytraBounce;
 import bep.hax.modules.ElytraMace;
@@ -70,6 +71,7 @@ import bep.hax.modules.InvFix2b2t;
 import bep.hax.modules.ItemSearchBar;
 import bep.hax.modules.KillEffects;
 import bep.hax.modules.KitMaker;
+import bep.hax.modules.LogoutGoal;
 import bep.hax.modules.LoreLocator;
 import bep.hax.modules.MapDuplicator;
 import bep.hax.modules.Miner;
@@ -265,6 +267,8 @@ public class Bep extends MeteorAddon {
             Modules.get().add(new AngleCalculator());
             Modules.get().add(new GhostContainer());
             Modules.get().add(new GrimGhostJump());
+            Modules.get().add(new LogoutGoal());
+            Modules.get().add(new CoordHider());
             MeteorClient.EVENT_BUS.subscribe(EmojiChatHandler.INSTANCE);
             // Build the block index once, so chest lookups do not scan the world.
             ChestTrackerIndex.get();

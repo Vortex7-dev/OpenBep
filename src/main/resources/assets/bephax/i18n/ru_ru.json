@@ -8476,5 +8476,22 @@
 "IceRoad mode: Smooth turns heading with A/D and cancels speed when keys are released; Keys keeps vanilla boat steering.": "Режим IceRoad: Smooth поворачивает курс через A/D и сбрасывает скорость при отпускании клавиш; Keys сохраняет ванильное управление лодкой.",
 "IceRoad mode: degrees the heading turns each tick while holding A or D in Smooth steering.": "Режим IceRoad: градусов поворота курса за тик при удержании A или D в управлении Smooth.",
 "IceRoad mode: width in blocks of the ice road under and ahead of the boat.": "Режим IceRoad: ширина ледяной дороги под лодкой и перед ней в блоках.",
-"IceRoad mode: every 40 ticks lifts the boat by 1/32 block, then lowers it again.": "Режим IceRoad: каждые 40 тиков поднимает лодку на 1/32 блока, затем опускает обратно."
+"IceRoad mode: every 40 ticks lifts the boat by 1/32 block, then lowers it again.": "Режим IceRoad: каждые 40 тиков поднимает лодку на 1/32 блока, затем опускает обратно.",
+"Disconnects when you reach a chosen coordinate in a dimension.": "Отключает от сервера при достижении выбранных координат в измерении.",
+"Hides coordinates in the F3 debug screen and Xaero's minimap and world map.": "Скрывает координаты на экране отладки F3, а также на миникарте и карте мира Xaero.",
+"Dimension to watch for the goal.": "Измерение, в котором отслеживается цель.",
+"Goal X coordinate.": "Координата X цели.",
+"Goal Z coordinate.": "Координата Z цели.",
+"Distance from the goal at which to disconnect.": "Расстояние до цели, при котором происходит отключение.",
+"Turn off AutoReconnect before disconnecting.": "Отключает AutoReconnect перед отключением.",
+"Disable this module after disconnecting.": "Отключает этот модуль после отключения.",
+"Message shown on the disconnect screen.": "Сообщение, отображаемое на экране отключения.",
+"Append your coordinates to the disconnect message.": "Добавляет ваши координаты в сообщение об отключении.",
+"Arrived at destination.": "Вы прибыли к месту назначения.",
+"Volume of the ping sound when the upgrade is done.": "Громкость звукового сигнала при завершении улучшения.",
+"The highlight color.": "Цвет выделения.",
+"Sound volume.": "Громкость звука.",
+"X Coord": "Коорд. X",
+"Z Coord": "Коорд. Z",
+"Disable Auto Reconnect": "Отключить AutoReconnect"
 }

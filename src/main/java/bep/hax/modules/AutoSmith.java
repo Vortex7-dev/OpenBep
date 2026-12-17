@@ -201,7 +201,7 @@ public class AutoSmith extends Module {
         .getDefaultGroup()
         .add(
             ((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
-                        .name("ping-volume"))
+                        .name("ping-volume")).description("Volume of the ping sound when the upgrade is done.")
                     .visible(this.pingOnDone::get))
                 .sliderMin(0.0)
                 .sliderMax(5.0)

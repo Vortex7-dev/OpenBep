@@ -1,10 +1,12 @@
 # OpenBep
 
+[![Build](https://github.com/Vortex7-dev/OpenBep/actions/workflows/build.yml/badge.svg)](https://github.com/Vortex7-dev/OpenBep/actions/workflows/build.yml)
+
 Unofficial fork of the BepHax Meteor addon, released under the **GNU General Public License v3.0**.
 Not affiliated with the upstream project; please do not report issues with this fork upstream.
 
-Version **1.1.1** for **Minecraft 1.21.11**. It registers **69 modules** (46 Bephax, 23 BepHunt),
-**23 commands**, **10 HUD elements** and **146 mixin entries**.
+Version **1.5.0** for **Minecraft 1.21.11**. It registers **72 modules** (49 Bephax, 23 BepHunt),
+**23 commands**, **10 HUD elements** and **152 mixin entries**.
 
 ## Installation
 
@@ -34,9 +36,9 @@ Taken from `src/main/resources/fabric.mod.json` (`depends` / `suggests`) and fro
 
 Fabric Loader `0.20.1` is the version the build compiles against; the mod does not pin a loader version.
 
-## Modules (69)
+## Modules (72)
 
-### Bephax — 46
+### Bephax — 49
 
 | Module ID | Class | Description |
 |-----------|-------|-------------|
@@ -86,6 +88,9 @@ Fabric Loader `0.20.1` is the version the build compiles against; the mod does n
 | `anti-spawn-set` | `AntiSpawnSet` | Prevents setting your spawn point on beds or respawn anchors. |
 | `angle-calculator` | `AngleCalculator` | Continuously locks your view towards a target coordinate to travel straight along it (highway trails). |
 | `ghost-container` | `GhostContainer` | Adds a button that leaves a container without sending the close packet, keeping it open server-side. |
+| `grim-ghost-jump` | `GrimGhostJump` | Jumps in mid-air onto a block only the anticheat sees. Hold jump while falling with full blocks in the hotbar. |
+| `logout-goal` | `LogoutGoal` | Disconnects when you reach a chosen coordinate in a dimension. |
+| `coord-hider` | `CoordHider` | Hides coordinates in the F3 debug screen and Xaero's minimap and world map. |
 
 ### BepHunt — 23
 
@@ -162,11 +167,11 @@ Registered in the `Bephax` HUD group.
 | `TimerSpeed` | `TimerSpeedHud` | Displays the current Timer module multiplier. |
 | `elytra-helper` | `ElytraHelperHud` | Central flight info panel: elytra durability, flight time estimates, session stats, and hunt module status. |
 
-## Mixins (146 entries)
+## Mixins (152 entries)
 
 Both configs use `bep.hax.BepMixinPlugin` as plugin.
 
-* **`bep.mixins.json`** — required, `defaultRequire: 1`: 88 client mixins plus 1 common mixin
+* **`bep.mixins.json`** — required, `defaultRequire: 1`: 91 client mixins plus 1 common mixin
   (`PlayerEntityMixin`).
 * **`bep-meteor.mixins.json`** — `required: false`, `defaultRequire: 0`: 3 client mixins
   (`PeekScreenMixin`, `ContainerInventoryScreenMixin`, `ViaClientVehicleStorageMixin`) and 54 Meteor mixins
@@ -175,6 +180,8 @@ Both configs use `bep.hax.BepMixinPlugin` as plugin.
 Meteor Client itself is not modified; these are mixins into its classes.
 
 ## Building
+
+GitHub Actions builds on pushes to `main`, pull requests and manual runs (`.github/workflows/build.yml`), and publishes a release when a `v*` tag matches `mod_version` (`.github/workflows/release.yml`).
 
 | Tool | Version | Source |
 |------|---------|--------|

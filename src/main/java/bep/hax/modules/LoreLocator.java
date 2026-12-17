@@ -104,7 +104,7 @@ public class LoreLocator extends Module {
         .getDefaultGroup()
         .add(
             ((ColorSetting.Builder)new ColorSetting.Builder()
-                    .name("highlight-color"))
+                    .name("highlight-color")).description("The highlight color.")
                 .defaultValue(new SettingColor(254, 0, 255, 119))
                 .build()
         );

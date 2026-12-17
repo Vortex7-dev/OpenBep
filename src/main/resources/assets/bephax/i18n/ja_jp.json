@@ -8461,5 +8461,22 @@
 "IceRoad mode: Smooth turns heading with A/D and cancels speed when keys are released; Keys keeps vanilla boat steering.": "IceRoadモード：SmoothはA/Dで向きを変え、キーを離すと速度を止めます。Keysはバニラのボート操作を維持します。",
 "IceRoad mode: degrees the heading turns each tick while holding A or D in Smooth steering.": "IceRoadモード：Smooth操舵でAまたはDを押している間、1ティックに曲がる角度。",
 "IceRoad mode: width in blocks of the ice road under and ahead of the boat.": "IceRoadモード：ボートの下と前の氷の道の幅（ブロック）。",
-"IceRoad mode: every 40 ticks lifts the boat by 1/32 block, then lowers it again.": "IceRoadモード：40ティックごとにボートを1/32ブロック上げてから下げます。"
+"IceRoad mode: every 40 ticks lifts the boat by 1/32 block, then lowers it again.": "IceRoadモード：40ティックごとにボートを1/32ブロック上げてから下げます。",
+"Disconnects when you reach a chosen coordinate in a dimension.": "指定した次元の座標に到達すると切断します。",
+"Hides coordinates in the F3 debug screen and Xaero's minimap and world map.": "F3デバッグ画面とXaeroのミニマップおよびワールドマップの座標を隠します。",
+"Dimension to watch for the goal.": "目標を監視する次元。",
+"Goal X coordinate.": "目標のX座標。",
+"Goal Z coordinate.": "目標のZ座標。",
+"Distance from the goal at which to disconnect.": "切断する目標からの距離。",
+"Turn off AutoReconnect before disconnecting.": "切断する前にAutoReconnectをオフにします。",
+"Disable this module after disconnecting.": "切断後にこのモジュールを無効にします。",
+"Message shown on the disconnect screen.": "切断画面に表示されるメッセージ。",
+"Append your coordinates to the disconnect message.": "切断メッセージに座標を追加します。",
+"Arrived at destination.": "目的地に到着しました。",
+"Volume of the ping sound when the upgrade is done.": "アップグレード完了時の通知音の音量。",
+"The highlight color.": "ハイライトの色。",
+"Sound volume.": "サウンドの音量。",
+"X Coord": "X座標",
+"Z Coord": "Z座標",
+"Disable Auto Reconnect": "AutoReconnectを無効化"
 }

@@ -8467,5 +8467,22 @@
 "IceRoad mode: Smooth turns heading with A/D and cancels speed when keys are released; Keys keeps vanilla boat steering.": "Режим IceRoad: Smooth повертає курс через A/D і скидає швидкість після відпускання клавіш; Keys зберігає ванільне керування човном.",
 "IceRoad mode: degrees the heading turns each tick while holding A or D in Smooth steering.": "Режим IceRoad: градусів повороту курсу за тік під час утримання A або D у керуванні Smooth.",
 "IceRoad mode: width in blocks of the ice road under and ahead of the boat.": "Режим IceRoad: ширина крижаної дороги під човном і перед ним у блоках.",
-"IceRoad mode: every 40 ticks lifts the boat by 1/32 block, then lowers it again.": "Режим IceRoad: кожні 40 тіків піднімає човен на 1/32 блока, потім опускає назад."
+"IceRoad mode: every 40 ticks lifts the boat by 1/32 block, then lowers it again.": "Режим IceRoad: кожні 40 тіків піднімає човен на 1/32 блока, потім опускає назад.",
+"Disconnects when you reach a chosen coordinate in a dimension.": "Відключає від сервера після досягнення вибраних координат у вимірі.",
+"Hides coordinates in the F3 debug screen and Xaero's minimap and world map.": "Приховує координати на екрані налагодження F3, а також на мінікарті та карті світу Xaero.",
+"Dimension to watch for the goal.": "Вимір, у якому відстежується ціль.",
+"Goal X coordinate.": "Координата X цілі.",
+"Goal Z coordinate.": "Координата Z цілі.",
+"Distance from the goal at which to disconnect.": "Відстань до цілі, на якій відбувається відключення.",
+"Turn off AutoReconnect before disconnecting.": "Вимикає AutoReconnect перед відключенням.",
+"Disable this module after disconnecting.": "Вимикає цей модуль після відключення.",
+"Message shown on the disconnect screen.": "Повідомлення, що показується на екрані відключення.",
+"Append your coordinates to the disconnect message.": "Додає ваші координати до повідомлення про відключення.",
+"Arrived at destination.": "Прибув до пункту призначення.",
+"Volume of the ping sound when the upgrade is done.": "Гучність звукового сигналу після завершення покращення.",
+"The highlight color.": "Колір виділення.",
+"Sound volume.": "Гучність звуку.",
+"X Coord": "Коорд. X",
+"Z Coord": "Коорд. Z",
+"Disable Auto Reconnect": "Вимкнути AutoReconnect"
 }

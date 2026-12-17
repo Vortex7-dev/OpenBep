@@ -8472,5 +8472,22 @@
 "IceRoad mode: Smooth turns heading with A/D and cancels speed when keys are released; Keys keeps vanilla boat steering.": "IceRoad 模式：Smooth 用 A/D 转动航向，松开按键时速度归零；Keys 保持原版船只操控。",
 "IceRoad mode: degrees the heading turns each tick while holding A or D in Smooth steering.": "IceRoad 模式：Smooth 操控下按住 A 或 D 时，航向每 tick 转过的角度。",
 "IceRoad mode: width in blocks of the ice road under and ahead of the boat.": "IceRoad 模式：船下方和前方冰路的宽度（方块）。",
-"IceRoad mode: every 40 ticks lifts the boat by 1/32 block, then lowers it again.": "IceRoad 模式：每约 40 tick 把船抬高 1/32 方块，然后再放下。"
+"IceRoad mode: every 40 ticks lifts the boat by 1/32 block, then lowers it again.": "IceRoad 模式：每约 40 tick 把船抬高 1/32 方块，然后再放下。",
+"Disconnects when you reach a chosen coordinate in a dimension.": "到达指定维度的选定坐标时断开连接。",
+"Hides coordinates in the F3 debug screen and Xaero's minimap and world map.": "隐藏 F3 调试屏幕以及 Xaero 小地图和世界地图中的坐标。",
+"Dimension to watch for the goal.": "监测目标所在的维度。",
+"Goal X coordinate.": "目标的 X 坐标。",
+"Goal Z coordinate.": "目标的 Z 坐标。",
+"Distance from the goal at which to disconnect.": "距离目标多远处断开连接。",
+"Turn off AutoReconnect before disconnecting.": "断开连接前关闭 AutoReconnect。",
+"Disable this module after disconnecting.": "断开连接后禁用此模块。",
+"Message shown on the disconnect screen.": "断开连接界面上显示的消息。",
+"Append your coordinates to the disconnect message.": "将你的坐标添加到断开连接消息中。",
+"Arrived at destination.": "已到达目的地。",
+"Volume of the ping sound when the upgrade is done.": "升级完成时提示音的音量。",
+"The highlight color.": "高亮颜色。",
+"Sound volume.": "声音音量。",
+"X Coord": "X 坐标",
+"Z Coord": "Z 坐标",
+"Disable Auto Reconnect": "禁用 AutoReconnect"
 }

@@ -73,14 +73,14 @@ public class AutoPortal extends Module {
     private final Setting<SettingColor> sideColor = this.sgGeneral
         .add(
             ((ColorSetting.Builder)new ColorSetting.Builder()
-                    .name("side-color"))
+                    .name("side-color")).description("The side color.")
                 .defaultValue(new SettingColor(100, 100, 255, 10))
                 .build()
         );
     private final Setting<SettingColor> lineColor = this.sgGeneral
         .add(
             ((ColorSetting.Builder)new ColorSetting.Builder()
-                    .name("line-color"))
+                    .name("line-color")).description("The line color.")
                 .defaultValue(new SettingColor(100, 100, 255, 255))
                 .build()
         );
