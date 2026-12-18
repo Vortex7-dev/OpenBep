@@ -628,7 +628,8 @@ public class MountFly extends Module {
             mount.fallDistance = 0.0;
         }
 
-        boolean wet = this.mc.world.isRaining()
+        // Rain only counts where it actually falls (biome + sky), not from a global isRaining.
+        boolean wet = this.mc.world.hasRain(this.mc.player.getBlockPos())
             || ViaProtocolUtil.atMost(ViaProtocolUtil.PROTOCOL_1_21_1) && this.hasWaterBucket();
         int tridentSlot = wet && this.hasBlockInHotbar() ? this.findRiptideTrident() : -1;
         if (tridentSlot < 0) {

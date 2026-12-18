@@ -47,6 +47,7 @@ import java.util.Map.Entry;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicReference;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.entity.EntityAddedEvent;
@@ -464,7 +465,12 @@ public class StashFinder extends Module {
     private final Map<UUID, StashFinder.PendingPearl> pendingPearls = new HashMap<>();
     private final Map<UUID, StashFinder.PendingFrame> pendingFrames = new HashMap<>();
     private final Map<String, Long2ObjectOpenHashMap<StashChunk>> index = new HashMap<>();
-    private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
+    private Future<List<StashChunk>> loadFuture;
+    private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "StashFinder-IO");
+        thread.setDaemon(true);
+        return thread;
+    });
     private final AtomicReference<StashFinder.PendingSave> pendingSave = new AtomicReference<>();
     private final Settings tuningSettings = new Settings();
     private final StashTuning tuning = new StashTuning();
@@ -555,6 +561,11 @@ public class StashFinder extends Module {
     }
 
     private void resetState() {
+        if (this.loadFuture != null) {
+            this.loadFuture.cancel(false);
+            this.loadFuture = null;
+        }
+
         this.chunks = new ArrayList<>();
         this.index.clear();
         this.loaded = false;
@@ -1404,20 +1415,35 @@ public class StashFinder extends Module {
             }
 
             if (!this.loaded) {
-                this.loadedFile = file;
+                if (this.loadFuture == null) {
+                    this.loadedFile = file;
+                    File target = file;
+                    this.loadFuture = this.ioExecutor.submit(() -> this.readFromDisk(target));
+                }
+
+                // The read runs in the background: callers keep running and retry on the next tick,
+                // instead of blocking the game thread on disk I/O.
+                if (!this.loadFuture.isDone()) {
+                    return;
+                }
+
                 Map<StashChunk, StashChunk> byPos = new LinkedHashMap<>();
 
                 try {
-                    for (StashChunk chunk : this.ioExecutor.submit(() -> this.readFromDisk(file)).get()) {
+                    for (StashChunk chunk : this.loadFuture.get()) {
                         byPos.put(chunk, chunk);
                     }
                 } catch (InterruptedException var5) {
                     Thread.currentThread().interrupt();
+                    this.loadFuture = null;
                     return;
                 } catch (ExecutionException var6) {
                     MeteorClient.LOG.error("Error loading stash list", var6);
+                    this.loadFuture = null;
                     return;
                 }
+
+                this.loadFuture = null;
 
                 for (StashChunk chunk : this.chunks) {
                     byPos.put(chunk, chunk);

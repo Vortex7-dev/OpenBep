@@ -214,7 +214,7 @@ public class AutoBreed extends Module {
     private final Map<UUID, AutoBreed.Tracked> tracked = new HashMap<>();
     private final Map<String, Long> notified = new HashMap<>();
     private final Map<UUID, AutoBreed.BambooCheck> bambooChecks = new HashMap<>();
-    private Set<Integer> knownBabies = new HashSet<>();
+    private Set<UUID> knownBabies = new HashSet<>();
     private long tick;
     private ClientWorld activeLevel;
     private ClientPlayerEntity activePlayer;
@@ -800,13 +800,14 @@ public class AutoBreed extends Module {
     }
 
     private void trackBabies() {
-        Set<Integer> babies = new HashSet<>();
+        Set<UUID> babies = new HashSet<>();
         List<MobEntity> fresh = new ArrayList<>();
 
         for (Entity entity : this.nearbyBabies()) {
             MobEntity mob = (MobEntity)entity;
-            babies.add(mob.getId());
-            if (!this.knownBabies.contains(mob.getId())) {
+            // Entity ids are reused after a chunk unload: the UUID identifies the baby for real.
+            babies.add(mob.getUuid());
+            if (!this.knownBabies.contains(mob.getUuid())) {
                 fresh.add(mob);
             }
         }
@@ -867,11 +868,11 @@ public class AutoBreed extends Module {
             : List.of();
     }
 
-    private Set<Integer> currentBabies() {
-        Set<Integer> babies = new HashSet<>();
+    private Set<UUID> currentBabies() {
+        Set<UUID> babies = new HashSet<>();
 
         for (Entity entity : this.nearbyBabies()) {
-            babies.add(entity.getId());
+            babies.add(entity.getUuid());
         }
 
         return babies;

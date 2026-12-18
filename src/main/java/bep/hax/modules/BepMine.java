@@ -2869,7 +2869,9 @@ public class BepMine extends Module {
     private Direction getInteractDirection(BlockPos pos) {
         Vec3d eyePos = this.mc.player.getEyePos();
         Vec3d posVec = Vec3d.ofCenter(pos);
-        Direction bestDir = null;
+        // Every direction has a dot > -1 for a finite eye position, but a player exactly on the
+        // block centre would tie at -1: default to UP so the packet never carries a null face.
+        Direction bestDir = Direction.UP;
         double bestDot = -1.0;
 
         for (Direction dir : Direction.values()) {

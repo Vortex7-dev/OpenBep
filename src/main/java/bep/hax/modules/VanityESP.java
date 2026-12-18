@@ -869,6 +869,10 @@ public class VanityESP extends Module {
     private final Map<Item, Integer> itemLabelCounts = new HashMap<>();
     private final Map<Integer, Long> notifiedDroppedItems = new HashMap<>();
     private final Vector3d itemLabelPos = new Vector3d();
+    private final Color bannerFillScratch = new Color();
+    private final Color bannerOutlineScratch = new Color();
+    private final Color mapFillScratch = new Color();
+    private final Color mapOutlineScratch = new Color();
     private final Color itemFillScratch = new Color();
     private final Color itemLineScratch = new Color();
     private final Color itemTracerScratch = new Color();
@@ -1124,8 +1128,10 @@ public class VanityESP extends Module {
             if ((Boolean)this.highlightMapFrames.get()) {
                 ShapeMode mapMode = this.getShapeMode((Boolean)this.mapRenderFill.get(), (Boolean)this.mapRenderOutline.get());
                 if (mapMode != null || (Boolean)this.mapRenderTracer.get()) {
-                    Color fill = new Color((Color)this.mapFillColor.get());
-                    Color outline = new Color((Color)this.mapOutlineColor.get());
+                    SettingColor mapFillSetting = (SettingColor)this.mapFillColor.get();
+                    SettingColor mapOutlineSetting = (SettingColor)this.mapOutlineColor.get();
+                    Color fill = this.mapFillScratch.set(mapFillSetting.r, mapFillSetting.g, mapFillSetting.b, mapFillSetting.a);
+                    Color outline = this.mapOutlineScratch.set(mapOutlineSetting.r, mapOutlineSetting.g, mapOutlineSetting.b, mapOutlineSetting.a);
                     boolean tracer = (Boolean)this.mapRenderTracer.get();
                     SettingColor tracerCol = (SettingColor)this.mapTracerColor.get();
 
@@ -1227,8 +1233,10 @@ public class VanityESP extends Module {
 
     private void renderBanners(Render3DEvent event, ShapeMode shapeMode) {
         if (!this.bannerBoxes.isEmpty()) {
-            Color fill = new Color((Color)this.bannerFillColor.get());
-            Color outline = new Color((Color)this.bannerOutlineColor.get());
+            SettingColor fillSetting = (SettingColor)this.bannerFillColor.get();
+            SettingColor outlineSetting = (SettingColor)this.bannerOutlineColor.get();
+            Color fill = this.bannerFillScratch.set(fillSetting.r, fillSetting.g, fillSetting.b, fillSetting.a);
+            Color outline = this.bannerOutlineScratch.set(outlineSetting.r, outlineSetting.g, outlineSetting.b, outlineSetting.a);
             boolean tracer = (Boolean)this.bannerRenderTracer.get();
             SettingColor tracerCol = (SettingColor)this.bannerTracerColor.get();
 

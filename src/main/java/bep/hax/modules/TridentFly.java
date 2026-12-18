@@ -98,6 +98,14 @@ public class TridentFly extends Module {
                     .defaultValue(false))
                 .build()
         );
+    private final Setting<Boolean> rainWarning = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("rain-warning"))
+                        .description("Warn in chat when the rain that carries the pushes stops falling."))
+                    .defaultValue(false))
+                .build()
+        );
+    private boolean wasWet;
     private final Setting<Boolean> autoTakeoff = this.sgGeneral
         .add(
             ((Builder)((Builder)((Builder)new Builder().name("auto-takeoff"))
@@ -562,6 +570,7 @@ public class TridentFly extends Module {
 
     public void onDeactivate() {
         bep.hax.util.GroundTimer.release(this);
+        this.wasWet = false;
         this.stopForceForward();
         if (this.charge.active() && this.mc.player != null && this.mc.getNetworkHandler() != null) {
             this.charge.cancel();
@@ -604,6 +613,11 @@ public class TridentFly extends Module {
     @EventHandler
     private void onPreTick(Pre event) {
         if (this.mc.player != null && this.mc.world != null && this.mc.getNetworkHandler() != null) {
+            boolean wet = this.wetEnough();
+            if ((Boolean)this.rainWarning.get() && this.wasWet && !wet) {
+                this.warning("The rain is easing: land before it stops.", new Object[0]);
+            }
+            this.wasWet = wet;
             this.ticks++;
             this.emitTelemetry();
             if (!this.sentFloating && System.currentTimeMillis() - this.lastMoveSentMs >= 100L) {
@@ -1457,7 +1471,8 @@ public class TridentFly extends Module {
     // The fake water under you is only worth sending when the real riptide would not count:
     // no rain, no water around, and a connection the anticheat still reads as dry-capable.
     private boolean needsBucket() {
-        return !this.dryAllowed() && !this.mc.world.isRaining() && !this.mc.player.isTouchingWater();
+        // Same source as the push itself: rain that actually falls here (biome + sky), or water.
+        return !this.dryAllowed() && !this.wetEnough();
     }
 
     private boolean planColumn(double y) {

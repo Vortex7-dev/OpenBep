@@ -74,6 +74,16 @@ public class AutoCraft extends Module {
                     .visible(this.randomDelay::get))
                 .build()
         );
+    private final Setting<Integer> resultTimeout = this.sgGeneral
+        .add(
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
+                            .name("result-timeout"))
+                        .description("Ticks to wait for the server's crafting result before giving up. 20 ticks = 1 second. Default 100 ticks = 5 seconds."))
+                    .defaultValue(100))
+                .range(20, 400)
+                .sliderMax(400)
+                .build()
+        );
     private final Setting<Integer> buttonX = this.sgGeneral
         .add(
             ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
@@ -136,6 +146,7 @@ public class AutoCraft extends Module {
         );
     private final List<AutoCraft.CraftButton> craftButtons = new ArrayList<>();
     private AutoCraft.CraftButton activeCraftButton = null;
+    private static final int RESULT_TIMEOUT_TICKS = 100;
     private static final int MIN_RECIPE_TICKS = 5;
     private static final long MIN_RECIPE_INTERVAL = 250000000L;
     private int craftTickCounter = 0;
@@ -206,7 +217,15 @@ public class AutoCraft extends Module {
                     } else {
                         this.craftTickCounter++;
                         if (this.pendingItem != null) {
-                            if (this.session.resultApplied(1, this.outputClicked || menu.getSlot(0).getStack().isOf(this.pendingItem))) {
+                            boolean resultApplied = this.session.resultApplied(1, this.outputClicked || menu.getSlot(0).getStack().isOf(this.pendingItem));
+                            if (!resultApplied && this.craftTickCounter >= (Integer)this.resultTimeout.get()) {
+                                // The server never answered: stop instead of waiting forever.
+                                int seconds = (Integer)this.resultTimeout.get() / 20;
+                                this.stopCrafting(this.session.failure() != null ? this.session.failure() : "No crafting result after " + seconds + " s.");
+                                return;
+                            }
+
+                            if (resultApplied) {
                                 if (this.outputClicked) {
                                     int gained = this.countInventory(menu, this.pendingOutput) - this.inventoryBefore;
                                     if (!craftCompleted(this.ingredientsConsumed(menu), gained, this.activeCraftButton.drop)) {

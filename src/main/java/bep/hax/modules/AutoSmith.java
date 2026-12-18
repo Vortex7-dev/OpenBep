@@ -644,7 +644,9 @@ public class AutoSmith extends Module {
         ItemStack before = menu.getSlot(slot).getStack().copy();
         if (!this.session.click(slot, 0, SlotActionType.QUICK_MOVE, slot == 3 ? -1 : 3)) {
             return false;
-        } else if (ItemStack.areEqual(before, menu.getSlot(slot).getStack())) {
+        } else if (slot != 3 && ItemStack.areEqual(before, menu.getSlot(slot).getStack())) {
+            // Slot 3 (the output) is filled by the server: an unchanged read right after the click
+            // is not a failure, the result arrives later.
             this.abortSmithing("Smithing transfer made no progress. Free inventory space before restarting.");
             return false;
         } else {

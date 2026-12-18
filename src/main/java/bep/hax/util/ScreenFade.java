@@ -1,7 +1,9 @@
 package bep.hax.util;
 
 public final class ScreenFade {
-    private static boolean capturing;
+    // Depth counter, not a flag: a nested screen render must not end the outer capture,
+    // and a RETURN inject without a matching HEAD must not leave the state stuck.
+    private static int depth;
     private static float alpha = 1.0F;
 
     private ScreenFade() {
@@ -9,15 +11,17 @@ public final class ScreenFade {
 
     public static void begin(float fadeAlpha) {
         alpha = fadeAlpha;
-        capturing = true;
+        depth++;
     }
 
     public static void end() {
-        capturing = false;
+        if (depth > 0) {
+            depth--;
+        }
     }
 
     public static boolean capturing() {
-        return capturing;
+        return depth > 0;
     }
 
     public static float alpha() {

@@ -17,7 +17,7 @@ public final class TickPacer {
     }
 
     public static void arm() {
-        armedUntil = System.nanoTime() + 10000000000L;
+        armedUntil = System.nanoTime() + ARM_NANOS;
     }
 
     public static boolean isArmed() {
@@ -40,7 +40,7 @@ public final class TickPacer {
             int inWindow = 0;
 
             for (long t : recent) {
-                if (t != 0L && now - t < 60000000L) {
+                if (t != 0L && now - t < WINDOW_NANOS) {
                     inWindow++;
                 }
             }

@@ -68,7 +68,7 @@ public class GhostMode extends Module {
 
     @EventHandler
     private void onTick(Pre event) {
-        if (this.active) {
+        if (this.active && this.mc.player != null) {
             float targetHealth = this.maintainHealth.get() ? ((Double)this.healthValue.get()).floatValue() : 1.0F;
             if (this.mc.player.getHealth() <= 0.0F || (Boolean)this.maintainHealth.get() && this.mc.player.getHealth() != targetHealth) {
                 this.mc.player.setHealth(targetHealth);

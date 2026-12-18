@@ -59,6 +59,7 @@ import bep.hax.modules.ElytraMace;
 import bep.hax.modules.ElytraRecast;
 import bep.hax.modules.ElytraSwap;
 import bep.hax.modules.EmoteWheel;
+import bep.hax.modules.FarmLag;
 import bep.hax.modules.FlowESP;
 import bep.hax.modules.GhostContainer;
 import bep.hax.modules.GrimGhostJump;
@@ -269,6 +270,7 @@ public class Bep extends MeteorAddon {
             Modules.get().add(new GrimGhostJump());
             Modules.get().add(new LogoutGoal());
             Modules.get().add(new CoordHider());
+            Modules.get().add(new FarmLag());
             MeteorClient.EVENT_BUS.subscribe(EmojiChatHandler.INSTANCE);
             // Build the block index once, so chest lookups do not scan the world.
             ChestTrackerIndex.get();

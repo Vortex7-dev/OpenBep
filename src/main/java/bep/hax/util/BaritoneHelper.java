@@ -9,6 +9,11 @@ public class BaritoneHelper {
     public BaritoneHelper() {
     }
 
+    /** The primary Baritone's custom-goal process, or null when Baritone is absent. */
+    public static baritone.api.process.ICustomGoalProcess goalProcess() {
+        return isAvailable() ? BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess() : null;
+    }
+
     public static boolean isAvailable() {
         if (available == null) {
             try {

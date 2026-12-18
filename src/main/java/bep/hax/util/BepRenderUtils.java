@@ -6,6 +6,10 @@ public class BepRenderUtils {
     public BepRenderUtils() {
     }
 
+    /**
+     * Maps the two booleans to Meteor's shape mode. Returns {@code null} when neither is on:
+     * callers MUST null-check before handing the result to the renderer.
+     */
     public static ShapeMode shapeMode(boolean fill, boolean outline) {
         if (fill && outline) {
             return ShapeMode.Both;

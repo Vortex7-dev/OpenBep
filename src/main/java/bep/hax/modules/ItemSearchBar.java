@@ -53,6 +53,8 @@ public class ItemSearchBar extends Module {
     private final WeakHashMap<ItemStack, Boolean> frameMatchCache = new WeakHashMap<>();
     private final List<ItemFrameEntity> matchingFrames = new ArrayList<>();
     private ClientWorld frameLevel;
+    private final Color frameFillScratch = new Color();
+    private final Color frameOutlineScratch = new Color();
     private String cachedQuery = "";
     private String[] cachedSplitQueries = null;
     private Map<String, Item> itemNameLookup = null;
@@ -610,8 +612,10 @@ public class ItemSearchBar extends Module {
                 ShapeMode shapeMode = this.getShapeMode((Boolean)this.frameRenderFill.get(), (Boolean)this.frameRenderOutline.get());
                 boolean renderTracer = (Boolean)this.frameRenderTracer.get();
                 if (shapeMode != null || renderTracer) {
-                    Color fillColor = new Color((Color)this.frameFillColor.get());
-                    Color outlineColor = new Color((Color)this.frameOutlineColor.get());
+                    SettingColor frameFill = (SettingColor)this.frameFillColor.get();
+                    SettingColor frameOutline = (SettingColor)this.frameOutlineColor.get();
+                    Color fillColor = this.frameFillScratch.set(frameFill.r, frameFill.g, frameFill.b, frameFill.a);
+                    Color outlineColor = this.frameOutlineScratch.set(frameOutline.r, frameOutline.g, frameOutline.b, frameOutline.a);
 
                     for (ItemFrameEntity frame : this.matchingFrames) {
                         if (!frame.isRemoved()) {

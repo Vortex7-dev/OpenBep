@@ -625,8 +625,9 @@ public class ElytraBounce extends Module {
                 if ((Boolean)this.bounce.get()
                     && this.mc.player.age > 0
                     && this.mc.player.getEntityPos().multiply(1.0, 0.0, 1.0).length() >= 100.0) {
-                    if (!BaritoneHelper.hasElytraProcess() || BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess().currentDestination() == null) {
-                        BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoal(null);
+                    if (BaritoneHelper.goalProcess() != null
+                        && (!BaritoneHelper.hasElytraProcess() || BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess().currentDestination() == null)) {
+                        BaritoneHelper.goalProcess().setGoal(null);
                     }
 
                     if ((Boolean)this.highwayObstaclePasser.get()) {
@@ -661,8 +662,9 @@ public class ElytraBounce extends Module {
             }
 
             if ((Boolean)this.bounce.get()
+                && BaritoneHelper.goalProcess() != null
                 && (!BaritoneHelper.hasElytraProcess() || BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess().currentDestination() == null)) {
-                BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoal(null);
+                BaritoneHelper.goalProcess().setGoal(null);
             }
 
             this.mc.player.setSprinting(this.startSprinting);
@@ -727,9 +729,10 @@ public class ElytraBounce extends Module {
                 if ((Boolean)this.bounce.get()) {
                     if (this.tempPath != null && this.mc.player.getBlockPos().getSquaredDistance(this.tempPath) < 500.0) {
                         this.tempPath = null;
-                        BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoal(null);
+                        if (BaritoneHelper.goalProcess() != null) BaritoneHelper.goalProcess().setGoal(null);
                     } else if (this.tempPath != null) {
-                        BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(new GoalBlock(this.tempPath));
+                        if (BaritoneHelper.goalProcess() == null) return;
+                        BaritoneHelper.goalProcess().setGoalAndPath(new GoalBlock(this.tempPath));
                         return;
                     }
 
@@ -742,15 +745,16 @@ public class ElytraBounce extends Module {
                         if (this.mc.player.getBlockPos().getSquaredDistance(this.walkTarget) <= 4.0) {
                             this.walkTarget = null;
                             this.paused = false;
-                            BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoal(null);
+                            if (BaritoneHelper.goalProcess() != null) BaritoneHelper.goalProcess().setGoal(null);
                         } else if (this.mc.player.isOnGround() && !this.mc.player.isGliding()) {
                             this.enterPause();
-                            BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(new GoalBlock(this.walkTarget));
+                            if (BaritoneHelper.goalProcess() == null) return;
+                            BaritoneHelper.goalProcess().setGoalAndPath(new GoalBlock(this.walkTarget));
                             return;
                         }
                     }
 
-                    if ((Boolean)this.highwayObstaclePasser.get() && BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().getGoal() != null) {
+                    if ((Boolean)this.highwayObstaclePasser.get() && BaritoneHelper.goalProcess() != null && BaritoneHelper.goalProcess().getGoal() != null) {
                         this.enterPause();
                         return;
                     }
@@ -824,7 +828,8 @@ public class ElytraBounce extends Module {
                         do {
                             if (currDistance > 80.0) {
                                 this.tempPath = goal;
-                                BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(new GoalBlock(goal));
+                                if (BaritoneHelper.goalProcess() == null) return;
+                                BaritoneHelper.goalProcess().setGoalAndPath(new GoalBlock(goal));
                                 return;
                             }
 
@@ -846,7 +851,8 @@ public class ElytraBounce extends Module {
                                 || !this.mc.world.getBlockState(goal).isAir()
                         );
 
-                        BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(new GoalBlock(goal));
+                        if (BaritoneHelper.goalProcess() == null) return;
+                        BaritoneHelper.goalProcess().setGoalAndPath(new GoalBlock(goal));
                     } else {
                         this.paused = false;
                         this.trackStuck();
@@ -875,7 +881,7 @@ public class ElytraBounce extends Module {
             || !this.highwayCaptured
             || !this.mc.player.isOnGround()
             || this.walkTarget != null
-            || BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().getGoal() != null) {
+            || BaritoneHelper.goalProcess() != null && BaritoneHelper.goalProcess().getGoal() != null) {
             return false;
         }
 
@@ -1040,7 +1046,7 @@ public class ElytraBounce extends Module {
         }
 
         if (MiningInput.baritoneActive()) {
-            BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
+            if (BaritoneHelper.isAvailable()) BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
         }
 
         if (this.mineTarget != null && !this.obstructs(this.mineTarget)) {

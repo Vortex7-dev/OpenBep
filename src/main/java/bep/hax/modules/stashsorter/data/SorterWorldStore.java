@@ -11,9 +11,12 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import meteordevelopment.meteorclient.MeteorClient;
@@ -152,11 +155,21 @@ public class SorterWorldStore {
             }
 
             writer.close();
+            // Force the temp file to the disk before replacing the real one: a power loss must
+            // never leave a truncated JSON behind.
+            try (FileChannel channel = FileChannel.open(this.tempFile.toPath(), StandardOpenOption.WRITE)) {
+                channel.force(true);
+            }
+
             if (this.dataFile.exists() && this.dataFile.length() > 0L) {
                 Files.copy(this.dataFile.toPath(), this.backupFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
 
-            Files.move(this.tempFile.toPath(), this.dataFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            try {
+                Files.move(this.tempFile.toPath(), this.dataFile.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException var10) {
+                Files.move(this.tempFile.toPath(), this.dataFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
             this.dirty = false;
         } catch (Exception var9) {
             LOGGER.error("Failed to save StashSorter data", var9);
