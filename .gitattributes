@@ -1,0 +1,7 @@
+# Keep the repository's line endings stable: Git for Windows defaults to
+# autocrlf and rewrites every text file to CRLF in the working copy, which
+# shows up as spurious "LF will be replaced by CRLF" churn on every edit.
+* text=auto eol=lf
+
+*.jar binary
+*.png binary
