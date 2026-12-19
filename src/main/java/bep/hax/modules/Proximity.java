@@ -642,7 +642,7 @@ public class Proximity extends Module {
                             NametagUtils.begin(this.pos);
                             Renderer2D.TEXTURE.begin();
                             Renderer2D.TEXTURE.texQuad(-size / 2.0, -size / 2.0, size, size, 0.0, u1, 0.0, u2, 1.0, Color.WHITE);
-                            Renderer2D.TEXTURE.render(texture.getGlTextureView(), texture.getSampler());
+                            Renderer2D.TEXTURE.render(texture.getGlTextureView());
                             NametagUtils.end();
                         }
                     }

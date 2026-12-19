@@ -313,7 +313,7 @@ public class NoSlowConfigHolder {
                     this.frame.slowInput = NoSlowConfigHolder.BedModel.transform(
                         this.frame.input,
                         this.frame.using && !player.hasVehicle()
-                            ? (1.0F / Math.max(1.0E-4F, player.getActiveItem().getOrDefault(DataComponentTypes.CONSUMABLE, ConsumableComponent.DEFAULT).consumeSeconds() * 5.0F))
+                            ? (1.0F / Math.max(1.0E-4F, player.getActiveItem().getComponents().getOrDefault(DataComponentTypes.CONSUMABLE, new ConsumableComponent(1.6F, net.minecraft.item.consume.UseAction.EAT, null, false, java.util.List.of())).consumeSeconds() * 5.0F))
                             : 1.0F,
                         player.shouldSlowDown() ? (float)player.getAttributeValue(EntityAttributes.SNEAKING_SPEED) : 1.0F
                     );
@@ -380,7 +380,7 @@ public class NoSlowConfigHolder {
                         && !keys.sneak()
                         && (!player.isSprinting() || keys.forward() && !keys.backward())) {
                         if (!this.frame.using
-                            || player.getActiveItem().getOrDefault(DataComponentTypes.CONSUMABLE, ConsumableComponent.DEFAULT).consumeSeconds() != 1.0F
+                            || player.getActiveItem().getComponents().getOrDefault(DataComponentTypes.CONSUMABLE, new ConsumableComponent(1.6F, net.minecraft.item.consume.UseAction.EAT, null, false, java.util.List.of())).consumeSeconds() != 1.0F
                             || !ItemStack.areEqual(player.getActiveItem(), player.getStackInHand(player.getActiveHand()))) {
                             return "item-multiplier";
                         } else if (player.isOnGround()

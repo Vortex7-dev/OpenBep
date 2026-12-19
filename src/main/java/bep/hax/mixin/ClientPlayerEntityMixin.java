@@ -45,6 +45,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
     priority = 1001
 )
 public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity implements VanillaCrystalAttack.LocalAttackState {
+    private int bephax$attackTicks;
     @Unique
     private int bephax$lastItemUseTime = 0;
 
@@ -54,12 +55,12 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
 
     @Override
     public int bephax$getAttackTicks() {
-        return this.ticksSinceLastAttack;
+        return this.bephax$attackTicks;
     }
 
     @Override
     public void bephax$setAttackTicks(int ticks) {
-        this.ticksSinceLastAttack = ticks;
+        this.bephax$attackTicks = ticks;
     }
 
     @Inject(

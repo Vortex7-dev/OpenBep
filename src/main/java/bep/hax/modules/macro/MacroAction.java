@@ -160,9 +160,14 @@ public class MacroAction {
         return this.hasEntityHit ? position.add(this.hitX, this.hitY, this.hitZ) : position.add(0.0, height / 2.0, 0.0);
     }
 
+    /** 1.21.8's Vec3d has no isFinite(): check the three components. */
+    static boolean isFinite(Vec3d vec) {
+        return vec != null && Double.isFinite(vec.x) && Double.isFinite(vec.y) && Double.isFinite(vec.z);
+    }
+
     @Nullable
     static Vec3d entityRayHit(Box box, Vec3d eye, double reach, float yaw, float pitch) {
-        if (!eye.isFinite() || !Double.isFinite(reach) || reach <= 0.0 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) {
+        if (!isFinite(eye) || !Double.isFinite(reach) || reach <= 0.0 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) {
             return null;
         } else if (box.contains(eye)) {
             return eye;

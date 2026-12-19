@@ -715,7 +715,7 @@ public class ElytraBounce extends Module {
                 this.updateElytraToggle();
                 this.tickTridentBoost();
                 if (this.enabled()
-                    && this.mc.player.getHungerManager().canSprint()
+                    && !this.mc.player.getHungerManager().isNotFull() || this.mc.player.getHungerManager().getFoodLevel() > 6
                     && (this.mc.player.isSprinting() || !this.mc.player.hasStatusEffect(StatusEffects.BLINDNESS))) {
                     this.mc.player.setSprinting(true);
                 }
@@ -1601,7 +1601,7 @@ public class ElytraBounce extends Module {
         }
 
         if (this.isActive()) {
-            if (this.mc.getNetworkHandler() == null || this.mc.getNetworkHandler().isLoaded()) {
+            if (this.mc.getNetworkHandler() == null || this.mc.getNetworkHandler().getWorld() != null) {
                 this.teleports++;
                 boolean grim = packet.teleportId() < 0;
                 if (grim) {

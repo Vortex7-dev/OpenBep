@@ -104,7 +104,6 @@ public class AutoBreed extends Module {
         EntityType.FROG,
         EntityType.HOGLIN,
         EntityType.ARMADILLO,
-        EntityType.NAUTILUS,
         EntityType.ALLAY
     );
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
