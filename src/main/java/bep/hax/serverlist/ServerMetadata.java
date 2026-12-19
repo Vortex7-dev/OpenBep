@@ -19,10 +19,10 @@ public class ServerMetadata implements ISerializable<ServerMetadata> {
     }
 
     public ServerMetadata(NbtCompound tag) {
-        this.serverAddress = tag.getString("serverAddress", "").toLowerCase();
-        this.displayName = tag.contains("displayName") ? tag.getString("displayName", null) : null;
-        this.folderId = tag.contains("folderId") ? tag.getString("folderId", null) : null;
-        this.sortOrder = tag.getInt("sortOrder", 0);
+        this.serverAddress = tag.getString("serverAddress").toLowerCase();
+        this.displayName = tag.contains("displayName") ? tag.getString("displayName") : null;
+        this.folderId = tag.contains("folderId") ? tag.getString("folderId") : null;
+        this.sortOrder = tag.getInt("sortOrder");
     }
 
     public String getServerAddress() {

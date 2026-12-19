@@ -71,7 +71,7 @@ public final class HotbarFetch {
             return -1;
         } else {
             PlayerInventory inventory = MeteorClient.mc.player.getInventory();
-            int selected = inventory.getSelectedSlot();
+            int selected = inventory.selectedSlot;
             int pair = ChestSwapGlide.reservedPairSlot();
             DeepSwapManager deep = DeepSwapManager.getInstance();
             boolean[] empty = new boolean[9];

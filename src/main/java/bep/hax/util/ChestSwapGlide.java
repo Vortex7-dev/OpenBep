@@ -1451,7 +1451,7 @@ public class ChestSwapGlide {
             if (other.test(MeteorClient.mc.player.getOffHandStack())) {
                 return 40;
             } else {
-                int selected = inventory.getSelectedSlot();
+                int selected = inventory.selectedSlot;
                 if (other.test(inventory.getStack(selected))) {
                     return selected;
                 } else if (PlayerInventory.isValidHotbarIndex(this.pairSlot) && other.test(inventory.getStack(this.pairSlot))) {

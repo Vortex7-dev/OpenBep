@@ -624,13 +624,13 @@ public class ManeWindow extends LiveWindow {
 
     @Override
     public void drawTextFields(DrawContext context) {
-        context.getMatrices().translate(this.x, this.y);
+        context.getMatrices().translate((float)(this.x), (float)(this.y));
         searchField.setEditableColor(this.active ? -1 : -8355712);
         searchField.setX(8);
         searchField.setY(this.h - 13 - 2);
         searchField.setWidth(this.w - 18);
         searchField.render(context, this.lastMouseX - this.x, this.lastMouseY - this.y, 0.0F);
-        context.getMatrices().translate(-this.x, -this.y);
+        context.getMatrices().translate((float)(-this.x), (float)(-this.y));
     }
 
     public static class BuddyListEntry {

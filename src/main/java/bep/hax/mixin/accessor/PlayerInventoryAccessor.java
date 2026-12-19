@@ -8,12 +8,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin({PlayerInventory.class})
 public interface PlayerInventoryAccessor {
-    @Accessor("selectedSlot")
-    int getSelectedSlot();
-
-    @Accessor("selectedSlot")
-    void setSelectedSlot(int var1);
-
+    // 1.21.4: selectedSlot is a plain public field, read through the interface accessor above.
     @Accessor("main")
     DefaultedList<ItemStack> getMain();
 }

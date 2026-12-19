@@ -46,9 +46,9 @@ public class BepSystem extends System<BepSystem> {
     }
 
     public BepSystem fromTag(NbtCompound tag) {
-        this.settings.fromTag(tag.getCompoundOrEmpty("settings"));
-        this.migratedRevision = tag.getInt("migrated-revision", 1);
-        this.velocityNoticePending = tag.getBoolean("velocity-notice-pending", false);
+        this.settings.fromTag(tag.getCompound("settings"));
+        this.migratedRevision = tag.getInt("migrated-revision");
+        this.velocityNoticePending = tag.getBoolean("velocity-notice-pending");
         return this;
     }
 
@@ -92,15 +92,15 @@ public class BepSystem extends System<BepSystem> {
     private void migrate() {
         NbtCompound config = readNbt("config.nbt");
         if (config != null) {
-            for (NbtElement groupTag : config.getCompoundOrEmpty("settings").getListOrEmpty("groups")) {
+            for (NbtElement groupTag : config.getCompound("settings").getList("groups", 10)) {
                 NbtCompound group = (NbtCompound)groupTag;
-                if (group.getString("name", "").startsWith("BepHax")) {
-                    for (NbtElement settingTag : group.getListOrEmpty("settings")) {
+                if (group.getString("name").startsWith("BepHax")) {
+                    for (NbtElement settingTag : group.getList("settings", 10)) {
                         NbtCompound setting = (NbtCompound)settingTag;
-                        Setting<?> ours = this.settings.get(setting.getString("name", ""));
+                        Setting<?> ours = this.settings.get(setting.getString("name"));
                         if (ours != null) {
                             ours.fromTag(setting);
-                        } else if (setting.getString("name", "").equals("inventory-swap") && !setting.getBoolean("value", true)) {
+                        } else if (setting.getString("name").equals("inventory-swap") && !setting.getBoolean("value")) {
                             BepSettings.autoSwap.set(BepSettings.AutoSwap.SILENT);
                         }
                     }
@@ -132,7 +132,7 @@ public class BepSystem extends System<BepSystem> {
 
     private static void migrateRevision3() {
         NbtCompound gui = readNbt("gui/gui.nbt");
-        if (gui == null || gui.getString("currentTheme", "Meteor").equals("Meteor")) {
+        if (gui == null || gui.getString("currentTheme").equals("Meteor")) {
             GuiThemes.select("BepHax");
         }
     }
@@ -160,9 +160,9 @@ public class BepSystem extends System<BepSystem> {
         NbtCompound velocity = null;
         boolean ranBepHax = false;
 
-        for (NbtElement moduleTag : modulesTag.getListOrEmpty("modules")) {
+        for (NbtElement moduleTag : modulesTag.getList("modules", 10)) {
             NbtCompound module = (NbtCompound)moduleTag;
-            String name = module.getString("name", "");
+            String name = module.getString("name");
             if (name.equals("velocity")) {
                 velocity = module;
             } else if (name.equals("Pitch40")) {
@@ -175,7 +175,7 @@ public class BepSystem extends System<BepSystem> {
             if (mode == null) {
                 return true;
             } else {
-                String value = mode.getString("value", "");
+                String value = mode.getString("value");
                 return value.equals("GRIM") || value.equals("GRIM_V3");
             }
         } else {
@@ -187,9 +187,9 @@ public class BepSystem extends System<BepSystem> {
         Setting<?> ours = this.settings.get(ourName);
         if (ours != null) {
             for (String moduleName : moduleNames) {
-                for (NbtElement moduleTag : modulesTag.getListOrEmpty("modules")) {
+                for (NbtElement moduleTag : modulesTag.getList("modules", 10)) {
                     NbtCompound module = (NbtCompound)moduleTag;
-                    if (module.getString("name", "").equals(moduleName)) {
+                    if (module.getString("name").equals(moduleName)) {
                         NbtCompound setting = findSetting(module, theirName);
                         if (setting != null) {
                             ours.fromTag(setting);
@@ -214,9 +214,9 @@ public class BepSystem extends System<BepSystem> {
             int slash = source.indexOf(47);
             String moduleName = source.substring(0, slash);
 
-            for (NbtElement moduleTag : modulesTag.getListOrEmpty("modules")) {
+            for (NbtElement moduleTag : modulesTag.getList("modules", 10)) {
                 NbtCompound module = (NbtCompound)moduleTag;
-                if (module.getString("name", "").equals(moduleName)) {
+                if (module.getString("name").equals(moduleName)) {
                     NbtCompound setting = findSetting(module, source.substring(slash + 1));
                     if (setting != null) {
                         setting.getInt("value").ifPresent(saved::add);
@@ -239,10 +239,10 @@ public class BepSystem extends System<BepSystem> {
     }
 
     private static NbtCompound findSetting(NbtCompound moduleTag, String name) {
-        for (NbtElement groupTag : moduleTag.getCompoundOrEmpty("settings").getListOrEmpty("groups")) {
-            for (NbtElement settingTag : ((NbtCompound)groupTag).getListOrEmpty("settings")) {
+        for (NbtElement groupTag : moduleTag.getCompound("settings").getList("groups", 10)) {
+            for (NbtElement settingTag : ((NbtCompound)groupTag).getList("settings", 10)) {
                 NbtCompound setting = (NbtCompound)settingTag;
-                if (setting.getString("name", "").equals(name)) {
+                if (setting.getString("name").equals(name)) {
                     return setting;
                 }
             }

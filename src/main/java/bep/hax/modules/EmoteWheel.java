@@ -385,7 +385,7 @@ public class EmoteWheel extends Module {
         float scale = ((Double)this.textScale.get()).floatValue();
         int textWidth = this.mc.textRenderer.getWidth(label);
         context.getMatrices().pushMatrix();
-        context.getMatrices().translate(x, y);
+        context.getMatrices().translate((float)(x), (float)(y));
         context.getMatrices().scale(scale, scale);
         context.drawText(this.mc.textRenderer, label, -textWidth / 2, 0, color, false);
         context.getMatrices().popMatrix();

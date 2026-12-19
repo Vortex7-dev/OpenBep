@@ -313,9 +313,9 @@ public abstract class HandledScreenMixin extends Screen {
             ItemStack stack = this.focusedSlot.getStack();
             Matrix3x2fStack m = context.getMatrices();
             m.pushMatrix();
-            m.translate(sx + 8.0F, sy + 8.0F);
+            m.translate((float)(sx + 8.0F), (float)(sy + 8.0F));
             m.scale(s, s);
-            m.translate(-8.0F, -8.0F);
+            m.translate((float)(-8.0F), (float)(-8.0F));
             context.drawItem(stack, 0, 0);
             context.drawStackOverlay(MinecraftClient.getInstance().textRenderer, stack, 0, 0);
             ShulkerOverviewModule shulkerModule = (ShulkerOverviewModule)Modules.get().get(ShulkerOverviewModule.class);

@@ -1410,7 +1410,7 @@ public class ElytraMace extends Module {
 
     private int pairSlotNow() {
         PlayerInventory inventory = this.mc.player.getInventory();
-        int selected = inventory.getSelectedSlot();
+        int selected = inventory.selectedSlot;
         if (this.pairSlot >= 0 && this.pairSlot != selected && ChestPieces.isChestArmor(inventory.getStack(this.pairSlot))) {
             return this.pairSlot;
         } else if (ChestPieces.isChestArmor(this.mc.player.getOffHandStack())) {
@@ -1527,7 +1527,7 @@ public class ElytraMace extends Module {
 
     private int stagingSlot() {
         PlayerInventory inventory = this.mc.player.getInventory();
-        int selected = inventory.getSelectedSlot();
+        int selected = inventory.selectedSlot;
         DeepSwapManager deep = DeepSwapManager.getInstance();
         int best = -1;
         int bestCost = Integer.MAX_VALUE;

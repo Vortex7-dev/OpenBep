@@ -125,7 +125,7 @@ public class YawLock extends Module {
     }
 
     public Module fromTag(NbtCompound tag) {
-        this.lockedYaw = tag.getFloat("lockedYaw", Float.NaN);
+        this.lockedYaw = tag.getFloat("lockedYaw");
         return super.fromTag(tag);
     }
 }

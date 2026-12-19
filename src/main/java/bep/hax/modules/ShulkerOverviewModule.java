@@ -102,7 +102,7 @@ public class ShulkerOverviewModule extends Module {
                             context.drawItem(cached.overlayStack, iconX, iconY);
                         } else {
                             float scale = iconSize / 16.0F;
-                            context.getMatrices().translate(iconX, iconY);
+                            context.getMatrices().translate((float)(iconX), (float)(iconY));
                             context.getMatrices().scale(scale, scale);
                             context.drawItem(cached.overlayStack, 0, 0);
                         }
@@ -127,7 +127,7 @@ public class ShulkerOverviewModule extends Module {
             context.drawText(mc.textRenderer, text, (int)textX, (int)textY, -256, true);
         } else {
             context.getMatrices().pushMatrix();
-            context.getMatrices().translate(textX, textY);
+            context.getMatrices().translate((float)(textX), (float)(textY));
             context.getMatrices().scale(scale, scale);
             context.drawText(mc.textRenderer, text, 0, 0, -256, true);
             context.getMatrices().popMatrix();

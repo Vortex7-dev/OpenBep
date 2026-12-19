@@ -603,7 +603,7 @@ public class IrcWindow extends LiveWindow {
         }
 
         this.lastChatMaxLines = maxLines;
-        context.getMatrices().translate(this.x, this.y);
+        context.getMatrices().translate((float)(this.x), (float)(this.y));
         int statusX = 5;
         int statusY = titlebarHeight + 5;
         context.fill(statusX, statusY, statusX + 6, statusY + 6, GuiUtil.fade(this.statusColor));
@@ -655,7 +655,7 @@ public class IrcWindow extends LiveWindow {
             btn.drawTooltips(context);
         }
 
-        context.getMatrices().translate(-this.x, -this.y);
+        context.getMatrices().translate((float)(-this.x), (float)(-this.y));
     }
 
     private void drawScrollbar(
@@ -841,13 +841,13 @@ public class IrcWindow extends LiveWindow {
     @Override
     public void drawTextFields(DrawContext context) {
         if (!(LivemessageGui.currentFadeAlpha < 0.999F)) {
-            context.getMatrices().translate(this.x, this.y);
+            context.getMatrices().translate((float)(this.x), (float)(this.y));
             int inputFieldY = this.h - 20 + 4;
             this.inputField.setX(8);
             this.inputField.setY(inputFieldY);
             this.inputField.setWidth(this.w - 120 - 20);
             this.inputField.render(context, this.lastMouseX - this.x, this.lastMouseY - this.y, 0.0F);
-            context.getMatrices().translate(-this.x, -this.y);
+            context.getMatrices().translate((float)(-this.x), (float)(-this.y));
         }
     }
 

@@ -547,7 +547,7 @@ public class StashFinder extends Module {
     }
 
     public Module fromTag(NbtCompound tag) {
-        this.tuningSettings.fromTag(tag.getCompoundOrEmpty("tuning"));
+        this.tuningSettings.fromTag(tag.getCompound("tuning"));
         return super.fromTag(tag);
     }
 

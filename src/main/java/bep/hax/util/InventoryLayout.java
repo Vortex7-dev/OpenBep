@@ -687,7 +687,7 @@ public class InventoryLayout extends System<InventoryLayout> {
     }
 
     private int scratchHotbar() {
-        int selected = MeteorClient.mc.player.getInventory().getSelectedSlot();
+        int selected = MeteorClient.mc.player.getInventory().selectedSlot;
         int spare = -1;
         int any = -1;
 
@@ -1082,17 +1082,17 @@ public class InventoryLayout extends System<InventoryLayout> {
     public InventoryLayout fromTag(NbtCompound tag) {
         Arrays.fill(this.layout, null);
 
-        for (NbtElement element : tag.getListOrEmpty("slots")) {
+        for (NbtElement element : tag.getList("slots", 10)) {
             if (element instanceof NbtCompound t) {
-                int slot = t.getInt("slot", -1);
+                int slot = t.getInt("slot");
                 if (slot >= 0 && slot < 41) {
-                    Identifier id = Identifier.tryParse(t.getString("item", ""));
+                    Identifier id = Identifier.tryParse(t.getString("item"));
                     if (id != null && Registries.ITEM.containsId(id)) {
                         this.layout[slot] = new InventoryLayout.SavedSlot(
                             (Item)Registries.ITEM.get(id),
-                            Math.max(1, t.getInt("count", 1)),
-                            t.getString("potion", null),
-                            t.getInt("flight", -1)
+                            Math.max(1, t.getInt("count")),
+                            t.getString("potion"),
+                            t.getInt("flight")
                         );
                     }
                 }

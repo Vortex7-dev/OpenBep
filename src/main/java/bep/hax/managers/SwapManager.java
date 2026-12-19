@@ -324,7 +324,7 @@ public class SwapManager {
     public boolean actAsHeld(int slot, BooleanSupplier action) {
         if (MeteorClient.mc.player != null && MeteorClient.mc.isOnThread() && PlayerInventory.isValidHotbarIndex(slot) && this.inv.getServerSlot() == slot) {
             PlayerInventoryAccessor inventory = (PlayerInventoryAccessor)MeteorClient.mc.player.getInventory();
-            int visible = inventory.getSelectedSlot();
+            int visible = inventory.selectedSlot;
             boolean outer = this.actingAsHeld;
             this.actingAsHeld = true;
 

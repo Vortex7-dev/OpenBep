@@ -252,7 +252,7 @@ public class ServerOrganizer extends System<ServerOrganizer> {
         this.folders.clear();
         this.serverMetadata.clear();
 
-        for (NbtElement element : tag.getListOrEmpty("folders")) {
+        for (NbtElement element : tag.getList("folders", 10)) {
             if (element instanceof NbtCompound folderTag) {
                 this.folders.add(new ServerFolder(folderTag));
             }
@@ -260,7 +260,7 @@ public class ServerOrganizer extends System<ServerOrganizer> {
 
         Collections.sort(this.folders);
 
-        for (NbtElement elementx : tag.getListOrEmpty("serverMetadata")) {
+        for (NbtElement elementx : tag.getList("serverMetadata", 10)) {
             if (elementx instanceof NbtCompound metaTag) {
                 ServerMetadata meta = new ServerMetadata(metaTag);
                 this.serverMetadata.put(meta.getServerAddress(), meta);

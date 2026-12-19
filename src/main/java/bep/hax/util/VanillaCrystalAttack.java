@@ -98,7 +98,7 @@ public final class VanillaCrystalAttack {
                 PlayerInventoryAccessor inventory = (PlayerInventoryAccessor)player.getInventory();
                 VanillaCrystalAttack.LocalAttackState local = (VanillaCrystalAttack.LocalAttackState)player;
                 AttackCooldownTracker charge = AttackCooldownTracker.getInstance();
-                int visibleSlot = inventory.getSelectedSlot();
+                int visibleSlot = inventory.selectedSlot;
                 int localTicks = local.bephax$getAttackTicks();
                 float yaw = player.getYaw();
                 float pitch = player.getPitch();

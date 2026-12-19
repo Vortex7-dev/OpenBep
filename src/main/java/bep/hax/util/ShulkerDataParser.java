@@ -97,13 +97,13 @@ public class ShulkerDataParser {
     }
 
     private static ItemStack parseItemFromNbt(NbtCompound itemTag) {
-        String id = itemTag.getString("id", "");
+        String id = itemTag.getString("id");
         if (id.isEmpty()) {
             return ItemStack.EMPTY;
         } else {
             int count = 1;
             if (itemTag.contains("count")) {
-                count = itemTag.getInt("count", 1);
+                count = itemTag.getInt("count");
             } else if (itemTag.contains("Count")) {
                 count = itemTag.getByte("Count", (byte)1);
             }

@@ -284,7 +284,7 @@ public class DeepSwapManager {
     public ItemStack maskedStack(int slot) {
         if (!this.sessions.isEmpty() && MeteorClient.mc.player != null) {
             PlayerInventory inventory = MeteorClient.mc.player.getInventory();
-            if (inventory.getSelectedSlot() == slot) {
+            if (inventory.selectedSlot == slot) {
                 return null;
             } else {
                 for (DeepSwapManager.Session session : this.sessions) {

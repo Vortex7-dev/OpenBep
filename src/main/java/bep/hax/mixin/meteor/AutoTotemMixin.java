@@ -250,7 +250,7 @@ public abstract class AutoTotemMixin extends Module {
         PlayerInventory inventory = this.mc.player.getInventory();
         DeepSwapManager deepSwap = DeepSwapManager.getInstance();
         int held = this.bephax$heldSlot();
-        int selected = inventory.getSelectedSlot();
+        int selected = inventory.selectedSlot;
         int best = -1;
         int bestRank = Integer.MAX_VALUE;
 

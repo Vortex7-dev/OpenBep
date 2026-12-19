@@ -22,11 +22,11 @@ public class ServerFolder implements ISerializable<ServerFolder>, Comparable<Ser
     }
 
     public ServerFolder(NbtCompound tag) {
-        this.id = tag.getString("id", UUID.randomUUID().toString());
-        this.name = tag.getString("name", "Unnamed Folder");
-        this.parentId = tag.contains("parentId") ? tag.getString("parentId", null) : null;
-        this.collapsed = tag.getBoolean("collapsed", false);
-        this.sortOrder = tag.getInt("sortOrder", 0);
+        this.id = (tag.contains("id") ? tag.getString("id") : UUID.randomUUID().toString());
+        this.name = tag.getString("name");
+        this.parentId = tag.contains("parentId") ? tag.getString("parentId") : null;
+        this.collapsed = tag.getBoolean("collapsed");
+        this.sortOrder = tag.getInt("sortOrder");
     }
 
     public String getId() {

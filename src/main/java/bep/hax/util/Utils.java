@@ -260,7 +260,7 @@ public class Utils {
     private static int hotbarRocket(MinecraftClient mc) {
         PlayerInventory inventory = mc.player.getInventory();
         DeepSwapManager deep = DeepSwapManager.getInstance();
-        int selected = inventory.getSelectedSlot();
+        int selected = inventory.selectedSlot;
         if (inventory.getStack(selected).isOf(Items.FIREWORK_ROCKET) && !deep.isReservedByOther(FIREWORK_SWAP_OWNER, selected)) {
             return selected;
         } else {

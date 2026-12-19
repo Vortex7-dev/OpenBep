@@ -613,13 +613,13 @@ public class ChatWindow extends LiveWindow {
 
     @Override
     public void drawTextFields(DrawContext context) {
-        context.getMatrices().translate(this.x, this.y);
+        context.getMatrices().translate((float)(this.x), (float)(this.y));
         this.inputField.setEditableColor(this.active ? -1 : -8355712);
         this.inputField.setX(8);
         this.inputField.setY(this.h - 13 - 2);
         this.inputField.setWidth(this.w - 18);
         this.inputField.render(context, this.lastMouseX - this.x, this.lastMouseY - this.y, 0.0F);
-        context.getMatrices().translate(-this.x, -this.y);
+        context.getMatrices().translate((float)(-this.x), (float)(-this.y));
     }
 
     public static class ChatMessage {

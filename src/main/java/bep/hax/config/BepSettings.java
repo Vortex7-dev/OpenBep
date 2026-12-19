@@ -561,7 +561,7 @@ public class BepSettings {
                     return new NbtCompound();
                 } else {
                     try {
-                        return NbtIo.read(file).getCompoundOrEmpty("settings");
+                        return NbtIo.read(file).getCompound("settings");
                     } catch (Exception var2) {
                         LoggerFactory.getLogger("BepHax")
                             .warn(
@@ -574,11 +574,11 @@ public class BepSettings {
             }
 
             private static boolean bool(NbtCompound settings, String name, boolean fallback) {
-                for (NbtElement group : settings.getListOrEmpty("groups")) {
+                for (NbtElement group : settings.getList("groups", 10)) {
                     if (group instanceof NbtCompound g) {
-                        for (NbtElement setting : g.getListOrEmpty("settings")) {
-                            if (setting instanceof NbtCompound t && name.equals(t.getString("name", ""))) {
-                                return t.getBoolean("value", fallback);
+                        for (NbtElement setting : g.getList("settings", 10)) {
+                            if (setting instanceof NbtCompound t && name.equals(t.getString("name"))) {
+                                return t.getBoolean("value");
                             }
                         }
                     }

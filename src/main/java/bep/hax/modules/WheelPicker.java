@@ -677,7 +677,7 @@ public class WheelPicker extends Module {
     private void drawInfoLine(DrawContext context, String text, int x, int y, float scale, int packedColor) {
         int textWidth = this.mc.textRenderer.getWidth(text);
         context.getMatrices().pushMatrix();
-        context.getMatrices().translate(x, y);
+        context.getMatrices().translate((float)(x), (float)(y));
         context.getMatrices().scale(scale, scale);
         context.drawText(this.mc.textRenderer, text, -textWidth / 2, 0, packedColor, true);
         context.getMatrices().popMatrix();
@@ -904,7 +904,7 @@ public class WheelPicker extends Module {
             int currentY = labelY - totalHeight / 2;
             if (hasIcon) {
                 context.getMatrices().pushMatrix();
-                context.getMatrices().translate(labelX, currentY);
+                context.getMatrices().translate((float)(labelX), (float)(currentY));
                 context.getMatrices().scale(iconScaleValue, iconScaleValue);
                 context.drawItem(icon, -8, 0);
                 context.getMatrices().popMatrix();
@@ -915,7 +915,7 @@ public class WheelPicker extends Module {
                 Color textColor = isModuleActive ? (Color)this.moduleActiveColor.get() : (Color)this.textColor.get();
                 int textWidth = this.mc.textRenderer.getWidth(label);
                 context.getMatrices().pushMatrix();
-                context.getMatrices().translate(labelX, currentY);
+                context.getMatrices().translate((float)(labelX), (float)(currentY));
                 context.getMatrices().scale(textScaleValue, textScaleValue);
                 context.drawText(this.mc.textRenderer, label, -textWidth / 2, 0, this.fade.apply(textColor.getPacked()), false);
                 context.getMatrices().popMatrix();
@@ -1085,9 +1085,9 @@ public class WheelPicker extends Module {
             if (moduleTag.get("settings") instanceof NbtCompound settingsTag) {
                 NbtCompound var9 = null;
 
-                for (NbtElement tag : settingsTag.getListOrEmpty("groups")) {
+                for (NbtElement tag : settingsTag.getList("groups", 10)) {
                     if (tag instanceof NbtCompound group) {
-                        String name = group.getString("name", "");
+                        String name = group.getString("name");
                         if (name.equals("Page 1")) {
                             return;
                         }
@@ -1101,9 +1101,9 @@ public class WheelPicker extends Module {
                 if (var9 != null) {
                     var9.putString("name", "Page 1");
 
-                    for (NbtElement tagx : var9.getListOrEmpty("settings")) {
+                    for (NbtElement tagx : var9.getList("settings", 10)) {
                         if (tagx instanceof NbtCompound setting) {
-                            String namex = setting.getString("name", "");
+                            String namex = setting.getString("name");
                             int dash = namex.indexOf(45);
                             if (dash >= 0) {
                                 for (int i = 0; i < KEYS.length; i++) {
