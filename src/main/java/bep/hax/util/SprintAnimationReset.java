@@ -230,7 +230,7 @@ public final class SprintAnimationReset {
                                 && MeteorClient.mc.world == attackingLevel
                                 && MeteorClient.mc.getNetworkHandler() != null
                                 && MeteorClient.mc.getNetworkHandler().getConnection() == outbound;
-                            this.reportReason = this.state.finishExtra(attempt, sameContext, () -> ((bep.hax.accessor.AttackTicksAccess)attackingPlayer).bephax$setAttackTicks(0));
+                            this.reportReason = this.state.finishExtra(attempt, sameContext, () -> ((bep.hax.util.VanillaCrystalAttack.LocalAttackState)attackingPlayer).bephax$setAttackTicks(0));
                             var9 = SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
                         } finally {
                             this.sending = null;

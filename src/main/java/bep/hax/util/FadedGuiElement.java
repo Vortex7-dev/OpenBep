@@ -18,8 +18,8 @@ public final class FadedGuiElement implements SimpleGuiElementRenderState {
         this.premultiplied = delegate.pipeline() == RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA;
     }
 
-    public void setupVertices(VertexConsumer vertices) {
-        this.delegate.setupVertices(new FadedGuiElement.AlphaScaler(vertices, this.alpha, this.premultiplied));
+    public void setupVertices(VertexConsumer vertices, float depth) {
+        this.delegate.setupVertices(new FadedGuiElement.AlphaScaler(vertices, this.alpha, this.premultiplied), depth);
     }
 
     public RenderPipeline pipeline() {
@@ -83,9 +83,5 @@ public final class FadedGuiElement implements SimpleGuiElementRenderState {
             return this;
         }
 
-        public VertexConsumer lineWidth(float width) {
-            this.delegate.lineWidth(width);
-            return this;
-        }
     }
 }

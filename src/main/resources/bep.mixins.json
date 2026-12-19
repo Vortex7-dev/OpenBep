@@ -12,7 +12,6 @@
     "AttackAnimationGameModeMixin",
     "BedNoSlowMixin",
     "AutoCraftScreenMixin",
-    "BakedGlyphImplMixin",
     "ChatHudMixin",
     "DebugHudMixin",
     "ChatMentionMixin",

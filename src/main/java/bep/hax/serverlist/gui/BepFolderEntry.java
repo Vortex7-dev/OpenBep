@@ -118,10 +118,6 @@ public class BepFolderEntry extends Entry {
         return organizer == null ? 0 : organizer.getChildFolders(this.folder.getId()).size();
     }
 
-    protected boolean isOfSameType(Entry entry) {
-        return entry instanceof BepFolderEntry other && other.folder.getId().equals(this.folder.getId());
-    }
-
     public void connect() {
         this.navigateInto();
     }

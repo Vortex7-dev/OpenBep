@@ -3,13 +3,13 @@ package bep.hax.util.prox.emote;
 import bep.hax.accessor.EmotePoseAccess;
 import meteordevelopment.meteorclient.MeteorClient;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.util.Arm;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.model.ModelPart;
 import org.joml.Matrix3f;
@@ -22,7 +22,7 @@ public final class EmotePropLayer extends FeatureRenderer<PlayerEntityRenderStat
         super(context);
     }
 
-    public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, PlayerEntityRenderState state, float limbAngle, float limbDistance) {
+    public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, PlayerEntityRenderState state, float limbAngle, float limbDistance) {
         if (!state.invisible) {
             EmotePoseAccess access = (EmotePoseAccess)state;
             EmoteInstance instance = access.bephax$getEmoteInstance();
@@ -55,13 +55,13 @@ public final class EmotePropLayer extends FeatureRenderer<PlayerEntityRenderStat
                         } else {
                             Arm arm = fx.leftHand() ? Arm.LEFT : Arm.RIGHT;
                             PlayerEntityModel model = (PlayerEntityModel)this.getContextModel();
-                            model.setArmAngle(state, arm, matrices);
-                            anchorProp(matrices, model.getArm(arm), fx);
+                            model.setArmAngle(arm, matrices);
+                            anchorProp(matrices, arm == Arm.LEFT ? model.leftArm : model.rightArm, fx);
                         }
 
                         float weight = pose.weight() * (dropped != null ? dropped.scale(partial) : fx.appearScale(instance.ticks() + partial));
                         matrices.scale(weight, weight, weight);
-                        queue.submitModelPart(part, matrices, EmotePropModels.renderLayer(), light, OverlayTexture.DEFAULT_UV, null);
+                        part.render(matrices, vertexConsumers.getBuffer(EmotePropModels.renderLayer()), light, OverlayTexture.DEFAULT_UV);
                         matrices.pop();
                     }
                 }

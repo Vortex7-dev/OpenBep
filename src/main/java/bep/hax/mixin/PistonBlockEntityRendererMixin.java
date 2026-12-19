@@ -3,6 +3,7 @@ package bep.hax.mixin;
 import bep.hax.modules.FarmLag;
 import net.minecraft.client.render.block.entity.PistonBlockEntityRenderer;
 import net.minecraft.block.entity.PistonBlockEntity;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;

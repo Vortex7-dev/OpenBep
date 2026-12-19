@@ -1,5 +1,6 @@
 package bep.hax.gui.theme.compact;
 
+import bep.hax.gui.theme.BepGuiTheme;
 import bep.hax.gui.theme.BepModulesScreen;
 import bep.hax.gui.theme.BepPlatform;
 import bep.hax.gui.theme.layout.ModuleIndex;

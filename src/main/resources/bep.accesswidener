@@ -12,10 +12,9 @@ accessible	field	net/minecraft/entity/TrackedPosition	pos	Lnet/minecraft/util/ma
 accessible	field	net/minecraft/entity/LivingEntity	leaningPitch	F
 accessible	field	net/minecraft/entity/LivingEntity	lastLeaningPitch	F
 accessible	method	net/minecraft/client/MinecraftClient	doAttack	()Z
-extendable	method	net/minecraft/client/gui/screen/multiplayer/MultiplayerServerListWidget$Entry	isOfSameType	(Lnet/minecraft/client/gui/screen/multiplayer/MultiplayerServerListWidget$Entry;)Z
 accessible	class	net/minecraft/client/particle/FireworksSparkParticle$Explosion
 accessible	class	net/minecraft/client/particle/FireworksSparkParticle$Flash
-accessible	method	net/minecraft/client/world/ClientWorld	addParticle	(Lnet/minecraft/particle/ParticleEffect;ZZDDDDDD)V
+accessible	method	net/minecraft/client/world/ClientWorld	addParticleClient	(Lnet/minecraft/particle/ParticleEffect;ZZDDDDDD)V
 accessible	method	net/minecraft/entity/passive/SnifferEntity	getState	()Lnet/minecraft/entity/passive/SnifferEntity$State;
 accessible	method	net/minecraft/entity/passive/OcelotEntity	isTrusting	()Z
 accessible	method	net/minecraft/item/BlockItem	getPlacementState	(Lnet/minecraft/item/ItemPlacementContext;)Lnet/minecraft/block/BlockState;

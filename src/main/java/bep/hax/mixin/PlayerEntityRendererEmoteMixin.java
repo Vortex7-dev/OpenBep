@@ -11,7 +11,6 @@ import bep.hax.util.prox.emote.EmotePropModels;
 import meteordevelopment.meteorclient.MeteorClient;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.client.util.math.MatrixStack;
@@ -67,13 +66,10 @@ public abstract class PlayerEntityRendererEmoteMixin {
 
     @Inject(
         method = {"renderArm"},
-        at = {@At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;submitModelPart(Lnet/minecraft/client/model/ModelPart;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/RenderLayer;IILnet/minecraft/client/texture/Sprite;)V"
-        )}
+        at = {@At("HEAD")}
     )
     private void bephax$animateFirstPersonArm(
-        MatrixStack matrices, OrderedRenderCommandQueue queue, int light, Identifier texture, ModelPart arm, boolean showSleeve, CallbackInfo ci
+        MatrixStack matrices, net.minecraft.client.render.VertexConsumerProvider vertexConsumers, int light, Identifier texture, ModelPart arm, boolean showSleeve, CallbackInfo ci
     ) {
         if (MeteorClient.mc.player != null) {
             EmotePose pose = EmoteEngine.get().pose(MeteorClient.mc.player.getUuid(), MeteorClient.mc.getRenderTickCounter().getTickProgress(true));
@@ -90,7 +86,7 @@ public abstract class PlayerEntityRendererEmoteMixin {
         at = {@At("TAIL")}
     )
     private void bephax$firstPersonProp(
-        MatrixStack matrices, OrderedRenderCommandQueue queue, int light, Identifier texture, ModelPart arm, boolean showSleeve, CallbackInfo ci
+        MatrixStack matrices, net.minecraft.client.render.VertexConsumerProvider vertexConsumers, int light, Identifier texture, ModelPart arm, boolean showSleeve, CallbackInfo ci
     ) {
         if (MeteorClient.mc.player != null) {
             EmoteInstance instance = EmoteEngine.get().instance(MeteorClient.mc.player.getUuid());
@@ -107,14 +103,8 @@ public abstract class PlayerEntityRendererEmoteMixin {
                             EmotePropLayer.anchorProp(matrices, arm, fx);
                             float weight = pose.weight() * fx.appearScale(instance.ticks() + partial);
                             matrices.scale(weight, weight, weight);
-                            queue.submitModelPart(
-                                EmotePropModels.get(fx.prop(), fx.isLit(instance.ticks()), instance.skin()),
-                                matrices,
-                                EmotePropModels.renderLayer(),
-                                light,
-                                OverlayTexture.DEFAULT_UV,
-                                null
-                            );
+                            EmotePropModels.get(fx.prop(), fx.isLit(instance.ticks()), instance.skin())
+                                .render(matrices, vertexConsumers.getBuffer(EmotePropModels.renderLayer()), light, OverlayTexture.DEFAULT_UV);
                             matrices.pop();
                         }
                     }

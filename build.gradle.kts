@@ -74,8 +74,6 @@ java {
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.release.set(21)
-    // Temporary during the 1.21.8 port: list every error, not just the first 100.
-    options.compilerArgs.addAll(listOf("-Xmaxerrs", "100000"))
 }
 
 tasks.processResources {
