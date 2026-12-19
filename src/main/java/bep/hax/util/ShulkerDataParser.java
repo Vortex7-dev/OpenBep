@@ -40,18 +40,16 @@ public class ShulkerDataParser {
         if (customData != null && !customData.isEmpty()) {
             NbtCompound nbt = customData.copyNbt();
             if (nbt != null && nbt.contains("BlockEntityTag")) {
-                Optional<NbtCompound> optional = nbt.getCompound("BlockEntityTag");
-                if (optional.isPresent()) {
-                    NbtCompound blockEntityTag = optional.get();
+                NbtCompound blockEntityTag = nbt.getCompound("BlockEntityTag");
+                if (blockEntityTag != null) {
                     if (blockEntityTag.contains("Items")) {
-                        Optional<NbtList> itemsListOpt = blockEntityTag.getList("Items");
-                        if (itemsListOpt.isPresent()) {
-                            NbtList items = itemsListOpt.get();
+                        NbtList items = blockEntityTag.getList("Items", 10);
+                        if (true) {
 
                             for (int i = 0; i < items.size(); i++) {
-                                Optional<NbtCompound> itemOpt = items.getCompound(i);
-                                if (itemOpt.isPresent()) {
-                                    ItemStack parsed = parseItemFromNbt(itemOpt.get());
+                                NbtCompound itemOpt = (NbtCompound)items.get(i);
+                                if (itemOpt != null) {
+                                    ItemStack parsed = parseItemFromNbt(itemOpt);
                                     if (!parsed.isEmpty()) {
                                         itemCounts.merge(parsed.getItem(), parsed.getCount(), Integer::sum);
                                     }
@@ -105,7 +103,7 @@ public class ShulkerDataParser {
             if (itemTag.contains("count")) {
                 count = itemTag.getInt("count");
             } else if (itemTag.contains("Count")) {
-                count = itemTag.getByte("Count", (byte)1);
+                count = itemTag.getByte("Count");
             }
 
             Identifier itemId = Identifier.tryParse(id);

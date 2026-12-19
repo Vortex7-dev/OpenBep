@@ -20,7 +20,6 @@ import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.component.type.EquippableComponent;
-import net.minecraft.screen.sync.ItemStackHash;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResult;
 import net.minecraft.entity.EquipmentSlot;
@@ -262,7 +261,7 @@ public final class ChestSwapReconciler {
     }
 
     static boolean playerInventory(Packet<?> packet) {
-        return packet instanceof InventoryS2CPacket sync && sync.syncId() == 0
+        return packet instanceof InventoryS2CPacket sync && sync.getSyncId() == 0
             || packet instanceof ScreenHandlerSlotUpdateS2CPacket slot && slot.getSyncId() == 0
             || packet instanceof SetPlayerInventoryS2CPacket
             || packet instanceof SetCursorItemS2CPacket;
@@ -353,12 +352,10 @@ public final class ChestSwapReconciler {
                     .sendPacket(
                         new ClickSlotC2SPacket(
                             menu.syncId,
-                            menu.getRevision() - 1,
-                            (short)-999,
-                            (byte)0,
-                            SlotActionType.PICKUP,
-                            Int2ObjectMaps.emptyMap(),
-                            ItemStackHash.EMPTY
+                            menu.getRevision(),
+                            -999,
+                            0,
+                            SlotActionType.PICKUP
                         )
                     );
             }

@@ -4,7 +4,7 @@ import bep.hax.Bep;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
-import meteordevelopment.meteorclient.utils.render.MeteorToast.Builder;
+import meteordevelopment.meteorclient.utils.render.MeteorToast;
 import meteordevelopment.orbit.EventHandler;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -61,7 +61,7 @@ public final class MissingBaritoneNotice {
 
     private void showToast() {
         try {
-            MeteorClient.mc.getToastManager().add(new Builder("BepHax is disabled").text("Baritone is missing").duration(15000L).build());
+            MeteorClient.mc.getToastManager().add(new MeteorToast(null, "BepHax is disabled", "Baritone is missing", 15000L));
         } catch (Throwable var2) {
             Bep.LOG.warn("Could not show the missing Baritone toast", var2);
         }

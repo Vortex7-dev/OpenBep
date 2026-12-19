@@ -3,7 +3,7 @@ package bep.hax.modules.livemessage.gui;
 import bep.hax.util.Lang;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.util.Identifier;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -301,7 +301,7 @@ public class LiveWindow {
                     int grayTint = GuiUtil.fade(-12566464);
                     if (this.customTexture != null) {
                         context.drawTexture(
-                            RenderPipelines.GUI_TEXTURED,
+                            RenderLayer::getGuiTextured,
                             this.customTexture,
                             iconX,
                             iconY,
@@ -315,7 +315,7 @@ public class LiveWindow {
                         );
                     } else {
                         int texU = this.iconIndex * 9;
-                        context.drawTexture(RenderPipelines.GUI_TEXTURED, LiveWindow.ICONS_TEXTURE, iconX, iconY, texU, 0.0F, 9, 9, 45, 9, grayTint);
+                        context.drawTexture(RenderLayer::getGuiTextured, LiveWindow.ICONS_TEXTURE, iconX, iconY, texU, 0.0F, 9, 9, 45, 9, grayTint);
                     }
                 }
             } else {
@@ -332,7 +332,7 @@ public class LiveWindow {
                     int iconY = this.by + 1;
                     if (this.customTexture != null) {
                         context.drawTexture(
-                            RenderPipelines.GUI_TEXTURED,
+                            RenderLayer::getGuiTextured,
                             this.customTexture,
                             iconX,
                             iconY,
@@ -348,7 +348,7 @@ public class LiveWindow {
                             int color = this.iconColor != -1 ? this.iconColor : LiveWindow.this.primaryColor;
                             int argb = GuiUtil.fade(0xFF000000 | color & 16777215);
                             context.drawTexture(
-                                RenderPipelines.GUI_TEXTURED,
+                                RenderLayer::getGuiTextured,
                                 this.customTexture,
                                 iconX,
                                 iconY,
@@ -363,11 +363,11 @@ public class LiveWindow {
                         }
                     } else {
                         int texU = this.iconIndex * 9;
-                        context.drawTexture(RenderPipelines.GUI_TEXTURED, LiveWindow.ICONS_TEXTURE, iconX, iconY, texU, 0.0F, 9, 9, 45, 9, GuiUtil.fade(-8355712));
+                        context.drawTexture(RenderLayer::getGuiTextured, LiveWindow.ICONS_TEXTURE, iconX, iconY, texU, 0.0F, 9, 9, 45, 9, GuiUtil.fade(-8355712));
                         if (this.iconActive) {
                             int color = this.iconColor != -1 ? this.iconColor : LiveWindow.this.primaryColor;
                             int argb = GuiUtil.fade(0xFF000000 | color & 16777215);
-                            context.drawTexture(RenderPipelines.GUI_TEXTURED, LiveWindow.ICONS_TEXTURE, iconX, iconY, texU, 0.0F, 9, 9, 45, 9, argb);
+                            context.drawTexture(RenderLayer::getGuiTextured, LiveWindow.ICONS_TEXTURE, iconX, iconY, texU, 0.0F, 9, 9, 45, 9, argb);
                         }
                     }
                 } else if (!this.btnText.isEmpty()) {

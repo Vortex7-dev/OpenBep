@@ -186,10 +186,10 @@ final class MacroPlaybackRules {
         return switch (action.type) {
             case CLICK_SLOT -> {
                 if (packet instanceof ClickSlotC2SPacket click
-                    && click.syncId() == containerId
-                    && click.slot() == action.slotId
-                    && click.button() == action.button
-                    && click.actionType().name().equals(action.actionType)) {
+                    && click.getSyncId() == containerId
+                    && click.getSlot() == action.slotId
+                    && click.getButton() == action.button
+                    && click.getActionType().name().equals(action.actionType)) {
                     yield true;
                 }
 

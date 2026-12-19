@@ -567,19 +567,17 @@ public class AutoCraft extends Module {
         super.fromTag(tag);
         this.craftButtons.clear();
         if (tag.contains("craftButtons")) {
-            Optional<NbtList> buttonsListOpt = tag.getList("craftButtons");
-            if (!buttonsListOpt.isPresent()) {
+            NbtList buttonsList = tag.getList("craftButtons", 10);
+            if (buttonsList == null) {
                 return this;
             }
-
-            NbtList buttonsList = buttonsListOpt.get();
             this.debug("Loading " + buttonsList.size() + " buttons from config...");
 
             for (int i = 0; i < buttonsList.size(); i++) {
                 AutoCraft.CraftButton button = new AutoCraft.CraftButton();
-                Optional<NbtCompound> opt = buttonsList.getCompound(i);
-                if (opt.isPresent()) {
-                    button.fromTag(opt.get());
+                NbtCompound opt = (NbtCompound)buttonsList.get(i);
+                if (opt != null) {
+                    button.fromTag(opt);
                     this.craftButtons.add(button);
                     this.debug(
                         "  Button "
@@ -662,11 +660,11 @@ public class AutoCraft extends Module {
         }
 
         public AutoCraft.CraftButton fromTag(NbtCompound tag) {
-            this.itemId = tag.getString("itemId").orElse("");
-            this.loop = tag.getBoolean("loop").orElse(false);
-            this.drop = tag.getBoolean("drop").orElse(false);
-            this.shiftClick = tag.getBoolean("shiftClick").orElse(false);
-            this.fireworkDuration = tag.getInt("fireworkDuration").orElse(1);
+            this.itemId = (tag.contains("itemId") ? tag.getString("itemId") : "");
+            this.loop = (tag.contains("loop") ? tag.getBoolean("loop") : false);
+            this.drop = (tag.contains("drop") ? tag.getBoolean("drop") : false);
+            this.shiftClick = (tag.contains("shiftClick") ? tag.getBoolean("shiftClick") : false);
+            this.fireworkDuration = (tag.contains("fireworkDuration") ? tag.getInt("fireworkDuration") : 1);
             return this;
         }
     }

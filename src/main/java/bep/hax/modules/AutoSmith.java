@@ -28,7 +28,6 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.world.TickRate;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.component.type.EquippableComponent;
-import net.minecraft.screen.sync.ItemStackHash;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.screen.slot.Slot;
@@ -47,7 +46,6 @@ import net.minecraft.client.gui.screen.ingame.SmithingScreen;
 import net.minecraft.registry.Registries;
 import net.minecraft.item.equipment.trim.ArmorTrim;
 import net.minecraft.component.DataComponentTypes;
-import net.minecraft.screen.sync.ComponentChangesHash.ComponentHasher;
 import org.jetbrains.annotations.Nullable;
 import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.DoubleSetting;
@@ -237,14 +235,6 @@ public class AutoSmith extends Module {
 
     private int getInvSize() {
         return ((PlayerInventoryAccessor)this.mc.player.getInventory()).getMain().size();
-    }
-
-    private ComponentHasher getHasher() {
-        return this.mc.getNetworkHandler().getComponentHasher();
-    }
-
-    private ItemStackHash hashStack(ItemStack stack) {
-        return ItemStackHash.fromItemStack(stack, this.getHasher());
     }
 
     private int getArmorSlotId(ItemStack itemStack) {
@@ -814,7 +804,7 @@ public class AutoSmith extends Module {
         if (this.mc.player == null) {
             return null;
         } else {
-            Int2ObjectMap<ItemStackHash> changedSlots = new Int2ObjectOpenHashMap();
+            Int2ObjectMap<ItemStack> changedSlots = new Int2ObjectOpenHashMap();
             if (this.trimStack != null && this.materialStack != null && this.equipmentStack != null) {
                 ItemStack armorToTrim = this.equipmentStack;
                 if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim) && this.getArmorType(armorToTrim) == null) {
@@ -832,12 +822,12 @@ public class AutoSmith extends Module {
                     }
 
                     if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim) && !this.trimStack.isOf(neededPattern)) {
-                        changedSlots.put(0, this.hashStack(ItemStack.EMPTY));
+                        changedSlots.put(0, ItemStack.EMPTY);
                         int shiftClickTargetSlot = this.predictEmptySlot(handler);
                         if (shiftClickTargetSlot == -1) {
                             return null;
                         } else {
-                            changedSlots.put(shiftClickTargetSlot, this.hashStack(this.trimStack.copy()));
+                            changedSlots.put(shiftClickTargetSlot, this.trimStack.copy());
                             this.trimStack = null;
                             return new ClickSlotC2SPacket(
                                 handler.syncId,
@@ -845,18 +835,17 @@ public class AutoSmith extends Module {
                                 Shorts.checkedCast(0L),
                                 SignedBytes.checkedCast(0L),
                                 SlotActionType.QUICK_MOVE,
-                                changedSlots,
-                                this.hashStack(ItemStack.EMPTY)
+                                changedSlots
                             );
                         }
                     } else if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)
                         && !this.materialStack.isOf(neededMaterial)) {
-                        changedSlots.put(2, this.hashStack(ItemStack.EMPTY));
+                        changedSlots.put(2, ItemStack.EMPTY);
                         int shiftClickTargetSlot = this.predictEmptySlot(handler);
                         if (shiftClickTargetSlot == -1) {
                             return null;
                         } else {
-                            changedSlots.put(shiftClickTargetSlot, this.hashStack(this.materialStack.copy()));
+                            changedSlots.put(shiftClickTargetSlot, this.materialStack.copy());
                             this.materialStack = null;
                             return new ClickSlotC2SPacket(
                                 handler.syncId,
@@ -864,30 +853,29 @@ public class AutoSmith extends Module {
                                 Shorts.checkedCast(2L),
                                 SignedBytes.checkedCast(0L),
                                 SlotActionType.QUICK_MOVE,
-                                changedSlots,
-                                this.hashStack(ItemStack.EMPTY)
+                                changedSlots
                             );
                         }
                     } else {
                         int trimCount = this.trimStack.getCount();
                         int materialCount = this.materialStack.getCount();
-                        changedSlots.put(3, this.hashStack(ItemStack.EMPTY));
-                        changedSlots.put(1, this.hashStack(ItemStack.EMPTY));
+                        changedSlots.put(3, ItemStack.EMPTY);
+                        changedSlots.put(1, ItemStack.EMPTY);
                         if (trimCount - 1 > 0) {
                             ItemStack newTrimStack = this.trimStack.copyWithCount(trimCount - 1);
-                            changedSlots.put(0, this.hashStack(newTrimStack));
+                            changedSlots.put(0, newTrimStack);
                             this.trimStack = newTrimStack;
                         } else {
-                            changedSlots.put(0, this.hashStack(ItemStack.EMPTY));
+                            changedSlots.put(0, ItemStack.EMPTY);
                             this.trimStack = null;
                         }
 
                         if (materialCount - 1 > 0) {
                             ItemStack newMaterialStack = this.materialStack.copyWithCount(materialCount - 1);
-                            changedSlots.put(2, this.hashStack(newMaterialStack));
+                            changedSlots.put(2, newMaterialStack);
                             this.materialStack = newMaterialStack;
                         } else {
-                            changedSlots.put(2, this.hashStack(ItemStack.EMPTY));
+                            changedSlots.put(2, ItemStack.EMPTY);
                             this.materialStack = null;
                         }
 
@@ -899,10 +887,10 @@ public class AutoSmith extends Module {
                                 ItemStack output = new ItemStack(
                                     Registries.ITEM.getEntry(armorToTrim.getItem()), armorToTrim.getCount(), armorToTrim.getComponentChanges()
                                 );
-                                changedSlots.put(shiftClickTargetSlot, this.hashStack(output));
+                                changedSlots.put(shiftClickTargetSlot, output);
                             } else {
                                 ItemStack output = this.getUpgradedItem(armorToTrim);
-                                changedSlots.put(shiftClickTargetSlot, this.hashStack(output));
+                                changedSlots.put(shiftClickTargetSlot, output);
                             }
 
                             this.equipmentStack = null;
@@ -912,8 +900,7 @@ public class AutoSmith extends Module {
                                 Shorts.checkedCast(3L),
                                 SignedBytes.checkedCast(0L),
                                 SlotActionType.QUICK_MOVE,
-                                changedSlots,
-                                this.hashStack(ItemStack.EMPTY)
+                                changedSlots
                             );
                         }
                     }
@@ -941,16 +928,15 @@ public class AutoSmith extends Module {
                                     this.processedSlots.add(n);
                                     this.projectedEmpty.add(n);
                                     this.processedSlots.add(2);
-                                    changedSlots.put(2, this.hashStack(stack));
-                                    changedSlots.put(n, this.hashStack(ItemStack.EMPTY));
+                                    changedSlots.put(2, stack);
+                                    changedSlots.put(n, ItemStack.EMPTY);
                                     return new ClickSlotC2SPacket(
                                         handler.syncId,
                                         handler.getRevision(),
                                         Shorts.checkedCast(n),
                                         SignedBytes.checkedCast(0L),
                                         SlotActionType.QUICK_MOVE,
-                                        changedSlots,
-                                        this.hashStack(ItemStack.EMPTY)
+                                        changedSlots
                                     );
                                 }
                             }
@@ -976,16 +962,15 @@ public class AutoSmith extends Module {
                                     this.processedSlots.add(nx);
                                     this.projectedEmpty.add(nx);
                                     this.processedSlots.add(0);
-                                    changedSlots.put(0, this.hashStack(stack));
-                                    changedSlots.put(nx, this.hashStack(ItemStack.EMPTY));
+                                    changedSlots.put(0, stack);
+                                    changedSlots.put(nx, ItemStack.EMPTY);
                                     return new ClickSlotC2SPacket(
                                         handler.syncId,
                                         handler.getRevision(),
                                         Shorts.checkedCast(nx),
                                         SignedBytes.checkedCast(0L),
                                         SlotActionType.QUICK_MOVE,
-                                        changedSlots,
-                                        this.hashStack(ItemStack.EMPTY)
+                                        changedSlots
                                     );
                                 }
                             }
@@ -1014,16 +999,15 @@ public class AutoSmith extends Module {
                                 this.processedSlots.add(nxx);
                                 this.projectedEmpty.add(nxx);
                                 this.processedSlots.add(1);
-                                changedSlots.put(1, this.hashStack(stack));
-                                changedSlots.put(nxx, this.hashStack(ItemStack.EMPTY));
+                                changedSlots.put(1, stack);
+                                changedSlots.put(nxx, ItemStack.EMPTY);
                                 return new ClickSlotC2SPacket(
                                     handler.syncId,
                                     handler.getRevision(),
                                     Shorts.checkedCast(nxx),
                                     SignedBytes.checkedCast(0L),
                                     SlotActionType.QUICK_MOVE,
-                                    changedSlots,
-                                    this.hashStack(ItemStack.EMPTY)
+                                    changedSlots
                                 );
                             }
                         }

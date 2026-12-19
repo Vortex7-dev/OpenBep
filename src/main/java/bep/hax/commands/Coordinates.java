@@ -3,7 +3,7 @@ package bep.hax.commands;
 import bep.hax.util.Lang;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.commands.Command;
-import meteordevelopment.meteorclient.utils.render.MeteorToast.Builder;
+import meteordevelopment.meteorclient.utils.render.MeteorToast;
 import net.minecraft.item.Items;
 import net.minecraft.command.CommandSource;
 
@@ -25,7 +25,7 @@ public class Coordinates extends Command {
                             )
                     );
                 mc.getToastManager()
-                    .add(new Builder(Lang.tr("Coordinates")).text(Lang.tr("Copied to clipboard.")).icon(Items.NETHERITE_PICKAXE).duration(5000L).build());
+                    .add(new MeteorToast(Items.NETHERITE_PICKAXE, Lang.tr("Coordinates"), Lang.tr("Copied to clipboard."), 5000L));
                 return 1;
             }
         );

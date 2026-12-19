@@ -1462,22 +1462,24 @@ public class KitMaker extends Module {
     public Module fromTag(NbtCompound tag) {
         super.fromTag(tag);
         this.kit.clear();
-        tag.getList("preset").ifPresent(preset -> {
+        NbtList preset = tag.getList("preset", 10);
+        if (preset != null) {
             for (int i = 0; i < preset.size(); i++) {
                 int idx = i;
-                preset.getCompound(i).ifPresent(c -> {
-                    Identifier id = Identifier.tryParse(c.getString("id").orElse(""));
-                    int count = c.getInt("count").orElse(0);
-                    int slot = c.getInt("slot").orElse(idx);
+                NbtCompound c = (NbtCompound)preset.get(i);
+                if (c != null) {
+                    Identifier id = Identifier.tryParse((c.contains("id") ? c.getString("id") : ""));
+                    int count = (c.contains("count") ? c.getInt("count") : 0);
+                    int slot = (c.contains("slot") ? c.getInt("slot") : idx);
                     if (id != null && count > 0) {
                         Item item = (Item)Registries.ITEM.get(id);
                         if (item != Items.AIR) {
                             List<KitMaker.EnchPair> enchants = new ArrayList<>();
-                            c.getList("ench").ifPresent(el -> {
+                            c.getList("ench", 10).ifPresent(el -> {
                                 for (int j = 0; j < el.size(); j++) {
                                     el.getCompound(j).ifPresent(ec -> {
-                                        String eid = ec.getString("id").orElse("");
-                                        int lvl = ec.getInt("lvl").orElse(0);
+                                        String eid = (ec.contains("id") ? ec.getString("id") : "");
+                                        int lvl = (ec.contains("lvl") ? ec.getInt("lvl") : 0);
                                         if (!eid.isEmpty() && lvl > 0) {
                                             enchants.add(new KitMaker.EnchPair(eid, lvl));
                                         }
@@ -1488,9 +1490,9 @@ public class KitMaker extends Module {
                             this.kit.add(new KitMaker.KitEntry(slot, item, count, enchants, sig, null));
                         }
                     }
-                });
+                }
             }
-        });
+        }
         return this;
     }
 

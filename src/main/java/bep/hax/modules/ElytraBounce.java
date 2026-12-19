@@ -50,7 +50,6 @@ import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.orbit.listeners.ConsumerListener;
 import net.minecraft.component.type.EquippableComponent;
-import net.minecraft.screen.sync.ItemStackHash;
 import net.minecraft.util.Hand;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.EquipmentSlot;
@@ -1903,7 +1902,7 @@ public class ElytraBounce extends Module {
         if (event.packet instanceof CommonPingS2CPacket ping) {
             this.lastPingId = ping.getParameter();
         } else if (!(event.packet instanceof EntityTrackerUpdateS2CPacket data)) {
-            if (event.packet instanceof InventoryS2CPacket sync && sync.syncId() == 0 && !event.isCancelled()) {
+            if (event.packet instanceof InventoryS2CPacket sync && sync.getSyncId() == 0 && !event.isCancelled()) {
                 this.resyncTick = -1;
             }
         } else if (this.holdsClears && this.mc.player != null && data.id() == this.mc.player.getId() && this.mc.player.isGliding()) {
@@ -2176,7 +2175,7 @@ public class ElytraBounce extends Module {
                     return false;
                 } else {
                     this.lastRepointTick = this.preTick;
-                    ((PlayerInventoryAccessor)inventory).setSelectedSlot(slot);
+                    inventory.setSelectedSlot(slot);
                     if (BepSettings.debug()) {
                         this.info("Chestplate mode: hotbar slot %d re-selected for the %s.", new Object[]{slot + 1, gliderOn ? "chest piece" : "elytra"});
                     }
@@ -2335,12 +2334,10 @@ public class ElytraBounce extends Module {
                                 .sendPacket(
                                     new ClickSlotC2SPacket(
                                         this.mc.player.playerScreenHandler.syncId,
-                                        this.mc.player.playerScreenHandler.getRevision() - 1,
-                                        (short)-999,
-                                        (byte)0,
-                                        SlotActionType.PICKUP,
-                                        Int2ObjectMaps.emptyMap(),
-                                        ItemStackHash.EMPTY
+                                        this.mc.player.playerScreenHandler.getRevision(),
+                                        -999,
+                                        0,
+                                        SlotActionType.PICKUP
                                     )
                                 );
                         } else {

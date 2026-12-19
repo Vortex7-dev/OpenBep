@@ -494,8 +494,8 @@ final class MinerInventoryActions {
         if (MeteorClient.mc.isOnThread() && MeteorClient.mc.getNetworkHandler() != null && event.connection == MeteorClient.mc.getNetworkHandler().getConnection()) {
             if (event.packet instanceof ClickSlotC2SPacket click) {
                 this.sentClicks++;
-                this.sentMenu = click.syncId();
-                this.sentSlot = click.slot();
+                this.sentMenu = click.getSyncId();
+                this.sentSlot = click.getSlot();
             }
         }
     }

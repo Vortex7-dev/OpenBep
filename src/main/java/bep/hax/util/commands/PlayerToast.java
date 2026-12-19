@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.UUID;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.utils.render.color.Color;
-import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.text.Text;
@@ -132,7 +132,7 @@ public class PlayerToast implements Toast {
     }
 
     public void draw(DrawContext context, TextRenderer textRenderer, long startTime) {
-        context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, TEXTURE, 0, 0, this.getWidth(), this.getHeight());
+        context.drawGuiTexture(RenderLayer::getGuiTextured, TEXTURE, 0, 0, this.getWidth(), this.getHeight());
         boolean hasIcon = this.playerEntry != null;
         if (hasIcon) {
             PlayerSkinDrawer.draw(context, this.playerEntry.getSkinTextures(), 8, 8, 16);

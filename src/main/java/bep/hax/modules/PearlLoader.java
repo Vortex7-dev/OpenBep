@@ -204,15 +204,14 @@ public class PearlLoader extends Module {
         super.fromTag(tag);
         this.loadLocations.clear();
         if (tag.contains("loadLocations")) {
-            Optional<NbtList> locationsListOpt = tag.getList("loadLocations");
-            if (locationsListOpt.isPresent()) {
-                NbtList locationsList = locationsListOpt.get();
+            NbtList locationsList = tag.getList("loadLocations", 10);
+            if (true) {
 
                 for (int i = 0; i < locationsList.size(); i++) {
-                    Optional<NbtCompound> compoundOpt = locationsList.getCompound(i);
-                    if (compoundOpt.isPresent()) {
+                    NbtCompound compoundOpt = (NbtCompound)locationsList.get(i);
+                    if (compoundOpt != null) {
                         PearlLoader.LoadLocation location = new PearlLoader.LoadLocation();
-                        location.fromTag(compoundOpt.get());
+                        location.fromTag(compoundOpt);
                         this.loadLocations.add(location);
                     }
                 }
@@ -1314,13 +1313,13 @@ public class PearlLoader extends Module {
         }
 
         public PearlLoader.LoadLocation fromTag(NbtCompound tag) {
-            this.triggerKeyword = tag.getString("keyword").orElse("");
-            this.owner = tag.getString("owner").orElse("");
-            this.mode = PearlLoader.LoadMode.valueOf(tag.getString("mode").orElse("TRAPDOOR"));
-            this.position = new BlockPos(tag.getInt("x").orElse(0), tag.getInt("y").orElse(0), tag.getInt("z").orElse(0));
-            this.useCover = tag.getBoolean("useCover").orElse(false);
-            this.trapdoorCloseTime = tag.getDouble("closeTime").orElse(2.0);
-            this.standTime = tag.getDouble("standTime").orElse(1.0);
+            this.triggerKeyword = (tag.contains("keyword") ? tag.getString("keyword") : "");
+            this.owner = (tag.contains("owner") ? tag.getString("owner") : "");
+            this.mode = PearlLoader.LoadMode.valueOf((tag.contains("mode") ? tag.getString("mode") : "TRAPDOOR"));
+            this.position = new BlockPos((tag.contains("x") ? tag.getInt("x") : 0), (tag.contains("y") ? tag.getInt("y") : 0), (tag.contains("z") ? tag.getInt("z") : 0));
+            this.useCover = (tag.contains("useCover") ? tag.getBoolean("useCover") : false);
+            this.trapdoorCloseTime = (tag.contains("closeTime") ? tag.getDouble("closeTime") : 2.0);
+            this.standTime = (tag.contains("standTime") ? tag.getDouble("standTime") : 1.0);
             return this;
         }
     }
