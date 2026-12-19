@@ -21,7 +21,7 @@ import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.combat.KillAura;
-import meteordevelopment.meteorclient.systems.modules.combat.KillAura.AttackItems;
+import meteordevelopment.meteorclient.systems.modules.combat.KillAura.Weapon;
 import meteordevelopment.meteorclient.systems.modules.combat.KillAura.RotationMode;
 import meteordevelopment.meteorclient.systems.modules.combat.KillAura.ShieldMode;
 import meteordevelopment.meteorclient.utils.entity.SortPriority;
@@ -67,10 +67,7 @@ public abstract class KillAuraMixin extends Module {
     private Setting<RotationMode> rotation;
     @Shadow
     @Final
-    private Setting<AttackItems> attackWhenHolding;
-    @Shadow
-    @Final
-    private Setting<List<Item>> weapons;
+    private Setting<Weapon> weapon;
     @Shadow
     @Final
     private Setting<ShieldMode> shieldMode;
@@ -128,15 +125,6 @@ public abstract class KillAuraMixin extends Module {
         bephax$overrideDefault(this.priority, SortPriority.LowestDistance);
         ((SettingAccessor)this.rotation).setVisible(() -> !BepSettings.grimRotations());
         ((SettingAccessor)this.autoSwitch).setVisible(() -> !BepSettings.swapEnabled());
-        ((SettingAccessor)this.attackWhenHolding)
-            .setDescription(
-                "Weapons: only attacks with one of the selected weapon types, swapping to one when the hand has none. All: prefers a selected weapon the same way (swap mode on), but attacks with whatever is held when there is none."
-            );
-        ((SettingAccessor)this.weapons)
-            .setDescription(
-                "Which types of weapons to attack with (if you select the diamond sword, any type of sword may be used to attack). In All mode these are the weapons preferred over whatever is held. Spears are never used: the server drops a plain attack while one is held, spears only hit through their own stab."
-            );
-        ((SettingAccessor)this.weapons).setVisible(() -> this.attackWhenHolding.get() == AttackItems.Weapons || BepSettings.swapEnabled());
         SettingGroup sg = this.settings.createGroup("Grim Rotations");
         this.bephax$predictMovement = sg.add(
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("predict-movement"))
@@ -483,22 +471,15 @@ public abstract class KillAuraMixin extends Module {
             return false;
         } else if (this.bephax$shouldShieldBreak()) {
             return stack.getItem() instanceof AxeItem;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_SWORD) && stack.isIn(ItemTags.SWORDS)) {
-            return true;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_AXE) && stack.isIn(ItemTags.AXES)) {
-            return true;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_PICKAXE) && stack.isIn(ItemTags.PICKAXES)) {
-            return true;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_SHOVEL) && stack.isIn(ItemTags.SHOVELS)) {
-            return true;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_HOE) && stack.isIn(ItemTags.HOES)) {
-            return true;
-        } else if (((List)this.weapons.get()).contains(Items.MACE) && stack.getItem() instanceof MaceItem) {
-            return true;
         } else {
-            return ((List)this.weapons.get()).contains(Items.DIAMOND_SPEAR) && stack.isIn(ItemTags.SPEARS)
-                ? true
-                : ((List)this.weapons.get()).contains(Items.TRIDENT) && stack.getItem() instanceof TridentItem;
+            // 1.21.8 KillAura has a single Weapon choice instead of a weapon list.
+            return switch (this.weapon.get()) {
+                case Sword -> stack.isIn(ItemTags.SWORDS);
+                case Axe -> stack.isIn(ItemTags.AXES);
+                case Mace -> stack.getItem() instanceof MaceItem;
+                case Trident -> stack.getItem() instanceof TridentItem;
+                case All, Any -> true;
+            };
         }
     }
 

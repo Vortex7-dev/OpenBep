@@ -47,24 +47,9 @@ public class ChatFontRenderer {
     }
 
     public static boolean tryCapture(DrawContext context, int y, float opacity, OrderedText text) {
-        if (!BetterChatConfigHolder.useCustomFont()) {
-            return false;
-        } else {
-            CustomTextRenderer renderer = Fonts.RENDERER;
-            if (renderer != null && !renderer.isBuilding()) {
-                BetterChat betterChat = (BetterChat)Modules.get().get(BetterChat.class);
-                Visible line = betterChat.line;
-                betterChat.beforeDrawMessage(context, y, ColorHelper.getWhite(opacity));
-                betterChat.afterDrawMessage();
-                betterChat.line = null;
-                Matrix3x2fStack pose = context.getMatrices();
-                Vector2f origin = pose.transformPosition(betterChat.modifyChatWidth(0), y, new Vector2f());
-                get().submit(text, origin.x, origin.y, pose.m00(), opacity, line);
-                return true;
-            } else {
-                return false;
-            }
-        }
+        // 1.21.8: the chat line renderer no longer exposes ChatHud$Hud nor BetterChat.line,
+        // so the custom chat font cannot hook a message here and the vanilla text stays.
+        return false;
     }
 
     public double chatWrapFactor() {

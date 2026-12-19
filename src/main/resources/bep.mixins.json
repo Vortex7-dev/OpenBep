@@ -17,8 +17,6 @@
     "DebugHudMixin",
     "ChatMentionMixin",
     "ChatScreenMixin",
-    "ChatHudHudMixin",
-    "ChatHudInteractableMixin",
     "ClientPlayerEntityMixin",
     "ClientPlayerInteractionManagerMixin",
     "ClientCommonNetworkHandlerMixin",
