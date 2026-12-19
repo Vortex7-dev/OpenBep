@@ -889,23 +889,25 @@ public class ElytraBounce extends Module {
         int base = this.mc.player.getBlockY();
         int distance = (Integer)this.lookAheadDistance.get();
         int clearance = (Integer)this.hopClearance.get();
+        BlockPos.Mutable pos = new BlockPos.Mutable();
 
         for (int d = 2; d <= distance; d++) {
             int x = MathHelper.floor(this.mc.player.getX() + dir.x * d);
             int z = MathHelper.floor(this.mc.player.getZ() + dir.z * d);
 
             for (int dy = 1; dy <= clearance; dy++) {
-                if (!this.mc.world.getBlockState(new BlockPos(x, base + dy, z)).isAir()) {
+                if (!this.mc.world.getBlockState(pos.set(x, base + dy, z)).isAir()) {
                     return true;
                 }
             }
 
-            BlockState floor = this.mc.world.getBlockState(new BlockPos(x, base - 1, z));
+            pos.set(x, base - 1, z);
+            BlockState floor = this.mc.world.getBlockState(pos);
             if (floor.getBlock() == Blocks.VOID_AIR) {
                 return false;
             }
 
-            if (!floor.isSolidBlock(this.mc.world, new BlockPos(x, base - 1, z))) {
+            if (!floor.isSolidBlock(this.mc.world, pos)) {
                 return true;
             }
         }
@@ -916,19 +918,20 @@ public class ElytraBounce extends Module {
     private BlockPos clearPointAhead() {
         Vec3d dir = Utils.yawToDirection((Double)this.yaw.get());
         int base = this.mc.player.getBlockY();
+        BlockPos.Mutable pos = new BlockPos.Mutable();
 
         for (int d = 1; d <= 12; d++) {
             int x = MathHelper.floor(this.mc.player.getX() + dir.x * d);
             int z = MathHelper.floor(this.mc.player.getZ() + dir.z * d);
-            BlockPos floorPos = new BlockPos(x, base - 1, z);
-            BlockState floor = this.mc.world.getBlockState(floorPos);
+            pos.set(x, base - 1, z);
+            BlockState floor = this.mc.world.getBlockState(pos);
             if (floor.getBlock() == Blocks.VOID_AIR) {
                 return null;
             }
 
-            if (floor.isSolidBlock(this.mc.world, floorPos)
-                && this.mc.world.getBlockState(new BlockPos(x, base, z)).isAir()
-                && this.mc.world.getBlockState(new BlockPos(x, base + 1, z)).isAir()) {
+            if (floor.isSolidBlock(this.mc.world, pos)
+                && this.mc.world.getBlockState(pos.set(x, base, z)).isAir()
+                && this.mc.world.getBlockState(pos.set(x, base + 1, z)).isAir()) {
                 return new BlockPos(x, base, z);
             }
         }
