@@ -153,16 +153,16 @@ public class BepFolderEntry extends Entry {
             }
         }
 
-        return super.keyPressed(input);
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     public void render(DrawContext context, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
         this.lastX = x;
         this.lastY = y;
-        int index = -1;
+        int folderIndex = -1;
         int size = 0;
         if (this.screen instanceof MultiplayerScreenAccessor accessor && accessor.getServerListWidget() instanceof BepServerListWidgetAccessor widgetAccessor) {
-            index = widgetAccessor.bep$findFolderIndex(this.folder.getId());
+            folderIndex = widgetAccessor.bep$findFolderIndex(this.folder.getId());
             size = widgetAccessor.bep$getCurrentEntries().size();
         }
 
@@ -182,7 +182,7 @@ public class BepFolderEntry extends Entry {
                 context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, JOIN_TEXTURE, x, y, 32, 32);
             }
 
-            if (index > 0) {
+            if (folderIndex > 0) {
                 if (o < 16 && p < 16) {
                     context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, MOVE_UP_HIGHLIGHTED_TEXTURE, x, y, 32, 32);
                 } else {
@@ -190,7 +190,7 @@ public class BepFolderEntry extends Entry {
                 }
             }
 
-            if (index < size - 1) {
+            if (folderIndex < size - 1) {
                 if (o < 16 && p > 16) {
                     context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, MOVE_DOWN_HIGHLIGHTED_TEXTURE, x, y, 32, 32);
                 } else {

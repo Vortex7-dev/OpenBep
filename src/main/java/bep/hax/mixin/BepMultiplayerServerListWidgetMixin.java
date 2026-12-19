@@ -96,7 +96,8 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
             this.updateEntries();
             if (j >= 0 && j < this.children().size()) {
                 this.setSelected((MultiplayerServerListWidget.Entry)this.children().get(j));
-                this.scrollTo((MultiplayerServerListWidget.Entry)this.getSelectedOrNull());
+                // 1.21.8 has no scrollTo(Entry): ensureVisible does the same job.
+                this.ensureVisible((MultiplayerServerListWidget.Entry)this.getSelectedOrNull());
             }
         }
     }
@@ -352,10 +353,7 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
     }
 
     public void swapEntriesOnPositions(int pos1, int pos2) {
-        if (this.bep$currentEntries.isEmpty()) {
-            super.swapEntriesOnPositions(pos1, pos2);
-        } else {
-            this.bep$swapEntries(pos1, pos2);
-        }
+        // 1.21.8 has no super.swapEntriesOnPositions: the mod's own swap covers both cases.
+        this.bep$swapEntries(pos1, pos2);
     }
 }

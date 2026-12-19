@@ -522,6 +522,11 @@ public class BepGuiTheme extends BepStyledTheme {
         return (WAccount)this.w(new WBepAccount(screen, account));
     }
 
+    @Override
+    public WWidget module(Module module) {
+        return this.module(module, module.title);
+    }
+
     public WWidget module(Module module, String title) {
         return this.w(new WBepModule(module, title));
     }

@@ -192,7 +192,7 @@ public abstract class HandledScreenMixin extends Screen {
                             return;
                         }
 
-                        this.itemSearchField.keyPressed(input);
+                        this.itemSearchField.keyPressed(keyCode, scanCode, modifiers);
                         cir.setReturnValue(true);
                     }
                 }

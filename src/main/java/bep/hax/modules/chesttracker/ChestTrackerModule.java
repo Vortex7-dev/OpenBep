@@ -1136,16 +1136,8 @@ public class ChestTrackerModule extends Module {
             return "container";
         } else {
             Block block = this.mc.world.getBlockState(pos).getBlock();
-            if (block == Blocks.COPPER_CHEST
-                || block == Blocks.EXPOSED_COPPER_CHEST
-                || block == Blocks.WEATHERED_COPPER_CHEST
-                || block == Blocks.OXIDIZED_COPPER_CHEST
-                || block == Blocks.WAXED_COPPER_CHEST
-                || block == Blocks.WAXED_EXPOSED_COPPER_CHEST
-                || block == Blocks.WAXED_WEATHERED_COPPER_CHEST
-                || block == Blocks.WAXED_OXIDIZED_COPPER_CHEST) {
-                return "copper_chest";
-            } else if (block instanceof ChestBlock || block instanceof TrappedChestBlock) {
+            // 1.21.8 has no copper chests.
+            if (block instanceof ChestBlock || block instanceof TrappedChestBlock) {
                 return "chest";
             } else if (block instanceof BarrelBlock) {
                 return "barrel";

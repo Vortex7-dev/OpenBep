@@ -410,7 +410,7 @@ public class ChestTrackerScreen extends Screen {
             }
         }
 
-        return super.mouseClicked(click, doubled);
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     private void onItemClicked(ChestTrackerScreen.ItemEntry entry) {
@@ -472,7 +472,7 @@ public class ChestTrackerScreen extends Screen {
             this.isDraggingScrollbar = false;
             return true;
         } else {
-            return super.mouseReleased(click);
+            return super.mouseReleased(mouseX, mouseY, button);
         }
     }
 
