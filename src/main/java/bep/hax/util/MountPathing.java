@@ -148,8 +148,10 @@ public final class MountPathing {
                     } else {
                         near = nearest(path, pos, Math.min(near, path.size() - 1));
                         int target = near;
+                        double lookaheadSq = lookahead * lookahead;
 
-                        while (target < path.size() - 1 && distance(path.get(target), pos) < lookahead) {
+                        // Squared distances: no sqrt per node just to compare against the lookahead.
+                        while (target < path.size() - 1 && distanceSq(path.get(target), pos) < lookaheadSq) {
                             target++;
                         }
 
@@ -195,26 +197,36 @@ public final class MountPathing {
     }
 
     private static int nearest(List<BetterBlockPos> path, Vec3d pos, int index) {
+        double best = distance(path.get(index), pos);
+
         for (int i = index; i >= Math.max(index - 1000, 0); i -= 10) {
-            if (distance(path.get(i), pos) < distance(path.get(index), pos)) {
+            double d = distance(path.get(i), pos);
+            if (d < best) {
+                best = d;
                 index = i;
             }
         }
 
         for (int ix = index; ix < Math.min(index + 1000, path.size()); ix += 10) {
-            if (distance(path.get(ix), pos) < distance(path.get(index), pos)) {
+            double d = distance(path.get(ix), pos);
+            if (d < best) {
+                best = d;
                 index = ix;
             }
         }
 
         for (int ixx = index; ixx >= Math.max(index - 50, 0); ixx--) {
-            if (distance(path.get(ixx), pos) < distance(path.get(index), pos)) {
+            double d = distance(path.get(ixx), pos);
+            if (d < best) {
+                best = d;
                 index = ixx;
             }
         }
 
         for (int ixxx = index; ixxx < Math.min(index + 50, path.size()); ixxx++) {
-            if (distance(path.get(ixxx), pos) < distance(path.get(index), pos)) {
+            double d = distance(path.get(ixxx), pos);
+            if (d < best) {
+                best = d;
                 index = ixxx;
             }
         }
@@ -223,10 +235,14 @@ public final class MountPathing {
     }
 
     private static double distance(BetterBlockPos node, Vec3d pos) {
+        return Math.sqrt(distanceSq(node, pos));
+    }
+
+    private static double distanceSq(BetterBlockPos node, Vec3d pos) {
         double dx = node.x + 0.5 - pos.x;
         double dy = node.y + 0.5 - pos.y;
         double dz = node.z + 0.5 - pos.z;
-        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return dx * dx + dy * dy + dz * dz;
     }
 
     private static double horizontalDistance(Vec3d pos, BlockPos target) {
