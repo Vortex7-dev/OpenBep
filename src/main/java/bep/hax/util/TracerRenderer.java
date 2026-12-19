@@ -21,13 +21,9 @@ public final class TracerRenderer {
     }
 
     public static double pixelScale() {
-        double cot = Math.sqrt(
-            RenderUtils.projection.m01() * RenderUtils.projection.m01()
-                + RenderUtils.projection.m11()
-                    * RenderUtils.projection.m11()
-                + RenderUtils.projection.m21()
-                    * RenderUtils.projection.m21()
-        );
+        // 1.21.4 has no RenderUtils.projection: derive the vertical scale from the live FOV.
+        double fov = MeteorClient.mc.options != null ? MeteorClient.mc.options.getFov().getValue() : DEFAULT_FOV;
+        double cot = 1.0 / Math.tan(Math.toRadians(fov) * 0.5);
         if (!(cot > 0.0)) {
             cot = 1.0 / Math.tan(Math.toRadians(70.0) * 0.5);
         }

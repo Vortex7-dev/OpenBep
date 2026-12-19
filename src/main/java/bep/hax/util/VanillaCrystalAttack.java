@@ -1,7 +1,6 @@
 package bep.hax.util;
 
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import meteordevelopment.meteorclient.MeteorClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.EndCrystalEntity;
@@ -13,6 +12,7 @@ import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.PlayerInventory;
 
 public final class VanillaCrystalAttack {
     private static boolean active;
@@ -95,7 +95,7 @@ public final class VanillaCrystalAttack {
             if (slot >= 0 && slot <= 8 && permitted(MeteorClient.mc.player.getInventory().getStack(slot), target)) {
                 ClientPlayerEntity player = MeteorClient.mc.player;
                 ClientPlayNetworkHandler connection = MeteorClient.mc.getNetworkHandler();
-                PlayerInventoryAccessor inventory = (PlayerInventoryAccessor)player.getInventory();
+                PlayerInventory inventory = player.getInventory();
                 VanillaCrystalAttack.LocalAttackState local = (VanillaCrystalAttack.LocalAttackState)player;
                 AttackCooldownTracker charge = AttackCooldownTracker.getInstance();
                 int visibleSlot = inventory.selectedSlot;

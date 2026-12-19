@@ -1,6 +1,5 @@
 package bep.hax.managers;
 
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.InventoryManager;
 import java.util.function.BooleanSupplier;
 import meteordevelopment.meteorclient.MeteorClient;
@@ -323,7 +322,7 @@ public class SwapManager {
 
     public boolean actAsHeld(int slot, BooleanSupplier action) {
         if (MeteorClient.mc.player != null && MeteorClient.mc.isOnThread() && PlayerInventory.isValidHotbarIndex(slot) && this.inv.getServerSlot() == slot) {
-            PlayerInventoryAccessor inventory = (PlayerInventoryAccessor)MeteorClient.mc.player.getInventory();
+            PlayerInventory inventory = MeteorClient.mc.player.getInventory();
             int visible = inventory.selectedSlot;
             boolean outer = this.actingAsHeld;
             this.actingAsHeld = true;

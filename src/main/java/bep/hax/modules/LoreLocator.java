@@ -267,15 +267,15 @@ public class LoreLocator extends Module {
             }
 
             if ((Boolean)this.illegalFish.get() && stack.isOf(Items.TROPICAL_FISH_BUCKET)) {
-                Pattern pattern = (Pattern)stack.get(DataComponentTypes.TROPICAL_FISH_PATTERN);
-                DyeColor baseColor = (DyeColor)stack.get(DataComponentTypes.TROPICAL_FISH_BASE_COLOR);
-                DyeColor patternColor = (DyeColor)stack.get(DataComponentTypes.TROPICAL_FISH_PATTERN_COLOR);
-                if (pattern != null
-                    && baseColor != null
-                    && patternColor != null
-                    && !TropicalFishEntity.COMMON_VARIANTS.contains(new Variant(pattern, baseColor, patternColor))
-                    && (baseColor == DyeColor.BLACK || patternColor == DyeColor.BLACK)) {
-                    return true;
+                // 1.21.4 keeps the pattern and colours in the bucket's NBT, not in components.
+                NbtCompound fishTag = stack.getSubNbt("BucketVariantTag");
+                if (fishTag != null) {
+                    int variant = fishTag.getInt("Variant");
+                    DyeColor baseColor = DyeColor.byIndex(variant & 255);
+                    DyeColor patternColor = DyeColor.byIndex(variant >> 8 & 255);
+                    if ((baseColor == DyeColor.BLACK || patternColor == DyeColor.BLACK)) {
+                        return true;
+                    }
                 }
             }
 

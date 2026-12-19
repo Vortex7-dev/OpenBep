@@ -100,7 +100,6 @@ import net.minecraft.util.Identifier;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.MutableText;
 import net.minecraft.component.DataComponentTypes;
-import net.minecraft.text.HoverEvent.ShowText;
 import meteordevelopment.meteorclient.settings.BlockListSetting;
 import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.ColorSetting;
@@ -896,7 +895,7 @@ public class StashFinder extends Module {
     private MutableText chatLine(StashFinder.Alert alert) {
         StashChunk stash = alert.stash();
         boolean hideCoords = (Boolean)this.noCoordChat.get() || (Boolean)BepConfig.streamerMode.get();
-        MutableText line = Text.empty().setStyle(Style.EMPTY.withHoverEvent(new ShowText(this.details(stash, alert.score()))));
+        MutableText line = Text.empty().setStyle(Style.EMPTY.withHoverEvent(this.details(stash, alert.score())));
         line.append(
             Text.literal(Lang.tr(alert.fresh() ? "Stash found" : "Stash grew"))
                 .formatted(alert.fresh() ? Formatting.GREEN : Formatting.YELLOW)
@@ -916,7 +915,7 @@ public class StashFinder extends Module {
                         .setStyle(
                             Style.EMPTY
                                 .withColor(Formatting.AQUA)
-                                .withHoverEvent(new ShowText(Text.literal(Lang.tr("Click to copy"))))
+                                .withHoverEvent(Text.literal(Lang.tr("Click to copy")))
                                 .withClickEvent(new RunnableClickEvent(() -> {
                                     this.mc.keyboard.setClipboard(stash.anchorX + " " + stash.anchorY + " " + stash.anchorZ);
                                     this.info("Copied coordinates.", new Object[0]);
@@ -975,10 +974,7 @@ public class StashFinder extends Module {
         this.mc
             .getToastManager()
             .add(
-                new MeteorToast.Builder(Lang.tr(alert.fresh() ? "Stash found" : "Stash grew"))
-                    .icon(this.toastIcon(stash))
-                    .text(text.toString())
-                    .duration(5000L)
+                new MeteorToast(this.toastIcon(stash), Lang.tr(alert.fresh() ? "Stash found" : "Stash grew"), text.toString(), 5000L)
                     .build()
             );
     }

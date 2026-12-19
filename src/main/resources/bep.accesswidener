@@ -14,7 +14,7 @@ accessible	field	net/minecraft/entity/LivingEntity	lastLeaningPitch	F
 accessible	method	net/minecraft/client/MinecraftClient	doAttack	()Z
 accessible	class	net/minecraft/client/particle/FireworksSparkParticle$Explosion
 accessible	class	net/minecraft/client/particle/FireworksSparkParticle$Flash
-accessible	method	net/minecraft/client/world/ClientWorld	addParticleClient	(Lnet/minecraft/particle/ParticleEffect;ZZDDDDDD)V
+accessible	method	net/minecraft/client/world/ClientWorld	addParticle	(Lnet/minecraft/particle/ParticleEffect;ZZDDDDDD)V
 accessible	method	net/minecraft/entity/passive/SnifferEntity	getState	()Lnet/minecraft/entity/passive/SnifferEntity$State;
 accessible	method	net/minecraft/entity/passive/OcelotEntity	isTrusting	()Z
 accessible	method	net/minecraft/item/BlockItem	getPlacementState	(Lnet/minecraft/item/ItemPlacementContext;)Lnet/minecraft/block/BlockState;

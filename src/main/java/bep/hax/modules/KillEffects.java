@@ -213,7 +213,7 @@ public class KillEffects extends Module {
                     if (particleType instanceof ParticleEffect particleEffect) {
                         this.mc
                             .world
-                            .addParticleClient(
+                            .addParticle(
                                 particleEffect,
                                 false,
                                 false,

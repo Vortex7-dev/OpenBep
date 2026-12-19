@@ -152,7 +152,7 @@ public final class EmoteEffectsRunner {
             Vec3d vel = dir.multiply(0.03 + random.nextDouble() * 0.035).add(jitter(random, 0.012)).add(0.0, 0.008, 0.0);
             MeteorClient.mc
                 .world
-                .addParticleClient(ParticleTypes.WHITE_SMOKE, at.x, at.y, at.z, vel.x, vel.y, vel.z);
+                .addParticle(ParticleTypes.WHITE_SMOKE, at.x, at.y, at.z, vel.x, vel.y, vel.z);
         }
 
         for (int i = 0; i < event.cloud(); i++) {
@@ -160,7 +160,7 @@ public final class EmoteEffectsRunner {
             Vec3d vel = dir.multiply(0.015 + random.nextDouble() * 0.01).add(0.0, 0.012, 0.0);
             MeteorClient.mc
                 .world
-                .addParticleClient(ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x, at.y, at.z, vel.x, vel.y, vel.z);
+                .addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x, at.y, at.z, vel.x, vel.y, vel.z);
         }
     }
 
@@ -184,7 +184,7 @@ public final class EmoteEffectsRunner {
                 Vec3d p = at.add(jitter(random, 0.15)).add(0.0, 0.05, 0.0);
                 MeteorClient.mc
                     .world
-                    .addParticleClient(
+                    .addParticle(
                         particle,
                         p.x,
                         p.y,
@@ -221,7 +221,7 @@ public final class EmoteEffectsRunner {
         Vec3d at = ember.add(jitter(random, 0.01));
         MeteorClient.mc
             .world
-            .addParticleClient(
+            .addParticle(
                 steam ? ParticleTypes.WHITE_SMOKE : ParticleTypes.SMOKE,
                 at.x,
                 at.y,
