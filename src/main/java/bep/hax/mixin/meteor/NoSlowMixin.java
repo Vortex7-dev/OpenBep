@@ -245,7 +245,7 @@ public abstract class NoSlowMixin {
                         && !MeteorClient.mc.options.useKey.isPressed()
                         && !MeteorClient.mc.options.attackKey.isPressed()
                         && MeteorClient.mc.getCameraEntity() == MeteorClient.mc.player) {
-                        if (MeteorClient.mc.player.getCrosshairTarget(1.0F, MeteorClient.mc.player) instanceof BlockHitResult hit
+                        if (MeteorClient.mc.crosshairTarget instanceof BlockHitResult hit
                             && hit.getType() == Type.BLOCK) {
                             if (MeteorClient.mc.world.getBlockState(hit.getBlockPos()).getBlock() instanceof CobwebBlock) {
                                 if (MeteorClient.mc.player.getBoundingBox().intersects(new Box(hit.getBlockPos()))) {

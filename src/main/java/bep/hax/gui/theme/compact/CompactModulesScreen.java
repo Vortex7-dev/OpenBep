@@ -69,7 +69,7 @@ public class CompactModulesScreen extends BepModulesScreen {
                 list.add(this.theme.horizontalSeparator("Modules")).expandX().padHorizontal(6.0).padVertical(3.0);
 
                 for (int i = 0; i < this.titleHits.size(); i++) {
-                    list.add(this.theme.module(this.titleHits.get(i), this.titles.get(i))).expandX();
+                    list.add(((BepGuiTheme)this.theme).module(this.titleHits.get(i), this.titles.get(i))).expandX();
                 }
             }
 
@@ -77,7 +77,7 @@ public class CompactModulesScreen extends BepModulesScreen {
                 list.add(this.theme.horizontalSeparator("Settings")).expandX().padHorizontal(6.0).padVertical(3.0);
 
                 for (Module module : this.settingHits) {
-                    list.add(this.theme.module(module, module.title)).expandX();
+                    list.add(((BepGuiTheme)this.theme).module(module, module.title)).expandX();
                 }
             }
         }
@@ -108,7 +108,7 @@ public class CompactModulesScreen extends BepModulesScreen {
         list.add(header).expandX();
         if (expanded) {
             for (Module module : modules) {
-                list.add(this.theme.module(module, module.title)).expandX();
+                list.add(((BepGuiTheme)this.theme).module(module, module.title)).expandX();
             }
         }
     }

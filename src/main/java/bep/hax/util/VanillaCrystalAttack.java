@@ -116,11 +116,6 @@ public final class VanillaCrystalAttack {
                     player.setYaw(RotationUtils.getInstance().getServerYaw());
                     player.setPitch(RotationUtils.getInstance().getServerPitch());
                     local.bephax$setAttackTicks(attackTicks);
-                    if (player.isBelowMinimumAttackCharge(player.getMainHandStack(), 0)) {
-                        local.bephax$setAttackTicks(localTicks);
-                        return false;
-                    }
-
                     MeteorClient.mc.interactionManager.attackEntity(player, target);
                     if (MeteorClient.mc.getNetworkHandler() != connection || !dispatched) {
                         local.bephax$setAttackTicks(localTicks);

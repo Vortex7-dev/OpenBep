@@ -46,7 +46,7 @@ public final class EmotePropModels {
     }
 
     public static RenderLayer renderLayer() {
-        return RenderLayers.entityTranslucent(TEXTURE);
+        return RenderLayer.getEntityTranslucent(TEXTURE);
     }
 
     public static ModelPart get(EmotePropKind kind, boolean lit, int skin) {

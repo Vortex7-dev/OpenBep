@@ -414,7 +414,7 @@ public class ElytraSwap extends Module {
                 if (!ItemStack.areItemsEqual(
                         this.mc.player.getEquippedStack(EquipmentSlot.CHEST).copyWithCount(1), this.equipmentToEquip.copyWithCount(1)
                     )
-                    || !ItemStack.shouldSkipHandAnimationOnSwap(returned, this.equipmentTakenOff, type -> type == DataComponentTypes.DAMAGE)
+                    || !ItemStack.areItemsEqual(returned.copyWithCount(1), this.equipmentTakenOff.copyWithCount(1))
                     || !returnedDurabilityMatches(returned.getDamage(), this.equipmentTakenOff.getDamage())) {
                     this.cancelSwap("The equipped or returned item changed; inventory restoration was stopped.");
                     return false;

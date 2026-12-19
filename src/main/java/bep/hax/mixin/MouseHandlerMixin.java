@@ -1,7 +1,6 @@
 package bep.hax.mixin;
 
 import bep.hax.modules.WheelPicker;
-import net.minecraft.client.input.MouseInput;
 import net.minecraft.client.Mouse;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,9 +28,9 @@ public class MouseHandlerMixin {
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void bephax$swallowClicksForWheel(long window, MouseInput button, int action, CallbackInfo ci) {
+    private void bephax$swallowClicksForWheel(long window, int button, int action, int modifiers, CallbackInfo ci) {
         if (action == 1 && WheelPicker.isWheelOpen()) {
-            WheelPicker.onWheelClick(button.button());
+            WheelPicker.onWheelClick(button);
             ci.cancel();
         }
     }

@@ -3816,7 +3816,8 @@ public class AutoRegear extends Module {
         if (this.mc.options.sneakKey.isPressed()) {
             this.mc.options.sneakKey.setPressed((Boolean)this.mc.options.getSneakToggled().getValue());
         } else if ((Boolean)this.mc.options.getSneakToggled().getValue() && this.mc.options.sneakKey instanceof StickyKeyBinding key) {
-            key.shouldRestoreOnScreenClose();
+            // 1.21.8 StickyKeyBinding has no shouldRestoreOnScreenClose: untoggle restores it.
+            key.setPressed(false);
         }
     }
 

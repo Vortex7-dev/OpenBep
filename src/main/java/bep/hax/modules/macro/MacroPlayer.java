@@ -1109,7 +1109,7 @@ public class MacroPlayer extends Module {
                     } else {
                         Vec3d hitx = action.entityHitLocation(closest.getPos(), closest.getHeight());
                         if (action.hasEntityHit
-                            && (!isFinite(hitx) || !box.expand(1.0E-6).contains(hitx) || eye.squaredDistanceTo(hitx) > reach * reach)) {
+                            && (!MacroAction.isFinite(hitx) || !box.expand(1.0E-6).contains(hitx) || eye.squaredDistanceTo(hitx) > reach * reach)) {
                             this.stopEntityAction("recorded hit is outside the current hitbox or reach");
                             return;
                         }

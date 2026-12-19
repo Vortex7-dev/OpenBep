@@ -77,8 +77,9 @@ public final class BepPlatform {
     }
 
     public static void searchTitles(String text, BiConsumer<Module, String> out) {
-        for (Pair<Module, String> hit : Modules.get().searchTitles(text)) {
-            out.accept((Module)hit.getLeft(), (String)hit.getRight());
+        // 1.21.8 returns the matching modules only: the title is the module's own.
+        for (Module hit : Modules.get().searchTitles(text)) {
+            out.accept(hit, hit.title);
         }
     }
 

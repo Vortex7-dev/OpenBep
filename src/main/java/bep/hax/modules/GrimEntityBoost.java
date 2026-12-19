@@ -245,7 +245,7 @@ public class GrimEntityBoost extends Module {
                         if (push.lengthSquared() != 0.0) {
                             Vec3d boosted = velocity.add(push);
                             this.mc.player.setVelocity(boosted);
-                            ((IVec3d)event.movement).meteor$set(boosted);
+                            ((IVec3d)event.movement).meteor$set(boosted.x, boosted.y, boosted.z);
                             this.spent = Math.max(Math.abs(push.x), Math.abs(push.z));
                             this.appliedTicks++;
                         }

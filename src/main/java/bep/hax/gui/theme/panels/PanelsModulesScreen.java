@@ -75,7 +75,7 @@ public class PanelsModulesScreen extends BepModulesScreen {
         this.panel(c, w, BepPlatform.icon(category));
 
         for (Module module : modules) {
-            w.add(this.theme.module(module)).expandX();
+            w.add(((BepGuiTheme)this.theme).module(module)).expandX();
         }
 
         return w;
@@ -89,7 +89,7 @@ public class PanelsModulesScreen extends BepModulesScreen {
                 section.spacing = this.rowGap();
 
                 for (int i = 0; i < this.titleHits.size(); i++) {
-                    section.add(this.theme.module(this.titleHits.get(i), this.titles.get(i))).expandX();
+                    section.add(((BepGuiTheme)this.theme).module(this.titleHits.get(i), this.titles.get(i))).expandX();
                 }
             }
 
@@ -98,7 +98,7 @@ public class PanelsModulesScreen extends BepModulesScreen {
                 section.spacing = this.rowGap();
 
                 for (Module module : this.settingHits) {
-                    section.add(this.theme.module(module)).expandX();
+                    section.add(((BepGuiTheme)this.theme).module(module)).expandX();
                 }
             }
         }
@@ -139,7 +139,7 @@ public class PanelsModulesScreen extends BepModulesScreen {
         List<Module> modules = ModuleIndex.favorites();
 
         for (Module module : modules) {
-            w.add(this.theme.module(module)).expandX();
+            w.add(((BepGuiTheme)this.theme).module(module)).expandX();
         }
 
         return !modules.isEmpty();

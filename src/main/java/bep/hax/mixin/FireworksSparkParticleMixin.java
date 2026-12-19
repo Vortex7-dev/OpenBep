@@ -1,7 +1,7 @@
 package bep.hax.mixin;
 
 import bep.hax.modules.ControlFly;
-import net.minecraft.client.particle.BillboardParticleSubmittable;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.particle.FireworksSparkParticle.Flash;
 import net.minecraft.client.particle.FireworksSparkParticle.Explosion;
@@ -20,7 +20,7 @@ public abstract class FireworksSparkParticleMixin {
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void bephax$hideRocketParticles(BillboardParticleSubmittable arg, Camera camera, float f, CallbackInfo ci) {
+    private void bephax$hideRocketParticles(VertexConsumer vertices, Camera camera, float tickDelta, CallbackInfo ci) {
         if (ControlFly.INSTANCE != null && ControlFly.INSTANCE.shouldHideRocketParticles()) {
             ci.cancel();
         }
