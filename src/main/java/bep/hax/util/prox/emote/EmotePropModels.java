@@ -232,6 +232,6 @@ public final class EmotePropModels {
             bowl.uv(32, 0).cuboid(-0.35F, -1.1F, -0.35F, 0.7F, 0.2F, 0.7F);
         }
 
-        bong.addChild("bowl", bowl, ModelTransform.origin(-1.3F - 2.8F * (float)Math.cos(stemAngle), 2.6F - 2.8F * (float)Math.sin(stemAngle), -0.5F));
+        bong.addChild("bowl", bowl, ModelTransform.pivot(-1.3F - 2.8F * (float)Math.cos(stemAngle), 2.6F - 2.8F * (float)Math.sin(stemAngle), -0.5F));
     }
 }

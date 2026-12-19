@@ -1880,7 +1880,7 @@ public class VanityESP extends Module {
                             if (background.a > 0) {
                                 Renderer2D.COLOR.begin();
                                 Renderer2D.COLOR.quad(-width / 2.0 - 1.0, -height - 1.0, width + 2.0, height + 2.0, background);
-                                Renderer2D.COLOR.render();
+                                Renderer2D.COLOR.render(new net.minecraft.client.util.math.MatrixStack());
                             }
 
                             text.beginBig();

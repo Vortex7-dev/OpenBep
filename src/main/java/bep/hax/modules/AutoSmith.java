@@ -835,7 +835,7 @@ public class AutoSmith extends Module {
                                 Shorts.checkedCast(0L),
                                 SignedBytes.checkedCast(0L),
                                 SlotActionType.QUICK_MOVE,
-                                changedSlots
+                                ItemStack.EMPTY,changedSlots
                             );
                         }
                     } else if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)
@@ -853,7 +853,7 @@ public class AutoSmith extends Module {
                                 Shorts.checkedCast(2L),
                                 SignedBytes.checkedCast(0L),
                                 SlotActionType.QUICK_MOVE,
-                                changedSlots
+                                ItemStack.EMPTY,changedSlots
                             );
                         }
                     } else {
@@ -900,7 +900,7 @@ public class AutoSmith extends Module {
                                 Shorts.checkedCast(3L),
                                 SignedBytes.checkedCast(0L),
                                 SlotActionType.QUICK_MOVE,
-                                changedSlots
+                                ItemStack.EMPTY,changedSlots
                             );
                         }
                     }
@@ -936,7 +936,7 @@ public class AutoSmith extends Module {
                                         Shorts.checkedCast(n),
                                         SignedBytes.checkedCast(0L),
                                         SlotActionType.QUICK_MOVE,
-                                        changedSlots
+                                        ItemStack.EMPTY,changedSlots
                                     );
                                 }
                             }
@@ -970,7 +970,7 @@ public class AutoSmith extends Module {
                                         Shorts.checkedCast(nx),
                                         SignedBytes.checkedCast(0L),
                                         SlotActionType.QUICK_MOVE,
-                                        changedSlots
+                                        ItemStack.EMPTY,changedSlots
                                     );
                                 }
                             }
@@ -1007,7 +1007,7 @@ public class AutoSmith extends Module {
                                     Shorts.checkedCast(nxx),
                                     SignedBytes.checkedCast(0L),
                                     SlotActionType.QUICK_MOVE,
-                                    changedSlots
+                                    ItemStack.EMPTY,changedSlots
                                 );
                             }
                         }

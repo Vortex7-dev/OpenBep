@@ -1244,8 +1244,10 @@ public class MountFly extends Module {
         }
 
         if (this.autoWalkMode == null) {
-            this.autoWalkMode = walk.settings.get("mode", AutoWalk.Mode.class);
-            this.autoWalkDirection = walk.settings.get("simple-direction", AutoWalk.Direction.class);
+            Setting<?> modeSetting = walk.settings.get("mode");
+            this.autoWalkMode = modeSetting instanceof Setting<?> ? (Setting<AutoWalk.Mode>)(Setting<?>) modeSetting : null;
+            Setting<?> directionSetting = walk.settings.get("simple-direction");
+            this.autoWalkDirection = directionSetting instanceof Setting<?> ? (Setting<AutoWalk.Direction>)(Setting<?>) directionSetting : null;
         }
 
         return this.autoWalkMode != null

@@ -12,9 +12,9 @@ public final class EmoteApplier {
         if (bone != null && bone.animated && part != null) {
             ModelTransform initial = part.getDefaultTransform();
             float weight = pose.weight();
-            part.originX = lerp(weight, part.originX, bone.x + initial.x());
-            part.originY = lerp(weight, part.originY, -bone.y + initial.y());
-            part.originZ = lerp(weight, part.originZ, bone.z + initial.z());
+            part.pivotX = lerp(weight, part.pivotX, bone.x + initial.x());
+            part.pivotY = lerp(weight, part.pivotY, -bone.y + initial.y());
+            part.pivotZ = lerp(weight, part.pivotZ, bone.z + initial.z());
             part.pitch = lerp(weight, part.pitch, bone.rotX);
             part.yaw = lerp(weight, part.yaw, bone.rotY + initial.yaw());
             part.roll = lerp(weight, part.roll, bone.rotZ);
@@ -25,9 +25,9 @@ public final class EmoteApplier {
         EmotePose.Bone bone = pose.bone("cape");
         if (bone != null && bone.animated && part != null) {
             float weight = pose.weight();
-            part.originX = part.originX + bone.x * weight;
-            part.originY = part.originY + -bone.y * weight;
-            part.originZ = part.originZ + bone.z * weight;
+            part.pivotX = part.pivotX + bone.x * weight;
+            part.pivotY = part.pivotY + -bone.y * weight;
+            part.pivotZ = part.pivotZ + bone.z * weight;
             part.pitch = part.pitch + bone.rotX * weight;
             part.yaw = part.yaw + bone.rotY * weight;
             part.roll = part.roll + bone.rotZ * weight;

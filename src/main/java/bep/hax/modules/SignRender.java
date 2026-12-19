@@ -469,7 +469,7 @@ public class SignRender extends Module {
                 }
 
                 if (this.batchingBackground) {
-                    Renderer2D.COLOR.render();
+                    Renderer2D.COLOR.render(new net.minecraft.client.util.math.MatrixStack());
                 }
 
                 this.flushText(textRenderer);
