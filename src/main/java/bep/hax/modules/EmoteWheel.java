@@ -384,11 +384,11 @@ public class EmoteWheel extends Module {
     private void drawCenteredLabel(DrawContext context, String label, int x, int y, int color) {
         float scale = ((Double)this.textScale.get()).floatValue();
         int textWidth = this.mc.textRenderer.getWidth(label);
-        context.getMatrices().pushMatrix();
-        context.getMatrices().translate((float)(x), (float)(y));
-        context.getMatrices().scale(scale, scale);
+        context.getMatrices().push();
+        context.getMatrices().translate((float)(x), (float)(y), 0.0);
+        context.getMatrices().scale(scale, scale, 1.0F);
         context.drawText(this.mc.textRenderer, label, -textWidth / 2, 0, color, false);
-        context.getMatrices().popMatrix();
+        context.getMatrices().pop();
     }
 
     private void drawCursor(DrawContext context, int centerX, int centerY) {

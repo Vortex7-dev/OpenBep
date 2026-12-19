@@ -367,7 +367,7 @@ public class LivemessageGui extends Screen {
                 }
             }
 
-            context.getMatrices().scale(reverseGuiScale, reverseGuiScale);
+            context.getMatrices().scale(reverseGuiScale, reverseGuiScale, 1.0F);
 
             for (LiveWindow liveWindowx : liveWindows) {
                 liveWindowx.preDrawWindow(context);

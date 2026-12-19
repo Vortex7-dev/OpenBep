@@ -190,11 +190,11 @@ public class LiveWindow {
             this.h = Math.max(LivemessageGui.screenHeight, this.minh);
         }
 
-        context.getMatrices().translate((float)(this.x), (float)(this.y));
+        context.getMatrices().translate((float)(this.x), (float)(this.y), 0.0);
         int bgColor = GuiUtil.getRGB(32, 32, 32);
         int fgColor = this.active ? this.primaryColor : GuiUtil.getRGB(128, 128, 128);
         this.drawWindow(context, bgColor, fgColor);
-        context.getMatrices().translate((float)(-this.x), (float)(-this.y));
+        context.getMatrices().translate((float)(-this.x), (float)(-this.y), 0.0);
     }
 
     public void drawTextFields(DrawContext context) {
