@@ -47,6 +47,7 @@ public class ChestTrackerDataV2 {
     private static final ExecutorService SAVE_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "ChestTracker-Save");
         t.setDaemon(true);
+        t.setDaemon(true);
         return t;
     });
     private static volatile Future<?> inFlight;

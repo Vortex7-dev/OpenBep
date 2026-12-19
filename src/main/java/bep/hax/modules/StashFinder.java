@@ -469,6 +469,7 @@ public class StashFinder extends Module {
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "StashFinder-IO");
         thread.setDaemon(true);
+        thread.setDaemon(true);
         return thread;
     });
     private final AtomicReference<StashFinder.PendingSave> pendingSave = new AtomicReference<>();

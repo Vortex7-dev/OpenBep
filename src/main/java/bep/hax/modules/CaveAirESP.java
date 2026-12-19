@@ -285,6 +285,7 @@ public class CaveAirESP extends Module {
         this.tick = 0;
         this.scanExecutor = Executors.newFixedThreadPool(2, r -> {
             Thread t = new Thread(r, "CaveAirESP-Scan");
+        t.setDaemon(true);
             t.setDaemon(true);
             t.setPriority(1);
             return t;

@@ -365,6 +365,7 @@ public class FlowESP extends Module {
         this.computeColors();
         this.saveThread = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "FlowESP-IO");
+        t.setDaemon(true);
             t.setDaemon(true);
             return t;
         });
@@ -376,6 +377,7 @@ public class FlowESP extends Module {
         if (interval > 0 && (Boolean)this.persistCache.get()) {
             this.autoSave = Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "FlowESP-AutoSave");
+        t.setDaemon(true);
                 t.setDaemon(true);
                 return t;
             });
