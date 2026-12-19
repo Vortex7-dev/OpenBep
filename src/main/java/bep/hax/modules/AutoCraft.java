@@ -448,7 +448,7 @@ public class AutoCraft extends Module {
             } catch (Exception var18) {
                 this.debugError("Craft failed: " + var18.getMessage());
                 if (BepSettings.debug()) {
-                    var18.printStackTrace();
+                    Bep.LOG.error("Unexpected failure", var18);
                 }
             }
 

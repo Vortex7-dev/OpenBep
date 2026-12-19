@@ -1,5 +1,6 @@
 package bep.hax.modules.arealoader;
 
+import bep.hax.Bep;
 import baritone.api.BaritoneAPI;
 import baritone.api.pathing.goals.GoalXZ;
 import baritone.api.process.IElytraProcess;
@@ -889,7 +890,7 @@ public abstract class AreaLoaderMode {
                 }
             }
         } catch (Exception var3) {
-            var3.printStackTrace();
+            Bep.LOG.error("Unexpected failure", var3);
             return null;
         }
     }
@@ -905,7 +906,7 @@ public abstract class AreaLoaderMode {
             File saveDir = new File(baseDir, saveName);
             return new File(saveDir, fileName + dimensionSuffix + ".json");
         } catch (Exception var6) {
-            var6.printStackTrace();
+            Bep.LOG.error("Unexpected failure", var6);
             return null;
         }
     }

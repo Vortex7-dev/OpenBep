@@ -1,5 +1,6 @@
 package bep.hax.modules.arealoader.modes;
 
+import bep.hax.Bep;
 import bep.hax.modules.arealoader.AreaLoader;
 import bep.hax.modules.arealoader.AreaLoaderMode;
 import bep.hax.modules.arealoader.AreaLoaderModes;
@@ -125,7 +126,7 @@ public class SpiralCircle extends AreaLoaderMode {
                 ChatUtils.error("Failed to load saved path: %s", new Object[]{var9.getMessage()});
                 ChatUtils.error("NOT starting fresh to protect your progress. Please check the save file.", new Object[0]);
                 ChatUtils.error("Save file location: %s", new Object[]{file.getAbsolutePath()});
-                var9.printStackTrace();
+                Bep.LOG.error("Unexpected failure", var9);
                 this.pd = null;
                 this.disable();
                 return;

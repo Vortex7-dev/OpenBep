@@ -176,7 +176,7 @@ public class WebChat extends Module {
             this.toggle();
         } catch (Exception var3) {
             this.error("Failed to start web server: %s", new Object[]{var3.getMessage()});
-            var3.printStackTrace();
+            Bep.LOG.error("Unexpected failure", var3);
             this.serverRunning = false;
             this.toggle();
         }
