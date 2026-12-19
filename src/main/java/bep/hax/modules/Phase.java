@@ -4,7 +4,6 @@ import bep.hax.Bep;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.MiningManager;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.PlacementUtils;
 import bep.hax.util.PushOutOfBlocksEvent;
 import bep.hax.util.RotationUtils;
@@ -352,7 +351,7 @@ public class Phase extends Module {
                 Hand hand = this.pearlSlot == 40 ? Hand.OFF_HAND : Hand.MAIN_HAND;
                 if (hand != Hand.MAIN_HAND
                     || swaps.hold(this, this.pearlSlot, 40, false, 4)
-                        && swaps.getServerSlot() == ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot()) {
+                        && swaps.getServerSlot() == this.mc.player.getInventory().selectedSlot) {
                     this.pearlUseSent = false;
                     this.awaitingUse = true;
 

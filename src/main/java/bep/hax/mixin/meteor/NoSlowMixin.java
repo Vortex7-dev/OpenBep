@@ -1,7 +1,6 @@
 package bep.hax.mixin.meteor;
 
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.InventoryManager;
 import bep.hax.util.NoSlowConfigHolder;
 import bep.hax.util.NoSlowItemPolicy;
@@ -368,7 +367,7 @@ public abstract class NoSlowMixin {
                             return;
                         }
 
-                        InventoryManager.getInstance().setSlotForced(((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot());
+                        InventoryManager.getInstance().setSlotForced(MeteorClient.mc.player.getInventory().selectedSlot);
                     }
                 }
             }

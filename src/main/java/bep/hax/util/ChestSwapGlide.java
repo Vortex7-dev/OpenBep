@@ -5,7 +5,6 @@ import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.EntitySyncedDataAccessor;
 import bep.hax.mixin.accessor.FireworkRocketEntityAccessor;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -1433,7 +1432,7 @@ public class ChestSwapGlide {
     }
 
     private static boolean pairInHand(int pair) {
-        return pair == ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot()
+        return pair == MeteorClient.mc.player.getInventory().selectedSlot
             && ChestSwapReconciler.handUsable(Hand.MAIN_HAND);
     }
 

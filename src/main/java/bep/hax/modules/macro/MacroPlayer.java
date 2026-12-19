@@ -6,7 +6,6 @@ import baritone.api.pathing.goals.GoalBlock;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.modules.ChatInteraction;
 import bep.hax.modules.ContainerSession;
 import bep.hax.modules.MenuRevision;
@@ -513,8 +512,8 @@ public class MacroPlayer extends Module {
                     this.mc.options.attackKey.setPressed(frame.attacking);
                 }
 
-                if (((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot() != frame.selectedSlot) {
-                    ((PlayerInventoryAccessor)this.mc.player.getInventory()).setSelectedSlot(frame.selectedSlot);
+                if (this.mc.player.getInventory().selectedSlot != frame.selectedSlot) {
+                    this.mc.player.getInventory().setSelectedSlot(frame.selectedSlot);
                 }
 
                 this.frameStarted = true;
@@ -733,8 +732,8 @@ public class MacroPlayer extends Module {
             && event.connection == this.mc.getNetworkHandler().getConnection()) {
             if (event.packet instanceof ScreenHandlerSlotUpdateS2CPacket packet && packet.getSyncId() == menu.syncId && packet.getSlot() == 2) {
                 revision.observe(packet.getRevision(), false);
-            } else if (event.packet instanceof InventoryS2CPacket packet && packet.syncId() == menu.syncId) {
-                revision.observe(packet.revision(), true);
+            } else if (event.packet instanceof InventoryS2CPacket packet && packet.getSyncId() == menu.syncId) {
+                revision.observe(packet.getRevision(), true);
             }
         }
     }
@@ -1009,7 +1008,7 @@ public class MacroPlayer extends Module {
                     break;
                 }
                 case SWAP_HOTBAR_SLOT:
-                    ((PlayerInventoryAccessor)this.mc.player.getInventory()).setSelectedSlot(action.hotbarSlot);
+                    this.mc.player.getInventory().setSelectedSlot(action.hotbarSlot);
                     break;
                 case DROP_ITEM:
                     if (this.mc.getNetworkHandler() == null) {

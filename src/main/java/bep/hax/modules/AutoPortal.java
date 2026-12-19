@@ -3,7 +3,6 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
@@ -240,7 +239,7 @@ public class AutoPortal extends Module {
                                 mine.mineBlock(this, this.breakingPos, hit.getSide());
                             } else if (mine == null || !mine.cancelMining(this)) {
                                 if (PlacementUtils.isBreakFaceVisible(this.breakingPos, BlockUtils.getDirection(this.breakingPos))) {
-                                    int slot = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+                                    int slot = this.mc.player.getInventory().selectedSlot;
                                     double bestDelta = BlockUtils.getBreakDelta(slot, state);
 
                                     for (int i = 0; i < 9; i++) {

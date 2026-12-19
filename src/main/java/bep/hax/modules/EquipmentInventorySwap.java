@@ -2,7 +2,6 @@ package bep.hax.modules;
 
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.ChestSwapGlide;
 import meteordevelopment.meteorclient.MeteorClient;
 
@@ -17,7 +16,7 @@ final class EquipmentInventorySwap {
             SwapManager swap = SwapManager.getInstance();
             return slotAvailable(
                 slot,
-                ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot(),
+                MeteorClient.mc.player.getInventory().selectedSlot,
                 swap.getServerSlot(),
                 swap.referenceSlot(),
                 DeepSwapManager.getInstance().isReservedByOther(owner, slot) || slot == ChestSwapGlide.reservedPairSlot()

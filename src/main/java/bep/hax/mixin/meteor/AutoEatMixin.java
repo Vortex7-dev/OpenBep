@@ -1,7 +1,6 @@
 package bep.hax.mixin.meteor;
 
 import bep.hax.managers.DeepSwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.modules.InventoryAutomation;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.InventoryManager;
@@ -136,8 +135,8 @@ public abstract class AutoEatMixin {
                             return;
                         }
 
-                        if (((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot() != this.slot) {
-                            ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).setSelectedSlot(this.slot);
+                        if (MeteorClient.mc.player.getInventory().selectedSlot != this.slot) {
+                            MeteorClient.mc.player.getInventory().setSelectedSlot(this.slot);
                         }
                     } else if (this.slot != 40) {
                         this.bephax$changeSlot(this.slot);

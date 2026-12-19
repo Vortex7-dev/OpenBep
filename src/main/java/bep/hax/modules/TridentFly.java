@@ -4,7 +4,6 @@ import baritone.api.BaritoneAPI;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.ChestPieces;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.GhostFloor;
@@ -499,7 +498,7 @@ public class TridentFly extends Module {
     }
 
     private int selectedSlot() {
-        return ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+        return this.mc.player.getInventory().selectedSlot;
     }
 
     private void holdSlot(int slot) {

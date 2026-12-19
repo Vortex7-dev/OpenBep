@@ -1,7 +1,6 @@
 package bep.hax.managers;
 
 import bep.hax.config.BepSettings;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.modules.ElytraBounce;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.ChestSwapReconciler;
@@ -270,7 +269,7 @@ public class DeepSwapManager {
 
     public void onUserAction() {
         if (!this.sessions.isEmpty() && MeteorClient.mc.player != null) {
-            int selected = ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot();
+            int selected = MeteorClient.mc.player.getInventory().selectedSlot;
 
             for (DeepSwapManager.Session session : this.sessions.toArray(new DeepSwapManager.Session[0])) {
                 if (session.hotbarSlot == selected) {
@@ -473,7 +472,7 @@ public class DeepSwapManager {
             }
 
             if (!this.sessions.isEmpty() && this.context.ready()) {
-                int selected = ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot();
+                int selected = MeteorClient.mc.player.getInventory().selectedSlot;
 
                 for (DeepSwapManager.Session session : this.sessions.toArray(new DeepSwapManager.Session[0])) {
                     if (!session.restoring
@@ -607,7 +606,7 @@ public class DeepSwapManager {
     }
 
     private int autoSlot(Object owner) {
-        int selected = ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot();
+        int selected = MeteorClient.mc.player.getInventory().selectedSlot;
         int best = -1;
         int bestCost = Integer.MAX_VALUE;
         int bestDist = -1;
@@ -630,7 +629,7 @@ public class DeepSwapManager {
     private boolean usable(Object owner, int slot) {
         if (!PlayerInventory.isValidHotbarIndex(slot)) {
             return false;
-        } else if (((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot() == slot || slot == ChestSwapGlide.reservedPairSlot()) {
+        } else if (MeteorClient.mc.player.getInventory().selectedSlot == slot || slot == ChestSwapGlide.reservedPairSlot()) {
             return false;
         } else if (InventoryManager.getInstance().slotPendingForInventory(MeteorClient.mc.player.playerScreenHandler, slot)) {
             return false;

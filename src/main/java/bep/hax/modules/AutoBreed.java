@@ -5,7 +5,6 @@ import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.AllayAccessor;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.ActionInput;
 import bep.hax.util.RotationUtils;
 import java.util.ArrayList;
@@ -352,7 +351,7 @@ public class AutoBreed extends Module {
                         return;
                     }
 
-                    slot = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+                    slot = this.mc.player.getInventory().selectedSlot;
                 }
 
                 if (slot == -1) {

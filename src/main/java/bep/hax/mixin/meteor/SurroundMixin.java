@@ -3,7 +3,6 @@ package bep.hax.mixin.meteor;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.ActionInput;
 import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
@@ -464,7 +463,7 @@ public abstract class SurroundMixin extends Module {
         } else if (!item.isHotbar()) {
             return false;
         } else {
-            return !BepSettings.swapEnabled() && item.slot() != ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot()
+            return !BepSettings.swapEnabled() && item.slot() != this.mc.player.getInventory().selectedSlot
                 ? false
                 : SwapManager.getInstance().hold(this, item.slot(), 25, BepSettings.silentSwap(), 4);
         }

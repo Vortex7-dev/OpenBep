@@ -1,6 +1,5 @@
 package bep.hax.util;
 
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.mixin.accessor.UpdateSelectedSlotS2CPacketAccessor;
 import bep.hax.modules.ContainerSession;
 import bep.hax.modules.InventoryAutomation;
@@ -188,7 +187,7 @@ public class InventoryManager {
         }
 
         this.joinSyncPending = false;
-        this.forceSlot(((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot());
+        this.forceSlot(MeteorClient.mc.player.getInventory().selectedSlot);
     }
 
     /** Sends the held slot even when the server is already on it: the anticheat never hears the slot restored at login. */
@@ -300,10 +299,10 @@ public class InventoryManager {
             } else {
                 sent = MeteorClient.mc.getNetworkHandler() == connection
                     && this.lastClick != null
-                    && this.lastClick.syncId() == menu.syncId
-                    && this.lastClick.slot() == slot
-                    && this.lastClick.button() == button
-                    && this.lastClick.actionType() == input;
+                    && this.lastClick.getSyncId() == menu.syncId
+                    && this.lastClick.getSlot() == slot
+                    && this.lastClick.getButton() == button
+                    && this.lastClick.getActionType() == input;
             }
 
             if (sent) {
@@ -374,7 +373,7 @@ public class InventoryManager {
     public void syncToClient() {
         if (MeteorClient.mc.player != null) {
             if (this.isDesynced()) {
-                this.setSlotForced(((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot());
+                this.setSlotForced(MeteorClient.mc.player.getInventory().selectedSlot);
             }
         }
     }
@@ -382,7 +381,7 @@ public class InventoryManager {
     public boolean isDesynced() {
         return MeteorClient.mc.player == null
             ? false
-            : ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot() != this.serverSlot;
+            : MeteorClient.mc.player.getInventory().selectedSlot != this.serverSlot;
     }
 
     public int getServerSlot() {

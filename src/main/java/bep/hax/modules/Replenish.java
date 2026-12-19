@@ -3,7 +3,6 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.ChestSwapReconciler;
 import bep.hax.util.InventoryManager;
@@ -248,10 +247,10 @@ public class Replenish extends Module {
     private void onSent(Sent event) {
         if (!this.clicking && this.mc.player != null) {
             if (event.packet instanceof ClickSlotC2SPacket packet) {
-                if (packet.syncId() != 0) {
+                if (packet.getSyncId() != 0) {
                     this.hotbarItems.clear();
                 } else {
-                    this.forget(touchedHotbarSlots(packet.slot(), packet.button(), packet.actionType(), packet.modifiedStacks().keySet()));
+                    this.forget(touchedHotbarSlots(packet.getSlot(), packet.getButton(), packet.getActionType(), packet.modifiedStacks().keySet()));
                 }
             } else if (event.packet instanceof PlayerActionC2SPacket packetx) {
                 switch (packetx.getAction()) {
@@ -293,7 +292,7 @@ public class Replenish extends Module {
 
     private int heldSlot() {
         int server = InventoryManager.getInstance().getServerSlot();
-        return PlayerInventory.isValidHotbarIndex(server) ? server : ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+        return PlayerInventory.isValidHotbarIndex(server) ? server : this.mc.player.getInventory().selectedSlot;
     }
 
     @EventHandler

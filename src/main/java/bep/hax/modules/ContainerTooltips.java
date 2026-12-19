@@ -247,7 +247,7 @@ public class ContainerTooltips extends Module {
                 if (this.mc.player != null && this.mc.world != null) {
                     ScreenHandler handler = this.mc.player.currentScreenHandler;
                     if (handler != null && handler != this.mc.player.playerScreenHandler) {
-                        if (event.packet.syncId() == handler.syncId) {
+                        if (event.packet.getSyncId() == handler.syncId) {
                             BlockPos trackPos = this.openingTracker.position(handler);
                             if (trackPos != null) {
                                 if (this.isTrackableContainer(this.mc.world.getBlockState(trackPos).getBlock())) {

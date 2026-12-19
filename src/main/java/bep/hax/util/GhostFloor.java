@@ -1,7 +1,6 @@
 package bep.hax.util;
 
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -110,7 +109,7 @@ public final class GhostFloor {
                             } else {
                                 int realSlot = SwapManager.getInstance().getServerSlot();
                                 if (realSlot < 0) {
-                                    realSlot = ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot();
+                                    realSlot = MeteorClient.mc.player.getInventory().selectedSlot;
                                 }
 
                                 List<Packet<?>> burst = new ArrayList<>(4);

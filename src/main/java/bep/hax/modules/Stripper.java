@@ -3,7 +3,6 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.Lang;
 import bep.hax.util.PlacementUtils;
@@ -240,7 +239,7 @@ public class Stripper extends Module {
                                 return;
                             }
 
-                            ((PlayerInventoryAccessor)this.mc.player.getInventory()).setSelectedSlot(logSlot);
+                            this.mc.player.getInventory().setSelectedSlot(logSlot);
                             Vec3d targetx = hitResult.getPos();
                             if (!this.aimedAt(targetx, hitResult.getBlockPos())) {
                                 return;
@@ -305,7 +304,7 @@ public class Stripper extends Module {
                                 return;
                             }
 
-                            ((PlayerInventoryAccessor)this.mc.player.getInventory()).setSelectedSlot(slot);
+                            this.mc.player.getInventory().setSelectedSlot(slot);
                             Vec3d targetxx = hitResultx.getPos();
                             if (!this.aimedAt(targetxx, hitResultx.getBlockPos())) {
                                 return;

@@ -4,7 +4,6 @@ import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.GrimPigStack;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.InventoryManager;
@@ -598,8 +597,8 @@ public class MountFly extends Module {
             manager.forceSlot(slot);
         }
 
-        if (((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot() != slot) {
-            ((PlayerInventoryAccessor)this.mc.player.getInventory()).setSelectedSlot(slot);
+        if (this.mc.player.getInventory().selectedSlot != slot) {
+            this.mc.player.getInventory().setSelectedSlot(slot);
         }
     }
 
@@ -718,7 +717,7 @@ public class MountFly extends Module {
             return;
         }
 
-        this.riptideReturnSlot = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+        this.riptideReturnSlot = this.mc.player.getInventory().selectedSlot;
         this.holdMountSlot(tridentSlot);
         this.riptideCharging = true;
         this.riptideChargeTicks = 0;

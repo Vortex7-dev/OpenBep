@@ -13,7 +13,6 @@ import bep.hax.config.BepConfig;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.InventoryManager;
 import bep.hax.util.Lang;
@@ -2859,7 +2858,7 @@ public class StashMover extends Module {
                 }
 
                 if (this.mc.player.getMainHandStack().getItem() != Items.ENDER_PEARL) {
-                    this.previousSlot = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+                    this.previousSlot = this.mc.player.getInventory().selectedSlot;
                     InvUtils.swap(pearl.slot(), false);
                     this.stateTimer = 3;
                     return;
@@ -2953,7 +2952,7 @@ public class StashMover extends Module {
                     }
 
                     if (this.previousSlot >= 0 && this.previousSlot < 9) {
-                        ((PlayerInventoryAccessor)this.mc.player.getInventory()).setSelectedSlot(this.previousSlot);
+                        this.mc.player.getInventory().setSelectedSlot(this.previousSlot);
                         this.previousSlot = -1;
                     }
 
@@ -3843,7 +3842,7 @@ public class StashMover extends Module {
 
     private FindItemResult hotbarEnderChest() {
         return this.mc.player.getMainHandStack().isOf(Items.ENDER_CHEST)
-            ? new FindItemResult(((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot(), this.mc.player.getMainHandStack().getCount())
+            ? new FindItemResult(this.mc.player.getInventory().selectedSlot, this.mc.player.getMainHandStack().getCount())
             : InvUtils.find(stack -> stack.isOf(Items.ENDER_CHEST), 0, 8);
     }
 

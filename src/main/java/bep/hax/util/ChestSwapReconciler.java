@@ -3,7 +3,6 @@ package bep.hax.util;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -85,7 +84,7 @@ public final class ChestSwapReconciler {
             return true;
         } else {
             int server = SwapManager.getInstance().getServerSlot();
-            return server < 0 || server == ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot();
+            return server < 0 || server == MeteorClient.mc.player.getInventory().selectedSlot;
         }
     }
 
@@ -129,7 +128,7 @@ public final class ChestSwapReconciler {
 
     public synchronized int swap(Hand hand, Consumer<String> warning, Runnable refused) {
         if (this.ready() && canSwap(hand)) {
-            int slot = hand == Hand.OFF_HAND ? 40 : ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot();
+            int slot = hand == Hand.OFF_HAND ? 40 : MeteorClient.mc.player.getInventory().selectedSlot;
             ItemStack beforeChest = MeteorClient.mc.player.getEquippedStack(EquipmentSlot.CHEST).copy();
             ItemStack beforeHand = MeteorClient.mc.player.getInventory().getStack(slot).copy();
             if (!this.ledger.matchesPrediction(slot, beforeChest, beforeHand, ItemStack::areEqual)) {

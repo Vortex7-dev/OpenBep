@@ -967,7 +967,7 @@ public class ElytraBounce extends Module {
     private void enterPause() {
         if (!this.paused) {
             this.pairSlot = this.chestMode && this.pairHand(this.mc.player.getEquippedStack(EquipmentSlot.CHEST)) == Hand.MAIN_HAND
-                ? ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot()
+                ? this.mc.player.getInventory().selectedSlot
                 : -1;
         }
 
@@ -1134,7 +1134,7 @@ public class ElytraBounce extends Module {
     }
 
     private int bestToolSlot(BlockState state) {
-        int slot = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+        int slot = this.mc.player.getInventory().selectedSlot;
         double best = BlockUtils.getBreakDelta(slot, state);
 
         for (int i = 0; i < PlayerInventory.getHotbarSize(); i++) {

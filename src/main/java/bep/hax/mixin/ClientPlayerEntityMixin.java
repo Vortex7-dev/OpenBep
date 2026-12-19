@@ -2,7 +2,6 @@ package bep.hax.mixin;
 
 import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.EntitySyncedDataAccessor;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.modules.BepMine;
 import bep.hax.modules.ControlFly;
 import bep.hax.modules.ElytraBounce;
@@ -100,7 +99,7 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
                 ItemStack activeStack = player.getActiveItem();
                 if (!activeStack.isEmpty() && activeStack.get(DataComponentTypes.FOOD) != null) {
                     InventoryManager invManager = InventoryManager.getInstance();
-                    int currentSlot = ((PlayerInventoryAccessor)player.getInventory()).getSelectedSlot();
+                    int currentSlot = player.getInventory().selectedSlot;
                     if (invManager.getServerSlot() != currentSlot) {
                         invManager.setSlotForced(currentSlot);
                     }

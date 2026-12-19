@@ -1572,7 +1572,7 @@ public class KitMaker extends Module {
         } else if (GrimUtils.inventoryClickClean()
             && this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler
             && this.mc.player.playerScreenHandler.getCursorStack().isEmpty()) {
-            int hotbar = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+            int hotbar = this.mc.player.getInventory().selectedSlot;
             if (!this.session.bind(this.mc.player.playerScreenHandler, false)) {
                 return false;
             } else {

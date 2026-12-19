@@ -115,7 +115,7 @@ public class MapDuplicator extends Module {
             if (event.packet instanceof ScreenHandlerSlotUpdateS2CPacket packet) {
                 pending.observeSlot(packet.getSyncId(), packet.getSlot(), packet.getRevision());
             } else if (event.packet instanceof InventoryS2CPacket packet) {
-                pending.observeContent(packet.syncId(), packet.revision());
+                pending.observeContent(packet.getSyncId(), packet.getRevision());
             }
         }
     }

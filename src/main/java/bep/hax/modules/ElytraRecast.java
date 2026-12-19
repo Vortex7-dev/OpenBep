@@ -5,7 +5,6 @@ import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.FireworkRocketEntityAccessor;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.ChestPieces;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.ChestSwapReconciler;
@@ -804,7 +803,7 @@ public class ElytraRecast extends Module {
                 } else if (chestGlider(this.mc.player.getOffHandStack())) {
                     return equipment.swap(Hand.OFF_HAND, message -> this.warning(message, new Object[0])) >= 0;
                 } else {
-                    int slot = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+                    int slot = this.mc.player.getInventory().selectedSlot;
                     if (!chestGlider(this.mc.player.getInventory().getStack(slot))) {
                         slot = -1;
 

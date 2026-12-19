@@ -5,7 +5,6 @@ import bep.hax.accessor.InputAccessor;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.BaritoneHelper;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.RotationUtils;
@@ -933,7 +932,7 @@ public class Printer extends Module {
                     if (!PlacementRules.materialReady(
                         this.materialSlot,
                         serverSlot,
-                        ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot(),
+                        this.mc.player.getInventory().selectedSlot,
                         this.ownedMaterial,
                         swaps.isHolding(this),
                         required != null && !required.isEmpty() && held.isOf(required.getItem()),
@@ -1150,11 +1149,11 @@ public class Printer extends Module {
         if (required == null || required.isEmpty()) {
             return false;
         } else if (!BepSettings.swapEnabled()) {
-            int selected = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+            int selected = this.mc.player.getInventory().selectedSlot;
             return !this.mc.player.getInventory().getStack(selected).isOf(required.getItem()) ? false : this.holdMaterial(selected);
         } else {
             DeepSwapManager deep = DeepSwapManager.getInstance();
-            int selectedSlot = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+            int selectedSlot = this.mc.player.getInventory().selectedSlot;
             int slot = this.mc.player.getInventory().getStack(selectedSlot).isOf(required.getItem()) ? selectedSlot : -1;
             if (slot == -1) {
                 FindItemResult res = InvUtils.find(stack -> stack.isOf(required.getItem()), 0, 8);

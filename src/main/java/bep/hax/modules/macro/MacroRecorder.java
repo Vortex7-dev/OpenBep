@@ -1,7 +1,6 @@
 package bep.hax.modules.macro;
 
 import bep.hax.Bep;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.InventoryManager;
 import bep.hax.util.Lang;
 import java.util.ArrayList;
@@ -173,7 +172,7 @@ public class MacroRecorder extends Module {
                 frame.sprinting = this.mc.player.isSprinting();
                 frame.using = this.mc.options.useKey.isPressed();
                 frame.attacking = this.mc.options.attackKey.isPressed();
-                frame.selectedSlot = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+                frame.selectedSlot = this.mc.player.getInventory().selectedSlot;
                 frame.currentScreenClass = this.mc.currentScreen != null ? this.mc.currentScreen.getClass().getSimpleName() : null;
                 synchronized (this.pendingActions) {
                     frame.actions.addAll(this.pendingActions);
@@ -211,7 +210,7 @@ public class MacroRecorder extends Module {
                     String screenHandler = this.mc.player != null && this.mc.player.currentScreenHandler != null
                         ? this.mc.player.currentScreenHandler.getClass().getSimpleName()
                         : "Unknown";
-                    action = MacroAction.clickSlot(packet.slot(), packet.button(), packet.actionType().name(), screenHandler);
+                    action = MacroAction.clickSlot(packet.getSlot(), packet.getButton(), packet.getActionType().name(), screenHandler);
                 } else if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof ButtonClickC2SPacket packet) {
                     action = MacroAction.containerButton(packet.buttonId());
                 } else if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof RenameItemC2SPacket packet) {

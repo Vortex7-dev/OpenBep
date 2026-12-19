@@ -276,10 +276,10 @@ public final class ContainerSession {
             && MeteorClient.mc.player != null
             && MeteorClient.mc.player.currentScreenHandler == current;
         if (this.dispatchedPacket instanceof ClickSlotC2SPacket packet
-                && packet.syncId() == current.syncId
-                && packet.slot() == slot
-                && packet.button() == button
-                && packet.actionType() == action
+                && packet.getSyncId() == current.syncId
+                && packet.getSlot() == slot
+                && packet.getButton() == button
+                && packet.getActionType() == action
             || viaClick) {
             InventoryManager.getInstance().armClickGuard(current, slot, revision, before);
             if (viaClick) {
@@ -636,8 +636,8 @@ public final class ContainerSession {
             if (pending != null && current != null) {
                 if (event.packet instanceof ScreenHandlerSlotUpdateS2CPacket packetx && packetx.getSyncId() == current.syncId && packetx.getSlot() == this.resultSlot) {
                     pending.observe(packetx.getRevision(), false);
-                } else if (event.packet instanceof InventoryS2CPacket packetx && packetx.syncId() == current.syncId) {
-                    pending.observe(packetx.revision(), true);
+                } else if (event.packet instanceof InventoryS2CPacket packetx && packetx.getSyncId() == current.syncId) {
+                    pending.observe(packetx.getRevision(), true);
                 }
             }
         }

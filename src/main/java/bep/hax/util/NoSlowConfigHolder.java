@@ -1,7 +1,6 @@
 package bep.hax.util;
 
 import bep.hax.config.BepSettings;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicLong;
 import meteordevelopment.meteorclient.MeteorClient;
@@ -287,7 +286,7 @@ public class NoSlowConfigHolder {
                     }
 
                     NoSlowConfigHolder.BedUse nowUse = new NoSlowConfigHolder.BedUse(
-                        ((PlayerInventoryAccessor)player.getInventory()).getSelectedSlot(),
+                        player.getInventory().selectedSlot,
                         player.isUsingItem() ? player.getActiveHand().ordinal() : -1,
                         player.getItemUseTime()
                     );
@@ -542,7 +541,7 @@ public class NoSlowConfigHolder {
                                     && (!this.frame.using || this.frame.player.getActiveHand().ordinal() == this.use.hand)
                                     && ItemStack.areEqual(this.main, this.frame.player.getMainHandStack())
                                     && ItemStack.areEqual(this.off, this.frame.player.getOffHandStack())
-                                    && ((PlayerInventoryAccessor)this.frame.player.getInventory()).getSelectedSlot() == this.use.slot,
+                                    && this.frame.player.getInventory().selectedSlot == this.use.slot,
                                 this.frame.config.equals(this.config()),
                                 this.frame.yaw,
                                 this.wireYaw,

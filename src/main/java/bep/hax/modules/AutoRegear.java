@@ -8,7 +8,6 @@ import bep.hax.config.BepConfig;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.modules.arealoader.AreaLoader;
 import bep.hax.util.BaritoneHelper;
 import bep.hax.util.GrimUtils;
@@ -1846,8 +1845,8 @@ public class AutoRegear extends Module {
                         this.timer = BepSettings.containerClickDelay();
                     }
                 } else {
-                    if (((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot() != targetHotbarSlot) {
-                        ((PlayerInventoryAccessor)this.mc.player.getInventory()).setSelectedSlot(targetHotbarSlot);
+                    if (this.mc.player.getInventory().selectedSlot != targetHotbarSlot) {
+                        this.mc.player.getInventory().setSelectedSlot(targetHotbarSlot);
                     }
 
                     BlockPos groundPos = this.echestPos.down();
@@ -2409,8 +2408,8 @@ public class AutoRegear extends Module {
                     this.state = AutoRegear.RegearState.OPENING_ECHEST;
                     this.placementAttempts = 0;
                 } else {
-                    if (((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot() != (Integer)this.shulkerHotbarSlot.get()) {
-                        ((PlayerInventoryAccessor)this.mc.player.getInventory()).setSelectedSlot((Integer)this.shulkerHotbarSlot.get());
+                    if (this.mc.player.getInventory().selectedSlot != (Integer)this.shulkerHotbarSlot.get()) {
+                        this.mc.player.getInventory().setSelectedSlot((Integer)this.shulkerHotbarSlot.get());
                     }
 
                     BlockPos groundPos = this.shulkerPlacePos.down();
@@ -3702,8 +3701,8 @@ public class AutoRegear extends Module {
                     }
                 }
 
-                if (pickaxe.found() && pickaxe.isHotbar() && ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot() != pickaxe.slot()) {
-                    ((PlayerInventoryAccessor)this.mc.player.getInventory()).setSelectedSlot(pickaxe.slot());
+                if (pickaxe.found() && pickaxe.isHotbar() && this.mc.player.getInventory().selectedSlot != pickaxe.slot()) {
+                    this.mc.player.getInventory().setSelectedSlot(pickaxe.slot());
                 }
 
                 Vec3d playerPos = this.mc.player.getPos();
@@ -3884,8 +3883,8 @@ public class AutoRegear extends Module {
                 }
 
                 if (useSlot >= 0) {
-                    if (((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot() != useSlot) {
-                        ((PlayerInventoryAccessor)this.mc.player.getInventory()).setSelectedSlot(useSlot);
+                    if (this.mc.player.getInventory().selectedSlot != useSlot) {
+                        this.mc.player.getInventory().setSelectedSlot(useSlot);
                     }
 
                     this.mc.options.useKey.setPressed(true);
@@ -4551,8 +4550,8 @@ public class AutoRegear extends Module {
                 }
             }
 
-            if (((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot() != targetHotbarSlot) {
-                ((PlayerInventoryAccessor)this.mc.player.getInventory()).setSelectedSlot(targetHotbarSlot);
+            if (this.mc.player.getInventory().selectedSlot != targetHotbarSlot) {
+                this.mc.player.getInventory().setSelectedSlot(targetHotbarSlot);
                 return false;
             } else {
                 double reach = this.mc.player.getBlockInteractionRange();
@@ -4651,10 +4650,10 @@ public class AutoRegear extends Module {
     private boolean takeSlot(int slot) {
         if (this.managedSwap()) {
             return SwapManager.getInstance().hold(this, slot, 35, BepSettings.silentSwap(), 2);
-        } else if (((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot() == slot) {
+        } else if (this.mc.player.getInventory().selectedSlot == slot) {
             return true;
         } else {
-            ((PlayerInventoryAccessor)this.mc.player.getInventory()).setSelectedSlot(slot);
+            this.mc.player.getInventory().setSelectedSlot(slot);
             return false;
         }
     }

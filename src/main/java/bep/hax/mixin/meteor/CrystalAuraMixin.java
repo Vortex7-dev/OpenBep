@@ -3,7 +3,6 @@ package bep.hax.mixin.meteor;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.mixin.meteor.accessor.SettingAccessor;
 import bep.hax.util.ActionInput;
 import bep.hax.util.AttackCooldownTracker;
@@ -359,7 +358,7 @@ public abstract class CrystalAuraMixin extends Module {
         if (!BepSettings.swapEnabled()) {
             return InvUtils.swap(slot, swapBack);
         } else if (slot >= 0 && slot <= 8) {
-            int selected = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+            int selected = this.mc.player.getInventory().selectedSlot;
             if (selected == slot) {
                 return true;
             } else {
@@ -426,7 +425,7 @@ public abstract class CrystalAuraMixin extends Module {
 
     @Unique
     private boolean bephax$digBlocksHold(int slot) {
-        return ActionInput.digging() && slot != ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+        return ActionInput.digging() && slot != this.mc.player.getInventory().selectedSlot;
     }
 
     @Redirect(

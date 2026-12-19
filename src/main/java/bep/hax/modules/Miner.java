@@ -14,7 +14,6 @@ import bep.hax.accessor.InputAccessor;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.InventoryManager;
 import bep.hax.util.Lang;
@@ -1041,7 +1040,7 @@ public class Miner extends Module {
                             } else if (!combatActive) {
                                 int cfg = (Integer)this.toolHotbarSlot.get();
                                 if (!InventoryManager.getInstance().isEating()
-                                    && ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot() != cfg) {
+                                    && this.mc.player.getInventory().selectedSlot != cfg) {
                                     InvUtils.swap(cfg, false);
                                 }
 

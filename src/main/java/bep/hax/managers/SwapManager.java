@@ -98,7 +98,7 @@ public class SwapManager {
                         return false;
                     }
                 } else if (visible) {
-                    ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).setSelectedSlot(slot);
+                    MeteorClient.mc.player.getInventory().setSelectedSlot(slot);
                 }
 
                 if (this.owner == null) {
@@ -648,7 +648,7 @@ public class SwapManager {
         try {
             if (this.inv.setSlotForced(slot)) {
                 if (visible) {
-                    ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).setSelectedSlot(slot);
+                    MeteorClient.mc.player.getInventory().setSelectedSlot(slot);
                 }
 
                 return true;
@@ -700,7 +700,7 @@ public class SwapManager {
     }
 
     private int clientSlot() {
-        return ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot();
+        return MeteorClient.mc.player.getInventory().selectedSlot;
     }
 
     public static final class Priority {

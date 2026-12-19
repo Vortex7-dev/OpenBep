@@ -5,7 +5,6 @@ import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.util.PingTracker;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.EnemyManager;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.Lang;
@@ -551,7 +550,7 @@ public class PistonPush extends Module {
             return !SwapManager.getInstance().isForeignSession(this, 35);
         } else {
             return item.isHotbar()
-                    && (BepSettings.swapEnabled() || item.slot() == ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot())
+                    && (BepSettings.swapEnabled() || item.slot() == this.mc.player.getInventory().selectedSlot)
                 ? SwapManager.getInstance().hold(this, item.slot(), 35, BepSettings.silentSwap(), 2)
                 : false;
         }

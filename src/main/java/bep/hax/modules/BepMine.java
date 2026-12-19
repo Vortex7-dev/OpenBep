@@ -6,7 +6,6 @@ import bep.hax.managers.DeepSwapManager;
 import bep.hax.util.PingTracker;
 import bep.hax.managers.MiningManager;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.FadeAnimator;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.Lang;
@@ -752,7 +751,7 @@ public class BepMine extends Module {
                             && this.damageToolSlot != -1
                             && BepSettings.swapEnabled()
                             && !this.actionConflictTick()
-                            && ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot() == this.damageToolSlot) {
+                            && this.mc.player.getInventory().selectedSlot == this.damageToolSlot) {
                             if (!SwapManager.getInstance().hold(this, this.damageToolSlot, 10, false, (Integer)this.swapReleaseDelayConfig.get())) {
                                 this.damageToolSlot = -1;
                             }
@@ -2461,7 +2460,7 @@ public class BepMine extends Module {
 
     private boolean serverSlotDesynced() {
         int slot = SwapManager.getInstance().getServerSlot();
-        return slot >= 0 && slot != ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+        return slot >= 0 && slot != this.mc.player.getInventory().selectedSlot;
     }
 
     private float stackBreakingDelta(ItemStack stack, BlockState state, BlockPos pos, double efficiency) {

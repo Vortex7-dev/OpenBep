@@ -6,7 +6,6 @@ import bep.hax.managers.DeepSwapManager;
 import bep.hax.util.PingTracker;
 import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.FireworkRocketEntityAccessor;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.AttackCooldownTracker;
 import bep.hax.util.ChestPieces;
 import bep.hax.util.ChestSwapGlide;
@@ -1374,7 +1373,7 @@ public class ElytraMace extends Module {
 
     private void fence(SwapManager swaps) {
         if (!this.mc.player.isUsingItem()) {
-            swaps.hold(this, ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot(), 22, true, 2);
+            swaps.hold(this, this.mc.player.getInventory().selectedSlot, 22, true, 2);
         }
     }
 
@@ -1384,7 +1383,7 @@ public class ElytraMace extends Module {
             this.pairSlot = slot;
             return true;
         } else {
-            int selected = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+            int selected = this.mc.player.getInventory().selectedSlot;
             int from = ChestPieces.isChestArmor(this.mc.player.getInventory().getStack(selected)) ? selected : this.plateInventorySlot();
             if (from < 0) {
                 return false;

@@ -12,16 +12,56 @@ import bep.hax.gui.theme.style.Tones;
 import bep.hax.util.Lang;
 import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
 import meteordevelopment.meteorclient.gui.renderer.packer.GuiTexture;
-import meteordevelopment.meteorclient.gui.widgets.pressable.WConfirmedButton;
+import meteordevelopment.meteorclient.gui.widgets.pressable.WButton;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 
-public class WBepConfirmedButton extends WConfirmedButton implements BepWidget {
+/**
+ * Confirm-on-second-press button. Meteor only ships WConfirmedButton from 1.21.8 on,
+ * so the confirmation state lives here and the widget extends the plain WButton.
+ */
+public class WBepConfirmedButton extends WButton implements BepWidget {
     private final Touch touch = new Touch();
     private final Color ink = new Color();
     private double armed;
+    protected boolean pressedOnce;
+    protected String confirmText;
 
     public WBepConfirmedButton(String text, String confirmText, GuiTexture texture) {
-        super(text, confirmText, texture);
+        super(text, texture);
+        this.confirmText = confirmText;
+    }
+
+    @Override
+    public boolean onMouseClicked(double mouseX, double mouseY, int button, boolean used) {
+        boolean pressed = super.onMouseClicked(mouseX, mouseY, button, used);
+        if (!pressed) {
+            this.pressedOnce = false;
+            this.invalidate();
+        }
+
+        return pressed;
+    }
+
+    @Override
+    public boolean onMouseReleased(double mouseX, double mouseY, int button) {
+        if (this.pressed && this.pressedOnce) {
+            super.onMouseReleased(mouseX, mouseY, button);
+        }
+
+        this.pressedOnce = this.pressed;
+        this.invalidate();
+        this.pressed = false;
+        return false;
+    }
+
+    @Override
+    public String getText() {
+        return this.pressedOnce ? this.confirmText : this.text;
+    }
+
+    public void set(String text, String confirmText) {
+        super.set(text);
+        this.confirmText = confirmText;
     }
 
     protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
