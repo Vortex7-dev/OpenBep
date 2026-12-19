@@ -334,11 +334,11 @@ public class VisualRangeNotifier extends Module {
             if (entity instanceof PlayerEntity player && player != this.mc.player) {
                 UUID uuid = player.getUuid();
                 currentPlayers.add(uuid);
-                this.uuidNameCache.put(uuid, player.getGameProfile().name());
+                this.uuidNameCache.put(uuid, player.getGameProfile().getName());
                 if ((Boolean)this.playerEnter.get()
                     && !this.trackedPlayers.contains(uuid)
                     && (!(Boolean)this.ignoreFriends.get() || !Friends.get().isFriend(player))) {
-                    String name = player.getGameProfile().name();
+                    String name = player.getGameProfile().getName();
                     int x = MathHelper.floor(player.getX());
                     int y = MathHelper.floor(player.getY());
                     int z = MathHelper.floor(player.getZ());
@@ -374,7 +374,7 @@ public class VisualRangeNotifier extends Module {
                         PlayerListEntry entry = this.mc.getNetworkHandler() != null ? this.mc.getNetworkHandler().getPlayerListEntry(uuid) : null;
                         if (entry != null) {
                             GameProfile profile = entry.getProfile();
-                            if (Friends.get().get(profile.name()) != null) {
+                            if (Friends.get().get(profile.getName()) != null) {
                                 continue;
                             }
                         }
@@ -452,7 +452,7 @@ public class VisualRangeNotifier extends Module {
             Vec3d pos = new Vec3d(packet.getX(), packet.getY(), packet.getZ());
             PlayerEntity nearest = this.findNearestPlayer(pos);
             if (nearest != null) {
-                String name = nearest.getGameProfile().name();
+                String name = nearest.getGameProfile().getName();
                 int x = MathHelper.floor(pos.x);
                 int y = MathHelper.floor(pos.y);
                 int z = MathHelper.floor(pos.z);
@@ -485,7 +485,7 @@ public class VisualRangeNotifier extends Module {
                 int id = (Integer)var4.next();
                 Entity entity = this.mc.world.getEntityById(id);
                 if (entity instanceof EndCrystalEntity) {
-                    this.pendingPops.add(new VisualRangeNotifier.PendingPop(entity.getEntityPos(), now + 20L));
+                    this.pendingPops.add(new VisualRangeNotifier.PendingPop(entity.getPos(), now + 20L));
                 }
             }
         }
@@ -503,7 +503,7 @@ public class VisualRangeNotifier extends Module {
                 iterator.remove();
                 Vec3d pos = pending.pos();
                 PlayerEntity nearest = this.findNearestPlayer(pos);
-                String name = nearest != null ? nearest.getGameProfile().name() : "Unknown";
+                String name = nearest != null ? nearest.getGameProfile().getName() : "Unknown";
                 int x = MathHelper.floor(pos.x);
                 int y = MathHelper.floor(pos.y);
                 int z = MathHelper.floor(pos.z);
@@ -535,7 +535,7 @@ public class VisualRangeNotifier extends Module {
             if ((Boolean)this.anchorPlace.get()) {
                 Vec3d center = Vec3d.ofCenter(pos);
                 PlayerEntity nearest = this.findNearestPlayer(center);
-                String name = nearest != null ? nearest.getGameProfile().name() : "Unknown";
+                String name = nearest != null ? nearest.getGameProfile().getName() : "Unknown";
                 if ((Boolean)this.chatNotify.get()) {
                     MsgUtil.sendMsg(
                         Lang.f(
@@ -570,7 +570,7 @@ public class VisualRangeNotifier extends Module {
         } else if (!isAnchor && this.trackedAnchors.remove(pos) && (Boolean)this.anchorPop.get()) {
             Vec3d centerx = Vec3d.ofCenter(pos);
             PlayerEntity nearestx = this.findNearestPlayer(centerx);
-            String namex = nearestx != null ? nearestx.getGameProfile().name() : "Unknown";
+            String namex = nearestx != null ? nearestx.getGameProfile().getName() : "Unknown";
             if ((Boolean)this.chatNotify.get()) {
                 MsgUtil.sendMsg(
                     Lang.f(
@@ -617,7 +617,7 @@ public class VisualRangeNotifier extends Module {
             if (entity instanceof PlayerEntity player
                 && (!(Boolean)this.pvpIgnoreSelf.get() || player != this.mc.player)
                 && (!(Boolean)this.ignoreFriends.get() || !Friends.get().isFriend(player))) {
-                double dist = player.getEntityPos().distanceTo(pos);
+                double dist = player.getPos().distanceTo(pos);
                 if (dist <= maxRange && dist < nearestDist) {
                     nearest = player;
                     nearestDist = dist;
@@ -683,7 +683,7 @@ public class VisualRangeNotifier extends Module {
             this.mc
                 .getSoundManager()
                 .play(
-                    PositionedSoundInstance.ui(
+                    PositionedSoundInstance.master(
                         (SoundEvent)((List)this.sound.get()).getFirst(),
                         ((Double)this.soundPitch.get()).floatValue(),
                         ((Double)this.soundVolume.get()).floatValue()
@@ -695,7 +695,7 @@ public class VisualRangeNotifier extends Module {
     private void sendDiscordAsync(String title, String message) {
         String url = BepSettings.discordWebhookUrl();
         String ping = BepSettings.discordPingId().isEmpty() ? null : BepSettings.discordPingId();
-        String sender = this.mc.player != null ? this.mc.player.getGameProfile().name() : "Unknown";
+        String sender = this.mc.player != null ? this.mc.player.getGameProfile().getName() : "Unknown";
         MeteorExecutor.execute(() -> Utils.sendWebhook(url, title, message, ping, sender));
     }
 
@@ -718,7 +718,7 @@ public class VisualRangeNotifier extends Module {
         if (this.mc.getNetworkHandler() != null) {
             PlayerListEntry entry = this.mc.getNetworkHandler().getPlayerListEntry(uuid);
             if (entry != null) {
-                return entry.getProfile().name();
+                return entry.getProfile().getName();
             }
         }
 

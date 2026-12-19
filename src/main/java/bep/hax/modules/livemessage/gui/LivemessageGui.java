@@ -17,9 +17,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.client.gui.Click;
 import net.minecraft.text.Text;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -163,14 +160,14 @@ public class LivemessageGui extends Screen {
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
-    public boolean mouseDragged(Click click, double deltaX, double deltaY) {
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
         if (this.activeWindow != null) {
-            int virtualX = (int)(click.x() / (Double)LiveMessage.INSTANCE.guiScale.get());
-            int virtualY = (int)(click.y() / (Double)LiveMessage.INSTANCE.guiScale.get());
+            int virtualX = (int)(mouseX / (Double)LiveMessage.INSTANCE.guiScale.get());
+            int virtualY = (int)(mouseY / (Double)LiveMessage.INSTANCE.guiScale.get());
             this.activeWindow.handleMouseDrag(virtualX, virtualY);
         }
 
-        return super.mouseDragged(click, deltaX, deltaY);
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
     }
 
     public void mouseMoved(double mouseX, double mouseY) {
@@ -183,12 +180,11 @@ public class LivemessageGui extends Screen {
         super.mouseMoved(mouseX, mouseY);
     }
 
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (!liveWindows.isEmpty()) {
             double guiScale = (Double)LiveMessage.INSTANCE.guiScale.get();
-            int virtualX = (int)(click.x() / guiScale);
-            int virtualY = (int)(click.y() / guiScale);
-            int button = click.button();
+            int virtualX = (int)(mouseX / guiScale);
+            int virtualY = (int)(mouseY / guiScale);
             LiveWindow clickedWindow = null;
 
             for (int i = liveWindows.size() - 1; i >= 0; i--) {
@@ -211,42 +207,42 @@ public class LivemessageGui extends Screen {
             }
         }
 
-        return super.mouseClicked(click, doubled);
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
-    public boolean mouseReleased(Click click) {
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (this.activeWindow != null) {
-            int virtualX = (int)(click.x() / (Double)LiveMessage.INSTANCE.guiScale.get());
-            int virtualY = (int)(click.y() / (Double)LiveMessage.INSTANCE.guiScale.get());
-            this.activeWindow.mouseReleased(virtualX, virtualY, click.button());
+            int virtualX = (int)(mouseX / (Double)LiveMessage.INSTANCE.guiScale.get());
+            int virtualY = (int)(mouseY / (Double)LiveMessage.INSTANCE.guiScale.get());
+            this.activeWindow.mouseReleased(virtualX, virtualY, button);
             this.activeWindow = null;
         }
 
-        return super.mouseReleased(click);
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (!liveWindows.isEmpty()) {
             LiveWindow activeWindow = liveWindows.get(liveWindows.size() - 1);
-            activeWindow.handleKeyInput(input);
-            activeWindow.keyTyped('\u0000', input.key());
+            activeWindow.handleKeyInput(keyCode, modifiers);
+            activeWindow.keyTyped('\u0000', keyCode);
         }
 
         if (this.isAnyTextFieldFocused()) {
-            return input.key() == 256 ? super.keyPressed(input) : true;
+            return keyCode == 256 ? super.keyPressed(keyCode, scanCode, modifiers) : true;
         } else {
-            return super.keyPressed(input);
+            return super.keyPressed(keyCode, scanCode, modifiers);
         }
     }
 
-    public boolean charTyped(CharInput input) {
+    public boolean charTyped(char chr, int modifiers) {
         if (!liveWindows.isEmpty()) {
             LiveWindow activeWindow = liveWindows.get(liveWindows.size() - 1);
-            activeWindow.handleCharInput(input);
-            activeWindow.keyTyped((char)input.codepoint(), 0);
+            activeWindow.handleCharInput(chr);
+            activeWindow.keyTyped(chr, 0);
         }
 
-        return this.isAnyTextFieldFocused() ? true : super.charTyped(input);
+        return this.isAnyTextFieldFocused() ? true : super.charTyped(chr, modifiers);
     }
 
     public static boolean newMessage(String username, String message, boolean sentByMe) {

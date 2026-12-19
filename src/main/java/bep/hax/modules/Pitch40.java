@@ -783,7 +783,7 @@ public class Pitch40 extends Module {
     }
 
     private boolean steerEconomy() {
-        Vec3d position = this.mc.player.getEntityPos();
+        Vec3d position = this.mc.player.getPos();
         Vec3d velocity = this.economyPosition == null ? null : position.subtract(this.economyPosition);
         this.economyPosition = position;
         if (velocity != null && !(velocity.length() > 40.0)) {
@@ -947,7 +947,7 @@ public class Pitch40 extends Module {
     }
 
     private void trackGlideCycle() {
-        Vec3d position = this.mc.player.getEntityPos();
+        Vec3d position = this.mc.player.getPos();
         if (this.lastGlidePosition != null) {
             this.blocksSinceRocket = this.blocksSinceRocket + position.subtract(this.lastGlidePosition).horizontalLength();
         }

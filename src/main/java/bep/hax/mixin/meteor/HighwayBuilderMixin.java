@@ -345,7 +345,7 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
                     && this.dir != null
                     && this.input != null
                     && MeteorClient.mc.player.input == this.input) {
-                    Vec3d p = MeteorClient.mc.player.getEntityPos();
+                    Vec3d p = MeteorClient.mc.player.getPos();
                     Vec3d v = MeteorClient.mc.player.getVelocity();
                     double laneX = Math.floor(this.start.x) + 0.5;
                     double laneZ = Math.floor(this.start.z) + 0.5;

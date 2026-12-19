@@ -393,16 +393,15 @@ public class ElytraSwap extends Module {
             DeepSwapManager deep = DeepSwapManager.getInstance();
             if (this.newElytraOriginalSlot >= 9 && !deep.hasStage(this)) {
                 if (ItemStack.areEqual(this.mc.player.getInventory().getStack(this.hotbarSlotUsed), this.hotbarOriginalItem)
-                    && ItemStack.shouldSkipHandAnimationOnSwap(
-                        this.mc.player.getInventory().getStack(this.newElytraOriginalSlot),
-                        this.equipmentTakenOff,
-                        type -> type == DataComponentTypes.DAMAGE
+                    && ItemStack.areItemsEqual(
+                        this.mc.player.getInventory().getStack(this.newElytraOriginalSlot).copyWithCount(1),
+                        this.equipmentTakenOff.copyWithCount(1)
                     )
                     && returnedDurabilityMatches(
                         this.mc.player.getInventory().getStack(this.newElytraOriginalSlot).getDamage(), this.equipmentTakenOff.getDamage()
                     )
-                    && ItemStack.shouldSkipHandAnimationOnSwap(
-                        this.mc.player.getEquippedStack(EquipmentSlot.CHEST), this.equipmentToEquip, type -> type == DataComponentTypes.DAMAGE
+                    && ItemStack.areItemsEqual(
+                        this.mc.player.getEquippedStack(EquipmentSlot.CHEST).copyWithCount(1), this.equipmentToEquip.copyWithCount(1)
                     )) {
                     this.clearEquipmentStage();
                     return true;
@@ -412,8 +411,8 @@ public class ElytraSwap extends Module {
                 }
             } else {
                 ItemStack returned = this.mc.player.getInventory().getStack(this.hotbarSlotUsed);
-                if (!ItemStack.shouldSkipHandAnimationOnSwap(
-                        this.mc.player.getEquippedStack(EquipmentSlot.CHEST), this.equipmentToEquip, type -> type == DataComponentTypes.DAMAGE
+                if (!ItemStack.areItemsEqual(
+                        this.mc.player.getEquippedStack(EquipmentSlot.CHEST).copyWithCount(1), this.equipmentToEquip.copyWithCount(1)
                     )
                     || !ItemStack.shouldSkipHandAnimationOnSwap(returned, this.equipmentTakenOff, type -> type == DataComponentTypes.DAMAGE)
                     || !returnedDurabilityMatches(returned.getDamage(), this.equipmentTakenOff.getDamage())) {

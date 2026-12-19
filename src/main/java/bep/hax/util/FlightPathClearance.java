@@ -1,5 +1,6 @@
 package bep.hax.util;
 
+import java.util.stream.StreamSupport;
 import java.util.List;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
@@ -26,14 +27,14 @@ public final class FlightPathClearance {
     public static boolean isClear(PlayerEntity player, World level, Vec3d offset, Vec3d displacement) {
         return player != null
                 && level != null
-                && player.getEntityWorld() == level
+                && player.getWorld() == level
                 && validDisplacement(offset)
                 && validDisplacement(displacement)
                 && validDisplacement(offset.add(displacement))
             ? probe(
                     player.getBoundingBox().offset(offset),
                     displacement,
-                    query -> Entity.findCollisions(player, level, query),
+                    query -> StreamSupport.stream(level.getBlockCollisions(player, query).spliterator(), false).toList(),
                     level.getChunkManager()::isChunkLoaded
                 )
                 == FlightPathClearance.Corridor.CLEAR
@@ -41,8 +42,8 @@ public final class FlightPathClearance {
     }
 
     public static FlightPathClearance.Corridor probe(PlayerEntity player, World level, Vec3d displacement) {
-        return player != null && level != null && player.getEntityWorld() == level
-            ? probe(player.getBoundingBox(), displacement, query -> Entity.findCollisions(player, level, query), level.getChunkManager()::isChunkLoaded)
+        return player != null && level != null && player.getWorld() == level
+            ? probe(player.getBoundingBox(), displacement, query -> StreamSupport.stream(level.getBlockCollisions(player, query).spliterator(), false).toList(), level.getChunkManager()::isChunkLoaded)
             : FlightPathClearance.Corridor.UNKNOWN;
     }
 

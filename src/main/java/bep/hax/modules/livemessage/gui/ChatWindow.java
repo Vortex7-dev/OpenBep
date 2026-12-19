@@ -271,12 +271,12 @@ public class ChatWindow extends LiveWindow {
         } else if (keyCode == 267) {
             this.chatScrollPosition = MathHelper.clamp(this.chatScrollPosition + 10, 0, Math.max(this.chatHistory.size() - 1, 0));
         } else {
-            if (keyCode != 0 && this.lastKeyInput != null) {
-                this.inputField.keyPressed(this.lastKeyInput);
+            if (keyCode != 0) {
+                this.inputField.keyPressed(this.lastKeyCode, 0, this.lastKeyModifiers);
             }
 
-            if (typedChar != 0 && this.lastCharInput != null) {
-                this.inputField.charTyped(this.lastCharInput);
+            if (typedChar != 0) {
+                this.inputField.charTyped(this.lastChar, 0);
             }
         }
 

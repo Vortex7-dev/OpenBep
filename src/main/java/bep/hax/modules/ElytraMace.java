@@ -544,8 +544,8 @@ public class ElytraMace extends Module {
 
     private void beginDive(LivingEntity picked) {
         this.target = picked;
-        this.diveStart = this.mc.player.getEntityPos();
-        this.targetPos = picked.getEntityPos();
+        this.diveStart = this.mc.player.getPos();
+        this.targetPos = picked.getPos();
         this.dropped = false;
         this.clearSeen = false;
         this.unreachableTicks = 0;
@@ -776,8 +776,8 @@ public class ElytraMace extends Module {
 
     private void observeTarget() {
         PositionInterpolator lerp = this.target.getInterpolator();
-        Vec3d server = lerp != null ? lerp.getLerpedPos() : this.target.getEntityPos();
-        Vec3d step = this.target.getEntityPos().subtract(this.target.lastX, this.target.lastY, this.target.lastZ);
+        Vec3d server = lerp != null ? lerp.getLerpedPos() : this.target.getPos();
+        Vec3d step = this.target.getPos().subtract(this.target.lastX, this.target.lastY, this.target.lastZ);
         this.track
             .observe(
                 this.target.getId(),
@@ -967,7 +967,7 @@ public class ElytraMace extends Module {
                     && !swaps.isForeignSession(this, 21)
                     && !DeepSwapManager.getInstance().isReservedByOther(this, maceSlot)) {
                     DivePlanner.Box judged = toBox(box).shrink(Math.min(lag, 0.1));
-                    Vec3d feet = this.mc.player.getEntityPos();
+                    Vec3d feet = this.mc.player.getPos();
                     double[] eyes = GrimUtils.getPossibleEyeHeights(this.mc.player);
                     RotationUtils rotations = RotationUtils.getInstance();
                     boolean lastLookOn = DivePlanner.rayHits(
@@ -1029,7 +1029,7 @@ public class ElytraMace extends Module {
 
     private boolean aimAtClosest(DivePlanner.Box box, double reach) {
         RotationUtils rotations = RotationUtils.getInstance();
-        Vec3d feet = this.mc.player.getEntityPos();
+        Vec3d feet = this.mc.player.getPos();
         double[] eyes = GrimUtils.getPossibleEyeHeights(this.mc.player);
         if (DivePlanner.rayHits(box, feet.x, feet.y, feet.z, rotations.getSentYaw(), rotations.getSentPitch(), reach, eyes)) {
             return true;
@@ -1101,7 +1101,7 @@ public class ElytraMace extends Module {
             this.finish("landed");
         } else {
             if (this.targetValid()) {
-                this.targetPos = this.target.getEntityPos();
+                this.targetPos = this.target.getPos();
                 this.observeTarget();
             }
 
@@ -1244,7 +1244,7 @@ public class ElytraMace extends Module {
 
             if (steered) {
                 DivePlanner.Box next = course[1];
-                Vec3d here = this.mc.player.getEntityPos();
+                Vec3d here = this.mc.player.getPos();
                 Vec3d to = new Vec3d(next.centerX() - here.x, 0.0, next.centerZ() - here.z);
                 float yaw = to.lengthSquared() < 1.0E-4 ? this.mc.player.getYaw() : RotationUtils.getRotationsTo(here, here.add(to))[0];
                 this.look(yaw, high && !this.blockedAhead() ? 0.0F : ((Double)this.recoverPitch.get()).floatValue());
@@ -1277,7 +1277,7 @@ public class ElytraMace extends Module {
     }
 
     private float escapeYaw() {
-        Vec3d here = this.mc.player.getEntityPos();
+        Vec3d here = this.mc.player.getPos();
         Vec3d velocity = this.mc.player.getVelocity();
         Vec3d along = new Vec3d(velocity.x, 0.0, velocity.z);
 

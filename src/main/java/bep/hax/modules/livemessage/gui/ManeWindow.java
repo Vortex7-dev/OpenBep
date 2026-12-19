@@ -262,12 +262,12 @@ public class ManeWindow extends LiveWindow {
         } else if (keyCode == 267) {
             listScrollPosition = Math.min(maxScroll, listScrollPosition + 10);
         } else {
-            if (keyCode != 0 && this.lastKeyInput != null) {
-                searchField.keyPressed(this.lastKeyInput);
+            if (keyCode != 0) {
+                searchField.keyPressed(this.lastKeyCode, 0, this.lastKeyModifiers);
             }
 
-            if (typedChar != 0 && this.lastCharInput != null) {
-                searchField.charTyped(this.lastCharInput);
+            if (typedChar != 0) {
+                searchField.charTyped(this.lastChar, 0);
             }
         }
 
@@ -387,9 +387,9 @@ public class ManeWindow extends LiveWindow {
         if (MinecraftClient.getInstance().getNetworkHandler() != null) {
             for (PlayerListEntry entry : MinecraftClient.getInstance().getNetworkHandler().getPlayerList()) {
                 GameProfile gameProfile = entry.getProfile();
-                UUID uuid = gameProfile.id();
+                UUID uuid = gameProfile.getId();
                 if (!uuid.equals(MinecraftClient.getInstance().player.getUuid())) {
-                    onlinePlayers.put(uuid, gameProfile.name());
+                    onlinePlayers.put(uuid, gameProfile.getName());
                 }
             }
         }

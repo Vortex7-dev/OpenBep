@@ -716,14 +716,14 @@ public class TrailFollower extends Module {
                                         baritoneTarget = new Vec3d(this.goalX, this.mc.player.getY(), this.goalZ);
                                     } else {
                                         baritoneTarget = Utils.positionInDirection(
-                                            this.mc.player.getEntityPos(), this.targetYaw, (Double)this.pathDistance.get()
+                                            this.mc.player.getPos(), this.targetYaw, (Double)this.pathDistance.get()
                                         );
                                     }
 
                                     this.setNetherGoal((int)baritoneTarget.x, (int)baritoneTarget.z);
                                 } else {
                                     Vec3d targetPos = Utils.positionInDirection(
-                                        this.mc.player.getEntityPos(), this.targetYaw, (Double)this.pathDistance.get()
+                                        this.mc.player.getPos(), this.targetYaw, (Double)this.pathDistance.get()
                                     );
                                     BaritoneAPI.getProvider()
                                         .getPrimaryBaritone()
@@ -1356,7 +1356,7 @@ public class TrailFollower extends Module {
         String message = String.format(template, args);
         String url = BepSettings.discordWebhookUrl();
         if ((Boolean)this.discordWebhook.get() && !url.isEmpty()) {
-            String playerName = this.mc.player != null ? this.mc.player.getGameProfile().name() : "unknown";
+            String playerName = this.mc.player != null ? this.mc.player.getGameProfile().getName() : "unknown";
             MeteorExecutor.execute(() -> Utils.sendWebhook(url, "TrailFollower", message, null, playerName));
         }
     }

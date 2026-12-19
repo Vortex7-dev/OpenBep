@@ -503,7 +503,7 @@ public class GrimScaffold extends Module {
 
     private List<BlockPos> getPlacementPositions() {
         List<BlockPos> positions = new ArrayList<>();
-        Vec3d playerPos = this.mc.player.getEntityPos();
+        Vec3d playerPos = this.mc.player.getPos();
         Vec3d velocity = this.mc.player.getVelocity();
         Vec3d predictedPos = playerPos;
         if ((Boolean)this.velocityPredict.get() && Math.abs(velocity.y) > 0.1) {

@@ -66,7 +66,7 @@ public final class EmoteEffectsRunner {
             }
 
             EmotePose pose = instance.sample(0.0F);
-            Vec3d origin = player.getEntityPos();
+            Vec3d origin = player.getPos();
             float bodyYaw = player.bodyYaw;
             float tick = instance.ticks();
             if (fx.prop() != null && dropped == null && fx.dropTick() >= 0.0F && tick >= fx.dropTick()) {

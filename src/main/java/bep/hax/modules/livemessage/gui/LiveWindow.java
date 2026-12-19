@@ -4,8 +4,6 @@ import bep.hax.util.Lang;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
 import net.minecraft.util.Identifier;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -38,8 +36,9 @@ public class LiveWindow {
     public TextRenderer fontRenderer;
     protected MinecraftClient mc;
     protected List<LiveWindow.LiveButton> liveButtons = new ArrayList<>();
-    protected KeyInput lastKeyInput;
-    protected CharInput lastCharInput;
+    protected int lastKeyCode;
+    protected int lastKeyModifiers;
+    protected char lastChar;
 
     public LiveWindow() {
         this.mc = MinecraftClient.getInstance();
@@ -96,12 +95,13 @@ public class LiveWindow {
         }
     }
 
-    public void handleKeyInput(KeyInput input) {
-        this.lastKeyInput = input;
+    public void handleKeyInput(int keyCode, int modifiers) {
+        this.lastKeyCode = keyCode;
+        this.lastKeyModifiers = modifiers;
     }
 
-    public void handleCharInput(CharInput input) {
-        this.lastCharInput = input;
+    public void handleCharInput(char chr) {
+        this.lastChar = chr;
     }
 
     protected void onClose() {

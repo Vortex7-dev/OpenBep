@@ -26,7 +26,6 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.EntityTypeListSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.passive.AbstractNautilusEntity;
 import net.minecraft.util.Hand;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -688,7 +687,7 @@ public class AutoBreed extends Module {
             return false;
         } else if (animal instanceof OcelotEntity ocelot && !ocelot.isTrusting()) {
             return false;
-        } else if ((animal instanceof WolfEntity || animal instanceof CatEntity || animal instanceof AbstractNautilusEntity)
+        } else if ((animal instanceof WolfEntity || animal instanceof CatEntity)
             && animal.getHealth() < animal.getMaxHealth()) {
             return false;
         } else if (!(
@@ -713,7 +712,7 @@ public class AutoBreed extends Module {
                 }
             }
 
-            return !this.mc.player.isSneaking() || !(animal instanceof AbstractHorseEntity) && !(animal instanceof AbstractNautilusEntity);
+            return !this.mc.player.isSneaking() || !(animal instanceof AbstractHorseEntity);
         } else {
             return false;
         }

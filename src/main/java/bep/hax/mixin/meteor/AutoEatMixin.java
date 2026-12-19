@@ -253,7 +253,11 @@ public abstract class AutoEatMixin {
                 MeteorClient.EVENT_BUS.unsubscribe(this);
 
                 for (Class<? extends Module> k : this.wasAura) {
-                    Modules.get().get(k).enable();
+                    Module m = Modules.get().get(k);
+                    // 1.21.8 Meteor has no enable(): toggle only when it is off.
+                    if (m != null && !m.isActive()) {
+                        m.toggle();
+                    }
                 }
 
                 this.wasAura.clear();

@@ -6,7 +6,7 @@ import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
-import net.minecraft.entity.PlayerLikeEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,7 +22,7 @@ public abstract class PlayerEntityRendererMixin {
         method = {"updateRenderState"},
         at = {@At("TAIL")}
     )
-    private void bephax$stableBouncePose(PlayerLikeEntity entity, PlayerEntityRenderState state, float partialTicks, CallbackInfo ci) {
+    private void bephax$stableBouncePose(PlayerEntity entity, PlayerEntityRenderState state, float partialTicks, CallbackInfo ci) {
         if (entity == MeteorClient.mc.player) {
             ElytraBounce elytraBounce = (ElytraBounce)Modules.get().get(ElytraBounce.class);
             if (elytraBounce != null && elytraBounce.isBounceRenderStabilized()) {

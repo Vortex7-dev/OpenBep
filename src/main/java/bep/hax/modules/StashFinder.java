@@ -637,7 +637,7 @@ public class StashFinder extends Module {
     private void onEntityAdded(EntityAddedEvent event) {
         if (this.mc.player != null && this.mc.world != null) {
             Entity entity = event.entity;
-            if (entity.getEntityWorld() == this.mc.world) {
+            if (entity.getWorld() == this.mc.world) {
                 ItemFrameEntity frame = entity instanceof ItemFrameEntity f && this.frameMode.get() != StashFinder.FrameMode.Off ? f : null;
                 ContainerKind kind = frame == null ? this.entityKind(entity) : null;
                 if (frame != null || kind != null) {
@@ -653,7 +653,7 @@ public class StashFinder extends Module {
                                     this.pendingPearls
                                         .put(
                                             entity.getUuid(),
-                                            new StashFinder.PendingPearl(entity, entity.getEntityPos(), pos, dimension, this.tickCounter + 60)
+                                            new StashFinder.PendingPearl(entity, entity.getPos(), pos, dimension, this.tickCounter + 60)
                                         );
                                 } else {
                                     this.addEntityHit(entity.getUuid(), pos, dimension, kind);
@@ -1031,7 +1031,7 @@ public class StashFinder extends Module {
             if (this.chimeDelay-- <= 0) {
                 this.mc
                     .getSoundManager()
-                    .play(PositionedSoundInstance.ui(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F + this.chimeStep * 0.2F, ((Double)this.soundVolume.get()).floatValue()));
+                    .play(PositionedSoundInstance.master(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F + this.chimeStep * 0.2F, ((Double)this.soundVolume.get()).floatValue()));
                 this.chimeDelay = 3;
                 if (++this.chimeStep >= 3) {
                     this.chimeStep = -1;
@@ -1086,7 +1086,7 @@ public class StashFinder extends Module {
                 Entry<UUID, StashFinder.PendingFrame> entry = it.next();
                 StashFinder.PendingFrame frame = entry.getValue();
                 if (this.mc.world == null
-                    || frame.entity().getEntityWorld() != this.mc.world
+                    || frame.entity().getWorld() != this.mc.world
                     || frame.entity().isRemoved()
                     || !this.mc.world.isPosLoaded(frame.entity().getBlockPos())) {
                     it.remove();
@@ -1109,7 +1109,7 @@ public class StashFinder extends Module {
                 Entry<UUID, StashFinder.PendingPearl> entry = it.next();
                 StashFinder.PendingPearl pearl = entry.getValue();
                 if (this.mc.world == null
-                    || pearl.entity().getEntityWorld() != this.mc.world
+                    || pearl.entity().getWorld() != this.mc.world
                     || pearl.entity().isRemoved()
                     || !this.mc.world.isPosLoaded(pearl.entity().getBlockPos())) {
                     it.remove();
@@ -2022,7 +2022,7 @@ public class StashFinder extends Module {
                             StashChunk stash = cluster.merged();
                             return StashFinder.this.mc
                                 .player
-                                .getEntityPos()
+                                .getPos()
                                 .squaredDistanceTo(stash.anchorX, StashFinder.this.mc.player.getY(), stash.anchorZ);
                         }
                     }

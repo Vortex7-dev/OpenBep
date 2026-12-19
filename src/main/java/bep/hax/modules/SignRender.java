@@ -294,7 +294,7 @@ public class SignRender extends Module {
 
     private void collectSigns() {
         this.allSigns.clear();
-        Vec3d playerPos = this.mc.player.getEntityPos();
+        Vec3d playerPos = this.mc.player.getPos();
         double maxDist = (Double)this.maxDistance.get();
         List<SignRender.SignRenderData> tempSignList = new ArrayList<>();
 
@@ -348,7 +348,7 @@ public class SignRender extends Module {
 
     private void updateSignPositions() {
         if (this.mc.player != null) {
-            Vec3d playerPos = this.mc.player.getEntityPos();
+            Vec3d playerPos = this.mc.player.getPos();
 
             for (SignRender.SignRenderData sign : this.allSigns) {
                 sign.distance = playerPos.distanceTo(sign.worldPos);

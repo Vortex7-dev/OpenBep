@@ -3,7 +3,6 @@ package bep.hax.util;
 import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import meteordevelopment.meteorclient.MeteorClient;
-import net.minecraft.component.type.AttackRangeComponent;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.EndCrystalEntity;
 import net.minecraft.item.ItemStack;
@@ -14,7 +13,6 @@ import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.component.DataComponentTypes;
 
 public final class VanillaCrystalAttack {
     private static boolean active;
@@ -64,7 +62,7 @@ public final class VanillaCrystalAttack {
             Vec3d direction = RotationUtils.getRotationVector(rotation.getServerPitch(), rotation.getServerYaw())
                 .multiply(MeteorClient.mc.player.getEntityInteractionRange());
             Box box = target.getBoundingBox();
-            Vec3d base = MeteorClient.mc.player.getEntityPos();
+            Vec3d base = MeteorClient.mc.player.getPos();
 
             for (double height : GrimUtils.getPossibleEyeHeights(MeteorClient.mc.player)) {
                 Vec3d eye = base.add(0.0, height, 0.0);
@@ -155,27 +153,21 @@ public final class VanillaCrystalAttack {
     }
 
     private static boolean permitted(ItemStack stack, Entity target) {
-        if (stack.isItemEnabled(MeteorClient.mc.world.getEnabledFeatures()) && !stack.contains(DataComponentTypes.PIERCING_WEAPON)) {
-            AttackRangeComponent range = (AttackRangeComponent)stack.get(DataComponentTypes.ATTACK_RANGE);
-            if (range == null) {
-                return true;
-            } else {
-                RotationUtils rotation = RotationUtils.getInstance();
-                Vec3d eye = MeteorClient.mc.player.getEyePos();
-                Box box = target.getBoundingBox();
-                if (box.contains(eye)) {
-                    return range.isWithinRange(MeteorClient.mc.player, eye);
-                } else {
-                    Vec3d end = eye.add(
-                        RotationUtils.getRotationVector(rotation.getServerPitch(), rotation.getServerYaw())
-                            .multiply(range.getEffectiveMaxRange(MeteorClient.mc.player) + 1.0F)
-                    );
-                    return box.raycast(eye, end).map(hit -> range.isWithinRange(MeteorClient.mc.player, hit)).orElse(false);
-                }
-            }
-        } else {
+        // 1.21.8 has no attack-range or piercing-weapon components: the vanilla interaction range is the reach.
+        if (!stack.isItemEnabled(MeteorClient.mc.world.getEnabledFeatures())) {
             return false;
         }
+
+        RotationUtils rotation = RotationUtils.getInstance();
+        Vec3d eye = MeteorClient.mc.player.getEyePos();
+        Box box = target.getBoundingBox();
+        double reach = MeteorClient.mc.player.getEntityInteractionRange() + 1.0;
+        if (box.contains(eye)) {
+            return true;
+        }
+
+        Vec3d end = eye.add(RotationUtils.getRotationVector(rotation.getServerPitch(), rotation.getServerYaw()).multiply(reach));
+        return box.raycast(eye, end).isPresent();
     }
 
     public interface LocalAttackState {

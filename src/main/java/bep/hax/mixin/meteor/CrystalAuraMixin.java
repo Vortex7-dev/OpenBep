@@ -753,7 +753,7 @@ public abstract class CrystalAuraMixin extends Module {
     @Unique
     private boolean bephax$rayHits(Box box, double reach, float yaw, float pitch) {
         Vec3d dir = RotationUtils.getRotationVector(pitch, yaw);
-        Vec3d base = this.mc.player.getEntityPos();
+        Vec3d base = this.mc.player.getPos();
 
         for (double h : GrimUtils.getPossibleEyeHeights(this.mc.player)) {
             Vec3d eye = base.add(0.0, h, 0.0);

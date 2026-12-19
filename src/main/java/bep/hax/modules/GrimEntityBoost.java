@@ -179,7 +179,7 @@ public class GrimEntityBoost extends Module {
                 this.count = record(this.recentCounts, this.live);
                 this.spent = 0.0;
                 this.boostPending = this.count > 0 && (!(Boolean)this.airborneOnly.get() || !this.mc.player.isOnGround());
-                this.lastPos = this.mc.player.getEntityPos();
+                this.lastPos = this.mc.player.getPos();
             } else {
                 this.resetContact();
             }
@@ -322,7 +322,7 @@ public class GrimEntityBoost extends Module {
     }
 
     private Box contactBox(boolean currentOnly) {
-        Vec3d pos = this.mc.player.getEntityPos();
+        Vec3d pos = this.mc.player.getPos();
         Vec3d previous = !currentOnly && this.lastPos != null ? this.lastPos : pos;
         return GrimContactGeometry.entityContact(previous, pos, (float)this.mc.player.getAttributeValue(EntityAttributes.SCALE), this.movementThreshold());
     }

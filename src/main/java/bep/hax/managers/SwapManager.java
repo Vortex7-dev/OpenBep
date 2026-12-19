@@ -408,7 +408,7 @@ public class SwapManager {
                 && !(event.packet instanceof PlayerInteractBlockC2SPacket)
                 && !(event.packet instanceof ClientCommandC2SPacket)) {
                 if (event.packet instanceof PlayerActionC2SPacket packet
-                    && (packet.getAction() == Action.RELEASE_USE_ITEM || packet.getAction() == Action.STAB)) {
+                    && (packet.getAction() == Action.RELEASE_USE_ITEM)) {
                     this.actionConflict = true;
                     this.foreignConflict = true;
                 } else if (event.packet instanceof TeleportConfirmC2SPacket) {

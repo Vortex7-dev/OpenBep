@@ -56,7 +56,7 @@ public class DisconnectSound extends Module {
             this.mc
                 .getSoundManager()
                 .play(
-                    PositionedSoundInstance.ui(
+                    PositionedSoundInstance.master(
                         (SoundEvent)((List)this.sound.get()).getFirst(),
                         ((Double)this.soundPitch.get()).floatValue(),
                         ((Double)this.soundVolume.get()).floatValue()

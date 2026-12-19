@@ -635,7 +635,7 @@ public class ControlFly extends Module {
                                 this.controlBlocked = null;
                                 this.guardedDecided = this.guardedRocketAllowed = false;
                                 if ((Boolean)this.guardedTravel.get()) {
-                                    Vec3d position = this.mc.player.getEntityPos();
+                                    Vec3d position = this.mc.player.getPos();
                                     this.guardedVelocity = this.guardedPosition == null ? null : position.subtract(this.guardedPosition);
                                     this.guardedPosition = position;
                                 } else {
@@ -670,7 +670,7 @@ public class ControlFly extends Module {
                                 } else if (this.frozen) {
                                     if (this.reanchor) {
                                         this.reanchor = false;
-                                        this.wirePos = this.mc.player.getEntityPos();
+                                        this.wirePos = this.mc.player.getPos();
                                         this.pendingStep = null;
                                         this.ticksSinceSetback = 0;
                                         if (this.fireworkAttached() && ++this.recentSetbacks >= 3) {
@@ -1318,7 +1318,7 @@ public class ControlFly extends Module {
             }
 
             this.economyHoldRocket = false;
-            Vec3d pos = this.mc.player.getEntityPos();
+            Vec3d pos = this.mc.player.getPos();
             boolean sampled = this.porpoiseLastPos != null;
             Vec3d start = sampled ? pos.subtract(this.porpoiseLastPos) : this.mc.player.getVelocity();
             this.porpoiseLastPos = pos;

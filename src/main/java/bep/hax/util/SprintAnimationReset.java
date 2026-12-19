@@ -278,7 +278,7 @@ public final class SprintAnimationReset {
             return true;
         } else {
             int slot = SwapManager.getInstance().getServerSlot();
-            return slot < 0 || slot > 8 || this.player.getInventory().getStack(slot).contains(DataComponentTypes.PIERCING_WEAPON);
+            return slot < 0 || slot > 8 || false;
         }
     }
 

@@ -31,7 +31,6 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.component.type.AttackRangeComponent;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResult;
 import net.minecraft.entity.effect.StatusEffects;
@@ -1060,7 +1059,7 @@ public class MacroPlayer extends Module {
                         action.entityUuid,
                         Entity::getUuidAsString,
                         entityx -> entityx instanceof PlayerEntity,
-                        entityx -> entityx.getEntityPos().distanceTo(recorded)
+                        entityx -> entityx.getPos().distanceTo(recorded)
                     );
                     if (closest == null) {
                         this.stopEntityAction("recorded target is unavailable");
@@ -1080,9 +1079,8 @@ public class MacroPlayer extends Module {
                     Box box = closest.getBoundingBox();
                     double reach = this.mc.player.getEntityInteractionRange();
                     if (attack) {
-                        AttackRangeComponent attackRange = this.mc.player.getAttackRange();
-                        reach = Math.min(reach, (double)attackRange.getEffectiveMaxRange(this.mc.player));
-                        if (!closest.isAttackable() || !attackRange.isWithinRange(this.mc.player, box, 0.0)) {
+                        // 1.21.8 has no attack-range component: the interaction range is the reach.
+                        if (!closest.isAttackable() || !this.mc.player.canInteractWithEntity(closest, reach)) {
                             this.stopEntityAction("target is outside the current attack range");
                             return;
                         }
@@ -1109,7 +1107,7 @@ public class MacroPlayer extends Module {
                         this.mc.interactionManager.attackEntity(this.mc.player, closest);
                         this.mc.player.swingHand(Hand.MAIN_HAND);
                     } else {
-                        Vec3d hitx = action.entityHitLocation(closest.getEntityPos(), closest.getHeight());
+                        Vec3d hitx = action.entityHitLocation(closest.getPos(), closest.getHeight());
                         if (action.hasEntityHit
                             && (!hitx.isFinite() || !box.expand(1.0E-6).contains(hitx) || eye.squaredDistanceTo(hitx) > reach * reach)) {
                             this.stopEntityAction("recorded hit is outside the current hitbox or reach");

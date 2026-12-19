@@ -1126,16 +1126,8 @@ public class ChestTrackerModule extends Module {
                 return !(block instanceof DispenserBlock) && !(block instanceof DropperBlock) ? false : (Boolean)this.trackDispensers.get();
             }
         } else {
-            return block != Blocks.COPPER_CHEST
-                    && block != Blocks.EXPOSED_COPPER_CHEST
-                    && block != Blocks.WEATHERED_COPPER_CHEST
-                    && block != Blocks.OXIDIZED_COPPER_CHEST
-                    && block != Blocks.WAXED_COPPER_CHEST
-                    && block != Blocks.WAXED_EXPOSED_COPPER_CHEST
-                    && block != Blocks.WAXED_WEATHERED_COPPER_CHEST
-                    && block != Blocks.WAXED_OXIDIZED_COPPER_CHEST
-                ? (Boolean)this.trackChests.get()
-                : (Boolean)this.trackCopperChests.get();
+            // 1.21.8 has no copper chests: every chest follows the chest toggle.
+            return (Boolean)this.trackChests.get();
         }
     }
 

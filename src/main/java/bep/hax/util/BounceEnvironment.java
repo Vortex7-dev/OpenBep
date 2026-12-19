@@ -35,7 +35,7 @@ public final class BounceEnvironment {
 
     public static BounceEnvironment.Snapshot capture(PlayerEntity player, World level, BounceEnvironment.Surface previousSurface) {
         if (player != null && level != null) {
-            if (player.getEntityWorld() != level) {
+            if (player.getWorld() != level) {
                 return unsupported("player world changed");
             } else if (!player.isAlive()
                 || player.noClip

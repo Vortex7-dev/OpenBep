@@ -1150,7 +1150,7 @@ public class StashMover extends Module {
     private void findNextInputContainer() {
         this.currentContainer = inputContainers.stream()
             .filter(c -> !c.isEmpty && !c.skipped)
-            .min(Comparator.comparingDouble(c -> this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(c.pos))))
+            .min(Comparator.comparingDouble(c -> this.mc.player.getPos().distanceTo(Vec3d.ofCenter(c.pos))))
             .orElse(null);
         if (this.currentContainer == null) {
             if (!this.hasItemsToTransfer() && (!this.useEnderChest() || !this.hasItemsInEnderChest())) {
@@ -1158,7 +1158,7 @@ public class StashMover extends Module {
                 this.detectContainersInArea(inputAreaPos1, inputAreaPos2, true);
                 this.currentContainer = inputContainers.stream()
                     .filter(c -> !c.isEmpty && !c.skipped)
-                    .min(Comparator.comparingDouble(c -> this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(c.pos))))
+                    .min(Comparator.comparingDouble(c -> this.mc.player.getPos().distanceTo(Vec3d.ofCenter(c.pos))))
                     .orElse(null);
                 if (this.currentContainer != null) {
                     this.info("Found container after rescan", new Object[0]);
@@ -1223,7 +1223,7 @@ public class StashMover extends Module {
 
     private List<BlockPos> findValidStandingPositionsNear(BlockPos containerPos) {
         BlockPos otherHalf = this.getOtherHalf(containerPos);
-        Vec3d playerPos = this.mc.player.getEntityPos();
+        Vec3d playerPos = this.mc.player.getPos();
         int r = MathHelper.ceil(this.effectiveContainerReach());
 
         record Scored(BlockPos pos, double score) {
@@ -2403,10 +2403,10 @@ public class StashMover extends Module {
             this.waitingForPearl = true;
             this.lastPearlMessageTime = System.currentTimeMillis();
             this.pearlRetryCount = 0;
-            this.initialPlayerPos = this.mc.player.getEntityPos();
+            this.initialPlayerPos = this.mc.player.getPos();
         }
 
-        Vec3d currentPos = this.mc.player.getEntityPos();
+        Vec3d currentPos = this.mc.player.getPos();
         double distance = currentPos.distanceTo(this.initialPlayerPos);
         if (distance > 100.0) {
             if (this.isNearOutputArea()) {
@@ -2471,7 +2471,7 @@ public class StashMover extends Module {
             this.info("Stasis already armed (pearl at throw position), skipping reset", new Object[0]);
             this.resumeAfterPearlReset();
         } else {
-            double distance = this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(pickupPos));
+            double distance = this.mc.player.getPos().distanceTo(Vec3d.ofCenter(pickupPos));
             if (distance > 3.0) {
                 GoalBlock goal = new GoalBlock(pickupPos);
                 BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(goal);
@@ -2621,7 +2621,7 @@ public class StashMover extends Module {
                 }
 
                 BlockPos pickupPos = this.isGoingToInput ? (BlockPos)this.inputPearlPickupPos.get() : (BlockPos)this.outputPearlPickupPos.get();
-                double distance = this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(pickupPos));
+                double distance = this.mc.player.getPos().distanceTo(Vec3d.ofCenter(pickupPos));
                 if (distance > 1.0) {
                     GoalBlock goal = new GoalBlock(pickupPos);
                     BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(goal);
@@ -2640,7 +2640,7 @@ public class StashMover extends Module {
             throwPos = (BlockPos)this.outputPearlThrowPos.get();
         }
 
-        double distance = this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(throwPos));
+        double distance = this.mc.player.getPos().distanceTo(Vec3d.ofCenter(throwPos));
         if (distance <= 1.5) {
             this.cancelBaritone();
             this.lastBaritoneGoal = null;
@@ -2865,7 +2865,7 @@ public class StashMover extends Module {
                     return;
                 }
 
-                this.initialPlayerPos = this.mc.player.getEntityPos();
+                this.initialPlayerPos = this.mc.player.getPos();
                 this.info("Throwing pearl", new Object[0]);
                 this.mc.interactionManager.interactItem(this.mc.player, Hand.MAIN_HAND);
                 this.hasThrownPearl = true;
@@ -2931,7 +2931,7 @@ public class StashMover extends Module {
                 this.mc.options.sneakKey.setPressed(false);
                 Rotations.rotate(this.mc.player.getYaw(), this.mc.player.getPitch());
                 if (this.initialPlayerPos == null) {
-                    this.initialPlayerPos = this.mc.player.getEntityPos();
+                    this.initialPlayerPos = this.mc.player.getPos();
                 }
             }
         } else {
@@ -2943,7 +2943,7 @@ public class StashMover extends Module {
             this.mc.options.sprintKey.setPressed(false);
             Rotations.rotate(this.mc.player.getYaw(), this.mc.player.getPitch());
             if (System.currentTimeMillis() - this.pearlThrowTime > (Integer)this.pearlWaitTime.get() * 1000) {
-                double distance = this.mc.player.getEntityPos().distanceTo(this.initialPlayerPos);
+                double distance = this.mc.player.getPos().distanceTo(this.initialPlayerPos);
                 FindItemResult pearlCheck = InvUtils.find(new Item[]{Items.ENDER_PEARL});
                 boolean stillHasPearl = pearlCheck.found() && pearlCheck.count() > 0;
                 if (distance < 5.0 && !stillHasPearl) {
@@ -3134,7 +3134,7 @@ public class StashMover extends Module {
     private StashMover.ContainerInfo nearestUsableOutput() {
         return outputContainers.stream()
             .filter(c -> !c.isFull && !c.skipped)
-            .min(Comparator.comparingDouble(c -> this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(c.pos))))
+            .min(Comparator.comparingDouble(c -> this.mc.player.getPos().distanceTo(Vec3d.ofCenter(c.pos))))
             .orElse(null);
     }
 
@@ -3373,7 +3373,7 @@ public class StashMover extends Module {
     private StashMover.ContainerInfo nearestInputWithItems() {
         return inputContainers.stream()
             .filter(c -> !c.isEmpty && !c.skipped)
-            .min(Comparator.comparingDouble(c -> this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(c.pos))))
+            .min(Comparator.comparingDouble(c -> this.mc.player.getPos().distanceTo(Vec3d.ofCenter(c.pos))))
             .orElse(null);
     }
 
@@ -3506,10 +3506,10 @@ public class StashMover extends Module {
             this.waitingForPearl = true;
             this.lastPearlMessageTime = System.currentTimeMillis();
             this.pearlRetryCount = 0;
-            this.initialPlayerPos = this.mc.player.getEntityPos();
+            this.initialPlayerPos = this.mc.player.getPos();
         }
 
-        Vec3d currentPos = this.mc.player.getEntityPos();
+        Vec3d currentPos = this.mc.player.getPos();
         double distance = currentPos.distanceTo(this.initialPlayerPos);
         if (distance > 100.0) {
             if (this.isNearInputArea()) {
@@ -3564,7 +3564,7 @@ public class StashMover extends Module {
             this.sendKillCommand();
             this.waitingForRespawn = true;
             this.lastKillTime = System.currentTimeMillis();
-            this.initialPlayerPos = this.mc.player.getEntityPos();
+            this.initialPlayerPos = this.mc.player.getPos();
         }
 
         if (this.mc.player.isDead() || this.mc.player.getHealth() <= 0.0F) {
@@ -3572,7 +3572,7 @@ public class StashMover extends Module {
         }
 
         boolean arrived = toInput ? this.isNearInputArea() : this.isNearOutputArea();
-        double distance = this.mc.player.getEntityPos().distanceTo(this.initialPlayerPos);
+        double distance = this.mc.player.getPos().distanceTo(this.initialPlayerPos);
         if ((distance > 100.0 || this.mc.player.getHealth() > 0.0F) && System.currentTimeMillis() - this.lastKillTime > 1000L) {
             if (arrived) {
                 if (++this.arrivalSettleTicks < 20) {
@@ -3608,7 +3608,7 @@ public class StashMover extends Module {
             this.currentState = StashMover.ProcessState.IDLE;
             this.stateTimer = 60;
         } else {
-            Vec3d playerPos = this.mc.player.getEntityPos();
+            Vec3d playerPos = this.mc.player.getPos();
             double dx = deathPos.getX() + 0.5 - playerPos.x;
             double dz = deathPos.getZ() + 0.5 - playerPos.z;
             double horizontal = Math.sqrt(dx * dx + dz * dz);

@@ -1,15 +1,15 @@
 package bep.hax.managers;
 
 import net.minecraft.item.ItemStack;
-import net.minecraft.component.DataComponentTypes;
 
 final class HeldItemIdentity {
     private HeldItemIdentity() {
     }
 
     static boolean matches(ItemStack acquired, ItemStack current) {
+        // 1.21.8 has no shouldSkipHandAnimationOnSwap: same item and count, durability ignored.
         return !acquired.isEmpty() && !current.isEmpty()
-            ? ItemStack.shouldSkipHandAnimationOnSwap(acquired.copyWithCount(1), current.copyWithCount(1), component -> component == DataComponentTypes.DAMAGE)
+            ? ItemStack.areItemsEqual(acquired.copyWithCount(1), current.copyWithCount(1)) && acquired.getCount() == current.getCount()
             : acquired.isEmpty() && current.isEmpty();
     }
 }

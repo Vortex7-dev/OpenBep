@@ -190,17 +190,17 @@ public class ElytraHelperHud extends HudElement {
             if (isFlying && !this.wasFlying) {
                 if (this.sessionStartTime == 0L) {
                     this.sessionStartTime = now;
-                    this.sessionStartPos = MeteorClient.mc.player.getEntityPos();
+                    this.sessionStartPos = MeteorClient.mc.player.getPos();
                     this.sessionDistance = 0.0;
                 }
 
-                this.lastRenderPos = MeteorClient.mc.player.getEntityPos();
+                this.lastRenderPos = MeteorClient.mc.player.getPos();
                 this.lastSessionUpdateMs = now;
             }
 
             if (isFlying) {
                 this.sessionFlyingMs = this.sessionFlyingMs + Math.min(Math.max(0L, now - this.lastSessionUpdateMs), 1000L);
-                Vec3d currentPos = MeteorClient.mc.player.getEntityPos();
+                Vec3d currentPos = MeteorClient.mc.player.getPos();
                 if (this.lastRenderPos != null) {
                     double moved = currentPos.distanceTo(this.lastRenderPos);
                     if (moved <= 10.0) {
@@ -331,7 +331,7 @@ public class ElytraHelperHud extends HudElement {
                 );
                 curY += lineH + spacing;
                 if (this.sessionStartPos != null) {
-                    double distFromStart = MeteorClient.mc.player.getEntityPos().distanceTo(this.sessionStartPos);
+                    double distFromStart = MeteorClient.mc.player.getPos().distanceTo(this.sessionStartPos);
                     String startLabel = this.compactMode.get() ? Lang.tr("From start: ") : Lang.tr("From Start: ");
                     maxW = Math.max(
                         maxW, this.drawLabelValue(renderer, startLabel, this.formatDistance(distFromStart), curX, curY, (SettingColor)this.valueColor.get())

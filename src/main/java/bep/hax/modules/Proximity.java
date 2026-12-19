@@ -410,7 +410,7 @@ public class Proximity extends Module {
                         MsgUtil.sendModuleMsg(Lang.tr("Could not send proximity message."), this.name);
                     } else {
                         if ((Boolean)this.showOwn.get() && this.mc.player != null) {
-                            this.displayMessage(this.mc.player.getGameProfile().name(), message);
+                            this.displayMessage(this.mc.player.getGameProfile().getName(), message);
                         }
                     }
                 }
@@ -426,7 +426,7 @@ public class Proximity extends Module {
                 if (!message.isEmpty()) {
                     AtomicInteger count = (AtomicInteger)this.chatRate.get(sender.getUuid(), k -> new AtomicInteger());
                     if (count.incrementAndGet() <= (Integer)this.chatSpamLimit.get()) {
-                        this.displayMessage(sender.getGameProfile().name(), message);
+                        this.displayMessage(sender.getGameProfile().getName(), message);
                     }
                 }
             }

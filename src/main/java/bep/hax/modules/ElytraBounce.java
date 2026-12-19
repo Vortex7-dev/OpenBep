@@ -569,7 +569,7 @@ public class ElytraBounce extends Module {
             MiningInput.getInstance();
             this.elytraToggled = false;
             this.toggleAttempts = 0;
-            this.lastUnstuckPos = this.mc.player.getEntityPos();
+            this.lastUnstuckPos = this.mc.player.getPos();
             this.stuckTimer = 0;
             this.cameraPitch = this.mc.player.getPitch();
             this.setbackTicks = 0;
@@ -624,7 +624,7 @@ public class ElytraBounce extends Module {
             if (!this.mc.player.getAbilities().allowFlying) {
                 if ((Boolean)this.bounce.get()
                     && this.mc.player.age > 0
-                    && this.mc.player.getEntityPos().multiply(1.0, 0.0, 1.0).length() >= 100.0) {
+                    && this.mc.player.getPos().multiply(1.0, 0.0, 1.0).length() >= 100.0) {
                     if (BaritoneHelper.goalProcess() != null
                         && (!BaritoneHelper.hasElytraProcess() || BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess().currentDestination() == null)) {
                         BaritoneHelper.goalProcess().setGoal(null);
@@ -761,19 +761,19 @@ public class ElytraBounce extends Module {
 
                     if (this.chestMode && this.holding) {
                         this.stuckTimer = 0;
-                        this.lastUnstuckPos = this.mc.player.getEntityPos();
+                        this.lastUnstuckPos = this.mc.player.getPos();
                     } else if (this.mc.player.squaredDistanceTo(this.lastUnstuckPos) < 25.0) {
                         this.stuckTimer++;
                     } else {
                         this.stuckTimer = 0;
-                        this.lastUnstuckPos = this.mc.player.getEntityPos();
+                        this.lastUnstuckPos = this.mc.player.getPos();
                     }
 
                     if ((Boolean)this.highwayObstaclePasser.get()
                         && !this.highwayCaptured
                         && this.mc.player.age > 0
                         && this.mc.player.isOnGround()
-                        && this.mc.player.getEntityPos().multiply(1.0, 0.0, 1.0).length() >= 100.0) {
+                        && this.mc.player.getPos().multiply(1.0, 0.0, 1.0).length() >= 100.0) {
                         this.startPos = this.mc.player.getBlockPos();
                         this.targetY = this.mc.player.getBlockY();
                         this.highwayCaptured = true;
@@ -788,7 +788,7 @@ public class ElytraBounce extends Module {
                             < (Double)this.portalAvoidDistance.get() * (Double)this.portalAvoidDistance.get();
                     boolean obstacle = (Boolean)this.highwayObstaclePasser.get()
                         && this.highwayCaptured
-                        && this.mc.player.getEntityPos().multiply(1.0, 0.0, 1.0).length() > 100.0
+                        && this.mc.player.getPos().multiply(1.0, 0.0, 1.0).length() > 100.0
                         && (hole || blocked || portalNear || this.waitingForChunksToLoad || this.lookAheadBlocked());
                     if (this.mining && (this.obstacleMode.get() != ElytraBounce.ObstacleMode.MINE || !(Boolean)this.highwayObstaclePasser.get())) {
                         this.stopMining(false);
@@ -820,7 +820,7 @@ public class ElytraBounce extends Module {
                         BlockPos goal = this.mc.player.getBlockPos();
                         double currDistance = (Double)this.distance.get();
                         if (this.portalTrap != null) {
-                            currDistance += this.mc.player.getEntityPos().distanceTo(this.portalTrap.toCenterPos());
+                            currDistance += this.mc.player.getPos().distanceTo(this.portalTrap.toCenterPos());
                             this.portalTrap = null;
                             this.info("Pathing around portal.", new Object[0]);
                         }
@@ -834,7 +834,7 @@ public class ElytraBounce extends Module {
                             }
 
                             Vec3d unitYawVec = Utils.yawToDirection((Double)this.yaw.get());
-                            Vec3d travelVec = this.mc.player.getEntityPos().subtract(this.startPos.toCenterPos());
+                            Vec3d travelVec = this.mc.player.getPos().subtract(this.startPos.toCenterPos());
                             double parallelCurrPosDot = travelVec.multiply(new Vec3d(1.0, 0.0, 1.0)).dotProduct(unitYawVec);
                             Vec3d parallelCurrPosComponent = unitYawVec.multiply(parallelCurrPosDot);
                             Vec3d pos = this.startPos.toCenterPos().add(parallelCurrPosComponent);
@@ -972,7 +972,7 @@ public class ElytraBounce extends Module {
         }
 
         this.paused = true;
-        this.lastStillPos = this.mc.player.getEntityPos();
+        this.lastStillPos = this.mc.player.getPos();
         this.stillTicks = 0;
         this.stuckWarned = false;
     }
@@ -997,7 +997,7 @@ public class ElytraBounce extends Module {
     }
 
     private void trackStuck() {
-        Vec3d pos = this.mc.player.getEntityPos();
+        Vec3d pos = this.mc.player.getPos();
         if (!(Boolean)this.autoWalk.get() || this.paused) {
             this.lastStillPos = pos;
             this.stillTicks = 0;
@@ -1062,7 +1062,7 @@ public class ElytraBounce extends Module {
             this.mineTarget = null;
             this.mineTicks = 0;
             this.stuckTimer = 0;
-            this.lastUnstuckPos = this.mc.player.getEntityPos();
+            this.lastUnstuckPos = this.mc.player.getPos();
         }
 
         BlockPos target = this.nextMineTarget();
@@ -1098,7 +1098,7 @@ public class ElytraBounce extends Module {
     private BlockPos nextMineTarget() {
         int top = this.targetY + (Integer)this.tunnelHeight.get() - 1;
 
-        for (BlockPos column : corridorColumns(this.mc.player.getEntityPos(), (Double)this.yaw.get(), 5.0)) {
+        for (BlockPos column : corridorColumns(this.mc.player.getPos(), (Double)this.yaw.get(), 5.0)) {
             for (int y = top; y >= this.targetY; y--) {
                 BlockPos pos = new BlockPos(column.getX(), y, column.getZ());
                 if (this.obstructs(pos) && BepMine.isBreakableState(this.mc.world.getBlockState(pos)) && MiningInput.visibleHit(pos) != null) {
@@ -1161,7 +1161,7 @@ public class ElytraBounce extends Module {
 
             if (cleared && this.mc.player != null) {
                 this.stuckTimer = 0;
-                this.lastUnstuckPos = this.mc.player.getEntityPos();
+                this.lastUnstuckPos = this.mc.player.getPos();
                 this.mc
                     .player
                     .setYaw(
@@ -1634,7 +1634,7 @@ public class ElytraBounce extends Module {
             double tx = relatives.contains(PositionFlag.X) ? this.mc.player.getX() + target.x : target.x;
             double ty = relatives.contains(PositionFlag.Y) ? this.mc.player.getY() + target.y : target.y;
             double tz = relatives.contains(PositionFlag.Z) ? this.mc.player.getZ() + target.z : target.z;
-            Vec3d back = this.mc.player.getEntityPos().subtract(tx, ty, tz);
+            Vec3d back = this.mc.player.getPos().subtract(tx, ty, tz);
             Vec3d delta = packet.change().deltaMovement();
             String velocity = !relatives.contains(PositionFlag.DELTA_X)
                     && !relatives.contains(PositionFlag.DELTA_Y)
@@ -2489,14 +2489,14 @@ public class ElytraBounce extends Module {
             ChunkPos pos = event.chunk().getPos();
             BlockPos centerPos = pos.getCenterAtY(scanY);
             Vec3d moveDir = Utils.yawToDirection((Double)this.yaw.get());
-            double distanceToHighway = Utils.distancePointToDirection(Vec3d.of(centerPos), moveDir, this.mc.player.getEntityPos());
+            double distanceToHighway = Utils.distancePointToDirection(Vec3d.of(centerPos), moveDir, this.mc.player.getPos());
             if (!(distanceToHighway > 21.0)) {
                 for (int x = 0; x < 16; x++) {
                     for (int z = 0; z < 16; z++) {
                         for (int y = scanY; y < scanY + 3; y++) {
                             BlockPos position = new BlockPos(pos.x * 16 + x, y, pos.z * 16 + z);
                             if (!(
-                                    Utils.distancePointToDirection(Vec3d.of(position), moveDir, this.mc.player.getEntityPos())
+                                    Utils.distancePointToDirection(Vec3d.of(position), moveDir, this.mc.player.getPos())
                                         > ((Integer)this.portalScanWidth.get()).intValue()
                                 )
                                 && this.mc.world.getBlockState(position).getBlock().equals(Blocks.NETHER_PORTAL)) {

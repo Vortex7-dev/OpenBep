@@ -652,7 +652,7 @@ public class ChestSwapGlide {
                 double tx = relatives.contains(PositionFlag.X) ? MeteorClient.mc.player.getX() + target.x : target.x;
                 double ty = relatives.contains(PositionFlag.Y) ? MeteorClient.mc.player.getY() + target.y : target.y;
                 double tz = relatives.contains(PositionFlag.Z) ? MeteorClient.mc.player.getZ() + target.z : target.z;
-                Vec3d back = MeteorClient.mc.player.getEntityPos().subtract(tx, ty, tz);
+                Vec3d back = MeteorClient.mc.player.getPos().subtract(tx, ty, tz);
                 Vec3d delta = packet.change().deltaMovement();
                 String velocity = !relatives.contains(PositionFlag.DELTA_X)
                         && !relatives.contains(PositionFlag.DELTA_Y)

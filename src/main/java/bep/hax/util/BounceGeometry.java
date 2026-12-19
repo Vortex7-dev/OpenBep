@@ -1,5 +1,6 @@
 package bep.hax.util;
 
+import java.util.stream.StreamSupport;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.entity.Entity;
@@ -24,10 +25,10 @@ public final class BounceGeometry {
         Objects.requireNonNull(level, "level");
         if (!validHorizon(horizon)) {
             return unsupported(horizon, "unsupported-clearance-horizon");
-        } else if (player.getEntityWorld() != level) {
+        } else if (player.getWorld() != level) {
             return unsupported(horizon, "player-world-mismatch");
         } else {
-            Box box = player.getDimensions(EntityPose.GLIDING).getBoxAt(player.getEntityPos());
+            Box box = player.getDimensions(EntityPose.GLIDING).getBoxAt(player.getPos());
             if (!validBox(box)) {
                 return unsupported(horizon, "invalid-fall-flying-dimensions");
             } else {
@@ -45,7 +46,7 @@ public final class BounceGeometry {
                     }
                 }
 
-                return clipUp(box, Entity.findCollisions(player, level, swept), horizon);
+                return clipUp(box, StreamSupport.stream(level.getBlockCollisions(player, swept).spliterator(), false).toList(), horizon);
             }
         }
     }

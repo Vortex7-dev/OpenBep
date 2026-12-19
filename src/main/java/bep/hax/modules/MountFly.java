@@ -1180,7 +1180,7 @@ public class MountFly extends Module {
             return 0;
         }
 
-        Vec3d ahead = boat.getEntityPos().add(this.iceVelocity.multiply(8.0));
+        Vec3d ahead = boat.getPos().add(this.iceVelocity.multiply(8.0));
         int cx = MathHelper.floor(ahead.x) >> 4;
         int cz = MathHelper.floor(ahead.z) >> 4;
         return this.mc.world.getChunkManager().isChunkLoaded(cx, cz) ? 0 : 20;
@@ -1354,7 +1354,7 @@ public class MountFly extends Module {
         if (!MountPathing.isPathing()) {
             return null;
         } else {
-            Vec3d direction = MountPathing.direction(e.getEntityPos(), Math.max((Double)this.pathLookahead.get(), (Double)this.speed.get() * 4.0));
+            Vec3d direction = MountPathing.direction(e.getPos(), Math.max((Double)this.pathLookahead.get(), (Double)this.speed.get() * 4.0));
             if (direction == null) {
                 return null;
             } else {
@@ -1513,7 +1513,7 @@ public class MountFly extends Module {
 
     private boolean driveStack(Entity e, Vec3d want) {
         Vec3d predicted = e.getVelocity();
-        if (!this.columnLoaded(e.getEntityPos().add(GrimPigStack.limit(want, predicted)))) {
+        if (!this.columnLoaded(e.getPos().add(GrimPigStack.limit(want, predicted)))) {
             want = new Vec3d(0.0, want.y, 0.0);
         }
 
@@ -1522,12 +1522,12 @@ public class MountFly extends Module {
         if (plan == null) {
             return false;
         } else {
-            Vec3d from = e.getEntityPos();
+            Vec3d from = e.getPos();
             e.setVelocity(plan.carried());
             e.move(MovementType.SELF, plan.move());
             e.onLanding();
             this.stackDriving = true;
-            this.stackSpeed = e.getEntityPos().distanceTo(from);
+            this.stackSpeed = e.getPos().distanceTo(from);
             this.stackBoatId = e.getId();
             this.stackDroveAt = System.currentTimeMillis();
             return true;

@@ -290,7 +290,7 @@ public class PlacementUtils {
 
                 return isBreakFaceVisible(
                     state.getOutlineShape(MeteorClient.mc.world, pos),
-                    MeteorClient.mc.player.getEntityPos().subtract(Vec3d.of(pos)),
+                    MeteorClient.mc.player.getPos().subtract(Vec3d.of(pos)),
                     minEye,
                     maxEye,
                     face

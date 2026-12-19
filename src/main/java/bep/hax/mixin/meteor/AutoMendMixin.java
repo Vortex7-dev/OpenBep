@@ -300,11 +300,19 @@ public abstract class AutoMendMixin extends Module {
 
     public void onDeactivate() {
         if (this.wasAutoTotemActive) {
-            ((AutoTotem)Modules.get().get(AutoTotem.class)).enable();
+            AutoTotem totem = (AutoTotem)Modules.get().get(AutoTotem.class);
+            // 1.21.8 Meteor has no enable(): toggle only when it is off.
+            if (totem != null && !totem.isActive()) {
+                totem.toggle();
+            }
         }
 
         if (this.wasOffhandActive) {
-            ((Offhand)Modules.get().get(Offhand.class)).enable();
+            Offhand offhand = (Offhand)Modules.get().get(Offhand.class);
+            // 1.21.8 Meteor has no enable(): toggle only when it is off.
+            if (offhand != null && !offhand.isActive()) {
+                offhand.toggle();
+            }
         }
 
         this.wasAutoTotemActive = false;

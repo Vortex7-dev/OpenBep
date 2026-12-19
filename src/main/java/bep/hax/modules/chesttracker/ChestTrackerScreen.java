@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.client.gui.Click;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
@@ -360,10 +359,7 @@ public class ChestTrackerScreen extends Screen {
         return tooltip;
     }
 
-    public boolean mouseClicked(Click click, boolean doubled) {
-        double mouseX = click.x();
-        double mouseY = click.y();
-        int button = click.button();
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (this.maxScroll > 0 && button == 0) {
             int panelWidth = 308;
             int scrollbarX = this.width / 2 + panelWidth / 2 + 5;
@@ -452,8 +448,7 @@ public class ChestTrackerScreen extends Screen {
         this.close();
     }
 
-    public boolean mouseDragged(Click click, double deltaX, double deltaY) {
-        double mouseY = click.y();
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
         if (this.isDraggingScrollbar && this.maxScroll > 0) {
             int totalRows = (int)Math.ceil(this.filteredItems.size() / 16.0);
             int contentHeight = Math.max(totalRows * 18, 90);
@@ -468,12 +463,11 @@ public class ChestTrackerScreen extends Screen {
             this.scrollOffset = Math.max(0, Math.min(this.maxScroll, newOffset));
             return true;
         } else {
-            return super.mouseDragged(click, deltaX, deltaY);
+            return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
         }
     }
 
-    public boolean mouseReleased(Click click) {
-        int button = click.button();
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (this.isDraggingScrollbar && button == 0) {
             this.isDraggingScrollbar = false;
             return true;

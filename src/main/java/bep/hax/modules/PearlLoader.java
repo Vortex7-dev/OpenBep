@@ -743,7 +743,7 @@ public class PearlLoader extends Module {
 
             for (PlayerEntity px : this.mc.world.getPlayers()) {
                 if (px != this.mc.player) {
-                    double d = px.getEntityPos().squaredDistanceTo(this.mc.player.getEntityPos());
+                    double d = px.getPos().squaredDistanceTo(this.mc.player.getPos());
                     if (d < bestSq) {
                         bestSq = d;
                         nearest = px;
@@ -957,7 +957,7 @@ public class PearlLoader extends Module {
                             if (this.isStandable(checkPos)
                                 && !(this.interactReachFrom(checkPos, trapPos) > 4.25)
                                 && (!cover || !(this.interactReachFrom(checkPos, cPos) > 4.25))) {
-                                double dist = this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(checkPos));
+                                double dist = this.mc.player.getPos().distanceTo(Vec3d.ofCenter(checkPos));
                                 if (dist < bestReachDist) {
                                     bestReachDist = dist;
                                     bestReach = checkPos;
@@ -1014,7 +1014,7 @@ public class PearlLoader extends Module {
     }
 
     private double getDistanceToTarget(BlockPos target) {
-        return this.mc.player != null && target != null ? this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(target)) : Double.MAX_VALUE;
+        return this.mc.player != null && target != null ? this.mc.player.getPos().distanceTo(Vec3d.ofCenter(target)) : Double.MAX_VALUE;
     }
 
     private void startPathing(BlockPos target) {

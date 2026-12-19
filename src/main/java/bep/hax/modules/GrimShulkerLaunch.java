@@ -228,7 +228,7 @@ public class GrimShulkerLaunch extends Module {
                     this.reportLaunch();
                 }
 
-                this.lastPos = this.mc.player.getEntityPos();
+                this.lastPos = this.mc.player.getPos();
             } else {
                 this.resetWindows();
                 this.shulkers.afterScan();
@@ -373,7 +373,7 @@ public class GrimShulkerLaunch extends Module {
         Vec3d step = direction.multiply(Math.min((Double)this.offsetAmount.get(), 1.2));
         if (!(step.lengthSquared() <= 0.0)) {
             if (!(Boolean)this.offsetCollide.get() || this.mc.world.isSpaceEmpty(this.mc.player, this.mc.player.getBoundingBox().stretch(step))) {
-                Vec3d pos = this.mc.player.getEntityPos();
+                Vec3d pos = this.mc.player.getPos();
                 this.mc.player.setPosition(pos.x + step.x, pos.y + step.y, pos.z + step.z);
             }
         }
@@ -411,7 +411,7 @@ public class GrimShulkerLaunch extends Module {
     }
 
     private Box feetBox() {
-        Vec3d pos = this.mc.player.getEntityPos();
+        Vec3d pos = this.mc.player.getPos();
         return GrimContactGeometry.shulkerContact(
             this.lastPos == null ? pos : this.lastPos, pos, (float)this.mc.player.getAttributeValue(EntityAttributes.SCALE)
         );

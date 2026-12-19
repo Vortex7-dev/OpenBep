@@ -12,7 +12,7 @@ import meteordevelopment.meteorclient.MeteorClient;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.entity.PlayerLikeEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.render.OverlayTexture;
@@ -33,7 +33,7 @@ public abstract class PlayerEntityRendererEmoteMixin {
         method = {"updateRenderState"},
         at = {@At("TAIL")}
     )
-    private void bephax$sampleEmote(PlayerLikeEntity entity, PlayerEntityRenderState state, float partialTick, CallbackInfo ci) {
+    private void bephax$sampleEmote(PlayerEntity entity, PlayerEntityRenderState state, float partialTick, CallbackInfo ci) {
         ((EmotePoseAccess)state).bephax$setEmotePose(EmoteEngine.get().pose(entity.getUuid(), partialTick));
         ((EmotePoseAccess)state).bephax$setEmoteInstance(EmoteEngine.get().instance(entity.getUuid()));
     }

@@ -280,12 +280,12 @@ public class IrcWindow extends LiveWindow {
             } else if (keyCode == 267) {
                 this.chatScrollPosition = Math.min(this.getMaxChatScroll(), this.chatScrollPosition + 10);
             } else {
-                if (keyCode != 0 && this.lastKeyInput != null) {
-                    this.inputField.keyPressed(this.lastKeyInput);
+                if (keyCode != 0) {
+                    this.inputField.keyPressed(this.lastKeyCode, 0, this.lastKeyModifiers);
                 }
 
-                if (typedChar != 0 && this.lastCharInput != null) {
-                    this.inputField.charTyped(this.lastCharInput);
+                if (typedChar != 0) {
+                    this.inputField.charTyped(this.lastChar, 0);
                 }
             }
 

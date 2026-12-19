@@ -21,7 +21,7 @@ import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.PlayerLikeEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerEntity;
 
 public final class EmoteManager {
@@ -187,11 +187,11 @@ public final class EmoteManager {
         return result.isEmpty() ? fallback : result;
     }
 
-    public boolean play(PlayerLikeEntity player, UUID emoteUuid) {
+    public boolean play(PlayerEntity player, UUID emoteUuid) {
         return this.play(player, emoteUuid, 0.0F);
     }
 
-    public boolean play(PlayerLikeEntity player, UUID emoteUuid, float startTick) {
+    public boolean play(PlayerEntity player, UUID emoteUuid, float startTick) {
         if (player != null && emoteUuid != null) {
             this.ensureLoaded();
             EmoteManager.Emote emote = this.byUuid.get(emoteUuid);
@@ -207,7 +207,7 @@ public final class EmoteManager {
         }
     }
 
-    public boolean isPlaying(PlayerLikeEntity player, UUID emoteUuid) {
+    public boolean isPlaying(PlayerEntity player, UUID emoteUuid) {
         if (player != null && emoteUuid != null) {
             EmoteAnimation playing = EmoteEngine.get().playing(player.getUuid());
             return playing != null && emoteUuid.equals(playing.uuid());
@@ -252,7 +252,7 @@ public final class EmoteManager {
         }
     }
 
-    public void stop(PlayerLikeEntity player, UUID emoteUuid) {
+    public void stop(PlayerEntity player, UUID emoteUuid) {
         if (player != null) {
             EmoteAnimation current = EmoteEngine.get().playing(player.getUuid());
             if (emoteUuid == null || current == null || emoteUuid.equals(current.uuid())) {

@@ -241,13 +241,13 @@ public abstract class TimerMixin extends Module {
     private void onTick(Pre event) {
         if (Utils.canUpdate() && (Boolean)this.autoAdjust.get() && this.mc.player != null) {
             if (this.lastPlayerPos != null) {
-                Vec3d currentPos = this.mc.player.getEntityPos();
+                Vec3d currentPos = this.mc.player.getPos();
                 double distanceTraveled = currentPos.subtract(this.lastPlayerPos).multiply(1.0, 0.0, 1.0).length();
                 double speedBPS = distanceTraveled * 20.0;
                 this.currentSpeed = speedBPS * 3.6;
             }
 
-            this.lastPlayerPos = this.mc.player.getEntityPos();
+            this.lastPlayerPos = this.mc.player.getPos();
             this.tickCounter++;
             if (this.tickCounter >= (Integer)this.checkInterval.get()) {
                 this.tickCounter = 0;

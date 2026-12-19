@@ -981,7 +981,7 @@ public abstract class AutoLogMixin extends Module {
                             && this.bephaxCrystal == null
                             && entity instanceof EndCrystalEntity crystal
                             && dist <= 12.0
-                            && DamageUtils.crystalDamage(this.mc.player, crystal.getEntityPos()) > 0.0F) {
+                            && DamageUtils.crystalDamage(this.mc.player, crystal.getPos()) > 0.0F) {
                             Entity triggerer = this.bephaxFindCrystalTriggerer(crystal);
                             boolean needsTriggerer = (Boolean)this.playerNearCrystal.get() || (Boolean)this.projectileNearCrystal.get();
                             if (!needsTriggerer || triggerer != null) {

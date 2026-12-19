@@ -29,7 +29,7 @@ public class Connections2b2t extends Command {
             ((RequiredArgumentBuilder)argument("player", StringArgumentType.word())
                     .suggests(
                         (ctx, suggestionsBuilder) -> mc.getNetworkHandler() != null
-                            ? CommandSource.suggestMatching(mc.getNetworkHandler().getPlayerList().stream().map(entry -> entry.getProfile().name()), suggestionsBuilder)
+                            ? CommandSource.suggestMatching(mc.getNetworkHandler().getPlayerList().stream().map(entry -> entry.getProfile().getName()), suggestionsBuilder)
                             : suggestionsBuilder.buildFuture()
                     )
                     .executes(ctx -> {

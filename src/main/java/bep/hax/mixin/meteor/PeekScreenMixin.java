@@ -6,9 +6,6 @@ import bep.hax.util.PeekNavigationConfig;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.render.PeekScreen;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.client.gui.Click;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.screen.ShulkerBoxScreenHandler;
 import net.minecraft.item.ItemStack;
@@ -83,18 +80,16 @@ public abstract class PeekScreenMixin extends ShulkerBoxScreen {
         cancellable = true,
         remap = true
     )
-    private void onMouseClicked(Click click, boolean doubled, CallbackInfoReturnable<Boolean> cir) {
+    private void onMouseClicked(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
         if (this.bephax$searchModule != null && this.bephax$searchModule.isActive() && this.bephax$searchModule.shouldShowSearchField()) {
             if (this.bephax$searchField != null) {
-                double mouseX = click.x();
-                double mouseY = click.y();
                 boolean clickedOnField = mouseX >= this.bephax$searchField.getX()
                     && mouseX < this.bephax$searchField.getX() + this.bephax$searchField.getWidth()
                     && mouseY >= this.bephax$searchField.getY()
                     && mouseY < this.bephax$searchField.getY() + this.bephax$searchField.getHeight();
                 if (clickedOnField) {
                     this.bephax$searchField.setFocused(true);
-                    if (this.bephax$searchField.mouseClicked(click, doubled)) {
+                    if (this.bephax$searchField.mouseClicked(mouseX, mouseY, button)) {
                         cir.setReturnValue(true);
                         return;
                     }
@@ -111,8 +106,7 @@ public abstract class PeekScreenMixin extends ShulkerBoxScreen {
         cancellable = true,
         remap = true
     )
-    private void onKeyPressed(KeyInput input, CallbackInfoReturnable<Boolean> cir) {
-        int keyCode = input.key();
+    private void onKeyPressed(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
         if (this.bephax$searchModule != null
             && this.bephax$searchModule.isActive()
             && this.bephax$searchModule.shouldShowSearchField()
@@ -130,7 +124,7 @@ public abstract class PeekScreenMixin extends ShulkerBoxScreen {
             }
 
             if (this.bephax$searchField.isFocused()) {
-                this.bephax$searchField.keyPressed(input);
+                this.bephax$searchField.keyPressed(keyCode, scanCode, modifiers);
                 if (keyCode != 256) {
                     cir.setReturnValue(true);
                 }
@@ -155,15 +149,15 @@ public abstract class PeekScreenMixin extends ShulkerBoxScreen {
         super.close();
     }
 
-    public boolean charTyped(CharInput input) {
+    public boolean charTyped(char chr, int modifiers) {
         return this.bephax$searchModule != null
                 && this.bephax$searchModule.isActive()
                 && this.bephax$searchModule.shouldShowSearchField()
                 && this.bephax$searchField != null
                 && this.bephax$searchField.isFocused()
-                && this.bephax$searchField.charTyped(input)
+                && this.bephax$searchField.charTyped(chr, modifiers)
             ? true
-            : super.charTyped(input);
+            : super.charTyped(chr, modifiers);
     }
 
     @Inject(

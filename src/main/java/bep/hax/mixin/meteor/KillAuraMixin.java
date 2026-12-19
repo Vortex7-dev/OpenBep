@@ -472,14 +472,14 @@ public abstract class KillAuraMixin extends Module {
         remap = true
     )
     private void bephax$refusePiercing(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
-        if (cir.getReturnValueZ() && stack.contains(DataComponentTypes.PIERCING_WEAPON)) {
+        if (cir.getReturnValueZ() && false) {
             cir.setReturnValue(false);
         }
     }
 
     @Unique
     private boolean bephax$preferredWeapon(ItemStack stack) {
-        if (stack.contains(DataComponentTypes.PIERCING_WEAPON)) {
+        if (false) {
             return false;
         } else if (this.bephax$shouldShieldBreak()) {
             return stack.getItem() instanceof AxeItem;
@@ -505,7 +505,7 @@ public abstract class KillAuraMixin extends Module {
     @Unique
     private Vec3d bephax$aimPoint(Entity target) {
         Box box = target.getBoundingBox();
-        Vec3d lead = target.getEntityPos().subtract(target.lastX, target.lastY, target.lastZ);
+        Vec3d lead = target.getPos().subtract(target.lastX, target.lastY, target.lastZ);
         Box aimBox = this.bephax$predictMovement.get() ? box.offset(lead) : box;
         Vec3d eye = this.mc.player.getEyePos();
         Vec3d closest = new Vec3d(
@@ -540,7 +540,7 @@ public abstract class KillAuraMixin extends Module {
     @Unique
     private boolean bephax$rayHits(Box box, double reach, float yaw, float pitch) {
         Vec3d dir = RotationUtils.getRotationVector(pitch, yaw);
-        Vec3d base = this.mc.player.getEntityPos();
+        Vec3d base = this.mc.player.getPos();
 
         for (double h : GrimUtils.getPossibleEyeHeights(this.mc.player)) {
             Vec3d eye = base.add(0.0, h, 0.0);

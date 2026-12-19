@@ -11,7 +11,6 @@ import meteordevelopment.meteorclient.gui.widgets.WWidget;
 import meteordevelopment.meteorclient.gui.widgets.containers.WVerticalList;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.misc.NbtUtils;
-import net.minecraft.client.input.KeyInput;
 import org.jspecify.annotations.NonNull;
 
 public abstract class BepModulesScreen extends TabScreen {
@@ -82,32 +81,32 @@ public abstract class BepModulesScreen extends TabScreen {
         return false;
     }
 
-    public boolean keyPressed(@NonNull KeyInput value) {
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (this.locked) {
             return false;
-        } else if (this.keyEcho.pressed(value.key())) {
+        } else if (this.keyEcho.pressed(keyCode)) {
             return true;
-        } else if (this.onKey(value.key(), value.modifiers(), false)) {
+        } else if (this.onKey(keyCode, modifiers, false)) {
             return true;
-        } else if (BepPlatform.ctrlOnly(value.modifiers()) && value.key() == 70) {
+        } else if (BepPlatform.ctrlOnly(modifiers) && keyCode == 70) {
             this.focusSearch();
             return true;
         } else {
-            return super.keyPressed(value);
+            return super.keyPressed(keyCode, scanCode, modifiers);
         }
     }
 
-    public void keyRepeated(KeyInput value) {
-        if (!this.locked && this.onKey(value.key(), value.modifiers(), true)) {
-            this.keyEcho.repeated(value.key());
-        } else {
-            super.keyRepeated(value);
+    public boolean keyRepeated(int keyCode, int scanCode, int modifiers) {
+        if (!this.locked && this.onKey(keyCode, modifiers, true)) {
+            this.keyEcho.repeated(keyCode);
+            return true;
         }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
-    public boolean keyReleased(@NonNull KeyInput value) {
+    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
         this.keyEcho.released();
-        return super.keyReleased(value);
+        return super.keyReleased(keyCode, scanCode, modifiers);
     }
 
     public boolean toClipboard() {

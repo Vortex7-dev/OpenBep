@@ -2,9 +2,8 @@ package bep.hax.mixin;
 
 import bep.hax.accessor.PatEntityIdAccess;
 import bep.hax.modules.Proximity;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.state.CameraRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,7 +24,7 @@ public abstract class LivingEntityRendererPatMixin {
             ordinal = 0
         )}
     )
-    private void bephax$applyPatSquish(LivingEntityRenderState state, MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState camera, CallbackInfo ci) {
+    private void bephax$applyPatSquish(LivingEntityRenderState state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
         int id = ((PatEntityIdAccess)state).bephax$getPatEntityId();
         if (id != -1) {
             float squish = Proximity.getSquish(id, state.height);

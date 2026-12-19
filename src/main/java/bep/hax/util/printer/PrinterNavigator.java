@@ -169,7 +169,7 @@ public final class PrinterNavigator {
                 MeteorClient.mc.player.getX() - (this.target.getX() + 0.5),
                 MeteorClient.mc.player.getZ() - (this.target.getZ() + 0.5)
             )
-            : MeteorClient.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(this.target));
+            : MeteorClient.mc.player.getPos().distanceTo(Vec3d.ofCenter(this.target));
     }
 
     public void stop() {
@@ -240,7 +240,7 @@ public final class PrinterNavigator {
         if (candidates.isEmpty()) {
             return List.of();
         } else {
-            Vec3d me = MeteorClient.mc.player.getEntityPos();
+            Vec3d me = MeteorClient.mc.player.getPos();
             candidates.sort(Comparator.comparingDouble(px -> me.squaredDistanceTo(Vec3d.ofCenter(px))));
             List<BlockPos> visible = new ArrayList<>();
             int traced = 0;

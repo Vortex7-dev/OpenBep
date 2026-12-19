@@ -48,8 +48,8 @@ public class LiveProfileCache {
 
             for (PlayerListEntry entry : mc.getNetworkHandler().getPlayerList()) {
                 GameProfile profile = entry.getProfile();
-                if (profile.name().equals(username)) {
-                    return profile.id();
+                if (profile.getName().equals(username)) {
+                    return profile.getId();
                 }
             }
         } catch (Exception var5) {
@@ -68,7 +68,7 @@ public class LiveProfileCache {
 
             PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(uuid);
             if (entry != null) {
-                return entry.getProfile().name();
+                return entry.getProfile().getName();
             }
         } catch (Exception var3) {
             LiveMessage.LOG.error("Failed to get username from tab list for UUID: {}", uuid, var3);

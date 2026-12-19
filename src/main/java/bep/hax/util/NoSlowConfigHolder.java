@@ -16,7 +16,7 @@ import meteordevelopment.meteorclient.systems.modules.movement.NoSlow;
 import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.util.PlayerInput;
-import net.minecraft.component.type.UseEffectsComponent;
+import net.minecraft.component.type.ConsumableComponent;
 import net.minecraft.SharedConstants;
 import net.minecraft.item.ItemStack;
 import net.minecraft.block.BedBlock;
@@ -304,7 +304,7 @@ public class NoSlowConfigHolder {
                     this.frame.player = player;
                     this.frame.world = MeteorClient.mc.world;
                     this.frame.config = config;
-                    this.frame.start = player.getEntityPos();
+                    this.frame.start = player.getPos();
                     this.frame.keys = player.input.playerInput;
                     this.frame.input = new NoSlowConfigHolder.BedInput(input.x, input.y);
                     this.frame.yaw = player.getYaw();
@@ -313,7 +313,7 @@ public class NoSlowConfigHolder {
                     this.frame.slowInput = NoSlowConfigHolder.BedModel.transform(
                         this.frame.input,
                         this.frame.using && !player.hasVehicle()
-                            ? ((UseEffectsComponent)player.getActiveItem().getOrDefault(DataComponentTypes.USE_EFFECTS, UseEffectsComponent.DEFAULT)).speedMultiplier()
+                            ? (1.0F / Math.max(1.0E-4F, player.getActiveItem().getOrDefault(DataComponentTypes.CONSUMABLE, ConsumableComponent.DEFAULT).consumeSeconds() * 5.0F))
                             : 1.0F,
                         player.shouldSlowDown() ? (float)player.getAttributeValue(EntityAttributes.SNEAKING_SPEED) : 1.0F
                     );
@@ -380,7 +380,7 @@ public class NoSlowConfigHolder {
                         && !keys.sneak()
                         && (!player.isSprinting() || keys.forward() && !keys.backward())) {
                         if (!this.frame.using
-                            || ((UseEffectsComponent)player.getActiveItem().getOrDefault(DataComponentTypes.USE_EFFECTS, UseEffectsComponent.DEFAULT)).speedMultiplier() != 0.2F
+                            || player.getActiveItem().getOrDefault(DataComponentTypes.CONSUMABLE, ConsumableComponent.DEFAULT).consumeSeconds() != 1.0F
                             || !ItemStack.areEqual(player.getActiveItem(), player.getStackInHand(player.getActiveHand()))) {
                             return "item-multiplier";
                         } else if (player.isOnGround()
@@ -531,7 +531,7 @@ public class NoSlowConfigHolder {
                                     this.sending && this.frame.completed && this.frame.reports == 1,
                                     this.frame.player == MeteorClient.mc.player && this.frame.world == MeteorClient.mc.world,
                                     packetx,
-                                    this.frame.player.getEntityPos(),
+                                    this.frame.player.getPos(),
                                     this.frame.player.isOnGround(),
                                     this.frame.player.horizontalCollision
                                 ),

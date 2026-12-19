@@ -28,7 +28,7 @@ public class PlayerToast implements Toast {
     private static final int TITLE_COLOR = Color.fromRGBA(145, 209, 62, 255);
     private static final int TEXT_COLOR = Color.fromRGBA(220, 220, 220, 255);
     private static final Identifier TEXTURE = Identifier.of("toast/advancement");
-    private static final SoundInstance DEFAULT_SOUND = PositionedSoundInstance.ui((SoundEvent)SoundEvents.BLOCK_NOTE_BLOCK_CHIME.value(), 1.2F, 1.0F);
+    private static final SoundInstance DEFAULT_SOUND = PositionedSoundInstance.master((SoundEvent)SoundEvents.BLOCK_NOTE_BLOCK_CHIME.value(), 1.2F, 1.0F);
     private static final int MAX_WIDTH = 320;
     private static final int RIGHT_PADDING = 12;
     @NotNull
@@ -78,7 +78,7 @@ public class PlayerToast implements Toast {
     private static UUID getPlayerUuidByName(String name) {
         if (MeteorClient.mc.getNetworkHandler() != null && name != null) {
             PlayerListEntry entry = MeteorClient.mc.getNetworkHandler().getPlayerListEntry(name);
-            return entry != null ? entry.getProfile().id() : null;
+            return entry != null ? entry.getProfile().getId() : null;
         } else {
             return null;
         }

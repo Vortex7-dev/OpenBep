@@ -779,7 +779,7 @@ public class FlowESP extends Module {
             }
 
             FlowESP.LRUCache<Long, FlowESP.ChunkData> cache = this.getCache();
-            Vec3d pp = this.mc.player.getEntityPos();
+            Vec3d pp = this.mc.player.getPos();
             int rdist = (Integer)this.renderDistance.get();
             int rdistSq = rdist * rdist;
             this.frameGradient = (Boolean)this.gradientMode.get();

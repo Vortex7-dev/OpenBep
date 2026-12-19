@@ -8,9 +8,6 @@ import bep.hax.util.InventoryTweaksConfigHolder;
 import bep.hax.util.Lang;
 import java.util.Set;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.client.gui.Click;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.item.ItemStack;
@@ -179,10 +176,9 @@ public abstract class HandledScreenMixin extends Screen {
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void onKeyPressed(KeyInput input, CallbackInfoReturnable<Boolean> cir) {
+    private void onKeyPressed(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
         if (this.itemSearchModule != null && this.itemSearchModule.isActive() && this.itemSearchModule.shouldShowSearchField()) {
             if (this.itemSearchField != null) {
-                int keyCode = input.key();
                 if (keyCode == 258) {
                     this.setFocused(this.itemSearchField);
                     this.itemSearchField.setFocused(true);
@@ -209,11 +205,9 @@ public abstract class HandledScreenMixin extends Screen {
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void onMouseClicked(Click click, boolean pressed, CallbackInfoReturnable<Boolean> cir) {
+    private void onMouseClicked(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
         if (this.itemSearchModule != null && this.itemSearchModule.isActive() && this.itemSearchModule.shouldShowSearchField()) {
             if (this.itemSearchField != null) {
-                double mouseX = click.x();
-                double mouseY = click.y();
                 boolean clickedOnField = mouseX >= this.itemSearchField.getX()
                     && mouseX < this.itemSearchField.getX() + this.itemSearchField.getWidth()
                     && mouseY >= this.itemSearchField.getY()
@@ -221,7 +215,7 @@ public abstract class HandledScreenMixin extends Screen {
                 if (clickedOnField) {
                     this.setFocused(this.itemSearchField);
                     this.itemSearchField.setFocused(true);
-                    if (this.itemSearchField.mouseClicked(click, pressed)) {
+                    if (this.itemSearchField.mouseClicked(mouseX, mouseY, button)) {
                         cir.setReturnValue(true);
                         return;
                     }
@@ -236,15 +230,15 @@ public abstract class HandledScreenMixin extends Screen {
         }
     }
 
-    public boolean charTyped(CharInput input) {
+    public boolean charTyped(char chr, int modifiers) {
         return this.itemSearchModule != null
                 && this.itemSearchModule.isActive()
                 && this.itemSearchModule.shouldShowSearchField()
                 && this.itemSearchField != null
                 && this.itemSearchField.isFocused()
-                && this.itemSearchField.charTyped(input)
+                && this.itemSearchField.charTyped(chr, modifiers)
             ? true
-            : super.charTyped(input);
+            : super.charTyped(chr, modifiers);
     }
 
     @Unique

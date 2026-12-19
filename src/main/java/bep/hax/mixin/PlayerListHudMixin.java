@@ -71,7 +71,7 @@ public class PlayerListHudMixin {
             boolean showOnlyFriends = BetterTabConfigHolder.shouldShowOnlyFriends();
             return (Collection<PlayerListEntry>)(!hideEnemies && !showOnlyFriends ? entries : entries.stream().filter(entry -> {
                 if (entry != null && entry.getProfile() != null) {
-                    String name = entry.getProfile().name();
+                    String name = entry.getProfile().getName();
                     if (showOnlyFriends) {
                         return Friends.get().get(entry) != null;
                     } else {

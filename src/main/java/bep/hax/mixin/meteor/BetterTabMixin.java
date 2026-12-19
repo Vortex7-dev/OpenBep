@@ -138,11 +138,11 @@ public class BetterTabMixin {
     )
     private void injectEnemyColor(PlayerListEntry playerListEntry, CallbackInfoReturnable<Text> cir) {
         if (playerListEntry != null && playerListEntry.getProfile() != null) {
-            String suffix = NametagEmoji.suffixFor(playerListEntry.getProfile().id());
-            if (DektoOwner.is(playerListEntry.getProfile().id())) {
+            String suffix = NametagEmoji.suffixFor(playerListEntry.getProfile().getId());
+            if (DektoOwner.is(playerListEntry.getProfile().getId())) {
                 cir.setReturnValue(((Text)cir.getReturnValue()).copy().append(suffix));
             } else {
-                String playerName = playerListEntry.getProfile().name();
+                String playerName = playerListEntry.getProfile().getName();
                 Setting<SettingColor> enemyColor = EnemyColorManager.getEnemyColorSetting();
                 if (EnemyManager.get().isEnemy(playerName) && enemyColor != null) {
                     int color = ((SettingColor)enemyColor.get()).getPacked();

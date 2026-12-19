@@ -170,7 +170,7 @@ public class KillEffects extends Module {
     }
 
     private void triggerKillEffect(Entity entity) {
-        Vec3d pos = entity.getEntityPos();
+        Vec3d pos = entity.getPos();
         switch ((KillEffects.EffectType)this.effectType.get()) {
             case ENTITY:
                 this.spawnEntityEffect(pos);

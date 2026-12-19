@@ -8,13 +8,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.util.Util;
 import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.client.gui.Click;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.Element;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.option.ServerList;
 import net.minecraft.client.network.ServerInfo;
@@ -22,6 +22,9 @@ import net.minecraft.client.gui.screen.multiplayer.MultiplayerServerListWidget.E
 import org.jetbrains.annotations.NotNull;
 
 public class BepFolderEntry extends Entry {
+    private long lastClick;
+    private int lastX;
+    private int lastY;
     private static final Identifier JOIN_TEXTURE = Identifier.of("server_list/join");
     private static final Identifier JOIN_HIGHLIGHTED_TEXTURE = Identifier.of("server_list/join_highlighted");
     private static final Identifier MOVE_UP_TEXTURE = Identifier.of("server_list/move_up");
@@ -129,8 +132,8 @@ public class BepFolderEntry extends Entry {
         }
     }
 
-    public boolean keyPressed(KeyInput input) {
-        if (input.hasShift()
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if ((modifiers & 1) != 0
             && this.screen instanceof MultiplayerScreenAccessor accessor
             && accessor.getServerListWidget() instanceof BepServerListWidgetAccessor widgetAccessor) {
             int index = widgetAccessor.bep$findFolderIndex(this.folder.getId());
@@ -139,12 +142,12 @@ public class BepFolderEntry extends Entry {
             }
 
             int size = widgetAccessor.bep$getCurrentEntries().size();
-            if (input.key() == 264 && index < size - 1) {
+            if (keyCode == 264 && index < size - 1) {
                 widgetAccessor.bep$swapEntries(index, index + 1);
                 return true;
             }
 
-            if (input.key() == 265 && index > 0) {
+            if (keyCode == 265 && index > 0) {
                 widgetAccessor.bep$swapEntries(index, index - 1);
                 return true;
             }
@@ -153,9 +156,9 @@ public class BepFolderEntry extends Entry {
         return super.keyPressed(input);
     }
 
-    public void render(DrawContext context, int mouseX, int mouseY, boolean hovered, float tickDelta) {
-        int x = this.getContentX();
-        int y = this.getContentY();
+    public void render(DrawContext context, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+        this.lastX = x;
+        this.lastY = y;
         int index = -1;
         int size = 0;
         if (this.screen instanceof MultiplayerScreenAccessor accessor && accessor.getServerListWidget() instanceof BepServerListWidgetAccessor widgetAccessor) {
@@ -202,14 +205,15 @@ public class BepFolderEntry extends Entry {
         context.drawTextWithShadow(this.client.textRenderer, Lang.tr("Double-click to open"), x + 35, y + 23, -10461088);
     }
 
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        long now = Util.getMeasuringTimeMs();
+        boolean doubled = now - this.lastClick < Element.MAX_DOUBLE_CLICK_INTERVAL;
+        this.lastClick = now;
         if (this.screen instanceof MultiplayerScreenAccessor accessor && accessor.getServerListWidget() instanceof BepServerListWidgetAccessor widgetAccessor) {
             int index = widgetAccessor.bep$findFolderIndex(this.folder.getId());
             int size = widgetAccessor.bep$getCurrentEntries().size();
-            int x = this.getContentX();
-            int y = this.getContentY();
-            double mouseX = click.x();
-            double mouseY = click.y();
+            int x = this.lastX;
+            int y = this.lastY;
             double d = mouseX - x;
             double e = mouseY - y;
             if (d <= 32.0) {
@@ -237,7 +241,7 @@ public class BepFolderEntry extends Entry {
             }
         }
 
-        return super.mouseClicked(click, doubled);
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     public Text getNarration() {
