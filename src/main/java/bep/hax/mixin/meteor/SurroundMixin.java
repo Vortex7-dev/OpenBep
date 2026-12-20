@@ -234,7 +234,7 @@ public abstract class SurroundMixin extends Module {
             if (VanillaCrystalAttack.canTarget(crystal)) {
                 SwapManager swaps = SwapManager.getInstance();
                 if (!swaps.isActionConflictTick() && !swaps.isAttackBlockedTick() && VanillaCrystalAttack.attack(crystal)) {
-                    this.mc.player.swing(InteractionHand.MAIN_HAND);
+                    this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                     this.bephax$protectedId = crystal.getId();
                     this.bephax$protectRetry = 5;
                 }

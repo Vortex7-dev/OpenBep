@@ -986,9 +986,8 @@ public class MacroPlayer extends Module {
                     }
 
                     this.mc.gameMode.ensureHasSentCarriedItem();
-                    if (this.mc.player.drop(action.dropEntireStack)) {
-                        this.mc.player.swing(InteractionHand.MAIN_HAND);
-                    }
+                    this.mc.gameMode.dropItem(this.mc.player, action.dropEntireStack);
+                    this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                     break;
                 case INTERACT_ENTITY:
                 case ATTACK_ENTITY: {
@@ -1073,7 +1072,7 @@ public class MacroPlayer extends Module {
 
                     if (attack) {
                         this.mc.gameMode.attack(this.mc.player, closest);
-                        this.mc.player.swing(InteractionHand.MAIN_HAND);
+                        this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                     } else {
                         Vec3 hitx = action.entityHitLocation(closest.position(), closest.getBbHeight());
                         if (action.hasEntityHit

@@ -513,7 +513,7 @@ public abstract class CrystalAuraMixin extends Module {
                     if (VanillaCrystalAttack.attack(crystal)) {
                         this.bephax$breakDispatched = true;
                         if (((SwingMode)this.swingMode.get()).client()) {
-                            this.mc.player.swing(InteractionHand.MAIN_HAND);
+                            this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                         } else {
                             this.mc.getConnection().send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
                         }

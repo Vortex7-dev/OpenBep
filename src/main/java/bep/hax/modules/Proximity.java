@@ -529,7 +529,7 @@ public class Proximity extends Module {
                                 this.cooldownTicks = (Integer)this.patCooldown.get();
                                 this.startPatAnimation(living);
                                 if ((Boolean)this.swingHand.get()) {
-                                    this.mc.player.swing(InteractionHand.MAIN_HAND);
+                                    this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                                 }
                             }
                         }

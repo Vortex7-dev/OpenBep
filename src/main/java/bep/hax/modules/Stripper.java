@@ -246,7 +246,7 @@ public class Stripper extends Module {
                             }
 
                             this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hitResult);
-                            this.mc.player.swing(InteractionHand.MAIN_HAND);
+                            this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                             this.state = Stripper.State.WAIT_AFTER_PLACE;
                             this.tickTimer = BepSettings.placeDelay();
                             this.targetPos = this.workingPos;
@@ -311,7 +311,7 @@ public class Stripper extends Module {
                             }
 
                             this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hitResultx);
-                            this.mc.player.swing(InteractionHand.MAIN_HAND);
+                            this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                             this.state = Stripper.State.WAIT_AFTER_STRIP;
                             this.tickTimer = (Integer)this.stripDelay.get();
                             break;

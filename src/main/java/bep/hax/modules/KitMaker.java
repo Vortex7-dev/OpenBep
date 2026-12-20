@@ -736,7 +736,7 @@ public class KitMaker extends Module {
                 this.mc.gameMode.continueDestroyBlock(pos, Direction.UP);
             }
 
-            this.mc.player.swing(InteractionHand.MAIN_HAND);
+            this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
             if (this.timedOut(400)) {
                 this.warning("Could not break borrowed shulker. Disabling.", new Object[0]);
                 this.toggle();
@@ -1058,7 +1058,7 @@ public class KitMaker extends Module {
                 this.mc.gameMode.continueDestroyBlock(pos, Direction.UP);
             }
 
-            this.mc.player.swing(InteractionHand.MAIN_HAND);
+            this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
             if (this.timedOut(400)) {
                 this.warning("Could not break shulker. Disabling.", new Object[0]);
                 this.toggle();
@@ -1763,7 +1763,7 @@ public class KitMaker extends Module {
                     if (type != null && this.session.beginOpen(pos, candidate -> candidate == type)) {
                         boolean sent = this.session.interact(() -> {
                             this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit);
-                            this.mc.player.swing(InteractionHand.MAIN_HAND);
+                            this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                         });
                         rotations.release(this);
                         return sent;

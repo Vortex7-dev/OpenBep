@@ -1709,7 +1709,7 @@ public class StashSorter extends Module {
                     this.session.tolerateForeignClicks();
                     return !this.session.interact(() -> {
                         this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit);
-                        this.mc.player.swing(InteractionHand.MAIN_HAND);
+                        this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                     }) ? StashSorter.OpenStep.WAITING : StashSorter.OpenStep.CLICKED;
                 } else {
                     return StashSorter.OpenStep.WAITING;

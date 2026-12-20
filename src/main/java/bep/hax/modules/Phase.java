@@ -431,7 +431,7 @@ public class Phase extends Module {
         while ((frame = this.pearlFrames.poll()) != null) {
             if (!frame.isRemoved() && this.mc.level.getEntity(frame.getId()) == frame) {
                 this.mc.gameMode.attack(this.mc.player, frame);
-                this.mc.player.swing(InteractionHand.MAIN_HAND);
+                this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                 this.pearlTicks = 0;
                 return true;
             }
@@ -456,7 +456,7 @@ public class Phase extends Module {
             this.failScaffolding();
             return false;
         } else {
-            this.mc.player.swing(InteractionHand.MAIN_HAND);
+            this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
             this.pearlScaffoldingPrepared = true;
             return false;
         }

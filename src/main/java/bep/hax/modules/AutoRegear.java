@@ -1709,11 +1709,11 @@ public class AutoRegear extends Module {
                 this.mc.player.setXRot(rotations[1]);
                 if (this.clearingProgress == 0) {
                     this.mc.gameMode.startDestroyBlock(this.currentClearingPos, Direction.UP);
-                    this.mc.player.swing(InteractionHand.MAIN_HAND);
+                    this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                     this.clearingProgress++;
                 } else {
                     this.mc.gameMode.continueDestroyBlock(this.currentClearingPos, Direction.UP);
-                    this.mc.player.swing(InteractionHand.MAIN_HAND);
+                    this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                     this.clearingProgress++;
                 }
 
@@ -1983,7 +1983,7 @@ public class AutoRegear extends Module {
                         if (this.interactOpen(
                             this.enderSession, this.echestPos, () -> this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit)
                         )) {
-                            this.mc.player.swing(InteractionHand.MAIN_HAND);
+                            this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                             this.state = AutoRegear.RegearState.TAKING_SHULKER;
                             this.transferStep = 0;
                             this.timer = BepSettings.containerOpenDelay();
@@ -2315,10 +2315,10 @@ public class AutoRegear extends Module {
             this.mc.player.setXRot(rotations[1]);
             if (this.stateTickCounter == 1) {
                 this.mc.gameMode.startDestroyBlock(this.shulkerPlacePos, Direction.UP);
-                this.mc.player.swing(InteractionHand.MAIN_HAND);
+                this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
             } else {
                 this.mc.gameMode.continueDestroyBlock(this.shulkerPlacePos, Direction.UP);
-                this.mc.player.swing(InteractionHand.MAIN_HAND);
+                this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
             }
 
             if (this.stateTickCounter > 300 && BepSettings.debug()) {
@@ -2559,7 +2559,7 @@ public class AutoRegear extends Module {
                 if (this.interactOpen(
                     this.shulkerSession, this.shulkerPlacePos, () -> this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit)
                 )) {
-                    this.mc.player.swing(InteractionHand.MAIN_HAND);
+                    this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                     this.dropAim();
                     this.state = AutoRegear.RegearState.TRANSFERRING_ITEMS;
                     this.transferSlotIndex = 0;
@@ -2993,7 +2993,7 @@ public class AutoRegear extends Module {
 
         if (this.mc.level.getBlockState(this.shulkerPlacePos).getBlock() instanceof ShulkerBoxBlock) {
             this.mc.gameMode.startDestroyBlock(this.shulkerPlacePos, Direction.UP);
-            this.mc.player.swing(InteractionHand.MAIN_HAND);
+            this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
             if (BepSettings.debug()) {
                 this.info("Breaking shulker manually", new Object[0]);
             }
@@ -3034,7 +3034,7 @@ public class AutoRegear extends Module {
             this.placementAttempts = 0;
         } else {
             this.mc.gameMode.continueDestroyBlock(this.shulkerPlacePos, Direction.UP);
-            this.mc.player.swing(InteractionHand.MAIN_HAND);
+            this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
             if (this.placementAttempts > 150) {
                 if (BepSettings.debug()) {
                     this.warning("Failed to break shulker after extended attempts, skipping return", new Object[0]);
@@ -3213,7 +3213,7 @@ public class AutoRegear extends Module {
                         if (this.interactOpen(
                             this.enderSession, this.echestPos, () -> this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit)
                         )) {
-                            this.mc.player.swing(InteractionHand.MAIN_HAND);
+                            this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                             this.state = AutoRegear.RegearState.RETURNING_SHULKER;
                             this.transferStep = 0;
                             this.timer = BepSettings.containerOpenDelay();
@@ -3719,7 +3719,7 @@ public class AutoRegear extends Module {
                     this.mc.gameMode.continueDestroyBlock(posxxx, breakDirection);
                 }
 
-                this.mc.player.swing(InteractionHand.MAIN_HAND);
+                this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                 this.cleanupBlockAttempts++;
                 this.timer = 0;
             } else {

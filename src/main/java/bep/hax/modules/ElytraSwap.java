@@ -367,7 +367,7 @@ public class ElytraSwap extends Module {
                                 return false;
                             } else {
                                 DeepSwapManager.getInstance().equipmentUsed(this, this.equipmentTakenOff);
-                                this.mc.player.swing(InteractionHand.MAIN_HAND);
+                                this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                                 return true;
                             }
                         });

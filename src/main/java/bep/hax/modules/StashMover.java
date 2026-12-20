@@ -1349,7 +1349,7 @@ public class StashMover extends Module {
                     this.info("Opening container (attempt %s)", new Object[]{this.containerOpenFailures + 1});
                     this.openTarget = hit.getBlockPos().immutable();
                     this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit);
-                    this.mc.player.swing(InteractionHand.MAIN_HAND);
+                    this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                     this.currentState = StashMover.ProcessState.WAITING;
                     this.openWaitTicks = (Integer)this.openDelay.get();
                 }
@@ -1976,7 +1976,7 @@ public class StashMover extends Module {
                             this.mc.gameMode.continueDestroyBlock(pos, face);
                         }
 
-                        this.mc.player.swing(InteractionHand.MAIN_HAND);
+                        this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                     }
                 } else {
                     this.warning("No clean angle to break container, skipping", new Object[0]);
@@ -2077,7 +2077,7 @@ public class StashMover extends Module {
                     this.info("Opening enderchest (attempt %s)", new Object[]{this.ecOpenFailures + 1});
                     this.openTarget = this.enderChestPos;
                     this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit);
-                    this.mc.player.swing(InteractionHand.MAIN_HAND);
+                    this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                     this.alignTicks = 0;
                     this.ecApproachTicks = 0;
                     this.ecOpenFailures++;
@@ -3868,7 +3868,7 @@ public class StashMover extends Module {
                                     this.failEnderChest("the ender-chest placement was refused");
                                 } else {
                                     if (result instanceof Success success && success.swingSource() == SwingSource.CLIENT) {
-                                        this.mc.player.swing(InteractionHand.MAIN_HAND);
+                                        this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                                     }
 
                                     this.enderChestPos = this.enderChestPlacePos;

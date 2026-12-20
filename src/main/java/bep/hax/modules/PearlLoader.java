@@ -818,7 +818,7 @@ public class PearlLoader extends Module {
                             case INTERACT:
                                 this.mc.options.keyShift.setDown(false);
                                 this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit);
-                                this.mc.player.swing(InteractionHand.MAIN_HAND);
+                                this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                                 this.ipPhase = PearlLoader.IPhase.VERIFY;
                                 this.ipTicks = 0;
                         }

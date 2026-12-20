@@ -1877,7 +1877,7 @@ public class BepMine extends Module {
     private void sendSwing() {
         switch ((BepMine.SwingMode)this.swingConfig.get()) {
             case FULL:
-                this.mc.player.swing(InteractionHand.MAIN_HAND);
+                this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                 break;
             case PACKET:
                 this.mc.getConnection().send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));

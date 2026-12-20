@@ -1869,7 +1869,7 @@ public class Miner extends Module {
                         );
                         this.placementAttempts++;
                         this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, placeHit);
-                        this.mc.player.swing(InteractionHand.MAIN_HAND);
+                        this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                         this.state = Miner.ModuleState.OPEN_EC;
                         this.timer = (Integer)this.actionDelay.get();
                     }
@@ -1988,7 +1988,7 @@ public class Miner extends Module {
                 } else {
                     BlockHitResult openHit = new BlockHitResult(ecCenter, this.originalFacing.getOpposite(), this.ecPos, false);
                     this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, openHit);
-                    this.mc.player.swing(InteractionHand.MAIN_HAND);
+                    this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                     this.state = Miner.ModuleState.TRANSFER_EC;
                     this.timer = (Integer)this.actionDelay.get();
                 }
@@ -2216,7 +2216,7 @@ public class Miner extends Module {
                             );
                             this.placementAttempts++;
                             this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, placeHit);
-                            this.mc.player.swing(InteractionHand.MAIN_HAND);
+                            this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                             this.timer = (Integer)this.actionDelay.get();
                         }
                     }
@@ -2328,7 +2328,7 @@ public class Miner extends Module {
                     } else {
                         BlockHitResult shulOpenHit = new BlockHitResult(shulkerCenter, shulkerDir.getOpposite(), this.shulkerPos, false);
                         this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, shulOpenHit);
-                        this.mc.player.swing(InteractionHand.MAIN_HAND);
+                        this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                         this.state = Miner.ModuleState.TRANSFER_SHULKER;
                         this.timer = (Integer)this.actionDelay.get();
                     }
@@ -2570,7 +2570,7 @@ public class Miner extends Module {
             } else {
                 BlockHitResult backOpenHit = new BlockHitResult(ecCenter, facing.getOpposite(), this.ecPos, false);
                 this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, backOpenHit);
-                this.mc.player.swing(InteractionHand.MAIN_HAND);
+                this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                 this.state = Miner.ModuleState.TRANSFER_EC_BACK;
                 this.timer = (Integer)this.actionDelay.get();
             }

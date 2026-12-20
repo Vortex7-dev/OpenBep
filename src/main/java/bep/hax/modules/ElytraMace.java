@@ -973,7 +973,7 @@ public class ElytraMace extends Module {
                         if (swaps.hold(this, maceSlot, 22, true, 2) && swaps.getServerSlot() == maceSlot) {
                             String name = this.target.getName().getString();
                             this.mc.gameMode.attack(this.mc.player, this.target);
-                            this.mc.player.swing(InteractionHand.MAIN_HAND);
+                            this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                             swaps.releaseNow(this);
                             double damage = (attack * (0.2 + 0.8 * strength * strength) + MaceSmash.bonusDamage(serverFall)) * (crit ? 1.5 : 1.0);
                             this.info(

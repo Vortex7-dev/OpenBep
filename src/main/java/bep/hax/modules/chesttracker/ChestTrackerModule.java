@@ -646,7 +646,7 @@ public class ChestTrackerModule extends Module {
                             this.currentOpenPositions[0] = target;
                             this.currentOpenPositions[1] = this.findDoubleChestOtherHalf(target);
                             if (result instanceof Success success && success.swingSource() == SwingSource.CLIENT) {
-                                this.mc.player.swing(InteractionHand.MAIN_HAND);
+                                this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                             }
 
                             if (BepSettings.debug()) {
