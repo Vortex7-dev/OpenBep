@@ -14,7 +14,7 @@ def commonDir = new File(rootDir, "src/common/$track")
 def moduleDir = projectDir
 
 group = p("maven_group")
-version = "${p("mod_version")}+${mc}"
+version = p("mod_version")
 base { archivesName.set("${p("archives_base_name")}-${mc}") }
 
 // Files this target drops from the shared track: one path per line, relative to src/main.
