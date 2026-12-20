@@ -374,7 +374,7 @@ public class LivemessageGui extends Screen {
                 liveWindowx.drawTextFields(context);
             }
 
-            context.getMatrices().scale((float)scl, (float)scl);
+            context.getMatrices().scale((float)scl, (float)scl, 1.0F);
         } else {
             this.closing = false;
             currentFadeAlpha = 1.0F;

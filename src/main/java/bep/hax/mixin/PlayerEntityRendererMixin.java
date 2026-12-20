@@ -28,14 +28,14 @@ public abstract class PlayerEntityRendererMixin {
             if (elytraBounce != null && elytraBounce.isBounceRenderStabilized()) {
                 RotationUtils rotations = RotationUtils.getInstance();
                 state.bodyYaw = MathHelper.wrapDegrees(rotations.getServerYaw());
-                state.relativeHeadYaw = 0.0F;
+                
                 state.pitch = 0.0F;
                 state.isGliding = true;
                 state.glidingTicks = 20.0F;
                 state.applyFlyingRotation = false;
                 state.flyingRotation = 0.0F;
-                state.limbSwingAnimationProgress = 0.0F;
-                state.limbSwingAmplitude = 0.0F;
+                state.limbFrequency = 0.0F;
+                state.limbAmplitudeMultiplier = 0.0F;
                 state.leftWingPitch = (float) (Math.PI / 9);
                 state.leftWingYaw = 0.0F;
                 state.leftWingRoll = (float) (-Math.PI / 2);

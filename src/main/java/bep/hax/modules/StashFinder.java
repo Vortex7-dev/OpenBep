@@ -895,7 +895,7 @@ public class StashFinder extends Module {
     private MutableText chatLine(StashFinder.Alert alert) {
         StashChunk stash = alert.stash();
         boolean hideCoords = (Boolean)this.noCoordChat.get() || (Boolean)BepConfig.streamerMode.get();
-        MutableText line = Text.empty().setStyle(Style.EMPTY.withHoverEvent(this.details(stash, alert.score())));
+        MutableText line = Text.empty().setStyle(Style.EMPTY.withHoverEvent(new net.minecraft.text.HoverEvent.ShowText(this.details(stash, alert.score()))));
         line.append(
             Text.literal(Lang.tr(alert.fresh() ? "Stash found" : "Stash grew"))
                 .formatted(alert.fresh() ? Formatting.GREEN : Formatting.YELLOW)
@@ -915,7 +915,7 @@ public class StashFinder extends Module {
                         .setStyle(
                             Style.EMPTY
                                 .withColor(Formatting.AQUA)
-                                .withHoverEvent(Text.literal(Lang.tr("Click to copy")))
+                                .withHoverEvent(new net.minecraft.text.HoverEvent.ShowText(Text.literal(Lang.tr("Click to copy"))))
                                 .withClickEvent(new RunnableClickEvent(() -> {
                                     this.mc.keyboard.setClipboard(stash.anchorX + " " + stash.anchorY + " " + stash.anchorZ);
                                     this.info("Copied coordinates.", new Object[0]);

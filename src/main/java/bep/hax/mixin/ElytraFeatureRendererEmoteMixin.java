@@ -31,7 +31,7 @@ public abstract class ElytraFeatureRendererEmoteMixin<S extends BipedEntityRende
         if (state instanceof EmotePoseAccess access) {
             EmotePose pose = access.bephax$getEmotePose();
             if (pose != null && this.getContextModel() instanceof PlayerEntityModel playerModel) {
-                playerModel.body.applyTransform(matrices);
+                playerModel.body.rotate(matrices);
                 EmotePose.Bone cape = pose.bone("cape");
                 if (cape != null && cape.animated) {
                     float weight = pose.weight();

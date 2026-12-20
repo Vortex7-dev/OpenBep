@@ -533,7 +533,7 @@ public class ContainerTooltips extends Module {
 
         x = Math.max(12, Math.min(x, screenWidth - contentWidth - 12)) + (Integer)this.offsetX.get();
         y = Math.max(12, Math.min(y, screenHeight - totalHeight - 12)) + (Integer)this.offsetY.get();
-        TooltipBackgroundRenderer.render(drawContext, x, y, contentWidth, totalHeight, null);
+        TooltipBackgroundRenderer.render(drawContext, x, y, contentWidth, totalHeight, 400, null);
         int currentY = y;
         if ((Boolean)this.showContainerName.get() && data.name != null) {
             drawContext.drawText(textRenderer, data.name, x, y, -1, true);

@@ -12,9 +12,9 @@ public final class EmoteApplier {
         if (bone != null && bone.animated && part != null) {
             ModelTransform initial = part.getDefaultTransform();
             float weight = pose.weight();
-            part.pivotX = lerp(weight, part.pivotX, bone.x + initial.x());
-            part.pivotY = lerp(weight, part.pivotY, -bone.y + initial.y());
-            part.pivotZ = lerp(weight, part.pivotZ, bone.z + initial.z());
+            part.pivotX = lerp(weight, part.pivotX, bone.x + initial.pivotX());
+            part.pivotY = lerp(weight, part.pivotY, -bone.y + initial.pivotY());
+            part.pivotZ = lerp(weight, part.pivotZ, bone.z + initial.pivotZ());
             part.pitch = lerp(weight, part.pitch, bone.rotX);
             part.yaw = lerp(weight, part.yaw, bone.rotY + initial.yaw());
             part.roll = lerp(weight, part.roll, bone.rotZ);

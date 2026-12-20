@@ -99,7 +99,7 @@ public abstract class PlayerEntityRendererEmoteMixin {
                         EmotePose pose = EmoteEngine.get().pose(MeteorClient.mc.player.getUuid(), partial);
                         if (pose != null) {
                             matrices.push();
-                            arm.applyTransform(matrices);
+                            arm.rotate(matrices);
                             EmotePropLayer.anchorProp(matrices, arm, fx);
                             float weight = pose.weight() * fx.appearScale(instance.ticks() + partial);
                             matrices.scale(weight, weight, weight);

@@ -316,9 +316,7 @@ public class AutoPortal extends Module {
                                         if (hit != null
                                             && this.mc.world.getWorldBorder().contains(pos)
                                             && this.mc.world.getWorldBorder().contains(hit.getBlockPos())
-                                            && this.mc
-                                                .world
-                                                .canPlace(Blocks.OBSIDIAN.getDefaultState(), pos, ShapeContext.ofPlacement(this.mc.player))) {
+                                            && this.mc.world.getBlockState(pos).canPlaceAt(this.mc.world, pos)) {
                                             if (!this.selectObsidian()) {
                                                 return;
                                             }

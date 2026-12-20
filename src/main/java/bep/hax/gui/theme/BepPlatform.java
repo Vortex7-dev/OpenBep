@@ -32,7 +32,7 @@ public final class BepPlatform {
     public static final int KEY_TAB = 258;
     public static final int KEY_ENTER = 257;
     public static final int KEY_KP_ENTER = 335;
-    public static final boolean MAC = MacWindowUtil.IS_MAC;
+    public static final boolean MAC = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("mac");
     private static final int SHORTCUT_MASK = MAC ? 8 : 2;
     private static final int LOCK_MASK = 48;
     private static final MethodHandle FILL = findFill();
