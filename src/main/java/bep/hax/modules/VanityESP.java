@@ -50,7 +50,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.vehicle.boat.ChestBoat;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecartContainer;
 import net.minecraft.world.entity.vehicle.minecart.MinecartHopper;
@@ -1447,7 +1447,7 @@ public class VanityESP extends Module {
                     if (this.isShulkerBox(frame.getItem())) {
                         this.shulkerFrameEntities.add(frame);
                     }
-                } else if (endermen && entity instanceof EnderMan enderman) {
+                } else if (endermen && entity instanceof Enderman enderman) {
                     if (enderman.getCarriedBlock() != null) {
                         this.endermanEntities.add(enderman);
                     }

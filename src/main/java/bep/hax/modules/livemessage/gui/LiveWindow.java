@@ -11,7 +11,6 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
-import org.lwjgl.glfw.GLFW;
 
 public class LiveWindow {
     private static final Identifier ICONS_TEXTURE = Identifier.fromNamespaceAndPath("livemessage", "icons.png");
@@ -81,7 +80,7 @@ public class LiveWindow {
 
     public void keyTyped(char typedChar, int keyCode) {
         if (keyCode == 258 && LivemessageGui.liveWindows.size() > 1) {
-            if (GLFW.glfwGetKey(this.mc.getWindow().handle(), 340) == 1) {
+            if (com.mojang.blaze3d.platform.InputConstants.isKeyDown(this.mc.getWindow().handle(), 340)) {
                 LiveWindow tempWindow = LivemessageGui.liveWindows.get(0);
                 LivemessageGui.liveWindows.remove(0);
                 tempWindow.activateWindow();

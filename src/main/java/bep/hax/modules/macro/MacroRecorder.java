@@ -218,8 +218,8 @@ public class MacroRecorder extends Module {
                 } else if (event.packet instanceof ServerboundContainerClosePacket) {
                     action = MacroAction.closeScreen();
                 } else if ((Boolean)this.recordInteractions.get() && event.packet instanceof ServerboundUseItemOnPacket packet) {
-                    BlockPos pos = packet.getHitResult().getBlockPos();
-                    Vec3 hit = packet.getHitResult().getLocation();
+                    BlockPos pos = packet.hitResult().getBlockPos();
+                    Vec3 hit = packet.hitResult().getLocation();
                     action = MacroAction.interactBlock(
                         pos.getX(),
                         pos.getY(),
@@ -227,11 +227,11 @@ public class MacroRecorder extends Module {
                         hit.x,
                         hit.y,
                         hit.z,
-                        packet.getHitResult().getDirection().name(),
-                        packet.getHand().name()
+                        packet.hitResult().getDirection().name(),
+                        packet.hand().name()
                     );
                 } else if ((Boolean)this.recordInteractions.get() && event.packet instanceof ServerboundUseItemPacket packet) {
-                    action = MacroAction.interactItem(packet.getHand().name());
+                    action = MacroAction.interactItem(packet.hand().name());
                 } else if (event.packet instanceof ServerboundPlayerActionPacket packet) {
                     Action packetAction = packet.getAction();
                     if (packetAction == Action.DROP_ITEM) {

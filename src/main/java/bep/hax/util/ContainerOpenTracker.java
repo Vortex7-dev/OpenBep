@@ -71,9 +71,9 @@ public final class ContainerOpenTracker {
     private synchronized void onSent(Sent event) {
         if (this.context() && event.connection == MeteorClient.mc.getConnection().getConnection()) {
             if (event.packet instanceof ServerboundUseItemOnPacket packet) {
-                BlockPos pos = packet.getHitResult().getBlockPos().immutable();
+                BlockPos pos = packet.hitResult().getBlockPos().immutable();
                 boolean opens = ContainerOpenTracker.State.mayOpen(
-                    packet.getHand() == InteractionHand.MAIN_HAND,
+                    packet.hand() == InteractionHand.MAIN_HAND,
                     InventoryManager.getInstance().getServerInput().shift(),
                     !MeteorClient.mc.player.getMainHandItem().isEmpty() || !MeteorClient.mc.player.getOffhandItem().isEmpty(),
                     blocked(pos)

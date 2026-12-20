@@ -34,7 +34,6 @@ import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.network.syncher.SynchedEntityData.DataValue;
@@ -213,7 +212,7 @@ public final class SprintAnimationReset {
                     this.reportReason = SprintAnimationReset.Reason.REENTRANT;
                     return SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
                 } else {
-                    ServerboundSwingPacket extra = new ServerboundSwingPacket(InteractionHand.MAIN_HAND);
+                    Object extra = null; // 26.3: swings are client-only, there is no extra packet to send
                     this.reportReason = this.state.begin(outbound, attack, extra, conditions);
                     if (this.reportReason != SprintAnimationReset.Reason.READY) {
                         return SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
@@ -225,7 +224,6 @@ public final class SprintAnimationReset {
 
                         boolean var9;
                         try {
-                            outbound.send(extra);
                             this.sync();
                             boolean sameContext = MeteorClient.mc.player == attackingPlayer
                                 && MeteorClient.mc.level == attackingLevel
@@ -439,8 +437,6 @@ public final class SprintAnimationReset {
     private static SprintAnimationReset.Token token(Packet<?> packet) {
         if (isAttack(packet)) {
             return SprintAnimationReset.Token.A;
-        } else if (packet instanceof ServerboundSwingPacket swing) {
-            return swing.getHand() == InteractionHand.MAIN_HAND ? SprintAnimationReset.Token.M : SprintAnimationReset.Token.O;
         } else if (packet instanceof ServerboundMovePlayerPacket) {
             return SprintAnimationReset.Token.F;
         } else if (packet instanceof ServerboundClientTickEndPacket) {

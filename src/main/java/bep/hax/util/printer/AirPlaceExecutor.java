@@ -10,7 +10,6 @@ import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.prediction.BlockStatePredictionHandler;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
@@ -142,7 +141,7 @@ public final class AirPlaceExecutor {
                         if (visualSwing) {
                             MeteorClient.mc.player.swing(hand);
                         } else {
-                            connection.send(new ServerboundSwingPacket(hand));
+                            MeteorClient.mc.player.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                         }
 
                         return true;

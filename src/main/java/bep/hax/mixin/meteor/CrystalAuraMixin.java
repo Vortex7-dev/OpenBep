@@ -29,7 +29,6 @@ import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -515,7 +514,7 @@ public abstract class CrystalAuraMixin extends Module {
                         if (((SwingMode)this.swingMode.get()).client()) {
                             this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                         } else {
-                            this.mc.getConnection().send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+                            this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                         }
 
                         this.attacks++;

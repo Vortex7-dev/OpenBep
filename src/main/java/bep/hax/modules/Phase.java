@@ -24,7 +24,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -366,7 +365,7 @@ public class Phase extends Module {
                         if ((Boolean)this.swing.get()) {
                             this.mc.player.swing(hand);
                         } else {
-                            this.mc.getConnection().send(new ServerboundSwingPacket(hand));
+                            this.mc.player.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                         }
 
                         return true;

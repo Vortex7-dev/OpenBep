@@ -635,7 +635,7 @@ public final class ContainerSession {
     private synchronized void onSent(Sent event) {
         if (this.active && MeteorClient.mc.getConnection() != null && event.connection == MeteorClient.mc.getConnection().getConnection()) {
             if (event.packet instanceof ServerboundUseItemOnPacket packet) {
-                if (this.opening && this.dispatching && packet.getHitResult().getBlockPos().equals(this.target)) {
+                if (this.opening && this.dispatching && packet.hitResult().getBlockPos().equals(this.target)) {
                     this.interactionSent = true;
                 } else {
                     this.fail("Another block interaction interrupted the container operation.");

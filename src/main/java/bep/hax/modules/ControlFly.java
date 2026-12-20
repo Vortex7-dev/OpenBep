@@ -39,7 +39,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
@@ -1097,7 +1096,7 @@ public class ControlFly extends Module {
         if (!this.mc.gameMode.useItem(this.mc.player, hand).consumesAction()) {
             return false;
         } else {
-            this.mc.getConnection().send(new ServerboundSwingPacket(hand));
+            this.mc.player.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
             return true;
         }
     }

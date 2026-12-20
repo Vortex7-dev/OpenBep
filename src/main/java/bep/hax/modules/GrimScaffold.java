@@ -252,7 +252,7 @@ public class GrimScaffold extends Module {
                         this.dropAim();
                     } else {
                         FindItemResult blockItem = this.findBlock(candidates.get(0));
-                        if (blockItem.found() && (BepSettings.swapEnabled() || blockItem.getHand() != null)) {
+                        if (blockItem.found() && (BepSettings.swapEnabled() || blockItem.hand() != null)) {
                             if (this.rotationMode.get() != GrimScaffold.RotationMode.None) {
                                 BlockPos pos = candidates.get(0);
                                 if (!pos.equals(this.aimPos)) {

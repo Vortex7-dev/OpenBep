@@ -34,16 +34,13 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ArrowItem;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
-import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PotionItem;
-import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.component.Fireworks;
 
 public class Replenish extends Module {
@@ -454,10 +451,10 @@ public class Replenish extends Module {
             } else if ((Boolean)this.refillFood.get() && item.components().has(DataComponents.FOOD)) {
                 return true;
             } else if (!(Boolean)this.refillTools.get()
-                || !(item instanceof ShovelItem)
-                    && !(item instanceof AxeItem)
-                    && !(item instanceof HoeItem)
-                    && !item.toString().toLowerCase().contains("pickaxe")) {
+                || !stack.isIn(net.minecraft.registry.tag.ItemTags.SHOVELS)
+                    && !stack.isIn(net.minecraft.registry.tag.ItemTags.AXES)
+                    && !stack.isIn(net.minecraft.registry.tag.ItemTags.HOES)
+                    && !stack.isIn(net.minecraft.registry.tag.ItemTags.PICKAXES)) {
                 if (!(Boolean)this.refillWeapons.get()
                     || !item.toString().toLowerCase().contains("sword") && !(item instanceof BowItem) && !(item instanceof CrossbowItem)) {
                     return !this.refillProjectiles.get() || !(item instanceof ArrowItem) && item != Items.FIREWORK_ROCKET

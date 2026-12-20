@@ -33,7 +33,6 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
-import org.lwjgl.glfw.GLFW;
 
 public class ChatWindow extends LiveWindow {
     boolean valid;
@@ -286,7 +285,7 @@ public class ChatWindow extends LiveWindow {
     @Override
     public void mouseWheel(int mWheelState) {
         this.markAsRead();
-        boolean shift = GLFW.glfwGetKey(this.mc.getWindow().handle(), 340) == 1;
+        boolean shift = com.mojang.blaze3d.platform.InputConstants.isKeyDown(this.mc.getWindow().handle(), 340);
         int scrollAmount = shift ? 10 : 1;
         if (mWheelState < 0) {
             this.chatScrollPosition = Math.min(this.chatScrollPosition + scrollAmount, Math.max(this.chatHistory.size() - 1, 0));

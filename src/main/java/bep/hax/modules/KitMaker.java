@@ -1564,7 +1564,7 @@ public class KitMaker extends Module {
     }
 
     private boolean ensureHotbar(FindItemResult item) {
-        if (item.getHand() != null || item.isHotbar()) {
+        if (item.hand() != null || item.isHotbar()) {
             return true;
         } else if (GrimUtils.inventoryClickClean()
             && this.mc.player.containerMenu == this.mc.player.inventoryMenu

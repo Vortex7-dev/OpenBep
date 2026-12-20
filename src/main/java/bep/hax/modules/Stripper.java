@@ -18,7 +18,6 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -289,7 +288,7 @@ public class Stripper extends Module {
 
                             int slot = (Integer)this.axeSlot.get() - 1;
                             ItemStack stack = this.mc.player.getInventory().getItem(slot);
-                            if (stack.isEmpty() || !(stack.getItem() instanceof AxeItem)) {
+                            if (stack.isEmpty() || !stack.isIn(net.minecraft.registry.tag.ItemTags.AXES)) {
                                 this.error("No axe in slot %s", new Object[]{this.axeSlot.get()});
                                 this.toggle();
                                 return;

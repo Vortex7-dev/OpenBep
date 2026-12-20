@@ -17,7 +17,6 @@ import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
-import org.lwjgl.glfw.GLFW;
 
 public class IrcWindow extends LiveWindow {
     private static IrcWindow instance;
@@ -358,7 +357,7 @@ public class IrcWindow extends LiveWindow {
     public void mouseWheel(int mWheelState) {
         int userListX = this.w - 120 - 5;
         boolean inUserList = this.lastMouseX > this.x + userListX && this.lastMouseX < this.x + this.w - 5;
-        boolean shift = GLFW.glfwGetKey(this.mc.getWindow().handle(), 340) == 1;
+        boolean shift = com.mojang.blaze3d.platform.InputConstants.isKeyDown(this.mc.getWindow().handle(), 340);
         int scrollAmount = shift ? 10 : 1;
         if (inUserList) {
             int maxUserScroll = this.getMaxUserScroll();

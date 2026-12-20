@@ -36,7 +36,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -473,7 +472,7 @@ public abstract class KillAuraMixin extends Module {
         if (stack.has(DataComponents.PIERCING_WEAPON)) {
             return false;
         } else if (this.bephax$shouldShieldBreak()) {
-            return stack.getItem() instanceof AxeItem;
+            return stack.isIn(net.minecraft.registry.tag.ItemTags.AXES);
         } else if (((List)this.weapons.get()).contains(Items.DIAMOND_SWORD) && stack.is(ItemTags.SWORDS)) {
             return true;
         } else if (((List)this.weapons.get()).contains(Items.DIAMOND_AXE) && stack.is(ItemTags.AXES)) {
