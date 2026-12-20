@@ -598,15 +598,8 @@ public class Proximity extends Module {
             if ((Boolean)this.patSound.get() && this.mc.world != null) {
                 this.mc
                     .world
-                    .playSoundClient(
-                        patted.getX(),
-                        patted.getY(),
-                        patted.getZ(),
-                        PAT_SOUND,
-                        SoundCategory.PLAYERS,
-                        ((Double)this.patVolume.get()).floatValue(),
-                        1.0F,
-                        false
+                    .playSoundFromEntity(
+                        patted, PAT_SOUND, SoundCategory.PLAYERS, ((Double)this.patVolume.get()).floatValue(), 1.0F
                     );
             }
         }
@@ -642,7 +635,7 @@ public class Proximity extends Module {
                             NametagUtils.begin(this.pos);
                             Renderer2D.TEXTURE.begin();
                             Renderer2D.TEXTURE.texQuad(-size / 2.0, -size / 2.0, size, size, 0.0, u1, 0.0, u2, 1.0, Color.WHITE);
-                            Renderer2D.TEXTURE.render(texture.getGlTextureView());
+                            Renderer2D.TEXTURE.render(new net.minecraft.client.util.math.MatrixStack());
                             NametagUtils.end();
                         }
                     }

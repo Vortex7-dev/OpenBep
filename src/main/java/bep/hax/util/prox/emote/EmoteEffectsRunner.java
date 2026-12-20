@@ -239,7 +239,7 @@ public final class EmoteEffectsRunner {
                 LogUtil.warn("Emote sound id is invalid: " + event.sound(), "ProxChat");
             }
         } else {
-            MeteorClient.mc.world.playSoundFromEntityClient(player, SoundEvent.of(id), SoundCategory.PLAYERS, event.volume(), event.pitch());
+            MeteorClient.mc.world.playSoundFromEntity(player, SoundEvent.of(id), SoundCategory.PLAYERS, event.volume(), event.pitch());
         }
     }
 

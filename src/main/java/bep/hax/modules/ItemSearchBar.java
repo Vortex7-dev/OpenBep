@@ -322,7 +322,7 @@ public class ItemSearchBar extends Module {
             if ((Boolean)this.chestTrackerIntegration.get() && ((Keybind)this.clickToSearchKey.get()).isSet()) {
                 if (this.mc.currentScreen != null && this.mc.currentScreen instanceof HandledScreen<?> screen) {
                     boolean var7 = ((Keybind)this.clickToSearchKey.get()).isPressed();
-                    Slot hoveredSlot = ((HandledScreenAccessor)screen).meteor$getFocusedSlot();
+                    Slot hoveredSlot = ((HandledScreenAccessor)screen).getFocusedSlot();
                     ItemStack hoveredStack = hoveredSlot != null && hoveredSlot.hasStack() ? hoveredSlot.getStack() : null;
                     if (hoveredStack != null) {
                         if (var7 && !this.middleMousePressed) {

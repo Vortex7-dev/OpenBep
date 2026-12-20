@@ -250,7 +250,7 @@ public class Replenish extends Module {
                 if (packet.getSyncId() != 0) {
                     this.hotbarItems.clear();
                 } else {
-                    this.forget(touchedHotbarSlots(packet.getSlot(), packet.getButton(), packet.getActionType(), packet.modifiedStacks().keySet()));
+                    this.forget(touchedHotbarSlots(packet.getSlot(), packet.getButton(), packet.getActionType(), packet.getModifiedStacks().keySet()));
                 }
             } else if (event.packet instanceof PlayerActionC2SPacket packetx) {
                 switch (packetx.getAction()) {

@@ -2337,7 +2337,9 @@ public class ElytraBounce extends Module {
                                         this.mc.player.playerScreenHandler.getRevision(),
                                         -999,
                                         0,
-                                        SlotActionType.PICKUP
+                                        SlotActionType.PICKUP,
+                                        this.mc.player.playerScreenHandler.getCursorStack(),
+                                        new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>()
                                     )
                                 );
                         } else {
@@ -2386,7 +2388,7 @@ public class ElytraBounce extends Module {
         } else {
             Setting<?> setting = swap.settings.get("chestplate");
             if (setting != null && setting.get() instanceof Chestplate preference) {
-                List<ItemStack> items = this.mc.player.getInventory().getMainStacks();
+                List<ItemStack> items = this.mc.player.getInventory().main;
                 List pieces = items.stream()
                     .map(
                         stack -> new ElytraBounce.SwapPiece(

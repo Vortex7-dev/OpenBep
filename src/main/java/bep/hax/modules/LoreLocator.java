@@ -17,7 +17,6 @@ import net.minecraft.screen.HopperScreenHandler;
 import net.minecraft.screen.PlayerScreenHandler;
 import net.minecraft.screen.HorseScreenHandler;
 import net.minecraft.screen.ShulkerBoxScreenHandler;
-import net.minecraft.util.DyeColor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.enchantment.Enchantments;
@@ -26,8 +25,6 @@ import net.minecraft.component.type.FireworksComponent;
 import net.minecraft.component.type.ItemEnchantmentsComponent;
 import net.minecraft.component.ComponentMap;
 import net.minecraft.component.DataComponentTypes;
-import net.minecraft.entity.passive.TropicalFishEntity.Pattern;
-import net.minecraft.entity.passive.TropicalFishEntity.Variant;
 import meteordevelopment.meteorclient.settings.ColorSetting;
 import meteordevelopment.meteorclient.settings.StringSetting;
 

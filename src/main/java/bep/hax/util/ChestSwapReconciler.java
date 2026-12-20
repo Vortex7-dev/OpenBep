@@ -355,7 +355,9 @@ public final class ChestSwapReconciler {
                             menu.getRevision(),
                             -999,
                             0,
-                            SlotActionType.PICKUP
+                            SlotActionType.PICKUP,
+                            menu.getCursorStack(),
+                            new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>()
                         )
                     );
             }

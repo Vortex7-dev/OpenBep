@@ -1475,17 +1475,19 @@ public class KitMaker extends Module {
                         Item item = (Item)Registries.ITEM.get(id);
                         if (item != Items.AIR) {
                             List<KitMaker.EnchPair> enchants = new ArrayList<>();
-                            c.getList("ench", 10).ifPresent(el -> {
+                            NbtList el = c.getList("ench", 10);
+                            if (el != null) {
                                 for (int j = 0; j < el.size(); j++) {
-                                    el.getCompound(j).ifPresent(ec -> {
+                                    NbtCompound ec = (NbtCompound)el.get(j);
+                                    if (ec != null) {
                                         String eid = (ec.contains("id") ? ec.getString("id") : "");
                                         int lvl = (ec.contains("lvl") ? ec.getInt("lvl") : 0);
                                         if (!eid.isEmpty() && lvl > 0) {
                                             enchants.add(new KitMaker.EnchPair(eid, lvl));
                                         }
-                                    });
+                                    }
                                 }
-                            });
+                            }
                             String sig = ItemSignature.format(id.toString(), enchPartsOf(enchants));
                             this.kit.add(new KitMaker.KitEntry(slot, item, count, enchants, sig, null));
                         }

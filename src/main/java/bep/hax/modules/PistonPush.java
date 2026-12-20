@@ -674,7 +674,7 @@ public class PistonPush extends Module {
                                     this.unconfirmed.remove(blockEvent.getPos());
                                     if (this.sequence != null && this.sequence == attempt) {
                                         this.sequence
-                                            .observeExtension(blockEvent.getPos(), Direction.byIndex(blockEvent.getData() & 7), this.tick);
+                                            .observeExtension(blockEvent.getPos(), Direction.byId(blockEvent.getData() & 7), this.tick);
                                     }
                                 }
                             }

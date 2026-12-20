@@ -963,7 +963,7 @@ public abstract class AutoLogMixin extends Module {
                             && this.bephaxCreeper == null
                             && entity instanceof CreeperEntity creeper
                             && dist <= 5.0
-                            && creeper.getLerpedFuseTime(this.mc.getRenderTickCounter().getTickDelta(false)) > 0.0F) {
+                            && creeper.getClientFuseTime(this.mc.getRenderTickCounter().getTickDelta(false)) > 0.0F) {
                             this.bephaxCreeper = creeper;
                             this.bephaxCreeperDist = dist;
                         }

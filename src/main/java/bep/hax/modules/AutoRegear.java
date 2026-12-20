@@ -3421,7 +3421,7 @@ public class AutoRegear extends Module {
             return false;
         } else if (stack.contains(DataComponentTypes.FOOD)) {
             return false;
-        } else if (stack.contains(DataComponentTypes.EQUIPPABLE) || stack.contains(DataComponentTypes.TOOL) || stack.contains(DataComponentTypes.WEAPON)) {
+        } else if (stack.contains(DataComponentTypes.EQUIPPABLE) || stack.contains(DataComponentTypes.TOOL)) {
             return false;
         } else if (!stack.hasEnchantments() && !stack.contains(DataComponentTypes.STORED_ENCHANTMENTS)) {
             if (stack.getRarity() != Rarity.COMMON) {
