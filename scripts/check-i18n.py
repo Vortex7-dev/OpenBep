@@ -11,7 +11,10 @@ import json
 import sys
 from pathlib import Path
 
-I18N = Path(__file__).resolve().parent.parent / "src/main/resources/assets/bephax/i18n"
+ROOT = Path(__file__).resolve().parent.parent
+# The catalogs live in the shared source trees (one per mapping track); the
+# English source of truth is the Yarn track.
+I18N_DIRS = [ROOT / "src/common/yarn/resources/assets/bephax/i18n"]
 
 # Highest missing-key count each language is allowed to have. Lower it when a
 # language catches up; raise it only with a translation debt you accept.
@@ -30,14 +33,17 @@ BASELINE = {
 
 
 def main() -> int:
-    catalogs = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(I18N.glob("*.json"))}
+    catalogs = {}
+    for i18n in I18N_DIRS:
+        for p in sorted(i18n.glob("*.json")):
+            catalogs[p.stem] = json.loads(p.read_text(encoding="utf-8"))
     if not catalogs:
-        print(f"no catalog found in {I18N}")
+        print(f"no catalog found in {', '.join(str(d) for d in I18N_DIRS)}")
         return 1
 
     union = set().union(*(set(c) for c in catalogs.values()))
     failed = False
-    for language, catalog in catalogs.items():
+    for language, catalog in sorted(catalogs.items()):
         missing = len(union - set(catalog))
         allowed = BASELINE.get(language)
         status = "ok"

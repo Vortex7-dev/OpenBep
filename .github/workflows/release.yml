@@ -27,33 +27,38 @@ jobs:
 
       - name: Check tag matches mod_version
         run: |
-          version=$(grep '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '\r ')
+          version=$(grep '^mod_version=' v1_21_11/gradle.properties | cut -d= -f2 | tr -d '\r ')
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match mod_version=$version in gradle.properties"
+            echo "::error::Tag $GITHUB_REF_NAME does not match mod_version=$version (v1_21_11/gradle.properties)"
             exit 1
           fi
 
-      - name: Build
+      - name: Build every Minecraft target
         run: |
           chmod +x ./gradlew
-          ./gradlew build --no-daemon
+          ./gradlew buildAll --no-daemon
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          jar="build/libs/OpenBep-${version}.jar"
-          if [ ! -f "$jar" ]; then
-            echo "::error::Missing release jar: $jar"
+          jars=(v*/build/libs/OpenBep-*.jar)
+          release_jars=()
+          for jar in "${jars[@]}"; do
+            case "$jar" in *-sources.jar) continue ;; esac
+            release_jars+=("$jar")
+          done
+          if [ ${#release_jars[@]} -eq 0 ]; then
+            echo "::error::No release jar found under v*/build/libs"
             exit 1
           fi
+          printf 'Attaching: %s\n' "${release_jars[@]}"
           notes=".github/release-notes/${GITHUB_REF_NAME}.md"
           if [ -f "$notes" ]; then
             notes_args=(--notes-file "$notes")
           else
             notes_args=(--generate-notes)
           fi
-          gh release create "$GITHUB_REF_NAME" "$jar" \
+          gh release create "$GITHUB_REF_NAME" "${release_jars[@]}" \
             --title "OpenBep ${GITHUB_REF_NAME#v}" \
             "${notes_args[@]}"

@@ -5,25 +5,29 @@
 Unofficial fork of the BepHax Meteor addon, released under the **GNU General Public License v3.0**.
 Not affiliated with the upstream project; please do not report issues with this fork upstream.
 
-Version **1.6** for **Minecraft 1.21.11**. It registers **73 modules** (50 Bephax, 23 BepHunt),
-**23 commands**, **10 HUD elements** and **163 mixin entries**.
+Version **1.6**, built for six Minecraft targets from one branch: **1.21.11**, **1.21.8**, **1.21.5**,
+**1.21.4**, **26.2** and **26.3**. It registers **73 modules** (50 Bephax, 23 BepHunt), **23 commands**,
+**10 HUD elements** and **163 mixin entries**.
 
 ## Installation
 
 ```bash
-./gradlew build
+./gradlew buildAll          # every target, or :v1_21_8:build for one
 ```
 
-Copy `build/libs/OpenBep-<mod_version>.jar` into `.minecraft/mods` and start the game with Fabric and Meteor Client.
+Each target writes its jar to `<module>/build/libs/`, e.g. `v1_21_8/build/libs/OpenBep-1.21.8-1.6+1.21.8.jar`.
+Copy the one matching your Minecraft version into `.minecraft/mods` and start the game with Fabric and Meteor Client.
 
 ## Requirements
 
-Taken from `src/main/resources/fabric.mod.json` (`depends` / `suggests`) and from what the code imports.
+Taken from each target's `fabric.mod.json` (`depends` / `suggests`) and from what the code imports.
+The Minecraft, Meteor and Baritone versions below are the 1.21.11 values; every module's
+`gradle.properties` pins its own.
 
 | Mod | Version | Status |
 |-----|---------|--------|
-| Minecraft | 1.21.11 | Required (`depends`) |
-| Java | 21+ | Required (`depends: java >= 21`) |
+| Minecraft | 1.21.11, 1.21.8, 1.21.5, 1.21.4, 26.2 or 26.3 | Required (`depends`), one build per version |
+| Java | 21+ for the 1.21.x targets, 25 for the 26.x targets | Required (`depends: java >= 21`) |
 | [Meteor Client](https://meteorclient.com) | 1.21.11-SNAPSHOT | Required (`depends: meteor-client`) |
 | [XaeroPlus](https://github.com/rfresh2/XaeroPlus) | any | Required (`depends: xaeroplus`) |
 | [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap) | any | Required (`depends: xaerominimap`) |
@@ -182,20 +186,49 @@ Meteor Client itself is not modified; these are mixins into its classes.
 
 ## Building
 
-GitHub Actions builds on pushes to `main`, pull requests and manual runs (`.github/workflows/build.yml`), and publishes a release when a `v*` tag matches `mod_version` (`.github/workflows/release.yml`).
+GitHub Actions builds every target on pushes to `main`, pull requests and manual runs
+(`.github/workflows/build.yml`), and publishes a release with all six jars when a `v*` tag
+matches `mod_version` (`.github/workflows/release.yml`).
+
+### Layout
+
+Everything lives on `main`: one Gradle subproject per Minecraft target, so there is no
+per-version branch to maintain.
+
+```
+src/common/yarn/       sources shared by the Yarn targets (from 1.21.11)
+src/common/mojang/     sources shared by the Mojang-mapped targets (from 26.2)
+v1_21_11/ ... v26_3/    one subproject per target: only the files that differ from its
+                       track, exclude.txt for files it drops, gradle.properties,
+                       bep.build.accesswidener (compile-time) and bep.accesswidener
+gradle/openbep.gradle  the build logic every module applies
+libs/yarn, libs/mojang third-party mod jars (their intermediary names differ per track)
+scripts/               audit-mixins.py and check-i18n.py
+```
+
+A module compiles `src/common/<track>` plus its own `src/main` overrides, where a module
+file shadows the shared one. To change shared code, edit `src/common`; to diverge for one
+version, drop the file under that module.
+
+```bash
+./gradlew buildAll            # every target
+./gradlew :v26_3:build        # one target
+python3 scripts/audit-mixins.py   # every mixin target/member against the real jars
+python3 scripts/check-i18n.py     # translation parity
+```
 
 | Tool | Version | Source |
 |------|---------|--------|
-| JDK | 25 (Loom 1.19.7 needs it to run Gradle); the code is compiled with `--release 21` | `build.gradle.kts`: `JavaLanguageVersion.of(25)`, `options.release = 21` |
+| JDK | 25 (Loom 1.19.7 needs it to run Gradle); the 1.21.x code is compiled with `--release 21`, the 26.x code with `--release 25` | `gradle/openbep.gradle` |
 | Gradle | 9.8.0 | `gradle/wrapper/gradle-wrapper.properties` |
 | Fabric Loom | 1.19.7 | `build.gradle.kts` |
-| Yarn mappings | 1.21.11+build.6 | `gradle.properties` |
-| Minecraft | 1.21.11 | `gradle.properties` |
-| Meteor Client | 1.21.11-SNAPSHOT | `gradle.properties` |
+| Yarn mappings | per module, e.g. 1.21.11+build.6 | `<module>/gradle.properties` |
+| Minecraft | per module: 1.21.11, 1.21.8, 1.21.5, 1.21.4, 26.2, 26.3 | `<module>/gradle.properties` |
+| Meteor Client | per module, e.g. 1.21.11-SNAPSHOT | `<module>/gradle.properties` |
 
-XaeroPlus, XaeroMinimap, XaeroWorldMap, Litematica and MaLiLib are resolved from the jars in `libs/`.
-LambdaEvents 2.4.2 and caffeine 3.2.0 are nested into the built jar; Loom adds them to the `jars` list in
-`fabric.mod.json` itself. Loom writes that file on one line, so the build re-formats it after `remapJar`.
+XaeroPlus, XaeroMinimap, XaeroWorldMap, Litematica and MaLiLib are resolved from the jars in
+`libs/yarn` or `libs/mojang`. LambdaEvents 2.4.2 and caffeine 3.2.0 are nested into the built jar;
+Loom adds them to the `jars` list in `fabric.mod.json` itself.
 
 ## License
 

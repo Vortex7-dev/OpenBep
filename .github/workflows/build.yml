@@ -27,16 +27,16 @@ jobs:
       - name: Check translations
         run: python3 scripts/check-i18n.py
 
-      - name: Build
+      - name: Build every Minecraft target
         run: |
           chmod +x ./gradlew
-          ./gradlew build --no-daemon
+          ./gradlew buildAll --no-daemon
 
-      - name: Upload mod jar
+      - name: Upload mod jars
         uses: actions/upload-artifact@v4
         with:
-          name: OpenBep-jar
+          name: OpenBep-jars
           path: |
-            build/libs/OpenBep-*.jar
-            !build/libs/*-sources.jar
+            v*/build/libs/OpenBep-*.jar
+            !v*/build/libs/*-sources.jar
           if-no-files-found: error
