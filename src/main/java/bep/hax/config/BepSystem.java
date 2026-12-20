@@ -219,7 +219,9 @@ public class BepSystem extends System<BepSystem> {
                 if (module.getString("name").equals(moduleName)) {
                     NbtCompound setting = findSetting(module, source.substring(slash + 1));
                     if (setting != null) {
-                        setting.getInt("value").ifPresent(saved::add);
+                        if (setting.contains("value")) {
+                            saved.add(setting.getInt("value"));
+                        }
                     }
                 }
             }

@@ -39,7 +39,7 @@ public abstract class MixinEntity {
                     if ((Boolean)yCam.syncYaw.get()) {
                         if (!yawLocked) {
                             MeteorClient.mc.player.setYaw(MeteorClient.mc.player.getYaw() + yawDelta);
-                            MeteorClient.mc.player.lastYaw += yawDelta;
+                            MeteorClient.mc.player.prevYaw += yawDelta;
                             Entity vehicle = MeteorClient.mc.player.getVehicle();
                             if (vehicle != null) {
                                 vehicle.onPassengerLookAround(MeteorClient.mc.player);
@@ -70,7 +70,7 @@ public abstract class MixinEntity {
                             MeteorClient.mc
                                 .player
                                 .setPitch(MathHelper.clamp(MeteorClient.mc.player.getPitch() + pitchDelta, -90.0F, 90.0F));
-                            MeteorClient.mc.player.lastPitch = MathHelper.clamp(MeteorClient.mc.player.lastPitch + pitchDelta, -90.0F, 90.0F);
+                            MeteorClient.mc.player.prevPitch = MathHelper.clamp(MeteorClient.mc.player.prevPitch + pitchDelta, -90.0F, 90.0F);
                             ci.cancel();
                         }
                     }
