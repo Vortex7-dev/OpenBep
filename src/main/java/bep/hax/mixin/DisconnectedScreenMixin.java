@@ -4,7 +4,7 @@ import bep.hax.events.DisconnectedScreenEvent;
 import bep.hax.util.Lang;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.systems.modules.combat.AutoLog;
+import meteordevelopment.meteorclient.systems.modules.misc.AutoLog;
 import net.minecraft.util.Formatting;
 import net.minecraft.text.Text;
 import net.minecraft.client.gui.widget.ButtonWidget;

@@ -5,7 +5,6 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "PeekScreenMixin",
-    "ContainerInventoryScreenMixin",
     "ViaClientVehicleStorageMixin"
   ],
   "injectors": {
@@ -60,7 +59,6 @@
     "lang.WHorizontalSeparatorMixin",
     "lang.WLabelMixin",
     "lang.WMeteorButtonMixin",
-    "lang.WMeteorConfirmedButtonMixin",
     "lang.WMeteorDropdownMixin",
     "lang.WMeteorDropdownValueMixin",
     "lang.WMultiLabelMixin",

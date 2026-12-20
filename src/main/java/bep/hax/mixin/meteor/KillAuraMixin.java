@@ -486,7 +486,7 @@ public abstract class KillAuraMixin extends Module {
     @Unique
     private Vec3d bephax$aimPoint(Entity target) {
         Box box = target.getBoundingBox();
-        Vec3d lead = target.getPos().subtract(target.lastX, target.lastY, target.lastZ);
+        Vec3d lead = target.getPos().subtract(target.prevX, target.prevY, target.prevZ);
         Box aimBox = this.bephax$predictMovement.get() ? box.offset(lead) : box;
         Vec3d eye = this.mc.player.getEyePos();
         Vec3d closest = new Vec3d(

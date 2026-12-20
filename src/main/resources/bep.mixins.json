@@ -52,7 +52,6 @@
     "GrimScaffoldMixin",
     "GameMenuScreenMixin",
     "GameRendererMixin",
-    "GuiRendererMixin",
     "KeyboardInputMixin",
     "LanguageManagerMixin",
     "WordFilterNameTagMixin",

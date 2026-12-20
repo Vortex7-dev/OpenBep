@@ -37,7 +37,6 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.world.TickRate;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.orbit.listeners.ConsumerListener;
-import net.minecraft.entity.PositionInterpolator;
 import net.minecraft.util.Hand;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.Entity;
@@ -774,9 +773,8 @@ public class ElytraMace extends Module {
     }
 
     private void observeTarget() {
-        PositionInterpolator lerp = this.target.getInterpolator();
-        Vec3d server = lerp != null ? lerp.getLerpedPos() : this.target.getPos();
-        Vec3d step = this.target.getPos().subtract(this.target.lastX, this.target.lastY, this.target.lastZ);
+        Vec3d server = this.target.getPos();
+        Vec3d step = this.target.getPos().subtract(this.target.prevX, this.target.prevY, this.target.prevZ);
         this.track
             .observe(
                 this.target.getId(),
@@ -802,9 +800,8 @@ public class ElytraMace extends Module {
     }
 
     private DivePlanner.Box[] predictTarget(Box box, double ground) {
-        PositionInterpolator lerp = this.target.getInterpolator();
-        float yaw = lerp != null ? lerp.getLerpedYaw() : this.target.getYaw();
-        float pitch = lerp != null ? lerp.getLerpedPitch() : this.target.getPitch();
+        float yaw = this.target.getYaw();
+        float pitch = this.target.getPitch();
         return this.track.predict(toBox(box), 40, this.target.getFinalGravity(), ground, yaw, pitch, this.rocketTicks(this.target));
     }
 

@@ -975,7 +975,6 @@ public class StashFinder extends Module {
             .getToastManager()
             .add(
                 new MeteorToast(this.toastIcon(stash), Lang.tr(alert.fresh() ? "Stash found" : "Stash grew"), text.toString(), 5000L)
-                    .build()
             );
     }
 

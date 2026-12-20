@@ -146,8 +146,6 @@ public class Printer extends Module {
                         Blocks.STRUCTURE_BLOCK,
                         Blocks.STRUCTURE_VOID,
                         Blocks.JIGSAW,
-                        Blocks.TEST_BLOCK,
-                        Blocks.TEST_INSTANCE_BLOCK,
                         Blocks.SPAWNER,
                         Blocks.TRIAL_SPAWNER,
                         Blocks.VAULT,
@@ -249,7 +247,7 @@ public class Printer extends Module {
         );
     private static final int ALIGN_TIMEOUT = 40;
     private static final IntProperty[] COUNT_PROPERTIES = new IntProperty[]{
-        Properties.LAYERS, Properties.CANDLES, Properties.PICKLES, Properties.EGGS, Properties.FLOWER_AMOUNT, Properties.SEGMENT_AMOUNT
+        Properties.LAYERS, Properties.CANDLES, Properties.PICKLES, Properties.EGGS
     };
     private Printer.Phase phase = Printer.Phase.SCAN;
     private BlockPos target;

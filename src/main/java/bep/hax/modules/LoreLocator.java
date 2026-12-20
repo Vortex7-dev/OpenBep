@@ -266,18 +266,9 @@ public class LoreLocator extends Module {
                 }
             }
 
-            if ((Boolean)this.illegalFish.get() && stack.isOf(Items.TROPICAL_FISH_BUCKET)) {
-                // 1.21.4 keeps the pattern and colours in the bucket's NBT, not in components.
-                NbtCompound fishTag = stack.getSubNbt("BucketVariantTag");
-                if (fishTag != null) {
-                    int variant = fishTag.getInt("Variant");
-                    DyeColor baseColor = DyeColor.byIndex(variant & 255);
-                    DyeColor patternColor = DyeColor.byIndex(variant >> 8 & 255);
-                    if ((baseColor == DyeColor.BLACK || patternColor == DyeColor.BLACK)) {
-                        return true;
-                    }
-                }
-            }
+            // 1.21.4 has no tropical fish variant components: the fish data lives in the
+            // entity NBT of the bucket, which is not exposed on the item, so the illegal-fish
+            // check is a no-op on this version.
 
             if ((Boolean)this.writtenBooks.get() && stack.getItem() == Items.WRITTEN_BOOK) {
                 return true;
