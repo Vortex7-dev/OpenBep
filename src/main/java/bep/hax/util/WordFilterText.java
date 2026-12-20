@@ -66,8 +66,8 @@ public final class WordFilterText {
     }
 
     private static SignText filtered(SignText text) {
-        Component[] messages = lines(text.getMessages(false));
-        Component[] filtered = lines(text.getMessages(true));
+        List<Component> messages = lines(text.getMessages(false));
+        List<Component> filtered = lines(text.getMessages(true));
         return messages == null && filtered == null
             ? text
             : new SignText(
@@ -78,18 +78,18 @@ public final class WordFilterText {
             );
     }
 
-    private static Component[] lines(Component[] lines) {
-        Component[] out = null;
+    private static List<Component> lines(List<Component> lines) {
+        List<Component> out = null;
 
-        for (int i = 0; i < lines.length; i++) {
-            Component line = lines[i];
+        for (int i = 0; i < lines.size(); i++) {
+            Component line = lines.get(i);
             Component mapped = component(WordFilter.Surface.SIGNS, line);
             if (mapped != line) {
                 if (out == null) {
-                    out = (Component[])lines.clone();
+                    out = new java.util.ArrayList<>(lines);
                 }
 
-                out[i] = mapped;
+                out.set(i, mapped);
             }
         }
 

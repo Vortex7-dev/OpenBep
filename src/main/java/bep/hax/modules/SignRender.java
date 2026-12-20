@@ -775,7 +775,7 @@ public class SignRender extends Module {
         List<String> lines = new ArrayList<>();
 
         try {
-            Component[] messages = signText.getMessages(false);
+            List<Component> messages = signText.getMessages(false);
             if (messages != null) {
                 for (Component message : messages) {
                     if (message != null) {
