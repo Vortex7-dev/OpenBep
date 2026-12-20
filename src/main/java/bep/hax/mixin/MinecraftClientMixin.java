@@ -6,7 +6,6 @@ import bep.hax.util.PeekNavigationConfig;
 import bep.hax.util.TickPacer;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import meteordevelopment.meteorclient.gui.screens.ContainerInventoryScreen;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.render.PeekScreen;
 import net.minecraft.util.hit.HitResult;
@@ -48,10 +47,10 @@ public class MinecraftClientMixin {
             PeekNavigationConfig.clearStack();
         } else {
             if (!PeekNavigationConfig.isNavigatingBack()
-                && (screen instanceof PeekScreen || screen instanceof ContainerInventoryScreen)
+                && (screen instanceof PeekScreen)
                 && this.currentScreen != null
                 && !(this.currentScreen instanceof PeekScreen)
-                && !(this.currentScreen instanceof ContainerInventoryScreen)) {
+                && !(this.currentScreen instanceof PeekScreen)) {
                 PeekNavigationConfig.pushScreen(this.currentScreen);
             }
         }

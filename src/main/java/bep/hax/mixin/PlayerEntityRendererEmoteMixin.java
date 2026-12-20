@@ -72,7 +72,7 @@ public abstract class PlayerEntityRendererEmoteMixin {
         MatrixStack matrices, net.minecraft.client.render.VertexConsumerProvider vertexConsumers, int light, Identifier texture, ModelPart arm, boolean showSleeve, CallbackInfo ci
     ) {
         if (MeteorClient.mc.player != null) {
-            EmotePose pose = EmoteEngine.get().pose(MeteorClient.mc.player.getUuid(), MeteorClient.mc.getRenderTickCounter().getTickProgress(true));
+            EmotePose pose = EmoteEngine.get().pose(MeteorClient.mc.player.getUuid(), MeteorClient.mc.getRenderTickCounter().getTickDelta(true));
             if (pose != null) {
                 PlayerEntityModel model = (PlayerEntityModel)((PlayerEntityRenderer)(Object)this).getModel();
                 String bone = arm == model.leftArm ? "left_arm" : "right_arm";
@@ -95,7 +95,7 @@ public abstract class PlayerEntityRendererEmoteMixin {
                 if (fx != null && fx.isShown(instance.ticks())) {
                     PlayerEntityModel model = (PlayerEntityModel)((PlayerEntityRenderer)(Object)this).getModel();
                     if (arm == model.leftArm == fx.leftHand()) {
-                        float partial = MeteorClient.mc.getRenderTickCounter().getTickProgress(true);
+                        float partial = MeteorClient.mc.getRenderTickCounter().getTickDelta(true);
                         EmotePose pose = EmoteEngine.get().pose(MeteorClient.mc.player.getUuid(), partial);
                         if (pose != null) {
                             matrices.push();

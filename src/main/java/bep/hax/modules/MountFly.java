@@ -674,8 +674,8 @@ public class MountFly extends Module {
         }
 
         if ((Boolean)this.noFall.get()) {
-            this.mc.player.fallDistance = 0.0;
-            mount.fallDistance = 0.0;
+            this.mc.player.fallDistance = 0.0F;
+            mount.fallDistance = 0.0F;
         }
 
         // Wet first: without it the kit is never read, so the block check waits for a trident.

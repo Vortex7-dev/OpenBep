@@ -6,7 +6,6 @@ import bep.hax.util.TabFontRenderer;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import java.util.Collection;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.systems.friends.Friends;
@@ -193,10 +192,10 @@ public class PlayerListHudMixin {
         method = {"renderLatencyIcon", "renderHearts"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/DrawContext;drawGuiTexture(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/util/Identifier;IIII)V"
+            target = "Lnet/minecraft/client/gui/DrawContext;drawGuiTexture(Ljava/util/function/Function;Lnet/minecraft/util/Identifier;IIII)V"
         )}
     )
-    private void bephax$fadeSprite(DrawContext context, RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height, Operation<Void> original) {
+    private void bephax$fadeSprite(DrawContext context, java.util.function.Function<Identifier, net.minecraft.client.render.RenderLayer> pipeline, Identifier sprite, int x, int y, int width, int height, Operation<Void> original) {
         if (BetterTabConfigHolder.isFadeActive()) {
             context.drawGuiTexture(pipeline, sprite, x, y, width, height, BetterTabConfigHolder.applyFadeAlpha(-1));
         } else {

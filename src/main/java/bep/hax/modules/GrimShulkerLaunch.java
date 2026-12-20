@@ -321,7 +321,7 @@ public class GrimShulkerLaunch extends Module {
         for (Entity entity : this.mc.world.getEntities()) {
             if (entity != this.mc.player
                 && entity != this.mc.player.getVehicle()
-                && (entity instanceof AbstractBoatEntity || entity instanceof ShulkerEntity || entity instanceof HappyGhastEntity)
+                && (entity instanceof AbstractBoatEntity || entity instanceof ShulkerEntity)
                 && GrimContactGeometry.hardIntersection(box, entity.getBoundingBox())) {
                 return true;
             }

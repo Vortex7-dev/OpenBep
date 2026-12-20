@@ -30,7 +30,7 @@ public final class EmotePropLayer extends FeatureRenderer<PlayerEntityRenderStat
             if (instance != null && pose != null) {
                 EmoteEffects fx = instance.animation().effects();
                 if (fx != null && fx.isShown(instance.ticks())) {
-                    float partial = MeteorClient.mc.getRenderTickCounter().getTickProgress(true);
+                    float partial = MeteorClient.mc.getRenderTickCounter().getTickDelta(true);
                     ModelPart part = EmotePropModels.get(fx.prop(), fx.isLit(instance.ticks()), instance.skin());
                     EmoteDroppedProp dropped = instance.dropped();
                     if (dropped == null || !dropped.gone()) {

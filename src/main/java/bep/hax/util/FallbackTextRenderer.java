@@ -138,6 +138,10 @@ public final class FallbackTextRenderer implements TextRenderer {
         }
     }
 
+    public void end(net.minecraft.client.util.math.MatrixStack matrices) {
+        this.end();
+    }
+
     private static final class IsolatedVanillaRenderer implements TextRenderer {
         private final BufferAllocator buffer = new BufferAllocator(2048);
         private final Immediate immediate = VertexConsumerProvider.immediate(this.buffer);
@@ -227,6 +231,10 @@ public final class FallbackTextRenderer implements TextRenderer {
                     this.building = false;
                 }
             }
+        }
+
+        public void end(net.minecraft.client.util.math.MatrixStack matrices) {
+            this.end();
         }
     }
 }
