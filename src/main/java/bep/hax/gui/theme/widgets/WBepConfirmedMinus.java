@@ -8,13 +8,39 @@ import bep.hax.gui.theme.anim.Ease;
 import bep.hax.gui.theme.anim.Touch;
 import bep.hax.gui.theme.style.MotionSpec;
 import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
-import meteordevelopment.meteorclient.gui.widgets.pressable.WConfirmedMinus;
+import meteordevelopment.meteorclient.gui.widgets.pressable.WMinus;
 
-public class WBepConfirmedMinus extends WConfirmedMinus implements BepWidget {
+/**
+ * Confirm-on-second-press minus. Meteor only ships WConfirmedMinus from 1.21.8 on,
+ * so the confirmation state lives here and the widget extends the plain WMinus.
+ */
+public class WBepConfirmedMinus extends WMinus implements BepWidget {
     private final Touch touch = new Touch();
     private double armed;
+    protected boolean pressedOnce;
 
     public WBepConfirmedMinus() {
+    }
+
+    @Override
+    public boolean onMouseClicked(double mouseX, double mouseY, int button, boolean used) {
+        boolean pressed = super.onMouseClicked(mouseX, mouseY, button, used);
+        if (!pressed) {
+            this.pressedOnce = false;
+        }
+
+        return pressed;
+    }
+
+    @Override
+    public boolean onMouseReleased(double mouseX, double mouseY, int button) {
+        if (this.pressed && this.pressedOnce) {
+            super.onMouseReleased(mouseX, mouseY, button);
+        }
+
+        this.pressedOnce = this.pressed;
+        this.pressed = false;
+        return false;
     }
 
     protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {

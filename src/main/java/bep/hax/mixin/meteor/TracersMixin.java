@@ -138,7 +138,7 @@ public class TracersMixin {
             return false;
         } else {
             double min = (Double)this.bephax$minDistance.get();
-            return min <= 0.0 ? true : MeteorClient.mc.gameRenderer.getCamera().getCameraPos().squaredDistanceTo(x, y, z) >= min * min;
+            return min <= 0.0 ? true : MeteorClient.mc.gameRenderer.getCamera().getPos().squaredDistanceTo(x, y, z) >= min * min;
         }
     }
 

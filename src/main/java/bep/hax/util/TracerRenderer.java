@@ -21,13 +21,9 @@ public final class TracerRenderer {
     }
 
     public static double pixelScale() {
-        double cot = Math.sqrt(
-            RenderUtils.projection.m01() * RenderUtils.projection.m01()
-                + RenderUtils.projection.m11()
-                    * RenderUtils.projection.m11()
-                + RenderUtils.projection.m21()
-                    * RenderUtils.projection.m21()
-        );
+        // No RenderUtils.projection on this version: derive the vertical scale from the live FOV.
+        double fov = MeteorClient.mc.options != null ? MeteorClient.mc.options.getFov().getValue() : DEFAULT_FOV;
+        double cot = 1.0 / Math.tan(Math.toRadians(fov) * 0.5);
         if (!(cot > 0.0)) {
             cot = 1.0 / Math.tan(Math.toRadians(70.0) * 0.5);
         }
@@ -41,7 +37,7 @@ public final class TracerRenderer {
     }
 
     public static double viewDepth(double x, double y, double z) {
-        Vec3d cam = MeteorClient.mc.gameRenderer.getCamera().getCameraPos();
+        Vec3d cam = MeteorClient.mc.gameRenderer.getCamera().getPos();
         Vector3fc fwd = MeteorClient.mc.gameRenderer.getCamera().getHorizontalPlane();
         return (x - cam.x) * fwd.x() + (y - cam.y) * fwd.y() + (z - cam.z) * fwd.z();
     }
@@ -53,7 +49,7 @@ public final class TracerRenderer {
     public static void segment(
         Renderer3D renderer, double ax, double ay, double az, double bx, double by, double bz, Color startColor, Color endColor, double widthPx
     ) {
-        Vec3d cam = MeteorClient.mc.gameRenderer.getCamera().getCameraPos();
+        Vec3d cam = MeteorClient.mc.gameRenderer.getCamera().getPos();
         Vector3fc fwd = MeteorClient.mc.gameRenderer.getCamera().getHorizontalPlane();
         double depthA = (ax - cam.x) * fwd.x() + (ay - cam.y) * fwd.y() + (az - cam.z) * fwd.z();
         double depthB = (bx - cam.x) * fwd.x() + (by - cam.y) * fwd.y() + (bz - cam.z) * fwd.z();
@@ -99,7 +95,7 @@ public final class TracerRenderer {
     public static void tracer(Renderer3D renderer, double tx, double ty, double tz, Color color, double widthPx, double gapPx, int fadeSegments) {
         Vec3d center = RenderUtils.center;
         if (center != null) {
-            Vec3d cam = MeteorClient.mc.gameRenderer.getCamera().getCameraPos();
+            Vec3d cam = MeteorClient.mc.gameRenderer.getCamera().getPos();
             Vector3fc fwd = MeteorClient.mc.gameRenderer.getCamera().getHorizontalPlane();
             double ox = center.x - cam.x;
             double oy = center.y - cam.y;

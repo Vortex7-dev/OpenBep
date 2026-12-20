@@ -22,7 +22,7 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.misc.Keybind;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.entity.decoration.ItemFrameEntity;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.slot.Slot;
@@ -533,7 +533,7 @@ public class ContainerTooltips extends Module {
 
         x = Math.max(12, Math.min(x, screenWidth - contentWidth - 12)) + (Integer)this.offsetX.get();
         y = Math.max(12, Math.min(y, screenHeight - totalHeight - 12)) + (Integer)this.offsetY.get();
-        TooltipBackgroundRenderer.render(drawContext, x, y, contentWidth, totalHeight, null);
+        TooltipBackgroundRenderer.render(drawContext, x, y, contentWidth, totalHeight, 400, null);
         int currentY = y;
         if ((Boolean)this.showContainerName.get() && data.name != null) {
             drawContext.drawText(textRenderer, data.name, x, y, -1, true);
@@ -563,7 +563,7 @@ public class ContainerTooltips extends Module {
                     ItemStack stack = data.items.get(index++);
                     int itemX = x + col * 18 + 2;
                     int itemY = backgroundY + row * 18 + 2;
-                    drawContext.drawGuiTexture(RenderPipelines.GUI_TEXTURED, SLOT_TEXTURE, itemX, itemY, 18, 18);
+                    drawContext.drawGuiTexture(RenderLayer::getGuiTextured, SLOT_TEXTURE, itemX, itemY, 18, 18);
                     drawContext.drawItem(stack, itemX + 1, itemY + 1);
                     drawContext.drawStackOverlay(textRenderer, stack, itemX + 1, itemY + 1);
                     if (shulkerOverview != null && this.isShulkerBox(stack)) {

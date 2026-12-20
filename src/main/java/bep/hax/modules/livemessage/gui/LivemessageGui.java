@@ -367,14 +367,14 @@ public class LivemessageGui extends Screen {
                 }
             }
 
-            context.getMatrices().scale(reverseGuiScale, reverseGuiScale);
+            context.getMatrices().scale(reverseGuiScale, reverseGuiScale, 1.0F);
 
             for (LiveWindow liveWindowx : liveWindows) {
                 liveWindowx.preDrawWindow(context);
                 liveWindowx.drawTextFields(context);
             }
 
-            context.getMatrices().scale((float)scl, (float)scl);
+            context.getMatrices().scale((float)scl, (float)scl, 1.0F);
         } else {
             this.closing = false;
             currentFadeAlpha = 1.0F;

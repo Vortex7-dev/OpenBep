@@ -311,11 +311,11 @@ public abstract class HandledScreenMixin extends Screen {
             int sx = this.x + this.focusedSlot.x;
             int sy = this.y + this.focusedSlot.y;
             ItemStack stack = this.focusedSlot.getStack();
-            Matrix3x2fStack m = context.getMatrices();
-            m.pushMatrix();
-            m.translate(sx + 8.0F, sy + 8.0F);
-            m.scale(s, s);
-            m.translate(-8.0F, -8.0F);
+            net.minecraft.client.util.math.MatrixStack m = context.getMatrices();
+            m.push();
+            m.translate((float)(sx + 8.0F), (float)(sy + 8.0F), 0.0F);
+            m.scale(s, s, 1.0F);
+            m.translate((float)(-8.0F), (float)(-8.0F), 0.0F);
             context.drawItem(stack, 0, 0);
             context.drawStackOverlay(MinecraftClient.getInstance().textRenderer, stack, 0, 0);
             ShulkerOverviewModule shulkerModule = (ShulkerOverviewModule)Modules.get().get(ShulkerOverviewModule.class);
@@ -323,7 +323,7 @@ public abstract class HandledScreenMixin extends Screen {
                 shulkerModule.renderShulkerOverlay(context, 0, 0, stack);
             }
 
-            m.popMatrix();
+            m.pop();
         } else {
             this.bephax$hoverLastSlot = -1;
             this.bephax$hoverAnim = 0.0F;

@@ -1038,7 +1038,7 @@ public class ChestTrackerModule extends Module {
                             tempVec.set(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
                             if (NametagUtils.to2D(tempVec, iconScale, false)) {
                                 NametagUtils.begin(tempVec, event.drawContext);
-                                RenderUtils.drawItem(event.drawContext, icon, -8, -8, 1.0F, true, null, false);
+                                RenderUtils.drawItem(event.drawContext, icon, -8, -8, 1.0F, true);
                                 NametagUtils.end(event.drawContext);
                             }
                         }

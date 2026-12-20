@@ -2059,9 +2059,9 @@ public class StashSorter extends Module {
                             int ix = -(e.icons().size() * 17 - 1) / 2;
 
                             for (StashSorter.IconSpec icon : e.icons()) {
-                                RenderUtils.drawItem(event.drawContext, icon.main(), ix, -16, 1.0F, false, null, false);
+                                RenderUtils.drawItem(event.drawContext, icon.main(), ix, -16, 1.0F, false);
                                 if (!icon.badge().isEmpty()) {
-                                    RenderUtils.drawItem(event.drawContext, icon.badge(), ix, -16, 1.0F, false, null, false);
+                                    RenderUtils.drawItem(event.drawContext, icon.badge(), ix, -16, 1.0F, false);
                                 }
 
                                 ix += 17;

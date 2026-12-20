@@ -5,7 +5,7 @@ import bep.hax.config.BepSystem;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
-import meteordevelopment.meteorclient.utils.render.MeteorToast.Builder;
+import meteordevelopment.meteorclient.utils.render.MeteorToast;
 import meteordevelopment.orbit.EventHandler;
 
 public final class VelocityModeNotice {
@@ -70,7 +70,7 @@ public final class VelocityModeNotice {
         try {
             MeteorClient.mc
                 .getToastManager()
-                .add(new Builder(Lang.tr("Velocity mode changed")).text(Lang.tr("GRIM_V3 is gone, now GRIM_SKIP")).duration(15000L).build());
+                .add(new MeteorToast(null, Lang.tr("Velocity mode changed"), Lang.tr("GRIM_V3 is gone, now GRIM_SKIP"), 15000L));
         } catch (Throwable var2) {
             Bep.LOG.warn("Could not show the Velocity mode toast", var2);
         }

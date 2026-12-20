@@ -54,8 +54,6 @@ import meteordevelopment.meteorclient.gui.widgets.input.WTextBox;
 import meteordevelopment.meteorclient.gui.widgets.input.WTextBox.Renderer;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WButton;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WCheckbox;
-import meteordevelopment.meteorclient.gui.widgets.pressable.WConfirmedButton;
-import meteordevelopment.meteorclient.gui.widgets.pressable.WConfirmedMinus;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WFavorite;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WMinus;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WPlus;
@@ -470,16 +468,16 @@ public class BepGuiTheme extends BepStyledTheme {
         return (WButton)this.w(new WBepButton(text, texture));
     }
 
-    protected WConfirmedButton confirmedButton(String text, String confirmText, GuiTexture texture) {
-        return (WConfirmedButton)this.w(new WBepConfirmedButton(text, confirmText, texture));
+    protected WBepConfirmedButton confirmedButton(String text, String confirmText, GuiTexture texture) {
+        return (WBepConfirmedButton)this.w(new WBepConfirmedButton(text, confirmText, texture));
     }
 
     public WMinus minus() {
         return (WMinus)this.w(new WBepMinus());
     }
 
-    public WConfirmedMinus confirmedMinus() {
-        return (WConfirmedMinus)this.w(new WBepConfirmedMinus());
+    public WBepConfirmedMinus confirmedMinus() {
+        return (WBepConfirmedMinus)this.w(new WBepConfirmedMinus());
     }
 
     public WPlus plus() {

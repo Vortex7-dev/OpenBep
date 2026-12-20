@@ -239,12 +239,8 @@ public class AutoSmith extends Module {
         return ((PlayerInventoryAccessor)this.mc.player.getInventory()).getMain().size();
     }
 
-    private ComponentHasher getHasher() {
-        return this.mc.getNetworkHandler().getComponentHasher();
-    }
-
     private ItemStackHash hashStack(ItemStack stack) {
-        return ItemStackHash.fromItemStack(stack, this.getHasher());
+        return ItemStackHash.fromItemStack(stack, null);
     }
 
     private int getArmorSlotId(ItemStack itemStack) {

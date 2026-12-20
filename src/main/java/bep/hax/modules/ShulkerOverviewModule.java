@@ -97,17 +97,17 @@ public class ShulkerOverviewModule extends Module {
                                 iconY = y + 16 - iconSize;
                         }
 
-                        context.getMatrices().pushMatrix();
+                        context.getMatrices().push();
                         if (iconSize == 16) {
                             context.drawItem(cached.overlayStack, iconX, iconY);
                         } else {
                             float scale = iconSize / 16.0F;
-                            context.getMatrices().translate(iconX, iconY);
-                            context.getMatrices().scale(scale, scale);
+                            context.getMatrices().translate(iconX, iconY, 0.0F);
+                            context.getMatrices().scale(scale, scale, 1.0F);
                             context.drawItem(cached.overlayStack, 0, 0);
                         }
 
-                        context.getMatrices().popMatrix();
+                        context.getMatrices().pop();
                         if (hasMultiple && !((String)this.multipleText.get()).isEmpty()) {
                             this.renderMultipleIndicator(context, x, y, (String)this.multipleText.get(), (Integer)this.multipleSize.get());
                         }
@@ -126,11 +126,11 @@ public class ShulkerOverviewModule extends Module {
         if (scale == 1.0F) {
             context.drawText(mc.textRenderer, text, (int)textX, (int)textY, -256, true);
         } else {
-            context.getMatrices().pushMatrix();
-            context.getMatrices().translate(textX, textY);
-            context.getMatrices().scale(scale, scale);
+            context.getMatrices().push();
+            context.getMatrices().translate(textX, textY, 0.0F);
+            context.getMatrices().scale(scale, scale, 1.0F);
             context.drawText(mc.textRenderer, text, 0, 0, -256, true);
-            context.getMatrices().popMatrix();
+            context.getMatrices().pop();
         }
     }
 

@@ -676,11 +676,11 @@ public class WheelPicker extends Module {
 
     private void drawInfoLine(DrawContext context, String text, int x, int y, float scale, int packedColor) {
         int textWidth = this.mc.textRenderer.getWidth(text);
-        context.getMatrices().pushMatrix();
-        context.getMatrices().translate(x, y);
-        context.getMatrices().scale(scale, scale);
+        context.getMatrices().push();
+        context.getMatrices().translate(x, y, 0.0F);
+        context.getMatrices().scale(scale, scale, 1.0F);
         context.drawText(this.mc.textRenderer, text, -textWidth / 2, 0, packedColor, true);
-        context.getMatrices().popMatrix();
+        context.getMatrices().pop();
     }
 
     private void drawCursor(DrawContext context, int centerX, int centerY) {
@@ -903,22 +903,22 @@ public class WheelPicker extends Module {
 
             int currentY = labelY - totalHeight / 2;
             if (hasIcon) {
-                context.getMatrices().pushMatrix();
-                context.getMatrices().translate(labelX, currentY);
-                context.getMatrices().scale(iconScaleValue, iconScaleValue);
+                context.getMatrices().push();
+                context.getMatrices().translate(labelX, currentY, 0.0F);
+                context.getMatrices().scale(iconScaleValue, iconScaleValue, 1.0F);
                 context.drawItem(icon, -8, 0);
-                context.getMatrices().popMatrix();
+                context.getMatrices().pop();
                 currentY += iconSize + spacing;
             }
 
             if (hasText) {
                 Color textColor = isModuleActive ? (Color)this.moduleActiveColor.get() : (Color)this.textColor.get();
                 int textWidth = this.mc.textRenderer.getWidth(label);
-                context.getMatrices().pushMatrix();
-                context.getMatrices().translate(labelX, currentY);
-                context.getMatrices().scale(textScaleValue, textScaleValue);
+                context.getMatrices().push();
+                context.getMatrices().translate(labelX, currentY, 0.0F);
+                context.getMatrices().scale(textScaleValue, textScaleValue, 1.0F);
                 context.drawText(this.mc.textRenderer, label, -textWidth / 2, 0, this.fade.apply(textColor.getPacked()), false);
-                context.getMatrices().popMatrix();
+                context.getMatrices().pop();
             }
         }
     }

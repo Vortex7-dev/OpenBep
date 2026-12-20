@@ -16,6 +16,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.gui.hud.PlayerListHud;
 import net.minecraft.text.StringVisitable;
 import net.minecraft.text.OrderedText;
@@ -198,7 +199,7 @@ public class PlayerListHudMixin {
     )
     private void bephax$fadeSprite(DrawContext context, RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height, Operation<Void> original) {
         if (BetterTabConfigHolder.isFadeActive()) {
-            context.drawGuiTexture(pipeline, sprite, x, y, width, height, BetterTabConfigHolder.applyFadeAlpha(-1));
+            context.drawGuiTexture(RenderLayer::getGuiTextured, sprite, x, y, width, height, BetterTabConfigHolder.applyFadeAlpha(-1));
         } else {
             original.call(new Object[]{context, pipeline, sprite, x, y, width, height});
         }
