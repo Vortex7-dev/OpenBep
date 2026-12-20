@@ -79,11 +79,8 @@ public final class ChatInteraction {
             && MeteorClient.mc.getConnection() != null
             && MeteorClient.mc.player.isAlive()) {
             if (MeteorClient.mc.options.chatVisibility().get() != ChatVisiblity.HIDDEN && this.sentVisibility != ChatVisiblity.HIDDEN) {
-                if (false) {
-                    return command ? "Minecraft does not currently allow commands." : "Minecraft does not currently allow chat messages.";
-                } else {
-                    return null;
-                }
+                // No sendability check survives on this version: visibility is the only gate.
+                return null;
             } else {
                 return "Chat is hidden. Enable chat in Minecraft before sending.";
             }

@@ -453,23 +453,10 @@ public abstract class KillAuraMixin extends Module {
         }
     }
 
-    @Inject(
-        method = {"acceptableWeapon"},
-        at = {@At("RETURN")},
-        cancellable = true,
-        remap = true
-    )
-    private void bephax$refusePiercing(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
-        if (cir.getReturnValueZ() && false) {
-            cir.setReturnValue(false);
-        }
-    }
-
     @Unique
     private boolean bephax$preferredWeapon(ItemStack stack) {
-        if (false) {
-            return false;
-        } else if (this.bephax$shouldShieldBreak()) {
+        // Piercing weapons (spears) do not exist before 1.21.11, so no extra refusal is needed.
+        if (this.bephax$shouldShieldBreak()) {
             return stack.getItem() instanceof AxeItem;
         } else {
             // 1.21.8 KillAura has a single Weapon choice instead of a weapon list.
