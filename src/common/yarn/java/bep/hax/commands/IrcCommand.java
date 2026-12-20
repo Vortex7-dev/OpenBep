@@ -1,0 +1,252 @@
+package bep.hax.commands;
+
+import bep.hax.modules.livemessage.irc.IrcClient;
+import bep.hax.modules.livemessage.irc.IrcConfig;
+import bep.hax.modules.livemessage.irc.IrcUser;
+import bep.hax.modules.livemessage.irc.IrcWindow;
+import bep.hax.util.Lang;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import java.util.List;
+import meteordevelopment.meteorclient.commands.Command;
+import net.minecraft.command.CommandSource;
+
+public class IrcCommand extends Command {
+    public IrcCommand() {
+        super("irc", "IRC chat commands for LiveMessage", new String[]{"liveirc"});
+    }
+
+    public void build(LiteralArgumentBuilder<CommandSource> builder) {
+        builder.then(literal("connect").executes(ctx -> {
+            IrcWindow window = IrcWindow.getInstance();
+            if (window == null) {
+                this.error("IRC window not open. Open LiveMessage GUI first.", new Object[0]);
+                return 1;
+            } else if (window.getIrcClient().isConnected()) {
+                this.warning("Already connected to IRC.", new Object[0]);
+                return 1;
+            } else {
+                window.connectToIrc();
+                this.info("Connecting to IRC...", new Object[0]);
+                return 1;
+            }
+        }));
+        builder.then(literal("disconnect").executes(ctx -> {
+            IrcWindow window = IrcWindow.getInstance();
+            if (window != null && window.getIrcClient().isConnected()) {
+                window.disconnect();
+                this.info("Disconnected from IRC.", new Object[0]);
+                return 1;
+            } else {
+                this.error("Not connected to IRC.", new Object[0]);
+                return 1;
+            }
+        }));
+        builder.then(literal("say").then(argument("message", StringArgumentType.greedyString()).executes(ctx -> {
+            IrcWindow window = IrcWindow.getInstance();
+            if (window != null && window.getIrcClient().isAuthenticated()) {
+                String message = StringArgumentType.getString(ctx, "message");
+                window.getIrcClient().sendMessage(message);
+                return 1;
+            } else {
+                this.error("Not connected to IRC.", new Object[0]);
+                return 1;
+            }
+        })));
+        builder.then(literal("kick").then(((RequiredArgumentBuilder)argument("user", StringArgumentType.word()).executes(ctx -> {
+            IrcClient client = this.getConnectedClient();
+            if (client == null) {
+                return 1;
+            } else {
+                String user = StringArgumentType.getString(ctx, "user");
+                client.kick(user, "Kicked by moderator");
+                this.info("Kicked (highlight)%s", new Object[]{user});
+                return 1;
+            }
+        })).then(argument("reason", StringArgumentType.greedyString()).executes(ctx -> {
+            IrcClient client = this.getConnectedClient();
+            if (client == null) {
+                return 1;
+            } else {
+                String user = StringArgumentType.getString(ctx, "user");
+                String reason = StringArgumentType.getString(ctx, "reason");
+                client.kick(user, reason);
+                this.info("Kicked (highlight)%s(default): %s", new Object[]{user, reason});
+                return 1;
+            }
+        }))));
+        builder.then(literal("ban").then(argument("user", StringArgumentType.word()).executes(ctx -> {
+            IrcClient client = this.getConnectedClient();
+            if (client == null) {
+                return 1;
+            } else {
+                String user = StringArgumentType.getString(ctx, "user");
+                client.ban(user);
+                this.info("Banned (highlight)%s", new Object[]{user});
+                return 1;
+            }
+        })));
+        builder.then(literal("unban").then(argument("user", StringArgumentType.word()).executes(ctx -> {
+            IrcClient client = this.getConnectedClient();
+            if (client == null) {
+                return 1;
+            } else {
+                String user = StringArgumentType.getString(ctx, "user");
+                client.unban(user);
+                this.info("Unbanned (highlight)%s", new Object[]{user});
+                return 1;
+            }
+        })));
+        builder.then(literal("mod").then(argument("user", StringArgumentType.word()).executes(ctx -> {
+            IrcClient client = this.getConnectedClient();
+            if (client == null) {
+                return 1;
+            } else {
+                String user = StringArgumentType.getString(ctx, "user");
+                client.mod(user);
+                this.info("Promoted (highlight)%s(default) to moderator", new Object[]{user});
+                return 1;
+            }
+        })));
+        builder.then(literal("demod").then(argument("user", StringArgumentType.word()).executes(ctx -> {
+            IrcClient client = this.getConnectedClient();
+            if (client == null) {
+                return 1;
+            } else {
+                String user = StringArgumentType.getString(ctx, "user");
+                client.demod(user);
+                this.info("Demoted (highlight)%s(default) from moderator", new Object[]{user});
+                return 1;
+            }
+        })));
+        builder.then(literal("clear").executes(ctx -> {
+            IrcClient client = this.getConnectedClient();
+            if (client == null) {
+                return 1;
+            } else {
+                client.clearChat();
+                this.info("Chat cleared.", new Object[0]);
+                return 1;
+            }
+        }));
+        builder.then(literal("users").executes(ctx -> {
+            IrcWindow window = IrcWindow.getInstance();
+            if (window != null && window.getIrcClient().isAuthenticated()) {
+                List<IrcUser> users = window.getIrcClient().getUserList().getSortedUsers();
+                if (users.isEmpty()) {
+                    this.info("No users in channel.", new Object[0]);
+                } else {
+                    StringBuilder sb = new StringBuilder();
+
+                    for (int i = 0; i < users.size(); i++) {
+                        if (i > 0) {
+                            sb.append(", ");
+                        }
+
+                        sb.append(users.get(i).getDisplayName());
+                    }
+
+                    this.info("Users (%s): %s", new Object[]{users.size(), sb.toString()});
+                }
+
+                return 1;
+            } else {
+                this.error("Not connected to IRC.", new Object[0]);
+                return 1;
+            }
+        }));
+        builder.then(
+            ((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)literal(
+                                            "config"
+                                        )
+                                        .then(literal("official").executes(ctx -> {
+                                            this.info("Official server uses your BepHax credentials.", new Object[0]);
+                                            this.info("Make sure you're logged in to BepHax to use the official IRC.", new Object[0]);
+                                            IrcConfig.resetToOfficial();
+                                            this.info("Configured for official BepHax IRC server.", new Object[0]);
+                                            return 1;
+                                        })))
+                                    .then(
+                                        literal("custom")
+                                            .then(
+                                                argument("nick", StringArgumentType.word())
+                                                    .then(
+                                                        argument("channel", StringArgumentType.word())
+                                                            .then(argument("url", StringArgumentType.greedyString()).executes(ctx -> {
+                                                                String nick = StringArgumentType.getString(ctx, "nick");
+                                                                String channel = StringArgumentType.getString(ctx, "channel");
+                                                                String url = StringArgumentType.getString(ctx, "url").trim();
+                                                                IrcConfig.configureCustom(url, channel, nick, "", "");
+                                                                this.info("Configured for custom IRC server: %s %s as %s", new Object[]{url, channel, nick});
+                                                                return 1;
+                                                            }))
+                                                    )
+                                            )
+                                    ))
+                                .then(literal("url").then(argument("url", StringArgumentType.greedyString()).executes(ctx -> {
+                                    String url = StringArgumentType.getString(ctx, "url").trim();
+                                    IrcConfig.setServerUrl(url);
+                                    IrcConfig.setUseCustomServer(true);
+                                    this.info("Set IRC server URL: %s", new Object[]{url});
+                                    return 1;
+                                }))))
+                            .then(literal("channel").then(argument("channel", StringArgumentType.word()).executes(ctx -> {
+                                String channel = StringArgumentType.getString(ctx, "channel");
+                                IrcConfig.setChannel(channel);
+                                this.info("Set IRC channel: %s", new Object[]{IrcConfig.getChannel()});
+                                return 1;
+                            }))))
+                        .then(literal("nick").then(argument("nick", StringArgumentType.word()).executes(ctx -> {
+                            String nick = StringArgumentType.getString(ctx, "nick");
+                            IrcConfig.setNickname(nick);
+                            this.info("Set IRC nickname: %s", new Object[]{nick});
+                            return 1;
+                        }))))
+                    .then(literal("password").then(argument("password", StringArgumentType.greedyString()).executes(ctx -> {
+                        String password = StringArgumentType.getString(ctx, "password").trim();
+                        IrcConfig.setServerPassword(password);
+                        this.info("Set server password.", new Object[0]);
+                        return 1;
+                    }))))
+                .then(literal("show").executes(ctx -> {
+                    this.info("IRC Configuration:", new Object[0]);
+                    this.info("  Server: %s", new Object[]{IrcConfig.isOfficialServer() ? Lang.tr("Official (bep.dek.to)") : IrcConfig.getServerUrl()});
+                    this.info("  Channel: %s", new Object[]{IrcConfig.getChannel()});
+                    this.info("  Nickname: %s", new Object[]{IrcConfig.getNickname()});
+                    this.info("  Custom server: %s", new Object[]{IrcConfig.isCustomServer() ? Lang.tr("Yes") : Lang.tr("No")});
+                    return 1;
+                }))
+        );
+        builder.executes(
+            ctx -> {
+                IrcWindow window = IrcWindow.getInstance();
+                if (window == null) {
+                    this.info("IRC: (gray)Not initialized(default). Open LiveMessage GUI to use IRC.", new Object[0]);
+                } else if (!window.getIrcClient().isConnected()) {
+                    this.info("IRC: (red)Disconnected(default). Use (highlight).irc connect(default) to connect.", new Object[0]);
+                } else if (!window.getIrcClient().isAuthenticated()) {
+                    this.info("IRC: (yellow)Connecting...", new Object[0]);
+                } else {
+                    IrcClient client = window.getIrcClient();
+                    this.info(
+                        "IRC: (green)Connected(default) to %s as %s (%d users)",
+                        new Object[]{client.getChannel(), client.getNickname(), client.getUserList().size()}
+                    );
+                }
+
+                return 1;
+            }
+        );
+    }
+
+    private IrcClient getConnectedClient() {
+        IrcWindow window = IrcWindow.getInstance();
+        if (window != null && window.getIrcClient().isAuthenticated()) {
+            return window.getIrcClient();
+        } else {
+            this.error("Not connected to IRC.", new Object[0]);
+            return null;
+        }
+    }
+}

@@ -1,0 +1,47 @@
+{
+    "name": "Bong",
+    "author": "BepHax",
+    "description": "Rip the bong: light the bowl, pull, cough it out. Loops until stopped.",
+    "uuid": "411c622b-41fc-42bf-9ab9-fed6168bcbcd",
+    "version": 3,
+    "comment": "Left hand grips a bong prop by its lower tube; the prop is body-upright (bephax upright) with a 20 tilt toward the face, so the mouthpiece sits at the lips when the head pitches 45 down and the grip is at -79/51/-36 (numeric solve, palm at 0.4/7.6/-7.0 model px). Right fist -48/3/-21 holds the lighter under the bowl. Rest grip -40/-13/36 keeps the bong at the chest. Lit and bubbling 24-62, clear at 62, head back to exhale at 74 (cloud), cough jerk at 90, loop returns to 10.",
+    "bephax": {
+        "prop": "bong",
+        "hand": "left",
+        "wisps": 6,
+        "lit": [24, 62],
+        "events": [
+            { "tick": 24, "sound": "item.flintandsteel.use", "volume": 0.5, "pitch": 1.2 },
+            { "tick": 30, "sound": "block.bubble_column.bubble_pop", "volume": 0.35, "pitch": 0.9 },
+            { "tick": 36, "sound": "block.bubble_column.bubble_pop", "volume": 0.35, "pitch": 1.1 },
+            { "tick": 42, "sound": "block.bubble_column.bubble_pop", "volume": 0.35, "pitch": 1.0 },
+            { "tick": 48, "sound": "block.bubble_column.bubble_pop", "volume": 0.35, "pitch": 0.95 },
+            { "tick": 54, "sound": "block.bubble_column.bubble_pop", "volume": 0.35, "pitch": 1.15 },
+            { "tick": 74, "puff": 16, "cloud": 2, "sound": "entity.player.breath", "volume": 0.5, "pitch": 0.75 },
+            { "tick": 82, "puff": 6, "cloud": 1 },
+            { "tick": 90, "puff": 4 }
+        ]
+    },
+    "emote": {
+        "beginTick": 10,
+        "endTick": 120,
+        "isLoop": true,
+        "returnTick": 10,
+        "degrees": true,
+        "moves": [
+            { "tick": 0, "easing": "InOutSine", "rightArm": { "pitch": 0, "yaw": 0, "roll": 0, "y": 2 }, "leftArm": { "pitch": 0, "yaw": 0, "roll": 0, "y": 2 }, "head": { "pitch": 0, "yaw": 0, "roll": 0 }, "torso": { "roll": 0, "yaw": 0 } },
+            { "tick": 10, "easing": "InOutSine", "leftArm": { "pitch": -40, "yaw": -13, "roll": 36 }, "rightArm": { "pitch": -15, "yaw": -10, "roll": 10 }, "head": { "pitch": 4, "yaw": 0, "roll": 0 }, "torso": { "roll": 0 } },
+            { "tick": 22, "easing": "InOutSine", "leftArm": { "pitch": -79, "yaw": 51, "roll": -36 }, "rightArm": { "pitch": -48, "yaw": 3, "roll": -21 }, "head": { "pitch": 45, "yaw": 0 } },
+            { "tick": 30, "easing": "InOutSine", "head": { "pitch": 47 } },
+            { "tick": 56, "easing": "InOutSine", "leftArm": { "pitch": -79, "yaw": 51, "roll": -36 }, "rightArm": { "pitch": -48, "yaw": 3, "roll": -21 }, "head": { "pitch": 48 } },
+            { "tick": 62, "easing": "InOutSine", "leftArm": { "pitch": -79, "yaw": 51, "roll": -36 }, "rightArm": { "pitch": -35, "yaw": -25, "roll": 15 }, "head": { "pitch": 44 } },
+            { "tick": 72, "easing": "InOutSine", "leftArm": { "pitch": -40, "yaw": -13, "roll": 36 }, "rightArm": { "pitch": -15, "yaw": -10, "roll": 10 }, "head": { "pitch": -22 } },
+            { "tick": 84, "easing": "InOutSine", "head": { "pitch": -14, "roll": 0 }, "torso": { "roll": 0 } },
+            { "tick": 90, "easing": "InQuad", "head": { "pitch": 18, "roll": 4 }, "torso": { "roll": 2 } },
+            { "tick": 94, "easing": "OutQuad", "head": { "pitch": 10 } },
+            { "tick": 100, "easing": "InOutSine", "head": { "pitch": -6, "yaw": 0, "roll": 0 }, "torso": { "roll": 0 } },
+            { "tick": 112, "easing": "InOutSine", "head": { "pitch": 4, "yaw": 5 } },
+            { "tick": 120, "easing": "InOutSine", "leftArm": { "pitch": -40, "yaw": -13, "roll": 36 }, "rightArm": { "pitch": -15, "yaw": -10, "roll": 10 }, "head": { "pitch": 4, "yaw": 0, "roll": 0 }, "torso": { "roll": 0 } }
+        ]
+    }
+}

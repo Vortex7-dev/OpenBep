@@ -1,0 +1,38 @@
+{
+    "name": "Cinema",
+    "author": "BepHax",
+    "description": "One last drag, flick the cigarette away, hands up: absolute cinema.",
+    "uuid": "be0fac23-24a3-4b74-acfe-28c8b04e4fe0",
+    "version": 3,
+    "comment": "Non-looping. Cigarette drag (same solves as the cigarette emote), exhale at 48, the arm swings out to -28/-7/24 and the prop is tossed at tick 56 (bephax drop/toss, it tumbles to the floor and keeps smoking there). Both arms then rise to -90/84/76 mirrored: the ZYX solve for hands straight up beside the head with the inner arm faces turned forward, i.e. palms out. Slow nod while held, back to rest by 144.",
+    "bephax": {
+        "prop": "cigarette",
+        "hand": "right",
+        "wisps": 8,
+        "drop": 56,
+        "toss": [0.05, 0.03, 0.06],
+        "events": [
+            { "tick": 48, "puff": 6 },
+            { "tick": 54, "puff": 3 }
+        ]
+    },
+    "emote": {
+        "beginTick": 6,
+        "endTick": 130,
+        "stopTick": 146,
+        "degrees": true,
+        "moves": [
+            { "tick": 0, "easing": "InOutSine", "rightArm": { "pitch": 0, "yaw": 0, "roll": 0, "y": 2 }, "leftArm": { "pitch": 0, "yaw": 0, "roll": 0, "y": 2 }, "head": { "pitch": 0, "yaw": 0, "roll": 0 }, "torso": { "roll": 0, "yaw": 0 } },
+            { "tick": 6, "easing": "InOutSine", "rightArm": { "pitch": -25, "yaw": -41, "roll": 26 }, "head": { "yaw": 4 } },
+            { "tick": 16, "easing": "InOutSine", "rightArm": { "pitch": -89, "yaw": -46, "roll": -30 }, "head": { "yaw": 12, "pitch": 4 }, "torso": { "yaw": -6 } },
+            { "tick": 36, "easing": "InOutSine", "rightArm": { "pitch": -89, "yaw": -46, "roll": -30 }, "head": { "pitch": 6 } },
+            { "tick": 46, "easing": "InOutSine", "rightArm": { "pitch": -66, "yaw": -18, "roll": 0 }, "head": { "yaw": 0, "pitch": -10 }, "torso": { "yaw": 0 } },
+            { "tick": 56, "easing": "OutQuad", "rightArm": { "pitch": -28, "yaw": -7, "roll": 24 }, "leftArm": { "pitch": 0, "yaw": 0, "roll": 0 }, "head": { "pitch": -2 } },
+            { "tick": 70, "easing": "InOutSine", "rightArm": { "pitch": -90, "yaw": 84, "roll": 76 }, "leftArm": { "pitch": -90, "yaw": -84, "roll": -76 }, "head": { "pitch": 8, "yaw": 0 } },
+            { "tick": 92, "easing": "InOutSine", "head": { "pitch": 3 } },
+            { "tick": 112, "easing": "InOutSine", "head": { "pitch": 10 }, "rightArm": { "pitch": -90, "yaw": 84, "roll": 72 }, "leftArm": { "pitch": -90, "yaw": -84, "roll": -72 } },
+            { "tick": 130, "easing": "InOutSine", "head": { "pitch": 6 }, "rightArm": { "pitch": -90, "yaw": 84, "roll": 76 }, "leftArm": { "pitch": -90, "yaw": -84, "roll": -76 } },
+            { "tick": 144, "easing": "InOutSine", "rightArm": { "pitch": 0, "yaw": 0, "roll": 0 }, "leftArm": { "pitch": 0, "yaw": 0, "roll": 0 }, "head": { "pitch": 0, "yaw": 0, "roll": 0 }, "torso": { "roll": 0, "yaw": 0 } }
+        ]
+    }
+}

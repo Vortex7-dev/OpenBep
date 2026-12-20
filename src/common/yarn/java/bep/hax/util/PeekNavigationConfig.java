@@ -1,0 +1,49 @@
+package bep.hax.util;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import net.minecraft.client.gui.screen.Screen;
+import org.jetbrains.annotations.Nullable;
+
+public class PeekNavigationConfig {
+    private static boolean enabled = true;
+    private static boolean navigatingBack = false;
+    private static final Deque<Screen> screenStack = new ArrayDeque<>();
+    private static final int MAX_DEPTH = 8;
+
+    public PeekNavigationConfig() {
+    }
+
+    public static boolean isEnabled() {
+        return enabled;
+    }
+
+    public static void setEnabled(boolean val) {
+        enabled = val;
+    }
+
+    public static boolean isNavigatingBack() {
+        return navigatingBack;
+    }
+
+    public static void setNavigatingBack(boolean val) {
+        navigatingBack = val;
+    }
+
+    public static void pushScreen(Screen screen) {
+        screenStack.push(screen);
+
+        while (screenStack.size() > 8) {
+            screenStack.removeLast();
+        }
+    }
+
+    @Nullable
+    public static Screen popScreen() {
+        return screenStack.isEmpty() ? null : screenStack.pop();
+    }
+
+    public static void clearStack() {
+        screenStack.clear();
+    }
+}

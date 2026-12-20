@@ -1,0 +1,141 @@
+// Shared build logic for one OpenBep version module. Each v<version> subproject applies
+// it after its `plugins { id("fabric-loom") }` line; the shared sources come from
+// src/common/<mapping track> and the module's own src/main overrides them.
+// Written in Groovy because a script applied from a Kotlin build file cannot see the
+// Loom/Kotlin extension types.
+
+def p = { String key -> project.findProperty(key)?.toString() }
+
+def mc = p("mc")
+def mappingsProp = p("mappings")
+def mojangMapped = mappingsProp == "mojang"
+def track = mojangMapped ? "mojang" : "yarn"
+def commonDir = new File(rootDir, "src/common/$track")
+def moduleDir = projectDir
+
+group = p("maven_group")
+version = "${p("mod_version")}+${mc}"
+base { archivesName.set("${p("archives_base_name")}-${mc}") }
+
+// Files this target drops from the shared track: one path per line, relative to src/main.
+def excludeFile = new File(moduleDir, "exclude.txt")
+def excluded = excludeFile.exists()
+        ? excludeFile.readLines()*.trim().findAll { it && !it.startsWith("#") } as Set
+        : [] as Set
+
+loom {
+    accessWidenerPath.set(new File(moduleDir, "bep.build.accesswidener"))
+}
+
+// bep.accesswidener is the runtime widener named by fabric.mod.json (Loom remaps it into
+// the jar); bep.build.accesswidener is the same directives in the project namespace, used
+// to compile against widened members.
+processResources {
+    from(new File(moduleDir, "bep.accesswidener")) {
+        into("")
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven { name = "meteor-snapshots"; url = "https://maven.meteordev.org/snapshots" }
+    maven { name = "meteor-releases"; url = "https://maven.meteordev.org/releases" }
+}
+
+dependencies {
+    minecraft("com.mojang:minecraft:$mc")
+    // The Mojang-mapped targets need no mappings declaration: Loom uses the Mojang-mapped
+    // jars that ship with those Minecraft versions.
+    if (!mojangMapped) {
+        mappings("net.fabricmc:yarn:$mappingsProp:v2")
+    }
+
+    // Third-party mod jars are per mapping family: the xaero/litematica jars reference
+    // intermediary names that differ between Yarn and Mojang-mapped targets.
+    def libs = ["$rootDir/libs/$track/xaerominimap.jar", "$rootDir/libs/$track/xaeroworldmap.jar",
+                "$rootDir/libs/$track/xaeroplus.jar", "$rootDir/libs/$track/litematica.jar",
+                "$rootDir/libs/$track/malilib.jar"]
+
+    if (mojangMapped) {
+        implementation("net.fabricmc:fabric-loader:${p("loader_version")}")
+        implementation("net.fabricmc.fabric-api:fabric-api:${p("fabric_api_version")}")
+        implementation("meteordevelopment:meteor-client:${p("meteor_version")}")
+        implementation("meteordevelopment:baritone:${p("baritone_version")}")
+        compileOnly("org.jspecify:jspecify:1.0.0")
+        compileOnly("org.jetbrains:annotations:26.0.2")
+        compileOnly(files(libs))
+        implementation("net.lenni0451:LambdaEvents:2.4.2")
+        include("net.lenni0451:LambdaEvents:2.4.2")
+        implementation("com.github.ben-manes.caffeine:caffeine:3.2.0")
+        include("com.github.ben-manes.caffeine:caffeine:3.2.0")
+        implementation("com.github.oshi:oshi-core:6.8.3")
+        include("com.github.oshi:oshi-core:6.8.3")
+    } else {
+        modImplementation("net.fabricmc:fabric-loader:${p("loader_version")}")
+        modImplementation("net.fabricmc.fabric-api:fabric-networking-api-v1:${p("fabric_networking_version")}")
+        modImplementation("net.fabricmc.fabric-api:fabric-api-base:${p("fabric_api_base_version")}")
+        modImplementation("meteordevelopment:meteor-client:${p("meteor_version")}")
+        modImplementation("meteordevelopment:baritone:${p("baritone_version")}")
+        modCompileOnly(files(libs))
+        modImplementation("net.lenni0451:LambdaEvents:2.4.2")
+        include("net.lenni0451:LambdaEvents:2.4.2")
+        modImplementation("com.github.ben-manes.caffeine:caffeine:3.2.0")
+        include("com.github.ben-manes.caffeine:caffeine:3.2.0")
+    }
+}
+
+java {
+    toolchain { languageVersion.set(JavaLanguageVersion.of(25)) }
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = "UTF-8"
+    options.release.set(mojangMapped ? 25 : 21)
+}
+
+// Files present in both the shared track and this module: the module copy wins, so the
+// shared copy is filtered out of the source set (javac rejects two copies of a class).
+def overlapping = { File commonRoot, File moduleRoot ->
+    def moduleFiles = [] as Set
+    if (moduleRoot.exists()) {
+        moduleRoot.eachFileRecurse { f ->
+            if (f.isFile()) {
+                moduleFiles << moduleRoot.toPath().relativize(f.toPath()).toString().replace("\\", "/")
+            }
+        }
+    }
+    return { File f ->
+        def rootPath = commonRoot.absolutePath.replace("\\", "/") + "/"
+        def filePath = f.absolutePath.replace("\\", "/")
+        filePath.startsWith(rootPath) &&
+                moduleFiles.contains(filePath.substring(rootPath.length()))
+    }
+}
+
+def commonJava = new File(commonDir, "java")
+def commonResources = new File(commonDir, "resources")
+def shadowedJava = overlapping(commonJava, new File(moduleDir, "src/main/java"))
+def shadowedResources = overlapping(commonResources, new File(moduleDir, "src/main/resources"))
+
+sourceSets {
+    main {
+        java {
+            setSrcDirs([commonJava, new File(moduleDir, "src/main/java")])
+            exclude(excluded.findAll { it.startsWith("java/") }.collect { it.substring(5) })
+            exclude { el -> shadowedJava(el.file) }
+        }
+        resources {
+            setSrcDirs([commonResources, new File(moduleDir, "src/main/resources")])
+            exclude(excluded.findAll { it.startsWith("resources/") }.collect { it.substring(10) })
+            exclude { el -> shadowedResources(el.file) }
+        }
+    }
+}
+
+processResources {
+    def propertyMap = [version: project.version, mc_version: mc]
+    inputs.properties(propertyMap)
+    filteringCharset = "UTF-8"
+    filesMatching("fabric.mod.json") { expand(propertyMap) }
+}

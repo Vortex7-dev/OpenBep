@@ -1,0 +1,12 @@
+java/bep/hax/mixin/BakedGlyphImplMixin.java
+java/bep/hax/mixin/ChatHudHudMixin.java
+java/bep/hax/mixin/ChatHudInteractableMixin.java
+java/bep/hax/mixin/GuiLayerFadeMixin.java
+java/bep/hax/mixin/GuiRendererMixin.java
+java/bep/hax/mixin/LookingAtBlockDebugHudMixin.java
+java/bep/hax/mixin/LookingAtFluidDebugHudMixin.java
+java/bep/hax/mixin/PlayerPositionDebugHudMixin.java
+java/bep/hax/mixin/PlayerSectionPositionDebugHudMixin.java
+java/bep/hax/mixin/meteor/ContainerInventoryScreenMixin.java
+java/bep/hax/mixin/meteor/lang/WMeteorConfirmedButtonMixin.java
+java/bep/hax/util/FadedGuiElement.java

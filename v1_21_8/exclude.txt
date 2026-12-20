@@ -1,0 +1,7 @@
+java/bep/hax/mixin/BakedGlyphImplMixin.java
+java/bep/hax/mixin/ChatHudHudMixin.java
+java/bep/hax/mixin/ChatHudInteractableMixin.java
+java/bep/hax/mixin/LookingAtBlockDebugHudMixin.java
+java/bep/hax/mixin/LookingAtFluidDebugHudMixin.java
+java/bep/hax/mixin/PlayerPositionDebugHudMixin.java
+java/bep/hax/mixin/PlayerSectionPositionDebugHudMixin.java

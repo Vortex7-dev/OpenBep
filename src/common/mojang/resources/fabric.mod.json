@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "bephax",
+  "version": "${version}",
+  "name": "OpenBep",
+  "description": "OpenBep: an unofficial GPL-3.0 fork of the BepHax Meteor addon.",
+  "authors": [
+    "dekrom",
+    "meeerkat",
+    "and many more devs."
+  ],
+  "contact": {
+    "repo": "https://github.com/zyzabruh/OpenBep/"
+  },
+  "icon": "assets/template/icon.png",
+  "environment": "client",
+  "accessWidener": "bep.accesswidener",
+  "entrypoints": {
+    "meteor": [
+      "bep.hax.Bep"
+    ]
+  },
+  "mixins": [
+    "bep.mixins.json",
+    "bep-meteor.mixins.json"
+  ],
+  "custom": {
+    "meteor-client:color": "25,225,25"
+  },
+  "depends": {
+    "java": "\u003e\u003d25",
+    "minecraft": [
+      "26.2"
+    ],
+    "meteor-client": "*",
+    "xaeroplus": "*",
+    "xaeroworldmap": "*",
+    "xaerominimap": "*"
+  },
+  "suggests": {
+    "baritone-meteor": "*",
+    "baritone": "*",
+    "litematica": "*",
+    "malilib": "*"
+  },
+  "jars": [
+    {
+      "file": "META-INF/jars/LambdaEvents-2.4.2.jar"
+    },
+    {
+      "file": "META-INF/jars/caffeine-3.2.0.jar"
+    },
+    {
+      "file": "META-INF/jars/oshi-core-6.8.3.jar"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+package bep.hax.util;
+
+import baritone.api.BaritoneAPI;
+
+public class BaritoneHelper {
+    private static Boolean available;
+    private static Boolean elytraProcess;
+
+    public BaritoneHelper() {
+    }
+
+    public static boolean isAvailable() {
+        if (available == null) {
+            try {
+                Class.forName("baritone.api.BaritoneAPI");
+                available = true;
+            } catch (ClassNotFoundException var1) {
+                available = false;
+            }
+        }
+
+        return available;
+    }
+
+    public static void runCommand(String command) {
+        if (isAvailable()) {
+            BaritoneAPI.getProvider().getPrimaryBaritone().getCommandManager().execute(command);
+        }
+    }
+
+    public static boolean hasElytraProcess() {
+        if (elytraProcess == null) {
+            if (!isAvailable()) {
+                elytraProcess = false;
+            } else {
+                try {
+                    Class.forName("baritone.api.IBaritone").getMethod("getElytraProcess");
+                    elytraProcess = true;
+                } catch (Exception var1) {
+                    elytraProcess = false;
+                }
+            }
+        }
+
+        return elytraProcess;
+    }
+}

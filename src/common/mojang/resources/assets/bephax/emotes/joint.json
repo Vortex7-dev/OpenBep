@@ -1,0 +1,43 @@
+{
+    "name": "Joint",
+    "author": "BepHax",
+    "description": "Spark a joint, long drags, lazy exhales. Loops until stopped.",
+    "uuid": "fe4fa57b-dfa4-44d0-9f39-d7f826e5962e",
+    "version": 3,
+    "comment": "Same rigid-arm solves as the cigarette (drag -89/-46/-30, lowered -66/-18/0, hold -25/-41/26) at a slower pace: two lighter flicks at 15 and 21, lit from 22, the loop returns to 44 with a bigger exhale and a swaying idle. Head tilts back 14 on the exhale.",
+    "bephax": {
+        "prop": "joint",
+        "hand": "right",
+        "wisps": 7,
+        "lit": 22,
+        "events": [
+            { "tick": 15, "sound": "item.flintandsteel.use", "volume": 0.45, "pitch": 1.1 },
+            { "tick": 21, "sound": "item.flintandsteel.use", "volume": 0.45, "pitch": 1.3 },
+            { "tick": 48, "puff": 8, "sound": "entity.player.breath", "volume": 0.3, "pitch": 0.7 },
+            { "tick": 56, "puff": 3 }
+        ]
+    },
+    "emote": {
+        "beginTick": 44,
+        "endTick": 164,
+        "isLoop": true,
+        "returnTick": 44,
+        "degrees": true,
+        "moves": [
+            { "tick": 0, "easing": "InOutSine", "rightArm": { "pitch": 0, "yaw": 0, "roll": 0, "y": 2 }, "leftArm": { "pitch": 0, "yaw": 0, "roll": 0, "y": 2 }, "head": { "pitch": 0, "yaw": 0, "roll": 0 }, "torso": { "roll": 0, "yaw": 0 } },
+            { "tick": 6, "easing": "InOutSine", "rightArm": { "pitch": -25, "yaw": -41, "roll": 26 }, "head": { "yaw": 4 } },
+            { "tick": 14, "easing": "InOutSine", "rightArm": { "pitch": -89, "yaw": -46, "roll": -30 }, "leftArm": { "pitch": -91, "yaw": 38, "roll": 24 }, "head": { "yaw": 12, "pitch": 8 }, "torso": { "yaw": -6 } },
+            { "tick": 24, "easing": "InOutSine", "rightArm": { "pitch": -89, "yaw": -46, "roll": -30 }, "leftArm": { "pitch": -91, "yaw": 35, "roll": 24 }, "head": { "pitch": 4 } },
+            { "tick": 34, "easing": "InOutSine", "rightArm": { "pitch": -89, "yaw": -46, "roll": -30 }, "leftArm": { "pitch": 0, "yaw": 0, "roll": 0 }, "head": { "yaw": 10, "pitch": 3 } },
+            { "tick": 44, "easing": "InOutSine", "rightArm": { "pitch": -66, "yaw": -18, "roll": 0 }, "head": { "yaw": 0, "pitch": -14, "roll": 0 }, "torso": { "yaw": 0, "roll": 0 } },
+            { "tick": 56, "easing": "InOutSine", "head": { "pitch": -6, "roll": 3 } },
+            { "tick": 70, "easing": "InOutSine", "rightArm": { "pitch": -25, "yaw": -41, "roll": 26 }, "head": { "pitch": 0, "yaw": -3, "roll": 2 }, "torso": { "roll": 2, "yaw": 2 } },
+            { "tick": 92, "easing": "InOutSine", "head": { "yaw": 4, "roll": -2 }, "torso": { "roll": -2, "yaw": -2 } },
+            { "tick": 112, "easing": "InOutSine", "rightArm": { "pitch": -25, "yaw": -41, "roll": 26 }, "head": { "yaw": 0, "roll": 0, "pitch": 0 }, "torso": { "roll": 0, "yaw": 0 } },
+            { "tick": 124, "easing": "InOutSine", "rightArm": { "pitch": -89, "yaw": -46, "roll": -30 }, "head": { "yaw": 12, "pitch": 4 }, "torso": { "yaw": -6 } },
+            { "tick": 150, "easing": "InOutSine", "rightArm": { "pitch": -89, "yaw": -46, "roll": -30 }, "head": { "pitch": 7 } },
+            { "tick": 160, "easing": "InOutSine", "rightArm": { "pitch": -66, "yaw": -18, "roll": 0 }, "head": { "yaw": 0, "pitch": -14 }, "torso": { "yaw": 0 } },
+            { "tick": 164, "easing": "InOutSine", "rightArm": { "pitch": -66, "yaw": -18, "roll": 0 }, "head": { "yaw": 0, "pitch": -14, "roll": 0 }, "torso": { "yaw": 0, "roll": 0 } }
+        ]
+    }
+}
