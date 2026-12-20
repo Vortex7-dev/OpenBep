@@ -3,13 +3,13 @@ package bep.hax.mixin.meteor;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
+import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.util.ActionInput;
 import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
 import bep.hax.util.SurroundPlaceMode;
 import bep.hax.util.VanillaCrystalAttack;
 import bep.hax.util.printer.AirPlaceExecutor;
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.function.Predicate;
@@ -44,7 +44,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.DoubleSetting;
@@ -191,24 +190,6 @@ public abstract class SurroundMixin extends Module {
         this.bephax$dropAim();
         SwapManager.getInstance().releaseNow(this);
         DeepSwapManager.getInstance().restoreNow(this);
-    }
-
-    @ModifyExpressionValue(
-        method = {"onTick"},
-        at = {@At(
-            value = "INVOKE",
-            target = "Lmeteordevelopment/meteorclient/settings/Setting;get()Ljava/lang/Object;",
-            ordinal = 0
-        )},
-        slice = {@Slice(
-            from = @At(
-                value = "FIELD",
-                target = "Lmeteordevelopment/meteorclient/systems/modules/combat/Surround;airPlace:Lmeteordevelopment/meteorclient/settings/Setting;"
-            )
-        )}
-    )
-    private Object bephax$meteorAirPlace(Object airPlaceValue) {
-        return (Boolean)airPlaceValue && this.bephax$mode() != SurroundPlaceMode.Grim;
     }
 
     @Redirect(

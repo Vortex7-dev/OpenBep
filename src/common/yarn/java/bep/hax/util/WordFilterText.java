@@ -7,6 +7,7 @@ import java.time.Duration;
 import net.minecraft.text.Text;
 import net.minecraft.client.gui.hud.ChatHudLine;
 import net.minecraft.text.MutableText;
+import net.minecraft.text.StringVisitable;
 import net.minecraft.block.entity.SignText;
 
 public final class WordFilterText {
@@ -45,6 +46,15 @@ public final class WordFilterText {
     public static ChatHudLine chat(ChatHudLine message) {
         Text filtered = component(WordFilter.Surface.CHAT, message.content());
         return filtered == message.content() ? message : new ChatHudLine(message.creationTick(), filtered, message.signature(), message.indicator());
+    }
+
+    // 1.21.8+ wraps chat lines before creating the ChatHudLine: the call site is
+    // ChatMessages.breakRenderedChatMessageLines(StringVisitable, int, TextRenderer).
+    public static StringVisitable chat(StringVisitable message) {
+        if (message instanceof Text text) {
+            return component(WordFilter.Surface.CHAT, text);
+        }
+        return message;
     }
 
     public static void reset() {

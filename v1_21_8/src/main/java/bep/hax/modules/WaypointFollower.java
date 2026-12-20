@@ -699,7 +699,6 @@ public class WaypointFollower extends Module {
             "WaypointFollower-Loader"
         );
         this.waypointLoadThread.setDaemon(true);
-        this.waypointLoadThread.setDaemon(true);
         this.waypointLoadThread.start();
     }
 
