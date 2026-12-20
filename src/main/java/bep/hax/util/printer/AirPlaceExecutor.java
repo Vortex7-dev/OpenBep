@@ -139,7 +139,7 @@ public final class AirPlaceExecutor {
                         return true;
                     } else {
                         if (visualSwing) {
-                            MeteorClient.mc.player.swing(hand);
+                            MeteorClient.mc.player.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                         } else {
                             MeteorClient.mc.player.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                         }

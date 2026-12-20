@@ -39,6 +39,7 @@ import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.component.Fireworks;
@@ -451,10 +452,10 @@ public class Replenish extends Module {
             } else if ((Boolean)this.refillFood.get() && item.components().has(DataComponents.FOOD)) {
                 return true;
             } else if (!(Boolean)this.refillTools.get()
-                || !stack.isIn(net.minecraft.registry.tag.ItemTags.SHOVELS)
-                    && !stack.isIn(net.minecraft.registry.tag.ItemTags.AXES)
-                    && !stack.isIn(net.minecraft.registry.tag.ItemTags.HOES)
-                    && !stack.isIn(net.minecraft.registry.tag.ItemTags.PICKAXES)) {
+                || !stack.is(h -> h.is(ItemTags.SHOVELS))
+                    && !stack.is(h -> h.is(ItemTags.AXES))
+                    && !stack.is(h -> h.is(ItemTags.HOES))
+                    && !stack.is(h -> h.is(ItemTags.PICKAXES))) {
                 if (!(Boolean)this.refillWeapons.get()
                     || !item.toString().toLowerCase().contains("sword") && !(item instanceof BowItem) && !(item instanceof CrossbowItem)) {
                     return !this.refillProjectiles.get() || !(item instanceof ArrowItem) && item != Items.FIREWORK_ROCKET

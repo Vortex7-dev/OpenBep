@@ -3867,7 +3867,7 @@ public class StashMover extends Module {
                                 if (!result.consumesAction()) {
                                     this.failEnderChest("the ender-chest placement was refused");
                                 } else {
-                                    if (result instanceof Success success && success.swingSource() == SwingSource.CLIENT) {
+                                    if (result instanceof Success success && success.swingSource() == SwingSource.PREDICTED) {
                                         this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                                     }
 

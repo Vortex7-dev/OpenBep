@@ -61,7 +61,7 @@ public final class ContainerGeometry {
     }
 
     public static boolean isShulkerItem(ItemStack stack) {
-        return !stack.isEmpty() && stack.is(ItemTags.SHULKER_BOXES);
+        return !stack.isEmpty() && stack.is(h -> h.is(ItemTags.SHULKER_BOXES));
     }
 
     public static int slotCount(Level level, BlockPos pos) {

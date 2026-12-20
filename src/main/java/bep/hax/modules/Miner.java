@@ -1675,7 +1675,7 @@ public class Miner extends Module {
     }
 
     private boolean isFilledShulker(ItemStack stack) {
-        if (!stack.is(ItemTags.SHULKER_BOXES)) {
+        if (!stack.is(h -> h.is(ItemTags.SHULKER_BOXES))) {
             return false;
         } else {
             ItemContainerContents c = (ItemContainerContents)stack.get(DataComponents.CONTAINER);
@@ -1704,7 +1704,7 @@ public class Miner extends Module {
     private void reserveShulkerLandingSlot() {
         int reserve = (Integer)this.shulkerHotbarSlot.get();
         ItemStack inSlot = this.mc.player.getInventory().getItem(reserve);
-        if (!inSlot.isEmpty() && !inSlot.is(ItemTags.SHULKER_BOXES)) {
+        if (!inSlot.isEmpty() && !inSlot.is(h -> h.is(ItemTags.SHULKER_BOXES))) {
             for (int i = 9; i < 36; i++) {
                 if (this.mc.player.getInventory().getItem(i).isEmpty()) {
                     this.inventory.move(this.mc.player.containerMenu.containerId, this.getHandlerSlot(reserve), this.getHandlerSlot(i));
@@ -2012,7 +2012,7 @@ public class Miner extends Module {
 
                 for (int slot = 0; slot <= 26; slot++) {
                     ItemStack stack = this.mc.player.containerMenu.getSlot(slot).getItem();
-                    if (stack.is(ItemTags.SHULKER_BOXES)) {
+                    if (stack.is(h -> h.is(ItemTags.SHULKER_BOXES))) {
                         if (this.refillingTools) {
                             if (this.shulkerHasUsableTool(stack)) {
                                 this.shulkerEnderSlot = slot;
@@ -2077,7 +2077,7 @@ public class Miner extends Module {
                 this.transferStep = 1;
             } else if (this.transferStep == 1) {
                 ItemStack hotbarStack = this.mc.player.getInventory().getItem((Integer)this.shulkerHotbarSlot.get());
-                if (!hotbarStack.is(ItemTags.SHULKER_BOXES)) {
+                if (!hotbarStack.is(h -> h.is(ItemTags.SHULKER_BOXES))) {
                     this.dwarn("Shulker swap failed, retrying...");
                     this.transferStep = 0;
                     this.timer = (Integer)this.actionDelay.get();
@@ -2175,7 +2175,7 @@ public class Miner extends Module {
                 this.timer = (Integer)this.actionDelay.get();
             } else {
                 ItemStack shulkerStack = this.mc.player.getInventory().getItem((Integer)this.shulkerHotbarSlot.get());
-                if (!shulkerStack.is(ItemTags.SHULKER_BOXES)) {
+                if (!shulkerStack.is(h -> h.is(ItemTags.SHULKER_BOXES))) {
                     this.error("No shulker box found in designated slot", new Object[0]);
                     this.placementAttempts = 0;
                     this.state = Miner.ModuleState.ROTATE_BACK;
@@ -2233,7 +2233,7 @@ public class Miner extends Module {
             this.state = Miner.ModuleState.ROTATE_BACK;
             this.timer = (Integer)this.actionDelay.get();
         } else {
-            Predicate<ItemStack> isShulker = stack -> stack.is(ItemTags.SHULKER_BOXES);
+            Predicate<ItemStack> isShulker = stack -> stack.is(h -> h.is(ItemTags.SHULKER_BOXES));
             int slot = this.managedSlot((Integer)this.shulkerHotbarSlot.get(), isShulker);
             if (slot != -1 || !this.deepManaged() || !InvUtils.find(isShulker).found() || this.aimTimedOut()) {
                 if (slot != -1 && this.mc.player.getInventory().getItem(slot).getItem() instanceof BlockItem shulkerItem) {
@@ -2590,7 +2590,7 @@ public class Miner extends Module {
             int backSyncId = this.mc.player.containerMenu.containerId;
             if (this.backTransferStep == 0) {
                 ItemStack hotbarShulker = this.mc.player.getInventory().getItem((Integer)this.shulkerHotbarSlot.get());
-                if (hotbarShulker.is(ItemTags.SHULKER_BOXES)) {
+                if (hotbarShulker.is(h -> h.is(ItemTags.SHULKER_BOXES))) {
                     if (this.refillingTools) {
                         this.dbg("Putting tool shulker back in enderchest slot " + this.shulkerEnderSlot);
                         if (!this.inventory.click(backSyncId, this.shulkerEnderSlot, (Integer)this.shulkerHotbarSlot.get(), ContainerInput.SWAP)) {
@@ -2724,7 +2724,7 @@ public class Miner extends Module {
         }
 
         ItemStack shulkerStack = this.mc.player.getInventory().getItem((Integer)this.shulkerHotbarSlot.get());
-        if (!shulkerStack.is(ItemTags.SHULKER_BOXES)) {
+        if (!shulkerStack.is(h -> h.is(ItemTags.SHULKER_BOXES))) {
             this.dwarn("No shulker in hotbar slot to fill");
             this.state = Miner.ModuleState.OPEN_EC_BACK;
             this.timer = (Integer)this.actionDelay.get();
@@ -2889,7 +2889,7 @@ public class Miner extends Module {
         for (int i = 0; i < 36; i++) {
             ItemStack s = this.mc.player.getInventory().getItem(i);
             if (!s.isEmpty()
-                && s.is(ItemTags.PICKAXES)
+                && s.is(h -> h.is(ItemTags.PICKAXES))
                 && Utils.hasEnchantment(s, Enchantments.SILK_TOUCH)
                 && (!s.isDamageableItem() || s.getMaxDamage() - s.getDamageValue() > 2)) {
                 return i;
@@ -2958,9 +2958,9 @@ public class Miner extends Module {
         } else if (s.getItem() == Items.ENDER_CHEST) {
             return true;
         } else {
-            return s.is(ItemTags.SHULKER_BOXES)
+            return s.is(h -> h.is(ItemTags.SHULKER_BOXES))
                 ? true
-                : (Boolean)this.silkRecoverEC.get() && s.is(ItemTags.PICKAXES) && Utils.hasEnchantment(s, Enchantments.SILK_TOUCH);
+                : (Boolean)this.silkRecoverEC.get() && s.is(h -> h.is(ItemTags.PICKAXES)) && Utils.hasEnchantment(s, Enchantments.SILK_TOUCH);
         }
     }
 

@@ -768,7 +768,7 @@ public class AutoBreed extends Module {
         if (stack.isEmpty()) {
             return false;
         } else if (mob instanceof Allay) {
-            return stack.is(ItemTags.DUPLICATES_ALLAYS);
+            return stack.is(h -> h.is(ItemTags.DUPLICATES_ALLAYS));
         } else if (mob instanceof Llama) {
             return stack.is(Items.HAY_BLOCK);
         } else if (mob instanceof Camel) {

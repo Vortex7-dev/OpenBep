@@ -80,7 +80,7 @@ public class LiveWindow {
 
     public void keyTyped(char typedChar, int keyCode) {
         if (keyCode == 258 && LivemessageGui.liveWindows.size() > 1) {
-            if (com.mojang.blaze3d.platform.InputConstants.isKeyDown(this.mc.getWindow().handle(), 340)) {
+            if (com.mojang.blaze3d.platform.InputConstants.isKeyDown(340)) {
                 LiveWindow tempWindow = LivemessageGui.liveWindows.get(0);
                 LivemessageGui.liveWindows.remove(0);
                 tempWindow.activateWindow();

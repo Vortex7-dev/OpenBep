@@ -3674,10 +3674,10 @@ public class AutoRegear extends Module {
                     return;
                 }
 
-                FindItemResult pickaxe = InvUtils.find(itemStack -> itemStack.is(ItemTags.PICKAXES));
+                FindItemResult pickaxe = InvUtils.find(itemStack -> itemStack.is(h -> h.is(ItemTags.PICKAXES)));
                 if (echest) {
                     FindItemResult silk = InvUtils.find(
-                        itemStack -> itemStack.is(ItemTags.PICKAXES) && Utils.hasEnchantment(itemStack, Enchantments.SILK_TOUCH), 0, 8
+                        itemStack -> itemStack.is(h -> h.is(ItemTags.PICKAXES)) && Utils.hasEnchantment(itemStack, Enchantments.SILK_TOUCH), 0, 8
                     );
                     if (silk.found()) {
                         pickaxe = silk;

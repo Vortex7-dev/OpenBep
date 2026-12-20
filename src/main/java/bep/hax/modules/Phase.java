@@ -363,7 +363,7 @@ public class Phase extends Module {
 
                     if (this.pearlUseSent && result.consumesAction()) {
                         if ((Boolean)this.swing.get()) {
-                            this.mc.player.swing(hand);
+                            this.mc.player.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                         } else {
                             this.mc.player.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                         }

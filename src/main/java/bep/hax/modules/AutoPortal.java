@@ -523,7 +523,7 @@ public class AutoPortal extends Module {
 
     private void lightPortal(BlockHitResult hit) {
         if (this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit) instanceof Success success
-            && success.swingSource() == SwingSource.CLIENT) {
+            && success.swingSource() == SwingSource.PREDICTED) {
             this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
         }
     }

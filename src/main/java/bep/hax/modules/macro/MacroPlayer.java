@@ -1101,8 +1101,8 @@ public class MacroPlayer extends Module {
                             result = this.mc.gameMode.interact(this.mc.player, closest, new EntityHitResult(closest), hand);
                         }
 
-                        if (result instanceof Success success && success.swingSource() == SwingSource.CLIENT) {
-                            this.mc.player.swing(hand);
+                        if (result instanceof Success success && success.swingSource() == SwingSource.PREDICTED) {
+                            this.mc.player.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                         }
                     }
                 }

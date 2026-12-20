@@ -21,7 +21,7 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.combat.CrystalAura;
 import meteordevelopment.meteorclient.systems.modules.combat.CrystalAura.AutoSwitchMode;
 import meteordevelopment.meteorclient.systems.modules.combat.CrystalAura.PauseMode;
-import meteordevelopment.meteorclient.systems.modules.combat.CrystalAura.SwingMode;
+import meteordevelopment.meteorclient.utils.player.SwingMode;
 import meteordevelopment.meteorclient.systems.modules.combat.CrystalAura.YawStepMode;
 import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;

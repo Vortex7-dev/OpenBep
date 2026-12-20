@@ -172,7 +172,7 @@ public class GrimAirPlace extends Module {
                                 if (predict) {
                                     BlockHitResult wireHit = new BlockHitResult(hit.getLocation(), hit.getDirection(), hit.getBlockPos(), false);
                                     if (this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, wireHit) instanceof Success success
-                                        && success.swingSource() == SwingSource.CLIENT) {
+                                        && success.swingSource() == SwingSource.PREDICTED) {
                                         this.mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                                     }
                                 } else if (!AirPlaceExecutor.airPlace(hit, null)) {

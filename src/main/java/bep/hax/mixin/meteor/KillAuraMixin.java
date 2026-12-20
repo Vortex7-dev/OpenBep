@@ -472,21 +472,21 @@ public abstract class KillAuraMixin extends Module {
         if (stack.has(DataComponents.PIERCING_WEAPON)) {
             return false;
         } else if (this.bephax$shouldShieldBreak()) {
-            return stack.isIn(net.minecraft.registry.tag.ItemTags.AXES);
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_SWORD) && stack.is(ItemTags.SWORDS)) {
+            return stack.is(h -> h.is(ItemTags.AXES));
+        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_SWORD) && stack.is(h -> h.is(ItemTags.SWORDS))) {
             return true;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_AXE) && stack.is(ItemTags.AXES)) {
+        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_AXE) && stack.is(h -> h.is(ItemTags.AXES))) {
             return true;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_PICKAXE) && stack.is(ItemTags.PICKAXES)) {
+        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_PICKAXE) && stack.is(h -> h.is(ItemTags.PICKAXES))) {
             return true;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_SHOVEL) && stack.is(ItemTags.SHOVELS)) {
+        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_SHOVEL) && stack.is(h -> h.is(ItemTags.SHOVELS))) {
             return true;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_HOE) && stack.is(ItemTags.HOES)) {
+        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_HOE) && stack.is(h -> h.is(ItemTags.HOES))) {
             return true;
         } else if (((List)this.weapons.get()).contains(Items.MACE) && stack.getItem() instanceof MaceItem) {
             return true;
         } else {
-            return ((List)this.weapons.get()).contains(Items.DIAMOND_SPEAR) && stack.is(ItemTags.SPEARS)
+            return ((List)this.weapons.get()).contains(Items.DIAMOND_SPEAR) && stack.is(h -> h.is(ItemTags.SPEARS))
                 ? true
                 : ((List)this.weapons.get()).contains(Items.TRIDENT) && stack.getItem() instanceof TridentItem;
         }

@@ -357,7 +357,7 @@ public class IrcWindow extends LiveWindow {
     public void mouseWheel(int mWheelState) {
         int userListX = this.w - 120 - 5;
         boolean inUserList = this.lastMouseX > this.x + userListX && this.lastMouseX < this.x + this.w - 5;
-        boolean shift = com.mojang.blaze3d.platform.InputConstants.isKeyDown(this.mc.getWindow().handle(), 340);
+        boolean shift = com.mojang.blaze3d.platform.InputConstants.isKeyDown(340);
         int scrollAmount = shift ? 10 : 1;
         if (inUserList) {
             int maxUserScroll = this.getMaxUserScroll();
