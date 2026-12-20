@@ -303,7 +303,7 @@ public final class StashScanner {
     private static String readLabel(SignBlockEntity sign) {
         StringBuilder sb = new StringBuilder();
 
-        for (Component message : sign.getFrontText().getMessages(false)) {
+        for (Component message : sign.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT).getMessages(false)) {
             String line = message.getString().trim();
             if (!line.isEmpty()) {
                 if (!sb.isEmpty()) {

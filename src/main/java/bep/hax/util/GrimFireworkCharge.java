@@ -69,7 +69,7 @@ public class GrimFireworkCharge extends System<GrimFireworkCharge> {
     @EventHandler
     private void onPacketReceive(Receive event) {
         if (this.charged && !event.isCancelled()) {
-            if (event.packet instanceof ClientboundRemoveEntitiesPacket destroy && destroy.getEntityIds().contains(this.staleRocketId)) {
+            if (event.packet instanceof ClientboundRemoveEntitiesPacket destroy && destroy.entityIds().contains(this.staleRocketId)) {
                 this.charged = false;
                 this.staleRocketId = -1;
             }

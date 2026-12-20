@@ -763,7 +763,7 @@ public class ElytraMace extends Module {
 
     private void observeTarget() {
         InterpolationHandler lerp = this.target.getInterpolation();
-        Vec3 server = lerp != null ? lerp.position() : this.target.position();
+        Vec3 server = lerp != null ? lerp.target().position() : this.target.position();
         Vec3 step = this.target.position().subtract(this.target.xo, this.target.yo, this.target.zo);
         this.track
             .observe(
@@ -791,8 +791,8 @@ public class ElytraMace extends Module {
 
     private DivePlanner.Box[] predictTarget(AABB box, double ground) {
         InterpolationHandler lerp = this.target.getInterpolation();
-        float yaw = lerp != null ? lerp.yRot() : this.target.getYRot();
-        float pitch = lerp != null ? lerp.xRot() : this.target.getXRot();
+        float yaw = lerp != null ? lerp.target().yRot() : this.target.getYRot();
+        float pitch = lerp != null ? lerp.target().xRot() : this.target.getXRot();
         return this.track.predict(toBox(box), 40, this.target.getGravity(), ground, yaw, pitch, this.rocketTicks(this.target));
     }
 

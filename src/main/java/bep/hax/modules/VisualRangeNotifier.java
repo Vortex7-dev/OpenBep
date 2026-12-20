@@ -476,7 +476,7 @@ public class VisualRangeNotifier extends Module {
         if ((Boolean)this.crystalPop.get()) {
             long now = this.mc.level.getGameTime();
             this.pendingPops.removeIf(pending -> pending.expiresAt() < now);
-            IntListIterator var4 = packet.getEntityIds().iterator();
+            IntListIterator var4 = packet.entityIds().iterator();
 
             while (var4.hasNext()) {
                 int id = (Integer)var4.next();

@@ -51,7 +51,7 @@ public final class EmotePropLayer extends RenderLayer<AvatarRenderState, PlayerM
                                 );
                             matrices.translate(local.x, local.y + 1.501F, local.z);
                             matrices.mulPose(new Matrix4f().scaling(-1.0F, -1.0F, 1.0F).rotateY(-theta));
-                            matrices.mulPose(dropped.rotation(partial));
+                            matrices.rotate(dropped.rotation(partial));
                             matrices.scale(-1.0F, -1.0F, 1.0F);
                         } else {
                             HumanoidArm arm = fx.leftHand() ? HumanoidArm.LEFT : HumanoidArm.RIGHT;
@@ -74,9 +74,9 @@ public final class EmotePropLayer extends RenderLayer<AvatarRenderState, PlayerM
         Vector3f offset = fx.offsetFor();
         matrices.translate(offset.x / 16.0F, offset.y / 16.0F, offset.z / 16.0F);
         if (fx.upright()) {
-            matrices.mulPose(new Quaternionf().rotationZYX(arm.zRot, arm.yRot, arm.xRot).conjugate());
+            matrices.rotate(new Quaternionf().rotationZYX(arm.zRot, arm.yRot, arm.xRot).conjugate());
         }
 
-        matrices.mulPose(fx.rotation());
+        matrices.rotate(fx.rotation());
     }
 }

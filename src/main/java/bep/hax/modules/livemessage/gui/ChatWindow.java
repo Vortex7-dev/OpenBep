@@ -379,7 +379,9 @@ public class ChatWindow extends LiveWindow {
                 url = "https://" + url;
             }
 
-            Util.getPlatform().openUri(url);
+            if (java.awt.Desktop.isDesktopSupported()) {
+                java.awt.Desktop.getDesktop().browse(java.net.URI.create(url));
+            };
             LiveMessage.LOG.info("Opening URL: {}", url);
         } catch (Exception var3) {
             LiveMessage.LOG.error("Failed to open URL: {}", url, var3);

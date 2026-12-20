@@ -745,11 +745,11 @@ public class SignRender extends Module {
             SignText frontText = null;
             SignText backText = null;
             if (blockEntity instanceof SignBlockEntity sign) {
-                frontText = sign.getFrontText();
-                backText = sign.getBackText();
+                frontText = sign.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT);
+                backText = sign.getText(net.minecraft.world.level.block.entity.SignTextSlot.BACK);
             } else if (blockEntity instanceof HangingSignBlockEntity sign) {
-                frontText = sign.getFrontText();
-                backText = sign.getBackText();
+                frontText = sign.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT);
+                backText = sign.getText(net.minecraft.world.level.block.entity.SignTextSlot.BACK);
             }
 
             if (frontText != null) {

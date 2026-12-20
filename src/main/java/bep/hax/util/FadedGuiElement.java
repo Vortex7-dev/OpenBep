@@ -73,6 +73,11 @@ public final class FadedGuiElement implements GuiElementRenderState {
             return this;
         }
 
+        public VertexConsumer setUv3(float u, float v) {
+            this.delegate.setUv3(u, v);
+            return this;
+        }
+
         public VertexConsumer setUv2(int u, int v) {
             this.delegate.setUv2(u, v);
             return this;

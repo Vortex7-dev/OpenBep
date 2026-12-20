@@ -1,5 +1,7 @@
 package bep.hax.util;
 
+import java.util.List;
+
 import bep.hax.emoji.EmojiData;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;

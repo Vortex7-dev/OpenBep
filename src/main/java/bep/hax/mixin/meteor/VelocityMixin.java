@@ -682,7 +682,7 @@ public abstract class VelocityMixin extends Module {
             for (int y = Mth.floor(minY + 1.0E-7); y < Mth.ceil(maxY - 1.0E-7); y++) {
                 pos.set(nx, y, nz);
                 BlockState state = this.mc.level.getBlockState(pos);
-                if (state.blocksMotion()
+                if (state.isSolid()
                     && state.isCollisionShapeFullBlock(this.mc.level, pos)
                     && !state.is(BlockTags.LEAVES)
                     && !state.is(BlockTags.IMPERMEABLE)) {
