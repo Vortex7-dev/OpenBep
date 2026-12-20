@@ -371,7 +371,6 @@ public class FlowESP extends Module {
         if (interval > 0 && (Boolean)this.persistCache.get()) {
             this.autoSave = Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "FlowESP-AutoSave");
-                t.setDaemon(true);
                 return t;
             });
             this.autoSave.scheduleAtFixedRate(this::saveCache, interval, interval, TimeUnit.SECONDS);
