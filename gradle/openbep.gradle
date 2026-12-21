@@ -80,6 +80,15 @@ dependencies {
         modImplementation("meteordevelopment:meteor-client:${p("meteor_version")}")
         modImplementation("meteordevelopment:baritone:${p("baritone_version")}")
         modCompileOnly(files(libs))
+        // Full Fabric API for the dev client: the Xaero jars we run alongside are built
+        // against it. Only fabric-api-base and networking are needed to compile.
+        modRuntimeOnly("net.fabricmc.fabric-api:fabric-api:${p("fabric_api_version")}")
+        // The dev client resolves the optional integrations at runtime too (Xaero is a
+        // hard dependency in fabric.mod.json). They go through the mod pipeline so Loom
+        // remaps their mixins and access wideners to the dev namespace; xaerolib is the
+        // jar they nest, extracted to libs/ because remapping drops nested jars.
+        modRuntimeOnly(files("$rootDir/libs/$track/xaerominimap.jar", "$rootDir/libs/$track/xaeroworldmap.jar",
+                             "$rootDir/libs/$track/xaeroplus.jar", "$rootDir/libs/$track/xaerolib.jar"))
         modImplementation("net.lenni0451:LambdaEvents:2.4.2")
         include("net.lenni0451:LambdaEvents:2.4.2")
         modImplementation("com.github.ben-manes.caffeine:caffeine:3.2.0")
