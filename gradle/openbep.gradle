@@ -27,12 +27,15 @@ loom {
     accessWidenerPath.set(new File(moduleDir, "bep.build.accesswidener"))
 }
 
-// bep.accesswidener is the runtime widener named by fabric.mod.json (Loom remaps it into
-// the jar); bep.build.accesswidener is the same directives in the project namespace, used
-// to compile against widened members.
+// bep.build.accesswidener is the widener in the project namespace (Yarn names for the
+// 1.21.x targets, official names for the 26.x ones). fabric.mod.json declares
+// bep.accesswidener at runtime, so the same file is shipped under that name and Loom's
+// remapJar translates it into the runtime namespace of the target (intermediary for
+// Yarn, official for the Mojang-mapped ones). Shipping a hand-written intermediary copy
+// breaks on the 26.x targets, whose runtime namespace is official.
 processResources {
-    from(new File(moduleDir, "bep.accesswidener")) {
-        into("")
+    from(new File(moduleDir, "bep.build.accesswidener")) {
+        rename { "bep.accesswidener" }
     }
 }
 
