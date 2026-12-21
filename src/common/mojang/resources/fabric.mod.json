@@ -30,7 +30,7 @@
   "depends": {
     "java": "\u003e\u003d25",
     "minecraft": [
-      "26.2"
+      "${mc_version}"
     ],
     "meteor-client": "*",
     "xaeroplus": "*",

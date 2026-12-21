@@ -67,6 +67,9 @@ dependencies {
         compileOnly("org.jspecify:jspecify:1.0.0")
         compileOnly("org.jetbrains:annotations:26.0.2")
         compileOnly(files(libs))
+        // Dev client runtime (see the Yarn branch below).
+        runtimeOnly(files("$rootDir/libs/devstub/xaerominimap.jar", "$rootDir/libs/devstub/xaeroworldmap.jar",
+                          "$rootDir/libs/devstub/xaeroplus.jar", "$rootDir/libs/devstub/xaerolib.jar"))
         implementation("net.lenni0451:LambdaEvents:2.4.2")
         include("net.lenni0451:LambdaEvents:2.4.2")
         implementation("com.github.ben-manes.caffeine:caffeine:3.2.0")
@@ -84,11 +87,11 @@ dependencies {
         // against it. Only fabric-api-base and networking are needed to compile.
         modRuntimeOnly("net.fabricmc.fabric-api:fabric-api:${p("fabric_api_version")}")
         // The dev client resolves the optional integrations at runtime too (Xaero is a
-        // hard dependency in fabric.mod.json). They go through the mod pipeline so Loom
-        // remaps their mixins and access wideners to the dev namespace; xaerolib is the
-        // jar they nest, extracted to libs/ because remapping drops nested jars.
-        modRuntimeOnly(files("$rootDir/libs/$track/xaerominimap.jar", "$rootDir/libs/$track/xaeroworldmap.jar",
-                             "$rootDir/libs/$track/xaeroplus.jar", "$rootDir/libs/$track/xaerolib.jar"))
+        // hard dependency in fabric.mod.json). Only metadata stubs are used: the real
+        // Xaero jars are not redistributed and are built for one Minecraft version, so
+        // they cannot boot on the other targets (libs/<track> keeps them for compiling).
+        modRuntimeOnly(files("$rootDir/libs/devstub/xaerominimap.jar", "$rootDir/libs/devstub/xaeroworldmap.jar",
+                             "$rootDir/libs/devstub/xaeroplus.jar", "$rootDir/libs/devstub/xaerolib.jar"))
         modImplementation("net.lenni0451:LambdaEvents:2.4.2")
         include("net.lenni0451:LambdaEvents:2.4.2")
         modImplementation("com.github.ben-manes.caffeine:caffeine:3.2.0")
