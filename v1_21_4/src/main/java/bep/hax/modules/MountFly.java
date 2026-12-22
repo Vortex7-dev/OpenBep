@@ -319,6 +319,7 @@ public class MountFly extends Module {
     private int riptideChargeSlot = -1;
     private int riptideReturnSlot = -1;
     private boolean riptideUseKeyWasPressed;
+    private boolean riptideWasWet;
     private Vec3d riptideVelocity = Vec3d.ZERO;
     private boolean riptideDriving;
     private float iceHeading;
@@ -406,6 +407,7 @@ public class MountFly extends Module {
         this.riptideDriving = false;
         this.riptideHopArmed = false;
         this.riptideHopUntil = 0L;
+        this.riptideWasWet = false;
         this.cancelRiptideCharge();
     }
 
@@ -427,6 +429,13 @@ public class MountFly extends Module {
         MountPathing.tick();
         Entity mount = this.mc.player == null ? null : this.mc.player.getVehicle();
         if (this.bypass.get() == MountFly.Bypass.Riptide) {
+            // Tell the rider the moment the rain starts to ease, while there is still time to land.
+            boolean rain = this.rainFallsHere();
+            if (this.riptideWasWet && !rain) {
+                this.warning("The rain is easing: land before it stops.", new Object[0]);
+            }
+
+            this.riptideWasWet = rain;
             this.tickRiptide(mount);
         } else if (this.bypass.get() == MountFly.Bypass.IceRoad) {
             this.tickIceRoad(mount);
@@ -651,6 +660,20 @@ public class MountFly extends Module {
         }
 
         return false;
+    }
+
+    private boolean rainFallsHere() {
+        if (this.mc.player == null || this.mc.world == null) {
+            return false;
+        } else if (this.mc.player.isTouchingWater()) {
+            return true;
+        } else if (!this.mc.world.isRaining()) {
+            return false;
+        } else {
+            // The server only lets rain fall where the biome accepts it and the sky is visible.
+            BlockPos pos = this.mc.player.getBlockPos();
+            return this.mc.world.hasRain(pos);
+        }
     }
 
     private void tickRiptide(Entity mount) {
