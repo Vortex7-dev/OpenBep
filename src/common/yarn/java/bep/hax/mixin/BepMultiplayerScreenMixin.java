@@ -65,14 +65,6 @@ public abstract class BepMultiplayerScreenMixin extends Screen implements BepFol
         this.bep$createButtons();
     }
 
-    @Inject(
-        method = {"refreshWidgetPositions"},
-        at = {@At("TAIL")}
-    )
-    private void bep$onRefreshWidgetPositions(CallbackInfo ci) {
-        this.bep$updateButtonPositions();
-    }
-
     @ModifyArg(
         method = {"refresh"},
         at = @At(
@@ -120,6 +112,11 @@ public abstract class BepMultiplayerScreenMixin extends Screen implements BepFol
         if (this.serverListWidget instanceof BepServerListWidgetAccessor accessor) {
             accessor.bep$updateEntries();
         }
+    }
+
+    @Override
+    public void bep$updateWidgetPositions() {
+        this.bep$updateButtonPositions();
     }
 
     @Unique
