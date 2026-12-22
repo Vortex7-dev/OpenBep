@@ -23,6 +23,7 @@ import net.minecraft.block.AbstractCauldronBlock;
 import net.minecraft.block.AbstractRedstoneGateBlock;
 import net.minecraft.block.DragonEggBlock;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Direction;
 import net.minecraft.block.FlowerPotBlock;
 import net.minecraft.util.math.Box;
@@ -206,9 +207,12 @@ public class PlacementUtils {
             Vec3d eye = MeteorClient.mc.player.getEyePos();
             BlockHitResult best = null;
             double bestDist = Double.MAX_VALUE;
+            BlockHitResult bestAimed = null;
+            double bestAimedDist = Double.MAX_VALUE;
             BlockHitResult bestSeen = null;
             double bestSeenDist = Double.MAX_VALUE;
             boolean preferSeen = BepSettings.placeOnHeldLook();
+            RotationUtils rot = RotationUtils.getInstance();
 
             List<Direction> strictAllowed = StrictDirection.getMode() == StrictDirection.Mode.OFF ? null : StrictDirection.allowed(pos);
 
@@ -234,16 +238,26 @@ public class PlacementUtils {
                                 best = hit;
                             }
 
-                            if (preferSeen && dist < bestSeenDist && GrimUtils.sentAimHitsBlock(neighbor, reach)) {
-                                bestSeenDist = dist;
-                                bestSeen = hit;
+                            if (preferSeen) {
+                                float[] aim = RotationUtils.getRotationsTo(eye, hitVec);
+                                boolean onAim = Math.abs(MathHelper.wrapDegrees(aim[0] - rot.getServerYaw())) <= RotationUtils.DEFAULT_ALIGN_EPS
+                                    && Math.abs(aim[1] - rot.getServerPitch()) <= RotationUtils.DEFAULT_ALIGN_EPS;
+                                if (onAim) {
+                                    if (dist < bestAimedDist) {
+                                        bestAimedDist = dist;
+                                        bestAimed = hit;
+                                    }
+                                } else if (dist < bestSeenDist && GrimUtils.sentAimHitsBlock(neighbor, reach)) {
+                                    bestSeenDist = dist;
+                                    bestSeen = hit;
+                                }
                             }
                         }
                     }
                 }
             }
 
-            return bestSeen != null ? bestSeen : best;
+            return bestAimed != null ? bestAimed : bestSeen != null ? bestSeen : best;
         } else {
             return null;
         }
