@@ -38,14 +38,6 @@ public class GrimShulkerLaunch extends Module {
     private static final double HARD_OFFSET = 1.2;
     private static final int HARD_WINDOW = 3;
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
-    private final Setting<Boolean> groundTimer = this.sgGeneral
-        .add(
-            new meteordevelopment.meteorclient.settings.BoolSetting.Builder().name("ground-timer")
-                .description("9b9t bypass: x4 timer while on the ground, 1.0 in the air.")
-                .defaultValue(true)
-                .onChanged(value -> bep.hax.util.GroundTimer.set(this, (Boolean)value && this.isActive()))
-                .build()
-        );
     private final SettingGroup sgOffset = this.settings.createGroup("Offset window");
     private final SettingGroup sgTest = this.settings.createGroup("Test");
     private final Setting<Keybind> launchKey = this.sgGeneral
@@ -160,7 +152,6 @@ public class GrimShulkerLaunch extends Module {
     }
 
     public void onActivate() {
-        bep.hax.util.GroundTimer.set(this, (Boolean)this.groundTimer.get());
         this.shulkers.reset();
         this.shulkers.context(this.mc.player, this.mc.world);
         this.resetWindows();
@@ -169,7 +160,6 @@ public class GrimShulkerLaunch extends Module {
     }
 
     public void onDeactivate() {
-        bep.hax.util.GroundTimer.release(this);
         this.shulkers.reset();
         this.resetWindows();
         this.correctionReceived.set(false);

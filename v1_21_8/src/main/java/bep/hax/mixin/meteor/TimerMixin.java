@@ -177,15 +177,15 @@ public abstract class TimerMixin extends Module {
         this.groundOnly = this.sgGeneral
             .add(
                 ((Builder)((Builder)((Builder)new Builder().name("ground-only"))
-                            .description("9b9t: use ground-speed only while on the ground, and 1.0 in the air or gliding."))
-                        .defaultValue(true))
+                            .description("When on, use ground-speed only while on the ground and 1.0 in the air, gliding or flying. The server accepts x4 on the ground."))
+                        .defaultValue(false))
                     .build()
             );
         this.groundSpeed = this.sgGeneral
             .add(
                 ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                                 .name("ground-speed"))
-                            .description("Timer speed while on the ground (4.0 = x4)."))
+                            .description("Timer speed while on the ground; 4.0 is x4."))
                         .defaultValue(4.0)
                         .min(0.1)
                         .sliderRange(0.1, 10.0)
@@ -217,11 +217,6 @@ public abstract class TimerMixin extends Module {
             && this.mc.player.isOnGround()
             && !this.mc.player.isGliding()
             && !this.mc.player.getAbilities().flying;
-        if (bep.hax.util.GroundTimer.isRequested()) {
-            cir.setReturnValue(onGround ? bep.hax.util.GroundTimer.X4 : 1.0);
-            return;
-        }
-
         if (!this.isActive()) {
             return;
         }

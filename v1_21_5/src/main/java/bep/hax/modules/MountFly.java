@@ -93,14 +93,6 @@ public class MountFly extends Module {
     private static final double RIPTIDE_HOP_LIFT = 0.12;
     private static final int RIPTIDE_CHARGE_TICKS = 10;
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
-    private final Setting<Boolean> groundTimer = this.sgGeneral
-        .add(
-            new meteordevelopment.meteorclient.settings.BoolSetting.Builder().name("ground-timer")
-                .description("9b9t bypass: x4 timer while on the ground, 1.0 in the air.")
-                .defaultValue(true)
-                .onChanged(value -> bep.hax.util.GroundTimer.set(this, (Boolean)value && this.isActive()))
-                .build()
-        );
     private final Setting<Double> speed = this.sgGeneral
         .add(
             ((Builder)((Builder)new Builder().name("speed"))
@@ -375,7 +367,6 @@ public class MountFly extends Module {
     }
 
     public void onActivate() {
-        bep.hax.util.GroundTimer.set(this, (Boolean)this.groundTimer.get());
         this.resetNan();
         this.resetStack();
         this.resetRiptide();
@@ -385,7 +376,6 @@ public class MountFly extends Module {
     }
 
     public void onDeactivate() {
-        bep.hax.util.GroundTimer.release(this);
         this.resetNan();
         this.resetStack();
         this.resetRiptide();

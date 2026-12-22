@@ -8512,5 +8512,7 @@
   "Stop the client tick of dropped items and experience orbs that are on the ground and not moving.": "Останавливает клиентский тик предметов на земле и сфер опыта, которые лежат неподвижно.",
   "Show a small stats panel: active state, particles and sounds skipped, deferred chunk rebuilds and idle ticks skipped.": "Показывает небольшую панель статистики: активное состояние, пропущенные частицы и звуки, отложенные перестройки чанков и пропущенные тики бездействия.",
   "Ticks to wait for the server's crafting result before giving up. 20 ticks = 1 second. Default 100 ticks = 5 seconds.": "Сколько тиков ждать результат крафта от сервера, прежде чем сдаться. 20 тиков = 1 секунда. По умолчанию 100 тиков = 5 секунд.",
-  "Warn in chat when the rain that carries the pushes stops falling.": "Предупреждать в чате, когда дождь, дающий толчки, перестаёт идти."
+  "Warn in chat when the rain that carries the pushes stops falling.": "Предупреждать в чате, когда дождь, дающий толчки, перестаёт идти.",
+  "Timer speed while on the ground; 4.0 is x4.": "Скорость Timer на земле; 4.0 — это x4.",
+  "When on, use ground-speed only while on the ground and 1.0 in the air, gliding or flying. The server accepts x4 on the ground.": "Когда включено, использовать ground-speed только на земле, а 1.0 в воздухе, при планировании или полёте. Сервер допускает x4 на земле."
 }

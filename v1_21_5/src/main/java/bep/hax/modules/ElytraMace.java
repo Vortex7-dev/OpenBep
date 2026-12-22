@@ -99,14 +99,6 @@ public class ElytraMace extends Module {
     private static final double SPIKE_HALF_LIFE_MS = 1000.0;
     private static final double SUPPORT_PROBE = 48.0;
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
-    private final Setting<Boolean> groundTimer = this.sgGeneral
-        .add(
-            new meteordevelopment.meteorclient.settings.BoolSetting.Builder().name("ground-timer")
-                .description("9b9t bypass: x4 timer while on the ground, 1.0 in the air.")
-                .defaultValue(true)
-                .onChanged(value -> bep.hax.util.GroundTimer.set(this, (Boolean)value && this.isActive()))
-                .build()
-        );
     private final SettingGroup sgDive = this.settings.createGroup("Dive");
     private final SettingGroup sgEscape = this.settings.createGroup("Escape");
     private final SettingGroup sgRender = this.settings.createGroup("Render");
@@ -405,7 +397,6 @@ public class ElytraMace extends Module {
     }
 
     public void onActivate() {
-        bep.hax.util.GroundTimer.set(this, (Boolean)this.groundTimer.get());
         AttackCooldownTracker.getInstance();
         this.phase = ElytraMace.Phase.IDLE;
         this.target = null;
@@ -434,7 +425,6 @@ public class ElytraMace extends Module {
     }
 
     public void onDeactivate() {
-        bep.hax.util.GroundTimer.release(this);
         if (this.mc.player != null
             && this.mc.world != null
             && this.mc.player.isAlive()
