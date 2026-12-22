@@ -84,6 +84,7 @@
     "accessor.ExplosionS2CPacketAccessor",
     "accessor.FireworkRocketEntityAccessor",
     "accessor.LocalPlayerAccessor",
+    "accessor.LivingEntityUseItemAccessor",
     "accessor.ModelPartAccessor",
     "accessor.ClientConnectionAccessor",
     "accessor.MultiplayerScreenAccessor",

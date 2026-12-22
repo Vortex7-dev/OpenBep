@@ -7,6 +7,7 @@ import bep.hax.modules.BepMine;
 import bep.hax.modules.ControlFly;
 import bep.hax.modules.ElytraBounce;
 import bep.hax.modules.MountFly;
+import bep.hax.modules.TridentFly;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.InventoryManager;
 import bep.hax.util.NoSlowConfigHolder;
@@ -232,7 +233,7 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayer imple
         )}
     )
     private Input bephax$rotateDeclaredInput(Input original) {
-        return RotationUtils.getInstance().rotateDeclaredInput(original);
+        return TridentFly.applyTakeoffInput(RotationUtils.getInstance().rotateDeclaredInput(original));
     }
 
     @ModifyExpressionValue(
