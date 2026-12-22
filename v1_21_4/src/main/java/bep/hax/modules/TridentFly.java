@@ -320,11 +320,6 @@ public class TridentFly extends Module {
     private int lastDurabilityRemaining;
     private int lastDurabilityMax;
     private boolean durabilityLanding;
-    // DeepSwapManager keeps one staged hotbar slot per owner, so every kit piece gets its own.
-    private final Object kitTridentOwner = new Object();
-    private final Object kitBucketOwner = new Object();
-    private final Object kitUseItemOwner = new Object();
-    private final Object kitBlockOwner = new Object();
     private final ChestSwapGlide glideSwap = new ChestSwapGlide(this, BepSettings::chestSwapInterval, this::flightContext);
     private final TridentFly.Charge charge = new TridentFly.Charge();
 
@@ -1904,24 +1899,12 @@ public class TridentFly extends Module {
         // kit-from-inventory: draw whatever the hotbar lacks from the inventory,
         // silently (SILENT_ALT), without opening it. DeepSwapManager masks the
         // original stacks in the hotbar and restores them on deactivate.
-        if ((Boolean)this.kitFromInventory.get() && BepSettings.deepSwap()) {
-            // The kit sits below every other caller (20 to 35), so a flight never starves them: the
-            // manager evicts the kit first and the next tick stages it again.
-            if (trident < 0) {
-                trident = DeepSwapManager.getInstance().reach(this.kitTridentOwner, stack -> stack.isOf(Items.TRIDENT), 12, 20, true);
-            }
-
-            if (bucket < 0 && this.needsBucket()) {
-                bucket = DeepSwapManager.getInstance().reach(this.kitBucketOwner, stack -> stack.isOf(Items.WATER_BUCKET), 11, 20, true);
-            }
-
-            if (useItem < 0 && (Boolean)this.useTrick.get()) {
-                useItem = DeepSwapManager.getInstance().reach(this.kitUseItemOwner, this::isUseTrickItem, 10, 20, true);
-            }
-
-            if (block < 0 && this.needsBucket()) {
-                block = DeepSwapManager.getInstance().reach(this.kitBlockOwner, this::fakeBlockItem, 9, 20, true);
-            }
+        if ((Boolean)this.kitFromInventory.get() && BepSettings.deepSwap() && trident < 0) {
+            // Only the trident is staged: DeepSwapManager holds three sessions for the whole client and
+            // one hotbar slot per owner, so asking it for the whole kit starved the other modules and left
+            // the kit unable to restage once evicted. The bucket, the spyglass or shield and the filler
+            // block stay hotbar items, which is what the module description tells you to carry.
+            trident = DeepSwapManager.getInstance().reach(this, stack -> stack.isOf(Items.TRIDENT), 40, 20, true);
         }
 
         for (int i = 0; i < 9; i++) {
@@ -1954,11 +1937,7 @@ public class TridentFly extends Module {
 
     /** Put everything kit-from-inventory took back where it was. */
     private void restoreKit() {
-        DeepSwapManager manager = DeepSwapManager.getInstance();
-        manager.restoreNow(this.kitTridentOwner);
-        manager.restoreNow(this.kitBucketOwner);
-        manager.restoreNow(this.kitUseItemOwner);
-        manager.restoreNow(this.kitBlockOwner);
+        DeepSwapManager.getInstance().restoreNow(this);
     }
 
     private void markSure(long ms) {
