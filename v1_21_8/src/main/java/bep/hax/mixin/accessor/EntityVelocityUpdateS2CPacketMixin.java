@@ -1,5 +1,6 @@
 package bep.hax.mixin.accessor;
 
+import bep.hax.accessor.EntityVelocityUpdateS2CPacketAccessor;
 import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
 import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Final;

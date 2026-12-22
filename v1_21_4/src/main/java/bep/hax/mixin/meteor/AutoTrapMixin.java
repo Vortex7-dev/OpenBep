@@ -9,6 +9,7 @@ import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
 import bep.hax.util.SurroundPlaceMode;
 import bep.hax.util.printer.AirPlaceExecutor;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -26,6 +27,7 @@ import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.util.Hand;
 import net.minecraft.item.BlockItem;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.block.BlockState;
@@ -202,10 +204,11 @@ public abstract class AutoTrapMixin extends Module {
         method = {"onTick"},
         at = @At(
             value = "INVOKE",
-            target = "Lmeteordevelopment/meteorclient/utils/player/InvUtils;findInHotbar(Ljava/util/function/Predicate;)Lmeteordevelopment/meteorclient/utils/player/FindItemResult;"
+            target = "Lmeteordevelopment/meteorclient/utils/player/InvUtils;findInHotbar([Lnet/minecraft/item/Item;)Lmeteordevelopment/meteorclient/utils/player/FindItemResult;"
         )
     )
-    private FindItemResult bephax$findBlock(Predicate<ItemStack> isGood) {
+    private FindItemResult bephax$findBlock(Item[] items) {
+        Predicate<ItemStack> isGood = stack -> Arrays.asList(items).contains(stack.getItem());
         FindItemResult hotbar = InvUtils.findInHotbar(isGood);
         if (this.bephax$placeMode.get() != SurroundPlaceMode.Meteor && BepSettings.deepSwap()) {
             DeepSwapManager deep = DeepSwapManager.getInstance();

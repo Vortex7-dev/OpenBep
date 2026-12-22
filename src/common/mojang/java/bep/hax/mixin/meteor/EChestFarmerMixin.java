@@ -150,7 +150,7 @@ public abstract class EChestFarmerMixin {
         method = {"onRender"},
         at = {@At(
             value = "INVOKE",
-            target = "Lmeteordevelopment/meteorclient/systems/modules/world/PacketMine;isMiningBlock(Lnet/minecraft/util/math/BlockPos;)Z"
+            target = "Lmeteordevelopment/meteorclient/systems/modules/world/PacketMine;isMiningBlock(Lnet/minecraft/core/BlockPos;)Z"
         )}
     )
     private boolean bephax$alsoHideForBepMine(boolean original) {

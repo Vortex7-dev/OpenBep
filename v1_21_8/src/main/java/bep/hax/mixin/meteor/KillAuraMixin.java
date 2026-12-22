@@ -296,7 +296,7 @@ public abstract class KillAuraMixin extends Module {
     }
 
     @Redirect(
-        method = {"onTick"},
+        method = {"itemInHand"},
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/network/ClientPlayerEntity;getMainHandStack()Lnet/minecraft/item/ItemStack;"

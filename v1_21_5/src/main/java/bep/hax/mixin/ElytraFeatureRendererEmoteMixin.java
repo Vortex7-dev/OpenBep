@@ -24,7 +24,7 @@ public abstract class ElytraFeatureRendererEmoteMixin<S extends BipedEntityRende
         method = {"render"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/render/entity/equipment/EquipmentRenderer;render(Lnet/minecraft/client/render/entity/equipment/EquipmentModel$LayerType;Lnet/minecraft/registry/RegistryKey;Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lnet/minecraft/item/ItemStack;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;ILnet/minecraft/util/Identifier;II)V"
+            target = "Lnet/minecraft/client/render/entity/equipment/EquipmentRenderer;render(Lnet/minecraft/client/render/entity/equipment/EquipmentModel$LayerType;Lnet/minecraft/registry/RegistryKey;Lnet/minecraft/client/model/Model;Lnet/minecraft/item/ItemStack;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;ILnet/minecraft/util/Identifier;)V"
         )}
     )
     private void bephax$followAnimatedChest(MatrixStack matrices, net.minecraft.client.render.VertexConsumerProvider vertexConsumers, int light, S state, float yRot, float xRot, CallbackInfo ci) {

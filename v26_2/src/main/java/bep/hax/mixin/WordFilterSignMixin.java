@@ -13,10 +13,10 @@ public abstract class WordFilterSignMixin {
     public WordFilterSignMixin() {
     }
 
-    // extractRenderState reads SignRenderState.frontText/backText (the SignBlockEntity
-    // getters no longer exist), so filter the fields rather than the calls.
+    // submit reads SignRenderState.frontText/backText (extractRenderState only writes them,
+    // and the SignBlockEntity getters no longer exist), so filter the field reads.
     @ModifyExpressionValue(
-        method = {"extractRenderState"},
+        method = {"submit"},
         at = {@At(
             value = "FIELD",
             opcode = 180,

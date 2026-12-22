@@ -41,10 +41,16 @@ public abstract class BepServerEntryMixin {
 
     @ModifyArg(
         method = {"render"},
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithShadow(Lnet/minecraft/client/font/TextRenderer;Ljava/lang/String;III)V"
-        ),
+        at = {
+            @At(
+                value = "INVOKE",
+                target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithShadow(Lnet/minecraft/client/font/TextRenderer;Ljava/lang/String;III)V"
+            ),
+            @At(
+                value = "INVOKE",
+                target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithShadow(Lnet/minecraft/client/font/TextRenderer;Ljava/lang/String;III)I"
+            )
+        },
         index = 1,
         require = 0
     )

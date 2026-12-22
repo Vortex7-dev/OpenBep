@@ -1,4 +1,4 @@
-package bep.hax.mixin.accessor;
+package bep.hax.accessor;
 
 public interface ChatScreenAccessor {
     String bephax$getInitial();

@@ -152,19 +152,19 @@ public class PlayerListHudMixin {
         method = {"render"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithShadow(Lnet/minecraft/client/font/TextRenderer;Lnet/minecraft/text/OrderedText;III)V"
+            target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithShadow(Lnet/minecraft/client/font/TextRenderer;Lnet/minecraft/text/OrderedText;III)I"
         )}
     )
-    private void wrapDrawOrderedText(DrawContext context, TextRenderer textRenderer, OrderedText text, int x, int y, int color, Operation<Void> original) {
+    private int wrapDrawOrderedText(DrawContext context, TextRenderer textRenderer, OrderedText text, int x, int y, int color, Operation<Integer> original) {
         if (BetterTabConfigHolder.isFadeActive()) {
             color = BetterTabConfigHolder.applyFadeAlpha(color);
         }
 
         if (bephax$customFontActive()) {
             TabFontRenderer.get().submit(text, x, y, color);
-            original.call(new Object[]{context, textRenderer, text, x, y, color & 16777215 | 16777216});
+            return (Integer) original.call(new Object[]{context, textRenderer, text, x, y, color & 16777215 | 16777216});
         } else {
-            original.call(new Object[]{context, textRenderer, text, x, y, color});
+            return (Integer) original.call(new Object[]{context, textRenderer, text, x, y, color});
         }
     }
 
@@ -172,19 +172,19 @@ public class PlayerListHudMixin {
         method = {"render"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithShadow(Lnet/minecraft/client/font/TextRenderer;Lnet/minecraft/text/Text;III)V"
+            target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithShadow(Lnet/minecraft/client/font/TextRenderer;Lnet/minecraft/text/Text;III)I"
         )}
     )
-    private void wrapDrawText(DrawContext context, TextRenderer textRenderer, Text text, int x, int y, int color, Operation<Void> original) {
+    private int wrapDrawText(DrawContext context, TextRenderer textRenderer, Text text, int x, int y, int color, Operation<Integer> original) {
         if (BetterTabConfigHolder.isFadeActive()) {
             color = BetterTabConfigHolder.applyFadeAlpha(color);
         }
 
         if (bephax$customFontActive()) {
             TabFontRenderer.get().submit(text.asOrderedText(), x, y, color);
-            original.call(new Object[]{context, textRenderer, text, x, y, color & 16777215 | 16777216});
+            return (Integer) original.call(new Object[]{context, textRenderer, text, x, y, color & 16777215 | 16777216});
         } else {
-            original.call(new Object[]{context, textRenderer, text, x, y, color});
+            return (Integer) original.call(new Object[]{context, textRenderer, text, x, y, color});
         }
     }
 
@@ -207,15 +207,15 @@ public class PlayerListHudMixin {
         method = {"renderScoreboardObjective", "renderHearts"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithShadow(Lnet/minecraft/client/font/TextRenderer;Lnet/minecraft/text/Text;III)V"
+            target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithShadow(Lnet/minecraft/client/font/TextRenderer;Lnet/minecraft/text/Text;III)I"
         )}
     )
-    private void bephax$fadeScoreText(DrawContext context, TextRenderer textRenderer, Text text, int x, int y, int color, Operation<Void> original) {
+    private int bephax$fadeScoreText(DrawContext context, TextRenderer textRenderer, Text text, int x, int y, int color, Operation<Integer> original) {
         if (BetterTabConfigHolder.isFadeActive()) {
             color = BetterTabConfigHolder.applyFadeAlpha(color);
         }
 
-        original.call(new Object[]{context, textRenderer, text, x, y, color});
+        return (Integer) original.call(new Object[]{context, textRenderer, text, x, y, color});
     }
 
     @WrapOperation(

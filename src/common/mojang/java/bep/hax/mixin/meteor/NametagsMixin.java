@@ -143,7 +143,7 @@ public abstract class NametagsMixin extends Module {
         method = {"renderNametagItem"},
         at = {@At(
             value = "INVOKE",
-            target = "Lmeteordevelopment/meteorclient/utils/misc/Names;get(Lnet/minecraft/item/ItemStack;)Ljava/lang/String;"
+            target = "Lmeteordevelopment/meteorclient/utils/misc/Names;get(Lnet/minecraft/world/item/ItemStack;)Ljava/lang/String;"
         )}
     )
     private String bephax$filterItemName(String name) {

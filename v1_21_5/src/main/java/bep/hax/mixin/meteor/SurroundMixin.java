@@ -193,7 +193,7 @@ public abstract class SurroundMixin extends Module {
     }
 
     @Redirect(
-        method = {"onTick"},
+        method = {"getInvBlock"},
         at = @At(
             value = "INVOKE",
             target = "Lmeteordevelopment/meteorclient/utils/player/InvUtils;findInHotbar(Ljava/util/function/Predicate;)Lmeteordevelopment/meteorclient/utils/player/FindItemResult;"
