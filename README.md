@@ -78,8 +78,8 @@ The 1.21.x targets register all 75. The 26.x targets register 71: `coord-hider`,
 | `grim-scaffold` | `GrimScaffold` | Places blocks under you with Grim-compatible packets and rotations. |
 | `grim-entity-boost` | `GrimEntityBoost` | Adds motion using a local estimate of Grim's entity-pushing uncertainty. |
 | `grim-shulker-launch` | `GrimShulkerLaunch` | Adds motion using local estimates of Grim's shulker collision uncertainty. |
-| `trident-fly` | `TridentFly` | Rocketless elytra flight with a Riptide trident, open air, any height, any weather (fake block and water only the anticheat sees). Needs a Riptide trident, a water bucket, a spyglass or shield and any full block. Turn on chest-swap for no wear. |
-| `mount-fly` | `MountFly` | Flies the mob or boat you ride: WASD steer, jump climbs, sprint descends. |
+| `trident-fly` | `TridentFly` | Rocketless elytra flight with a Riptide trident, open air, any height. In rain only the trident is needed; with no rain the fake block and water are sent for the anticheat, and a 1.21.1 or older connection (or dry-weather) flies on the trident alone. Needs a Riptide trident, a spyglass, shield or enchanted golden apple, any full block and, when it has to fake water, a water bucket. Turn on chest-swap for no wear. |
+| `mount-fly` | `MountFly` | Flies the mob or boat you ride: WASD steer, jump climbs, sprint descends. Bypass modes cover the flight: NaN steering through ViaFabricPlus, a pig stack in a boat, a fake ice road laid under a boat, or Riptide dashes pushed by ice pads on a horse. |
 | `stripper` | `Stripper` | Strips and breaks logs after you place the first one |
 | `auto-craft` | `AutoCraft` | Advanced crafting automation with configurable buttons. Loop mode crafts until materials run out. |
 | `macro-recorder` | `MacroRecorder` | Records player actions to a macro file. |
@@ -95,7 +95,7 @@ The 1.21.x targets register all 75. The 26.x targets register 71: `coord-hider`,
 | `anti-spawn-set` | `AntiSpawnSet` | Prevents setting your spawn point on beds or respawn anchors. |
 | `angle-calculator` | `AngleCalculator` | Continuously locks your view towards a target coordinate to travel straight along it (highway trails). |
 | `ghost-container` | `GhostContainer` | Adds a button that leaves a container without sending the close packet, keeping it open server-side. |
-| `grim-ghost-jump` | `GrimGhostJump` | Jumps in mid-air onto a block only the anticheat sees. Hold jump while falling with full blocks in the hotbar. |
+| `grim-ghost-jump` | `GrimGhostJump` | Jump in mid-air onto a block only the anticheat sees. Hold jump while falling with full blocks in the hotbar. |
 | `logout-goal` | `LogoutGoal` | Disconnects when you reach a chosen coordinate in a dimension. |
 | `coord-hider` | `CoordHider` | Hides coordinates in the F3 debug screen and Xaero's minimap and world map. |
 | `farm-lag` | `FarmLag` | Cuts client-side lag in redstone and item farms: adaptive mode, skips particles (keeps important ones), block sounds, piston animation, dropped items, block entities and farm entities, freezes idle items and defers chunk rebuilds; optional stats HUD. |
