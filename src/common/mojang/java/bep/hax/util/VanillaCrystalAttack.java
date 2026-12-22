@@ -9,6 +9,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.AttackRange;
@@ -34,6 +35,23 @@ public final class VanillaCrystalAttack {
             attackStrength = strength;
             ((VanillaCrystalAttack.LocalAttackState)MeteorClient.mc.player).bephax$setAttackTicks(ticks);
         }
+    }
+
+    /**
+     * True when a raised shield covers the blast completely, the way vanilla blocks explosion damage.
+     * The blast must be in front of the shield: the direction to it meets the look vector.
+     */
+    public static boolean shielded(Entity target, Vec3 blast) {
+        if (!(target instanceof Player player) || !player.isBlocking()) {
+            return false;
+        }
+
+        Vec3 toBlast = new Vec3(blast.x - player.getX(), 0.0, blast.z - player.getZ());
+        if (toBlast.lengthSqr() < 1.0E-8) {
+            return false;
+        }
+
+        return toBlast.normalize().dot(player.getViewVector(1.0F)) > 0.0;
     }
 
     public static boolean fastBreakEligible(int attacks, int attackFrequency, float damage, double minDamage) {
