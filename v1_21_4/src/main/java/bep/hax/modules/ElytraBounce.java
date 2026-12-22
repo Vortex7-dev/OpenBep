@@ -704,7 +704,7 @@ public class ElytraBounce extends Module {
                 this.updateElytraToggle();
                 this.tickTridentBoost();
                 if (this.enabled()
-                    && !this.mc.player.getHungerManager().isNotFull() || this.mc.player.getHungerManager().getFoodLevel() > 6
+                    && this.mc.player.getHungerManager().getFoodLevel() > 6
                     && (this.mc.player.isSprinting() || !this.mc.player.hasStatusEffect(StatusEffects.BLINDNESS))) {
                     this.mc.player.setSprinting(true);
                 }
