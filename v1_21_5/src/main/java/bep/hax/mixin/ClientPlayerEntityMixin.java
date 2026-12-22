@@ -155,15 +155,18 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
         return rotations.isRotating() || rotations.isWireFresh() ? rotations.getSentYaw() : original;
     }
 
-    @Inject(
-        method = {"isBlockedFromSprinting"},
-        at = {@At("HEAD")},
-        cancellable = true
+    // 1.21.5 has no PlayerEntity.isBlockedFromSprinting(): the item-use gate sits in
+    // canStartSprinting() as a plain isUsingItem() call, and shouldStopSprinting() has none,
+    // so lifting it there is all it takes for sprinting to survive using an item.
+    @ModifyExpressionValue(
+        method = {"canStartSprinting"},
+        at = {@At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/network/ClientPlayerEntity;isUsingItem()Z"
+        )}
     )
-    private void bephax$allowSprintWhileUsing(CallbackInfoReturnable<Boolean> cir) {
-        if (NoSlowConfigHolder.sprintWhileUsing()) {
-            cir.setReturnValue(false);
-        }
+    private boolean bephax$allowSprintWhileUsing(boolean original) {
+        return NoSlowConfigHolder.sprintWhileUsing() ? false : original;
     }
 
     @ModifyExpressionValue(
