@@ -11,6 +11,7 @@ import net.minecraft.util.PlayerInput;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.input.Input;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.util.math.Vec2f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -58,9 +59,10 @@ public abstract class KeyboardInputMixin {
             PlayerInput walked = ElytraBounce.applyAutoWalkInput(this.input.playerInput);
             if (walked != this.input.playerInput) {
                 this.input.playerInput = walked;
+                Vec2f walkedVector = BaritoneInputSupport.movementVector(walked);
                 InputAccessor movement = (InputAccessor)this.input;
-                movement.setMovementSideways((walked.left() ? 1 : 0) - (walked.right() ? 1 : 0));
-                movement.setMovementForward((walked.forward() ? 1 : 0) - (walked.backward() ? 1 : 0));
+                movement.setMovementSideways(walkedVector.x);
+                movement.setMovementForward(walkedVector.y);
             }
 
             boolean settle = DeepSwapManager.getInstance().consumeSettle();
