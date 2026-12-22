@@ -387,7 +387,7 @@ public abstract class SurroundMixin extends Module {
                 return false;
             } else {
                 BlockState var11 = blockItem.getBlock().defaultBlockState();
-                BlockHitResult support = PlacementUtils.getSupportHit(pos, 4.5);
+                BlockHitResult support = PlacementUtils.getSupportHit(pos, 4.5, blockItem.getBlock());
                 boolean exploit = mode == SurroundPlaceMode.AirPlaceAll || mode == SurroundPlaceMode.AirPlace && support == null;
                 if (exploit) {
                     BlockHitResult hit = PlacementUtils.getAirPlaceHit(pos, 4.5);

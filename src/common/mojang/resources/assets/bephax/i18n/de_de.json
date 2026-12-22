@@ -8321,5 +8321,6 @@
 "§e§l» Click to Highlight All Within Range «": "§e§l» Klicken, um alle in Reichweite hervorzuheben «",
 "§f%s §7has no messages": "§f%s §7hat keine Nachrichten",
 "§fMessages by §7%s §8(Page %s/%s)": "§fNachrichten von §7%s §8(Seite %s/%s)",
-"⚠ Coordinates - do not share ⚠": "⚠ Koordinaten - nicht teilen ⚠"
+"⚠ Coordinates - do not share ⚠": "⚠ Koordinaten - nicht teilen ⚠",
+  "Click the face of a placement's support block that the look already on the server can see, instead of the nearest one, so the block goes down on that look without a rotation and without the tick those rotations cost. Blocks whose placed state depends on the clicked face, like stairs, slabs, trapdoors, doors, logs, pistons and observers, always keep the nearest face so the orientation you aim at wins. Off always picks the nearest face.": "Klicke die Fläche des Stützblocks einer Platzierung an, die der bereits auf dem Server gehaltene Blick sieht, statt der nächsten, damit der Block auf diesem Blick landet, ohne Rotation und ohne den Tick, den diese Rotationen kosten. Blöcke, deren gesetzter Zustand von der angeklickten Fläche abhängt, etwa Treppen, Stufen, Falltüren, Türen, Baumstämme, Kolben und Beobachter, behalten immer die nächste Fläche, damit die anvisierte Ausrichtung gewinnt. Aus wählt immer die nächste Fläche."
 }

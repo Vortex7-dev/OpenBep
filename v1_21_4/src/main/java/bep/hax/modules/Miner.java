@@ -3485,7 +3485,7 @@ public class Miner extends Module {
             boolean air = false;
             if (this.mc.world.getBlockState(this.foundationPos).isReplaceable()
                 && this.mc.world.canPlace(predicted, this.foundationPos, ShapeContext.absent())) {
-                hit = PlacementUtils.getSupportHit(this.foundationPos, 4.5);
+                hit = PlacementUtils.getSupportHit(this.foundationPos, 4.5, (Block)this.throwawayBlock.get());
                 if (hit == null && this.airPlaceAllowed()) {
                     hit = PlacementUtils.getAirPlaceHit(this.foundationPos, 4.5);
                     air = hit != null;

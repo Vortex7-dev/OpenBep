@@ -8499,5 +8499,6 @@
   "Ticks to wait for the server's crafting result before giving up. 20 ticks = 1 second. Default 100 ticks = 5 seconds.": "サーバーの製作結果を待ってから諦めるまでのティック数。20ティック = 1秒。既定は100ティック = 5秒。",
   "Warn in chat when the rain that carries the pushes stops falling.": "押し出しを支える雨が降らなくなったらチャットで警告する。",
   "Timer speed while on the ground; 4.0 is x4.": "地上でのタイマー速度。4.0がx4です。",
-  "When on, use ground-speed only while on the ground and 1.0 in the air, gliding or flying. The server accepts x4 on the ground.": "オンにすると、ground-speedは地上のみで使用し、空中・滑空・飛行中は1.0になります。サーバーは地上でのx4を許可しています。"
+  "When on, use ground-speed only while on the ground and 1.0 in the air, gliding or flying. The server accepts x4 on the ground.": "オンにすると、ground-speedは地上のみで使用し、空中・滑空・飛行中は1.0になります。サーバーは地上でのx4を許可しています。",
+  "Click the face of a placement's support block that the look already on the server can see, instead of the nearest one, so the block goes down on that look without a rotation and without the tick those rotations cost. Blocks whose placed state depends on the clicked face, like stairs, slabs, trapdoors, doors, logs, pistons and observers, always keep the nearest face so the orientation you aim at wins. Off always picks the nearest face.": "サーバーがすでに保持している視点が見えている設置先ブロックの面を、最も近い面ではなくクリックし、回転もその回転に費やすティックもなしに、その視点でブロックを置きます。階段、ハーフブロック、トラップドア、ドア、原木、ピストン、オブザーバーなど、設置後の状態がクリックした面で変わるブロックは常に最も近い面を使うので、狙った向きが優先されます。オフでは常に最も近い面を選びます。"
 }

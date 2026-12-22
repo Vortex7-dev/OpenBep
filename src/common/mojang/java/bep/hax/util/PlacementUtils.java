@@ -42,11 +42,17 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.level.block.TorchBlock;
+import net.minecraft.world.level.block.state.properties.Property;
 
 public class PlacementUtils {
     private static final double REACH = 4.5;
     private static final List<Block> RESISTANT_BLOCKS = Arrays.asList(
         Blocks.OBSIDIAN, Blocks.CRYING_OBSIDIAN, Blocks.ENDER_CHEST, Blocks.RESPAWN_ANCHOR, Blocks.ENCHANTING_TABLE, Blocks.ANVIL
+    );
+
+    private static final List<String> FACE_PROPERTIES = Arrays.asList(
+        "facing", "axis", "half", "type", "rotation", "face", "attachment", "hinge", "hanging", "orientation", "vertical_direction"
     );
 
     public PlacementUtils() {
@@ -75,7 +81,7 @@ public class PlacementUtils {
                 ? MeteorClient.mc.player.getOffhandItem()
                 : MeteorClient.mc.player.getInventory().getItem(block.slot());
             if (stack.getItem() instanceof BlockItem item) {
-                BlockHitResult hit = getSupportHit(pos, 4.5);
+                BlockHitResult hit = getSupportHit(pos, 4.5, item.getBlock());
                 if (hit == null) {
                     if (strict) {
                         return false;
@@ -203,6 +209,14 @@ public class PlacementUtils {
     }
 
     public static BlockHitResult getSupportHit(BlockPos pos, double reach) {
+        return getSupportHit(pos, reach, null);
+    }
+
+    /**
+     * @param placed the block about to be placed. The held-look preference stands down for a block
+     *     whose placed state depends on the clicked face, and for a null block we do not know
+     */
+    public static BlockHitResult getSupportHit(BlockPos pos, double reach, Block placed) {
         if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             Vec3 eye = MeteorClient.mc.player.getEyePosition();
             BlockHitResult best = null;
@@ -211,7 +225,7 @@ public class PlacementUtils {
             double bestAimedDist = Double.MAX_VALUE;
             BlockHitResult bestSeen = null;
             double bestSeenDist = Double.MAX_VALUE;
-            boolean preferSeen = BepSettings.placeOnHeldLook();
+            boolean preferSeen = BepSettings.placeOnHeldLook() && faceIndependent(placed);
             RotationUtils rot = RotationUtils.getInstance();
 
             List<Direction> strictAllowed = StrictDirection.getMode() == StrictDirection.Mode.OFF ? null : StrictDirection.allowed(pos);
@@ -261,6 +275,20 @@ public class PlacementUtils {
         } else {
             return null;
         }
+    }
+
+    static boolean faceIndependent(Block placed) {
+        if (placed == null || placed instanceof TorchBlock) {
+            return false;
+        }
+
+        for (Property<?> property : placed.defaultBlockState().getProperties()) {
+            if (FACE_PROPERTIES.contains(property.getName())) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     static boolean clickTriggersAction(Block block) {

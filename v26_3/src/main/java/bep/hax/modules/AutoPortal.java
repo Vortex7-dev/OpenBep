@@ -297,7 +297,7 @@ public class AutoPortal extends Module {
                                         }
 
                                         double reach = this.interactionRange();
-                                        BlockHitResult hit = PlacementUtils.getSupportHit(pos, reach);
+                                        BlockHitResult hit = PlacementUtils.getSupportHit(pos, reach, Blocks.OBSIDIAN);
                                         if (hit == null && BepSettings.allowAirPlace()) {
                                             hit = PlacementUtils.getAirPlaceHit(pos, reach);
                                         }

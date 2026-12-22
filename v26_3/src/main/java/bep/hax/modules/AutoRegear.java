@@ -4540,7 +4540,7 @@ public class AutoRegear extends Module {
                 return false;
             } else {
                 double reach = this.mc.player.blockInteractionRange();
-                BlockHitResult supportHit = PlacementUtils.getSupportHit(pos, reach);
+                BlockHitResult supportHit = PlacementUtils.getSupportHit(pos, reach, this.heldBlock(targetHotbarSlot));
                 BlockHitResult hit = supportHit == null && BepSettings.allowAirPlace() ? PlacementUtils.getAirPlaceHit(pos, reach) : supportHit;
                 if (hit == null) {
                     if (BepSettings.debug()) {
@@ -4596,6 +4596,10 @@ public class AutoRegear extends Module {
                 return !this.deepManaged() ? -1 : deep.reach(this, match, 35, 20, true);
             }
         }
+    }
+
+    private net.minecraft.world.level.block.Block heldBlock(int slot) {
+        return this.mc.player.getInventory().getItem(slot).getItem() instanceof BlockItem blockItem ? blockItem.getBlock() : null;
     }
 
     private int platformSlot(BlockPos pos) {
@@ -4744,10 +4748,11 @@ public class AutoRegear extends Module {
                 this.airPlacedPos = null;
             }
 
-            if (this.platformSlot(pos) == -1) {
+            int platformSlot = this.platformSlot(pos);
+            if (platformSlot == -1) {
                 return false;
             } else {
-                BlockHitResult hit = PlacementUtils.getSupportHit(pos, 4.5);
+                BlockHitResult hit = PlacementUtils.getSupportHit(pos, 4.5, this.heldBlock(platformSlot));
                 if (hit == null && this.airPlaceAllowed()) {
                     hit = PlacementUtils.getAirPlaceHit(pos, 4.5);
                 }

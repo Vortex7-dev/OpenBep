@@ -259,7 +259,7 @@ public class GrimScaffold extends Module {
                                     this.alignTicks = 0;
                                 }
 
-                                BlockHitResult hit = this.resolveHit(pos);
+                                BlockHitResult hit = this.resolveHit(pos, blockItem);
                                 if (hit == null || this.predictedState(pos, hit, blockItem) == null) {
                                     this.cooldown.put(pos, this.tick + 6);
                                     this.dropAim();
@@ -305,7 +305,7 @@ public class GrimScaffold extends Module {
                                         break;
                                     }
 
-                                    BlockHitResult hit = this.resolveHit(posx);
+                                    BlockHitResult hit = this.resolveHit(posx, blockItem);
                                     if (hit == null) {
                                         this.cooldown.put(posx, this.tick + 6);
                                     } else {
@@ -365,9 +365,11 @@ public class GrimScaffold extends Module {
         RotationUtils.getInstance().release(this);
     }
 
-    private BlockHitResult resolveHit(BlockPos pos) {
+    private BlockHitResult resolveHit(BlockPos pos, FindItemResult blockItem) {
         double reach = Math.min(4.5, this.mc.player.blockInteractionRange());
-        BlockHitResult hit = PlacementUtils.getSupportHit(pos, reach);
+        ItemStack stack = blockItem.isOffhand() ? this.mc.player.getOffhandItem() : this.mc.player.getInventory().getItem(blockItem.slot());
+        Block placed = stack.getItem() instanceof BlockItem item ? item.getBlock() : null;
+        BlockHitResult hit = PlacementUtils.getSupportHit(pos, reach, placed);
         return hit == null && BepSettings.allowAirPlace() ? PlacementUtils.getAirPlaceHit(pos, reach) : hit;
     }
 

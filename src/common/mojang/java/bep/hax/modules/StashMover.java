@@ -69,6 +69,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.EnderChestBlock;
 import net.minecraft.world.level.block.TrappedChestBlock;
@@ -3814,7 +3815,7 @@ public class StashMover extends Module {
             && this.mc.level.getBlockState(pos).isAir()
             && this.mc.level.getBlockState(pos.below()).isRedstoneConductor(this.mc.level, pos.below())
             && this.mc.level.noCollision(new AABB(pos))) {
-            BlockHitResult hit = PlacementUtils.getSupportHit(pos, this.mc.player.blockInteractionRange());
+            BlockHitResult hit = PlacementUtils.getSupportHit(pos, this.mc.player.blockInteractionRange(), Blocks.ENDER_CHEST);
             if (hit == null) {
                 return null;
             } else {

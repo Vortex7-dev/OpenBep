@@ -8415,5 +8415,6 @@
 "§e§l» Click to Highlight All Within Range «": "§e§l» Menzildekilerin tümünü vurgulamak için tıkla «",
 "§f%s §7has no messages": "§f%s §7için mesaj yok",
 "§fMessages by §7%s §8(Page %s/%s)": "§fMesajlar: §7%s §8(Sayfa %s/%s)",
-"⚠ Coordinates - do not share ⚠": "⚠ Koordinatlar - paylaşma ⚠"
+"⚠ Coordinates - do not share ⚠": "⚠ Koordinatlar - paylaşma ⚠",
+  "Click the face of a placement's support block that the look already on the server can see, instead of the nearest one, so the block goes down on that look without a rotation and without the tick those rotations cost. Blocks whose placed state depends on the clicked face, like stairs, slabs, trapdoors, doors, logs, pistons and observers, always keep the nearest face so the orientation you aim at wins. Off always picks the nearest face.": "Sunucunun hâlihazırda tuttuğu bakışın gördüğü destek bloğu yüzüne, en yakın yüz yerine tıklayın; böylece blok, döndürme ve bu döndürmelerin maliyetli tick'i olmadan o bakışa konur. Yerleştirilen durumu tıklanan yüze bağlı olan bloklar, örneğin merdivenler, basamaklar, tuzak kapıları, kapılar, kütükler, pistonlar ve gözlemciler, her zaman en yakın yüzü korur, böylece nişan aldığınız yön kazanır. Kapalı her zaman en yakın yüzü seçer."
 }

@@ -8437,5 +8437,6 @@
 "§e§l» Click to Highlight All Within Range «": "§e§l» クリックで範囲内をすべてハイライト «",
 "§f%s §7has no messages": "§f%s§7のメッセージはありません",
 "§fMessages by §7%s §8(Page %s/%s)": "§7%s§fのメッセージ §8（%s/%sページ）",
-"⚠ Coordinates - do not share ⚠": "⚠ 座標 - 共有しないでください ⚠"
+"⚠ Coordinates - do not share ⚠": "⚠ 座標 - 共有しないでください ⚠",
+  "Click the face of a placement's support block that the look already on the server can see, instead of the nearest one, so the block goes down on that look without a rotation and without the tick those rotations cost. Blocks whose placed state depends on the clicked face, like stairs, slabs, trapdoors, doors, logs, pistons and observers, always keep the nearest face so the orientation you aim at wins. Off always picks the nearest face.": "サーバーがすでに保持している視点が見えている設置先ブロックの面を、最も近い面ではなくクリックし、回転もその回転に費やすティックもなしに、その視点でブロックを置きます。階段、ハーフブロック、トラップドア、ドア、原木、ピストン、オブザーバーなど、設置後の状態がクリックした面で変わるブロックは常に最も近い面を使うので、狙った向きが優先されます。オフでは常に最も近い面を選びます。"
 }
