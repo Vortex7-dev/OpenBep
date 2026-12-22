@@ -435,7 +435,9 @@ public abstract class SurroundMixin extends Module {
                             return false;
                         }
 
-                        if (rot.isRotating() && !rot.isAlignedFor(this, tolerance)) {
+                        // Claim the aim at our priority even when the look already fits, so a lower-priority
+                        // owner cannot hold the rotation and leave the aligned placement waiting.
+                        if (!rot.setRotationSilentInstant(this, 25, aim[0], aim[1]) || !rot.isAlignedFor(this, tolerance)) {
                             return false;
                         }
                     }
