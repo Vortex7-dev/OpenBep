@@ -68,6 +68,12 @@ public final class ViaProtocolUtil {
         return target != UNKNOWN && target <= protocol;
     }
 
+    /** ViaFabricPlus 1.21.4 and older replaces the client's click packet with its own, so the vanilla packet is never sent. */
+    public static boolean hidesClickPackets() {
+        int protocol = targetProtocol();
+        return LOADED && protocol >= 0 && protocol <= PROTOCOL_1_21_4;
+    }
+
     public static boolean isLegacyBand(int protocol) {
         return protocol >= 107 && protocol < 758;
     }
