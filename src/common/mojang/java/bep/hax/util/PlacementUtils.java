@@ -206,6 +206,9 @@ public class PlacementUtils {
             Vec3 eye = MeteorClient.mc.player.getEyePosition();
             BlockHitResult best = null;
             double bestDist = Double.MAX_VALUE;
+            BlockHitResult bestSeen = null;
+            double bestSeenDist = Double.MAX_VALUE;
+            boolean preferSeen = BepSettings.placeOnHeldLook();
 
             List<Direction> strictAllowed = StrictDirection.getMode() == StrictDirection.Mode.OFF ? null : StrictDirection.allowed(pos);
 
@@ -224,15 +227,23 @@ public class PlacementUtils {
                     Vec3 hitVec = Vec3.atCenterOf(neighbor).add(normal.scale(0.5));
                     if (!(eye.subtract(hitVec).dot(normal) <= 0.0)) {
                         double dist = eye.distanceToSqr(hitVec);
-                        if (!(dist > reach * reach) && dist < bestDist) {
-                            bestDist = dist;
-                            best = new BlockHitResult(hitVec, side, neighbor, false);
+                        if (!(dist > reach * reach)) {
+                            BlockHitResult hit = new BlockHitResult(hitVec, side, neighbor, false);
+                            if (dist < bestDist) {
+                                bestDist = dist;
+                                best = hit;
+                            }
+
+                            if (preferSeen && dist < bestSeenDist && GrimUtils.sentAimHitsBlock(neighbor, reach)) {
+                                bestSeenDist = dist;
+                                bestSeen = hit;
+                            }
                         }
                     }
                 }
             }
 
-            return best;
+            return bestSeen != null ? bestSeen : best;
         } else {
             return null;
         }

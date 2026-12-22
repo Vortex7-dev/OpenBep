@@ -277,6 +277,9 @@ public class GrimScaffold extends Module {
 
                                         this.placeAt(pos, hit, blockItem);
                                         this.dropAim();
+                                    } else if (this.heldLookCovers(hit)) {
+                                        this.placeAt(pos, hit, blockItem);
+                                        this.dropAim();
                                     } else {
                                         double reach = Math.min(4.5, this.mc.player.getBlockInteractionRange());
                                         if (!(this.mc.player.getEyePos().squaredDistanceTo(hit.getPos()) > reach * reach)
@@ -432,6 +435,13 @@ public class GrimScaffold extends Module {
         return !this.mc.player.isGliding() && !this.mc.player.isSwimming() && !this.mc.player.isUsingRiptide() && !this.mc.player.hasVehicle()
             ? this.mc.player.isSprinting() && this.mc.player.isOnGround() && this.mc.options.jumpKey.isPressed()
             : true;
+    }
+
+    private boolean heldLookCovers(BlockHitResult hit) {
+        double reach = Math.min(4.5, this.mc.player.getBlockInteractionRange());
+        return !(this.mc.player.getEyePos().squaredDistanceTo(hit.getPos()) > reach * reach)
+            && PlacementSolver.faceVisible(this.mc.player.getEyePos(), hit.getPos(), hit.getSide())
+            && GrimUtils.sentAimHitsBlock(hit.getBlockPos(), reach);
     }
 
     private int windowBudget() {
