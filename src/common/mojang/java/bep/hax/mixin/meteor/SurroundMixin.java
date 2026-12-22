@@ -412,20 +412,30 @@ public abstract class SurroundMixin extends Module {
                 } else {
                     if ((Boolean)this.rotate.get()) {
                         RotationUtils rot = RotationUtils.getInstance();
-                        if (!this.bephax$aimedThisTick) {
-                            float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), support.getLocation());
-                            if (!rot.setRotationSilentInstant(this, 25, aim[0], aim[1])) {
+                        double tolerance = (Double)this.bephax$alignTolerance.get();
+                        float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), support.getLocation());
+                        // A rotation set in this tick only reaches the server at the end of it, after the
+                        // interaction packet, so place on the look the server already holds: otherwise aim
+                        // now and let a later tick place, once that look has been sent.
+                        boolean serverAligned = Math.abs(Mth.wrapDegrees(aim[0] - rot.getServerYaw())) <= tolerance
+                            && Math.abs(aim[1] - rot.getServerPitch()) <= tolerance;
+                        if (!serverAligned) {
+                            if (!this.bephax$aimedThisTick) {
+                                if (!rot.setRotationSilentInstant(this, 25, aim[0], aim[1])) {
+                                    return false;
+                                }
+
+                                this.bephax$pending = pos;
+                                this.bephax$aimedThisTick = true;
+                                this.bephax$looksThisTick++;
+                            } else if (!pos.equals(this.bephax$pending)) {
                                 return false;
                             }
 
-                            this.bephax$pending = pos;
-                            this.bephax$aimedThisTick = true;
-                            this.bephax$looksThisTick++;
-                        } else if (!pos.equals(this.bephax$pending)) {
                             return false;
                         }
 
-                        if (!rot.isRotating() || !rot.isAlignedFor(this, (Double)this.bephax$alignTolerance.get())) {
+                        if (rot.isRotating() && !rot.isAlignedFor(this, tolerance)) {
                             return false;
                         }
                     }
