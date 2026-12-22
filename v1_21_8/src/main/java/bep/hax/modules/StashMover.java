@@ -57,6 +57,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
 import net.minecraft.block.ChestBlock;
 import net.minecraft.block.EnderChestBlock;
 import net.minecraft.util.math.BlockPos;
@@ -3869,7 +3870,7 @@ public class StashMover extends Module {
             && this.mc.world.getBlockState(pos).isAir()
             && this.mc.world.getBlockState(pos.down()).isSolidBlock(this.mc.world, pos.down())
             && this.mc.world.isSpaceEmpty(new Box(pos))) {
-            BlockHitResult hit = PlacementUtils.getSupportHit(pos, this.mc.player.getBlockInteractionRange());
+            BlockHitResult hit = PlacementUtils.getSupportHit(pos, this.mc.player.getBlockInteractionRange(), Blocks.ENDER_CHEST);
             if (hit == null) {
                 return null;
             } else {

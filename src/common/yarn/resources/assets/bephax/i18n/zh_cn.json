@@ -8510,5 +8510,6 @@
   "Ticks to wait for the server's crafting result before giving up. 20 ticks = 1 second. Default 100 ticks = 5 seconds.": "放弃前等待服务器制作结果的刻数。20 刻 = 1 秒。默认 100 刻 = 5 秒。",
   "Warn in chat when the rain that carries the pushes stops falling.": "承载推进的雨停止下落时在聊天栏警告。",
   "Timer speed while on the ground; 4.0 is x4.": "地面上的Timer速度；4.0 即 x4。",
-  "When on, use ground-speed only while on the ground and 1.0 in the air, gliding or flying. The server accepts x4 on the ground.": "开启时仅在地面使用 ground-speed，空中、滑翔或飞行时为 1.0。服务器接受地面上的 x4。"
+  "When on, use ground-speed only while on the ground and 1.0 in the air, gliding or flying. The server accepts x4 on the ground.": "开启时仅在地面使用 ground-speed，空中、滑翔或飞行时为 1.0。服务器接受地面上的 x4。",
+  "Click the face of a placement's support block that the look already on the server can see, instead of the nearest one, so the block goes down on that look without a rotation and without the tick those rotations cost. Blocks whose placed state depends on the clicked face, like stairs, slabs, trapdoors, doors, logs, pistons and observers, always keep the nearest face so the orientation you aim at wins. Off always picks the nearest face.": "点击放置支撑方块上服务器已保持的视角能看到的面，而不是最近的面，让方块落在该视角上，无需旋转，也没有这些旋转消耗的刻。放置状态取决于所点击面的方块，例如楼梯、台阶、活板门、门、原木、活塞和侦测器，始终保留最近的面，让你瞄准的朝向胜出。关闭时始终选择最近的面。"
 }

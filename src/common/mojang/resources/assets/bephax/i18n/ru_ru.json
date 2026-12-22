@@ -8475,5 +8475,6 @@
 "§e§l» Click to Highlight All Within Range «": "§e§l» ЛКМ - подсветить всё в радиусе «",
 "§f%s §7has no messages": "§f%s§7: нет сообщений",
 "§fMessages by §7%s §8(Page %s/%s)": "§fСообщения игрока §7%s §8(стр. %s/%s)",
-"⚠ Coordinates - do not share ⚠": "⚠ Координаты - никому не показывать ⚠"
+"⚠ Coordinates - do not share ⚠": "⚠ Координаты - никому не показывать ⚠",
+  "Click the face of a placement's support block that the look already on the server can see, instead of the nearest one, so the block goes down on that look without a rotation and without the tick those rotations cost. Blocks whose placed state depends on the clicked face, like stairs, slabs, trapdoors, doors, logs, pistons and observers, always keep the nearest face so the orientation you aim at wins. Off always picks the nearest face.": "Нажимайте на грань опорного блока для установки, которую уже видит взгляд, удерживаемый сервером, вместо ближайшей, чтобы блок встал на этот взгляд без поворота и без тика, который эти повороты стоят. Блоки, чей установленный вид зависит от нажатой грани, например лестницы, плиты, люки, двери, брёвна, поршни и наблюдатели, всегда сохраняют ближайшую грань, чтобы побеждала ориентация, на которую вы целитесь. Выключено — всегда выбирается ближайшая грань."
 }

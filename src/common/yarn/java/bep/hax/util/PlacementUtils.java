@@ -42,11 +42,17 @@ import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.util.math.Direction.Type;
+import net.minecraft.block.TorchBlock;
+import net.minecraft.state.property.Property;
 
 public class PlacementUtils {
     private static final double REACH = 4.5;
     private static final List<Block> RESISTANT_BLOCKS = Arrays.asList(
         Blocks.OBSIDIAN, Blocks.CRYING_OBSIDIAN, Blocks.ENDER_CHEST, Blocks.RESPAWN_ANCHOR, Blocks.ENCHANTING_TABLE, Blocks.ANVIL
+    );
+
+    private static final List<String> FACE_PROPERTIES = Arrays.asList(
+        "facing", "axis", "half", "type", "rotation", "face", "attachment", "hinge", "hanging", "orientation", "vertical_direction"
     );
 
     public PlacementUtils() {
@@ -75,7 +81,7 @@ public class PlacementUtils {
                 ? MeteorClient.mc.player.getOffHandStack()
                 : MeteorClient.mc.player.getInventory().getStack(block.slot());
             if (stack.getItem() instanceof BlockItem item) {
-                BlockHitResult hit = getSupportHit(pos, 4.5);
+                BlockHitResult hit = getSupportHit(pos, 4.5, item.getBlock());
                 if (hit == null) {
                     if (strict) {
                         return false;
@@ -203,6 +209,14 @@ public class PlacementUtils {
     }
 
     public static BlockHitResult getSupportHit(BlockPos pos, double reach) {
+        return getSupportHit(pos, reach, null);
+    }
+
+    /**
+     * @param placed the block about to be placed. The held-look preference stands down for a block
+     *     whose placed state depends on the clicked face, and for a null block we do not know
+     */
+    public static BlockHitResult getSupportHit(BlockPos pos, double reach, Block placed) {
         if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
             Vec3d eye = MeteorClient.mc.player.getEyePos();
             BlockHitResult best = null;
@@ -211,13 +225,14 @@ public class PlacementUtils {
             double bestAimedDist = Double.MAX_VALUE;
             BlockHitResult bestSeen = null;
             double bestSeenDist = Double.MAX_VALUE;
-            boolean preferSeen = BepSettings.placeOnHeldLook();
+            boolean preferSeen = BepSettings.placeOnHeldLook() && faceIndependent(placed);
             RotationUtils rot = RotationUtils.getInstance();
 
             List<Direction> strictAllowed = StrictDirection.getMode() == StrictDirection.Mode.OFF ? null : StrictDirection.allowed(pos);
 
             for (Direction dir : Direction.values()) {
-                if (strictAllowed != null && !strictAllowed.contains(dir)) {
+                Direction side = dir.getOpposite();
+                if (strictAllowed != null && !strictAllowed.contains(side)) {
                     continue;
                 }
 
@@ -226,7 +241,6 @@ public class PlacementUtils {
                 if (!state.isReplaceable()
                     && !clickTriggersAction(state.getBlock())
                     && !state.getCollisionShape(MeteorClient.mc.world, neighbor).isEmpty()) {
-                    Direction side = dir.getOpposite();
                     Vec3d normal = Vec3d.of(side.getVector());
                     Vec3d hitVec = Vec3d.ofCenter(neighbor).add(normal.multiply(0.5));
                     if (!(eye.subtract(hitVec).dotProduct(normal) <= 0.0)) {
@@ -261,6 +275,20 @@ public class PlacementUtils {
         } else {
             return null;
         }
+    }
+
+    static boolean faceIndependent(Block placed) {
+        if (placed == null || placed instanceof TorchBlock) {
+            return false;
+        }
+
+        for (Property<?> property : placed.getDefaultState().getProperties()) {
+            if (FACE_PROPERTIES.contains(property.getName())) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     static boolean clickTriggersAction(Block block) {

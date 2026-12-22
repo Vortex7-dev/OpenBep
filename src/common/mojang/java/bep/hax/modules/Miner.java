@@ -3480,7 +3480,7 @@ public class Miner extends Module {
             boolean air = false;
             if (this.mc.level.getBlockState(this.foundationPos).canBeReplaced()
                 && this.mc.level.isUnobstructed(predicted, this.foundationPos, CollisionContext.empty())) {
-                hit = PlacementUtils.getSupportHit(this.foundationPos, 4.5);
+                hit = PlacementUtils.getSupportHit(this.foundationPos, 4.5, (Block)this.throwawayBlock.get());
                 if (hit == null && this.airPlaceAllowed()) {
                     hit = PlacementUtils.getAirPlaceHit(this.foundationPos, 4.5);
                     air = hit != null;

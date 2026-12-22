@@ -249,7 +249,7 @@ public abstract class AutoTrapMixin extends Module {
                 } else {
                     BlockState var15 = blockItem.getBlock().defaultBlockState();
                     double reach = Math.min(4.5, this.mc.player.blockInteractionRange());
-                    BlockHitResult support = PlacementUtils.getSupportHit(pos, reach);
+                    BlockHitResult support = PlacementUtils.getSupportHit(pos, reach, blockItem.getBlock());
                     boolean exploit = mode == SurroundPlaceMode.AirPlaceAll || mode == SurroundPlaceMode.AirPlace && support == null;
                     if (exploit) {
                         BlockHitResult hit = PlacementUtils.getAirPlaceHit(pos, reach);

@@ -8332,5 +8332,6 @@
 "§e§l» Click to Highlight All Within Range «": "§e§l» Cliquez pour tout mettre en évidence à portée «",
 "§f%s §7has no messages": "§f%s §7n'a aucun message",
 "§fMessages by §7%s §8(Page %s/%s)": "§fMessages de §7%s §8(Page %s/%s)",
-"⚠ Coordinates - do not share ⚠": "⚠ Coordonnées - ne pas partager ⚠"
+"⚠ Coordinates - do not share ⚠": "⚠ Coordonnées - ne pas partager ⚠",
+  "Click the face of a placement's support block that the look already on the server can see, instead of the nearest one, so the block goes down on that look without a rotation and without the tick those rotations cost. Blocks whose placed state depends on the clicked face, like stairs, slabs, trapdoors, doors, logs, pistons and observers, always keep the nearest face so the orientation you aim at wins. Off always picks the nearest face.": "Cliquez la face du bloc de support d'un placement que le regard déjà tenu par le serveur voit, au lieu de la plus proche, pour que le bloc se pose sur ce regard sans rotation ni le tick que coûtent ces rotations. Les blocs dont l'état posé dépend de la face cliquée, comme les escaliers, dalles, trappes, portes, bûches, pistons et observateurs, gardent toujours la face la plus proche pour que l'orientation visée l'emporte. Désactivé choisit toujours la face la plus proche."
 }

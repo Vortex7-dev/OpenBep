@@ -8466,5 +8466,6 @@
 "§e§l» Click to Highlight All Within Range «": "§e§l» Натисніть, щоб підсвітити все в межах дальності «",
 "§f%s §7has no messages": "§f%s §7не має повідомлень",
 "§fMessages by §7%s §8(Page %s/%s)": "§fПовідомлення гравця §7%s §8(стор. %s/%s)",
-"⚠ Coordinates - do not share ⚠": "⚠ Координати - не поширюйте ⚠"
+"⚠ Coordinates - do not share ⚠": "⚠ Координати - не поширюйте ⚠",
+  "Click the face of a placement's support block that the look already on the server can see, instead of the nearest one, so the block goes down on that look without a rotation and without the tick those rotations cost. Blocks whose placed state depends on the clicked face, like stairs, slabs, trapdoors, doors, logs, pistons and observers, always keep the nearest face so the orientation you aim at wins. Off always picks the nearest face.": "Натискайте грань опорного блоку для встановлення, яку вже бачить погляд, який утримує сервер, замість найближчої, щоб блок став на цей погляд без повороту й без тіку, який ці повороти коштують. Блоки, чий стан після встановлення залежить від натиснутої грані, як-от сходи, плити, люки, двері, колоди, поршні та спостерігачі, завжди зберігають найближчу грань, щоб перемагала орієнтація, на яку ви цілитеся. Вимкнено — завжди вибирається найближча грань."
 }
