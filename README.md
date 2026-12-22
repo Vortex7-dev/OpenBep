@@ -40,9 +40,9 @@ The Minecraft, Meteor and Baritone versions below are the 1.21.11 values; every 
 
 Fabric Loader `0.20.1` is the version the build compiles against; the mod does not pin a loader version.
 
-## Modules (73)
+## Modules (75)
 
-### Bephax — 50
+### Bephax — 52
 
 | Module ID | Class | Description |
 |-----------|-------|-------------|
@@ -96,6 +96,8 @@ Fabric Loader `0.20.1` is the version the build compiles against; the mod does n
 | `logout-goal` | `LogoutGoal` | Disconnects when you reach a chosen coordinate in a dimension. |
 | `coord-hider` | `CoordHider` | Hides coordinates in the F3 debug screen and Xaero's minimap and world map. |
 | `farm-lag` | `FarmLag` | Cuts client-side lag in redstone and item farms: adaptive mode, skips particles (keeps important ones), block sounds, piston animation, dropped items, block entities and farm entities, freezes idle items and defers chunk rebuilds; optional stats HUD. |
+| `NewChunks` | `NewChunks` | Highlights freshly generated chunks as flat tiles at a chosen height (bedrock by default, or the player's feet). |
+| `AntiCheat` | `AntiCheat` | Central anticheat hardening: outgoing packet limiter (2b2t-style windows), swing filters (place/hit/mining) and strict block placement direction (NCP/Grim). |
 
 ### BepHunt — 23
 
