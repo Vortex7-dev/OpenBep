@@ -76,7 +76,6 @@
     "SignEditEmojiMixin",
     "TextRendererEmojiMixin",
     "TitleScreenRealmsMixin",
-    "TextRendererMixin",
     "WebChatMixin",
     "accessor.AbstractSignEditScreenAccessor",
     "accessor.AllayAccessor",
