@@ -59,6 +59,7 @@ public class WaypointFollower extends Module {
     private RocketFly rocketFly = null;
     private Pitch40 pitch40Util = null;
     private TridentFly tridentFly = null;
+    private boolean ownsTridentFly;
     private boolean pitch40RocketsModified;
     private ElytraRecast elytraRecast = null;
     private boolean rocketRequested;
@@ -339,8 +340,13 @@ public class WaypointFollower extends Module {
         }
 
         if (this.tridentFly != null && this.tridentFly.isActive()) {
-            this.tridentFly.toggle();
+            this.tridentFly.stopTravel();
+            if (this.ownsTridentFly) {
+                this.tridentFly.toggle();
+            }
         }
+
+        this.ownsTridentFly = false;
 
         this.currentBaritoneTarget = null;
         this.activeFlightMode = WaypointFollower.FlightMode.None;
@@ -1050,6 +1056,7 @@ public class WaypointFollower extends Module {
                         }
 
                         this.tridentFly.startTravel();
+                        this.ownsTridentFly = true;
                         this.activeFlightMode = WaypointFollower.FlightMode.TridentFly;
                         return this.tridentFly.isActive();
                     }
@@ -1072,8 +1079,12 @@ public class WaypointFollower extends Module {
             this.pitch40Util.toggle();
         } else if (this.activeFlightMode == WaypointFollower.FlightMode.TridentFly && this.tridentFly != null && this.tridentFly.isActive()) {
             this.tridentFly.stopTravel();
-            this.tridentFly.toggle();
+            if (this.ownsTridentFly) {
+                this.tridentFly.toggle();
+            }
         }
+
+        this.ownsTridentFly = false;
 
         if (this.pitch40RocketsModified) {
             if (this.pitch40Util != null && this.pitch40Util.rockets.get() == Pitch40.Rockets.Keep) {
@@ -1545,8 +1556,10 @@ public class WaypointFollower extends Module {
                     this.info("Started TridentFly for pathfinding", new Object[0]);
                 }
             } else if (this.activeFlightMode != WaypointFollower.FlightMode.TridentFly) {
-                // Already on, started by hand: adopt it and hand it the travel overrides too.
+                // Already on, started by hand: adopt it and hand it the travel overrides too, but leave
+                // turning it off to the player.
                 this.tridentFly.startTravel();
+                this.ownsTridentFly = false;
                 this.activeFlightMode = WaypointFollower.FlightMode.TridentFly;
             }
 

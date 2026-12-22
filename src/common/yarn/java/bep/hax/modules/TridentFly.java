@@ -677,7 +677,7 @@ public class TridentFly extends Module {
                 } else {
                     this.stopForceForward();
                 }
-            } else if ((Boolean)this.baritoneBoost.get() && this.baritoneFlying()) {
+            } else if ((Boolean)this.baritoneBoost.get() && this.baritoneFlying() && !this.durabilityLanding) {
                 this.cancelCharge();
                 this.baritoneTick();
                 this.glideSwap
@@ -1906,22 +1906,22 @@ public class TridentFly extends Module {
         // silently (SILENT_ALT), without opening it. DeepSwapManager masks the
         // original stacks in the hotbar and restores them on deactivate.
         if ((Boolean)this.kitFromInventory.get() && BepSettings.deepSwap()) {
-            // Priority order matches the order the manager can hold: the trident first, the block last
-            // (it is the one the manager drops when it runs out of staged slots).
+            // The kit sits below every other caller (20 to 35), so a flight never starves them: the
+            // manager evicts the kit first and the next tick stages it again.
             if (trident < 0) {
-                trident = DeepSwapManager.getInstance().reach(this.kitTridentOwner, stack -> stack.isOf(Items.TRIDENT), 40, 20, true);
+                trident = DeepSwapManager.getInstance().reach(this.kitTridentOwner, stack -> stack.isOf(Items.TRIDENT), 12, 20, true);
             }
 
             if (bucket < 0 && this.needsBucket()) {
-                bucket = DeepSwapManager.getInstance().reach(this.kitBucketOwner, stack -> stack.isOf(Items.WATER_BUCKET), 39, 20, true);
+                bucket = DeepSwapManager.getInstance().reach(this.kitBucketOwner, stack -> stack.isOf(Items.WATER_BUCKET), 11, 20, true);
             }
 
             if (useItem < 0 && (Boolean)this.useTrick.get()) {
-                useItem = DeepSwapManager.getInstance().reach(this.kitUseItemOwner, this::isUseTrickItem, 38, 20, true);
+                useItem = DeepSwapManager.getInstance().reach(this.kitUseItemOwner, this::isUseTrickItem, 10, 20, true);
             }
 
             if (block < 0 && this.needsBucket()) {
-                block = DeepSwapManager.getInstance().reach(this.kitBlockOwner, this::fakeBlockItem, 37, 20, true);
+                block = DeepSwapManager.getInstance().reach(this.kitBlockOwner, this::fakeBlockItem, 9, 20, true);
             }
         }
 
