@@ -78,6 +78,9 @@ public class BepSettings {
     public static Setting<Boolean> translateClient = ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .defaultValue(true))
         .build();
+    public static Setting<Boolean> betterEmojis = ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            .defaultValue(true))
+        .build();
     public static Setting<Boolean> blockTelemetry = ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .defaultValue(true))
         .build();
@@ -189,6 +192,10 @@ public class BepSettings {
         return blockRealms != null && (Boolean)blockRealms.get();
     }
 
+    public static boolean betterEmojis() {
+        return betterEmojis == null || (Boolean)betterEmojis.get();
+    }
+
     public static void initialize() {
         SettingGroup sgGeneral = BepSystem.get().sgGeneral;
         SettingGroup sgAim = BepSystem.get().sgAim;
@@ -262,6 +269,15 @@ public class BepSettings {
                         }
                     }))
                 .build()
+        );
+        betterEmojis = sgGeneral.add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                    .name("better-emojis"))
+                                .description(
+                                    "Show emoji in chat, the tab list and nametags, and turn :shortcode: into emoji. Off keeps the game's own glyphs and leaves :shortcode: as typed."
+                                ))
+                            .defaultValue(true))
+                    .build()
         );
         blockTelemetry = sgGeneral.add(
             ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()

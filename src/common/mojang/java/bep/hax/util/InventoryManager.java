@@ -4,9 +4,11 @@ import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.mixin.accessor.UpdateSelectedSlotS2CPacketAccessor;
 import bep.hax.modules.ContainerSession;
 import meteordevelopment.meteorclient.MeteorClient;
+import meteordevelopment.meteorclient.events.game.GameJoinedEvent;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Send;
+import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -37,10 +39,12 @@ public class InventoryManager {
     private volatile boolean serverSprinting;
     private volatile Input serverInput = Input.EMPTY;
     private ServerboundContainerClickPacket lastClick;
+    private volatile boolean joinSyncPending;
     private final InventoryManager.ActionWindow window = new InventoryManager.ActionWindow();
 
     private InventoryManager() {
         MeteorClient.EVENT_BUS.subscribe(this);
+        this.joinSyncPending = MeteorClient.mc.player != null && MeteorClient.mc.getConnection() != null;
     }
 
     public static InventoryManager getInstance() {
@@ -151,6 +155,53 @@ public class InventoryManager {
     }
 
     @EventHandler
+    public void onGameJoined(GameJoinedEvent event) {
+        this.joinSyncPending = true;
+        this.syncSlotOnJoin();
+    }
+
+    @EventHandler
+    public void onJoinTick(Pre event) {
+        if (this.joinSyncPending) {
+            this.syncSlotOnJoin();
+        }
+    }
+
+    private void syncSlotOnJoin() {
+        if (MeteorClient.mc.player == null || MeteorClient.mc.getConnection() == null) {
+            return;
+        }
+
+        this.joinSyncPending = false;
+        this.forceSlot(((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot());
+    }
+
+    /** Sends the held slot even when the server is already on it: the anticheat never hears the slot restored at login. */
+    public boolean forceSlot(int barSlot) {
+        if (MeteorClient.mc.getConnection() == null || !Inventory.isHotbarSlot(barSlot)) {
+            return false;
+        }
+
+        ClientPacketListener connection = MeteorClient.mc.getConnection();
+        boolean previous = this.sendingPacket;
+        this.sendingPacket = true;
+
+        try {
+            connection.send(new ServerboundSetCarriedItemPacket(barSlot));
+        } finally {
+            this.sendingPacket = previous;
+        }
+
+        if (MeteorClient.mc.getConnection() == connection) {
+            this.serverSlot = barSlot;
+            this.lastSentSlot = barSlot;
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    @EventHandler
     public void onDisconnect(GameLeftEvent event) {
         this.serverSlot = -1;
         this.lastSentSlot = -1;
@@ -158,6 +209,7 @@ public class InventoryManager {
         this.serverSprinting = false;
         this.serverInput = Input.EMPTY;
         this.lastClick = null;
+        this.joinSyncPending = false;
         this.window.reset();
     }
 
