@@ -1258,7 +1258,7 @@ public class ElytraBounce extends Module {
         }
 
         TridentFly tridentFly = (TridentFly)Modules.get().get(TridentFly.class);
-        if (tridentFly == null || !tridentFly.pushKitReady()) {
+        if (tridentFly == null || !tridentFly.pushKitReady() || !tridentFly.pushNeedsNoPrep()) {
             return;
         }
 
