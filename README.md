@@ -6,8 +6,8 @@ Unofficial fork of the BepHax Meteor addon, released under the **GNU General Pub
 Not affiliated with the upstream project; please do not report issues with this fork upstream.
 
 Version **1.6.1**, built for six Minecraft targets from one branch: **1.21.11**, **1.21.8**, **1.21.5**,
-**1.21.4**, **26.2** and **26.3**. It registers **73 modules** (50 Bephax, 23 BepHunt), **23 commands**,
-**10 HUD elements** and **163 mixin entries**.
+**1.21.4**, **26.2** and **26.3**. It registers **75 modules** (52 Bephax, 23 BepHunt), **23 commands**,
+**10 HUD elements** and **163 mixin entries** on the 1.21.x targets, 148 on the 26.x ones.
 
 ## Installation
 
@@ -15,7 +15,7 @@ Version **1.6.1**, built for six Minecraft targets from one branch: **1.21.11**,
 ./gradlew buildAll          # every target, or :v1_21_8:build for one
 ```
 
-Each target writes its jar to `<module>/build/libs/`, e.g. `v1_21_8/build/libs/OpenBep-1.21.8-1.6+1.21.8.jar`.
+Each target writes its jar to `<module>/build/libs/`, e.g. `v1_21_8/build/libs/OpenBep-1.21.8-1.6.1.jar`.
 Copy the one matching your Minecraft version into `.minecraft/mods` and start the game with Fabric and Meteor Client.
 
 ## Requirements
@@ -27,7 +27,7 @@ The Minecraft, Meteor and Baritone versions below are the 1.21.11 values; every 
 | Mod | Version | Status |
 |-----|---------|--------|
 | Minecraft | 1.21.11, 1.21.8, 1.21.5, 1.21.4, 26.2 or 26.3 | Required (`depends`), one build per version |
-| Java | 21+ for the 1.21.x targets, 25 for the 26.x targets | Required (`depends: java >= 21`) |
+| Java | 21+ for the 1.21.x targets, 25 for the 26.x targets | Required (`depends: java >= 21` on the 1.21.x track, `>= 25` on the 26.x track) |
 | [Meteor Client](https://meteorclient.com) | 1.21.11-SNAPSHOT | Required (`depends: meteor-client`) |
 | [XaeroPlus](https://github.com/rfresh2/XaeroPlus) | any | Required (`depends: xaeroplus`) |
 | [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap) | any | Required (`depends: xaerominimap`) |
@@ -41,6 +41,9 @@ The Minecraft, Meteor and Baritone versions below are the 1.21.11 values; every 
 Fabric Loader `0.20.1` is the version the build compiles against; the mod does not pin a loader version.
 
 ## Modules (75)
+
+The 1.21.x targets register all 75. The 26.x targets register 71: `coord-hider`, `farm-lag`,
+`grim-ghost-jump` and `logout-goal` are not on that track.
 
 ### Bephax — 52
 
@@ -75,8 +78,8 @@ Fabric Loader `0.20.1` is the version the build compiles against; the mod does n
 | `grim-scaffold` | `GrimScaffold` | Places blocks under you with Grim-compatible packets and rotations. |
 | `grim-entity-boost` | `GrimEntityBoost` | Adds motion using a local estimate of Grim's entity-pushing uncertainty. |
 | `grim-shulker-launch` | `GrimShulkerLaunch` | Adds motion using local estimates of Grim's shulker collision uncertainty. |
-| `trident-fly` | `TridentFly` | Rocketless elytra flight with a Riptide trident, open air, any height, any weather (fake block and water only the anticheat sees). Needs a Riptide trident, a water bucket, a spyglass or shield and any full block. Turn on chest-swap for no wear. |
-| `mount-fly` | `MountFly` | Flies the mob or boat you ride: WASD steer, jump climbs, sprint descends. |
+| `trident-fly` | `TridentFly` | Rocketless elytra flight with a Riptide trident, open air, any height. In rain only the trident is needed; with no rain the fake block and water are sent for the anticheat, and a 1.21.1 or older connection (or dry-weather) flies on the trident alone. Needs a Riptide trident, a spyglass, shield or enchanted golden apple, any full block and, when it has to fake water, a water bucket. Turn on chest-swap for no wear. |
+| `mount-fly` | `MountFly` | Flies the mob or boat you ride: WASD steer, jump climbs, sprint descends. Bypass modes cover the flight: NaN steering through ViaFabricPlus, a pig stack in a boat, a fake ice road laid under a boat, or Riptide dashes pushed by ice pads on a horse. |
 | `stripper` | `Stripper` | Strips and breaks logs after you place the first one |
 | `auto-craft` | `AutoCraft` | Advanced crafting automation with configurable buttons. Loop mode crafts until materials run out. |
 | `macro-recorder` | `MacroRecorder` | Records player actions to a macro file. |
@@ -92,7 +95,7 @@ Fabric Loader `0.20.1` is the version the build compiles against; the mod does n
 | `anti-spawn-set` | `AntiSpawnSet` | Prevents setting your spawn point on beds or respawn anchors. |
 | `angle-calculator` | `AngleCalculator` | Continuously locks your view towards a target coordinate to travel straight along it (highway trails). |
 | `ghost-container` | `GhostContainer` | Adds a button that leaves a container without sending the close packet, keeping it open server-side. |
-| `grim-ghost-jump` | `GrimGhostJump` | Jumps in mid-air onto a block only the anticheat sees. Hold jump while falling with full blocks in the hotbar. |
+| `grim-ghost-jump` | `GrimGhostJump` | Jump in mid-air onto a block only the anticheat sees. Hold jump while falling with full blocks in the hotbar. |
 | `logout-goal` | `LogoutGoal` | Disconnects when you reach a chosen coordinate in a dimension. |
 | `coord-hider` | `CoordHider` | Hides coordinates in the F3 debug screen and Xaero's minimap and world map. |
 | `farm-lag` | `FarmLag` | Cuts client-side lag in redstone and item farms: adaptive mode, skips particles (keeps important ones), block sounds, piston animation, dropped items, block entities and farm entities, freezes idle items and defers chunk rebuilds; optional stats HUD. |
@@ -174,15 +177,16 @@ Registered in the `Bephax` HUD group.
 | `TimerSpeed` | `TimerSpeedHud` | Displays the current Timer module multiplier. |
 | `elytra-helper` | `ElytraHelperHud` | Central flight info panel: elytra durability, flight time estimates, session stats, and hunt module status. |
 
-## Mixins (163 entries)
+## Mixins (163 entries on 1.21.x, 148 on 26.x)
 
 Both configs use `bep.hax.BepMixinPlugin` as plugin.
 
-* **`bep.mixins.json`** — required, `defaultRequire: 1`: 105 client mixins plus 1 common mixin
-  (`PlayerEntityMixin`).
+* **`bep.mixins.json`** — required, `defaultRequire: 1`: 1 common mixin (`PlayerEntityMixin`) plus
+  105 client mixins on the 1.21.x track and 90 on the 26.x track.
 * **`bep-meteor.mixins.json`** — `required: false`, `defaultRequire: 0`: 3 client mixins
   (`PeekScreenMixin`, `ContainerInventoryScreenMixin`, `ViaClientVehicleStorageMixin`) and 54 Meteor mixins
-  (combat, inventory, highway builder, GUI widgets and the `lang.*` localisation layer).
+  (combat, inventory, highway builder, GUI widgets and the `lang.*` localisation layer), the same on both
+  tracks.
 
 Meteor Client itself is not modified; these are mixins into its classes.
 
@@ -229,8 +233,8 @@ python3 scripts/check-i18n.py     # translation parity
 | Meteor Client | per module, e.g. 1.21.11-SNAPSHOT | `<module>/gradle.properties` |
 
 XaeroPlus, XaeroMinimap, XaeroWorldMap, Litematica and MaLiLib are resolved from the jars in
-`libs/yarn` or `libs/mojang`. LambdaEvents 2.4.2 and caffeine 3.2.0 are nested into the built jar;
-Loom adds them to the `jars` list in `fabric.mod.json` itself.
+`libs/yarn` or `libs/mojang`. LambdaEvents 2.4.2 and caffeine 3.2.0 are nested into the built jar, and
+oshi-core 6.8.3 on the 26.x track; Loom adds them to the `jars` list in `fabric.mod.json` itself.
 
 ## License
 
