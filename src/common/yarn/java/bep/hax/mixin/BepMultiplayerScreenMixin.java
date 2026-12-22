@@ -65,6 +65,19 @@ public abstract class BepMultiplayerScreenMixin extends Screen implements BepFol
         this.bep$createButtons();
     }
 
+    // From 1.21.11 on MultiplayerScreen declares its own refreshWidgetPositions() and never calls
+    // super, so the Screen hook cannot see a resize of this screen. The method does not exist on
+    // 1.21.4 to 1.21.8, where Screen does the work and ScreenRefreshWidgetPositionsMixin covers it,
+    // so this injection is optional by construction.
+    @Inject(
+        method = {"refreshWidgetPositions"},
+        at = {@At("TAIL")},
+        require = 0
+    )
+    private void bep$onRefreshWidgetPositions(CallbackInfo ci) {
+        this.bep$updateButtonPositions();
+    }
+
     @ModifyArg(
         method = {"refresh"},
         at = @At(
