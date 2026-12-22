@@ -731,7 +731,7 @@ public class ElytraBounce extends Module {
                     }
 
                     if (this.walkTarget != null) {
-                        if (this.mc.player.getBlockPos().getSquaredDistance(this.walkTarget) <= 4.0) {
+                        if (this.mc.player.getBlockPos().getSquaredDistance(this.walkTarget) < 1.0) {
                             this.walkTarget = null;
                             this.paused = false;
                             if (BaritoneHelper.goalProcess() != null) BaritoneHelper.goalProcess().setGoal(null);
