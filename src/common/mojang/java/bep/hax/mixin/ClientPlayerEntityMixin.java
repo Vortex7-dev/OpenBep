@@ -233,7 +233,9 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayer imple
         )}
     )
     private Input bephax$rotateDeclaredInput(Input original) {
-        return TridentFly.applyTakeoffInput(RotationUtils.getInstance().rotateDeclaredInput(original));
+        return ElytraBounce.applyAutoWalkInput(
+            TridentFly.applyTakeoffInput(RotationUtils.getInstance().rotateDeclaredInput(original))
+        );
     }
 
     @ModifyExpressionValue(

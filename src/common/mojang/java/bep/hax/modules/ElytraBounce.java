@@ -39,6 +39,9 @@ import meteordevelopment.meteorclient.events.world.PlaySoundEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
@@ -50,6 +53,7 @@ import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.orbit.listeners.ConsumerListener;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.HashedStack;
 import net.minecraft.network.protocol.common.ClientboundPingPacket;
@@ -58,12 +62,15 @@ import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.network.syncher.SynchedEntityData.DataValue;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Relative;
+import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
@@ -110,7 +117,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<Double> pitch = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("pitch"))
                         .description("Manual pitch. With auto-pitch on, only flown until its first solve after enabling, joining or changing dimension."))
                     .defaultValue(90.0)
@@ -120,7 +127,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<Integer> setbackPause = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("setback-pause"))
                             .description(
                                 "Ticks to stop bouncing for after the server teleports you back, so the module doesn't fight a setback loop. 0 disables."
@@ -131,11 +138,67 @@ public class ElytraBounce extends Module {
                     .visible(this.bounce::get))
                 .build()
         );
+    private final Setting<Boolean> walkAfterSetback = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("walk-after-setback"))
+                        .description(
+                            "After a setback, walk to the first clear spot ahead before bouncing again. Off: the setback pause is the only fallback."
+                        ))
+                    .defaultValue(false))
+                .build()
+        );
+    private final Setting<Boolean> autoWalk = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("auto-walk"))
+                            .description(
+                                "Hold forward for you while bouncing, so you fly along a highway without pressing W. Stuck notice uses this too."
+                            ))
+                        .defaultValue(false))
+                    .visible(this.bounce::get))
+                .build()
+        );
+    private final Setting<Boolean> stuckNotify = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("stuck-notify"))
+                            .description("Tell you in chat when auto-walk has not moved you horizontally for 20 ticks."))
+                        .defaultValue(true))
+                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.autoWalk.get()))
+                .build()
+        );
+    private final Setting<Boolean> stuckSound = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("stuck-sound"))
+                            .description("Also play a ping when the stuck notice fires."))
+                        .defaultValue(true))
+                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.autoWalk.get() && (Boolean)this.stuckNotify.get()))
+                .build()
+        );
     private final Setting<Boolean> lockYaw = this.sgGeneral
         .add(
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("lock-yaw")).description("Whether to lock your yaw when bounce is enabled."))
                         .defaultValue(false))
                     .visible(this.bounce::get))
+                .build()
+        );
+    private final Setting<Boolean> recentre = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("recentre"))
+                        .description(
+                            "With lock-yaw, steer back to the highway line when the bounce drifts off it. Uses the line through your start position along the locked yaw."
+                        ))
+                    .defaultValue(false)
+                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.lockYaw.get()))
+                .build()
+        );
+    private final Setting<Double> recentreTolerance = this.sgGeneral
+        .add(
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
+                            .name("recentre-tolerance"))
+                        .description("Blocks of drift allowed before the yaw is corrected."))
+                    .defaultValue(32.0)
+                    .min(4.0)
+                    .sliderRange(4.0, 128.0)
+                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.lockYaw.get() && (Boolean)this.recentre.get()))
                 .build()
         );
     private final Setting<Boolean> freePitch = this.sgGeneral
@@ -156,9 +219,20 @@ public class ElytraBounce extends Module {
                     .visible(this.bounce::get))
                 .build()
         );
+    private final Setting<ElytraBounce.YawMode> yawMode = this.sgGeneral
+        .add(
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
+                                    .name("yaw-mode"))
+                                .description(
+                                    "Highway snaps your yaw to the closest 45-degree direction when the module starts, turns you to it, and keeps steering along it while bouncing."
+                                ))
+                            .defaultValue(ElytraBounce.YawMode.Default))
+                        .visible(this.bounce::get))
+                .build()
+        );
     private final Setting<Double> yaw = this.sgGeneral
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("yaw"))
                         .description(
                             "Yaw to hold while bouncing. Auto-set to the closest 45-degree angle unless use-custom-yaw is on. Also affects the Baritone obstacle-passer goal."
@@ -182,7 +256,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<ElytraBounce.ObstacleMode> obstacleMode = this.sgObstaclePasser
         .add(
-            ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
+            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
                                 .name("obstacle-mode"))
                             .description(
                                 "WALK hands the obstacle to Baritone, which walks around it back onto the highway line. MINE breaks the blocks on the line ahead of you and bounces straight on; a hole, a portal trap or unloaded chunks still go to Baritone."
@@ -193,7 +267,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<Integer> tunnelHeight = this.sgObstaclePasser
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("tunnel-height"))
                             .description("Rows cleared from the highway floor up in MINE mode: 2 is feet and head, 3 leaves the hop its room."))
                         .defaultValue(3))
@@ -209,11 +283,44 @@ public class ElytraBounce extends Module {
         );
     private final Setting<Double> distance = this.sgObstaclePasser
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("distance"))
                         .description("The distance to set the baritone goal for path realignment."))
                     .defaultValue(10.0)
                     .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.highwayObstaclePasser.get()))
+                .build()
+        );
+    private final Setting<Boolean> lookAhead = this.sgObstaclePasser
+        .add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("look-ahead"))
+                            .description(
+                                "On landing, probe the highway line ahead and hand a wall or a hole to the obstacle passer before you hit it. Nothing happens when the line is clear."
+                            ))
+                        .defaultValue(false))
+                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.highwayObstaclePasser.get()))
+                .build()
+        );
+    private final Setting<Integer> lookAheadDistance = this.sgObstaclePasser
+        .add(
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
+                                .name("look-ahead-distance"))
+                            .description("Blocks probed ahead of you on landing."))
+                        .defaultValue(12))
+                    .min(2)
+                    .sliderRange(2, 30)
+                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.highwayObstaclePasser.get() && (Boolean)this.lookAhead.get()))
+                .build()
+        );
+    private final Setting<Integer> hopClearance = this.sgObstaclePasser
+        .add(
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
+                                .name("hop-clearance"))
+                            .description("Clear rows needed above the highway floor. A block in one of them counts as a wall."))
+                        .defaultValue(3))
+                    .min(1)
+                    .max(6)
+                    .sliderRange(1, 6)
+                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.highwayObstaclePasser.get() && (Boolean)this.lookAhead.get()))
                 .build()
         );
     private final Setting<Boolean> avoidPortalTraps = this.sgObstaclePasser
@@ -226,7 +333,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<Double> portalAvoidDistance = this.sgObstaclePasser
         .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+            ((DoubleSetting.Builder)((DoubleSetting.Builder)((DoubleSetting.Builder)new DoubleSetting.Builder()
                             .name("portal-avoid-distance"))
                         .description("The distance to a portal trap where the obstacle passer will takeover and go around it."))
                     .defaultValue(20.0)
@@ -237,7 +344,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<Integer> portalScanWidth = this.sgObstaclePasser
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("portal-scan-width"))
                             .description("The width on the axis of the highway that will be scanned for portal traps."))
                         .defaultValue(5))
@@ -265,6 +372,16 @@ public class ElytraBounce extends Module {
                     .defaultValue(false))
                 .build()
         );
+    private final Setting<Boolean> tridentBoost = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)((Builder)new Builder().name("trident-boost"))
+                            .description(
+                                "Boost with a Riptide trident push on each bounce when your speed is under TridentFly's cruise-speed and your height is within TridentFly's cruise-height window. Needs the same trident kit as TridentFly."
+                            ))
+                        .defaultValue(false))
+                    .visible(this.bounce::get))
+                .build()
+        );
     private final Setting<Boolean> toggleElytra = this.sgGeneral
         .add(
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("toggle-elytra"))
@@ -285,7 +402,7 @@ public class ElytraBounce extends Module {
         );
     private final Setting<Integer> ghostFloorGap = this.sgGhostFloor
         .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
+            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
                                 .name("floor-gap"))
                             .description(
                                 "Only e-bounce when no real solid block sits within this many blocks below your feet, so it leaves normal terrain alone and only crosses gaps and the void."
@@ -296,14 +413,15 @@ public class ElytraBounce extends Module {
                     .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.ghostFloor.get()))
                 .build()
         );
-    private final Setting<Boolean> ghostDebug = this.sgGhostFloor
+    private final Setting<GhostFloor.Recipe> ghostRecipe = this.sgGhostFloor
         .add(
-            ((Builder)((Builder)((Builder)((Builder)new Builder().name("ghost-debug"))
-                            .description(
-                                "Log every drop (cell + sequence), the cell count, and every server teleport (Grim setback vs vanilla, with the pull-back vector). Send this log back."
-                            ))
-                        .defaultValue(false))
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.ghostFloor.get()))
+            new EnumSetting.Builder<GhostFloor.Recipe>()
+                .name("ghost-recipe")
+                .description(
+                    "How each ghost cell is dropped into Grim's prediction. ORPHAN: same sequence for the cell and the throwaway; the cell stays in Grim's copy. FRESH: a new sequence per packet; the server ack reverts the cell. Diagnostic only."
+                )
+                .defaultValue(GhostFloor.Recipe.ORPHAN)
+                .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.ghostFloor.get())
                 .build()
         );
     private static final double GHOST_FLOOR_REACH = 4.5;
@@ -329,6 +447,8 @@ public class ElytraBounce extends Module {
     private boolean deployEdge;
     private BlockPos portalTrap = null;
     private boolean paused = false;
+    private boolean walkPending;
+    private BlockPos walkTarget;
     private boolean elytraToggled = false;
     private int toggleAttempts = 0;
     private Vec3 lastUnstuckPos;
@@ -336,11 +456,16 @@ public class ElytraBounce extends Module {
     private int targetY = 120;
     private BlockPos startPos = new BlockPos(0, 0, 0);
     private boolean highwayCaptured = false;
+    private Vec3 lastStillPos;
+    private int stillTicks;
+    private boolean stuckWarned;
     public float cameraPitch;
     private KillAura killAura;
     private Boolean killAuraUserState = null;
     private int setbackTicks = 0;
     private volatile int preTick;
+    private static final double TRIDENT_BOOST_HEIGHT_WINDOW = 16.0;
+    private int lastTridentBoostTick = -100;
     private boolean wasOnGround;
     private boolean wasFallFlying;
     private int airTicks;
@@ -427,6 +552,8 @@ public class ElytraBounce extends Module {
             this.tempPath = null;
             this.portalTrap = null;
             this.paused = false;
+            this.walkPending = false;
+            this.walkTarget = null;
             this.waitingForChunksToLoad = false;
             this.mining = false;
             this.mineTarget = null;
@@ -460,6 +587,7 @@ public class ElytraBounce extends Module {
             ChestSwapGlide.releaseClearHold(this);
             this.clearArrivalTick = -1;
             this.lastGroundTick = -1;
+            this.lastTridentBoostTick = -100;
             this.ghostFloorY = this.ghostFloor.get() ? this.mc.player.getBlockY() : -1;
             this.ghostHoldsLook = false;
             GhostFloor.getInstance().release();
@@ -468,6 +596,9 @@ public class ElytraBounce extends Module {
             this.ghostLastY = Double.NaN;
             this.ghostFallNoted = false;
             this.ghostRefused = 0;
+            this.lastStillPos = null;
+            this.stillTicks = 0;
+            this.stuckWarned = false;
             Arrays.fill(this.ghostPktRing, 0);
             this.deploys = this.clearsPlaced = this.clearsLetGo = this.exposures = this.maxHold = this.swapsRefused = this.teleports = this.grimSetbacks = 0;
             this.lastClickSwapTick = -40;
@@ -476,12 +607,19 @@ public class ElytraBounce extends Module {
             this.outAtSendPending = false;
             this.lastResyncTick = -100;
             this.resyncTick = -1;
+            if ((Boolean)this.bounce.get() && this.yawMode.get() == ElytraBounce.YawMode.Highway) {
+                double snapped = Utils.angleOnAxis(this.mc.player.getYRot());
+                this.yaw.set(snapped);
+                this.mc.player.setYRot((float)snapped);
+            }
+
             if (!this.mc.player.getAbilities().mayfly) {
                 if ((Boolean)this.bounce.get()
                     && this.mc.player.tickCount > 0
                     && this.mc.player.position().multiply(1.0, 0.0, 1.0).length() >= 100.0) {
-                    if (!BaritoneHelper.hasElytraProcess() || BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess().currentDestination() == null) {
-                        BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoal(null);
+                    if (BaritoneHelper.goalProcess() != null
+                        && (!BaritoneHelper.hasElytraProcess() || BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess().currentDestination() == null)) {
+                        BaritoneHelper.goalProcess().setGoal(null);
                     }
 
                     if ((Boolean)this.highwayObstaclePasser.get()) {
@@ -515,8 +653,9 @@ public class ElytraBounce extends Module {
             }
 
             if ((Boolean)this.bounce.get()
+                && BaritoneHelper.goalProcess() != null
                 && (!BaritoneHelper.hasElytraProcess() || BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess().currentDestination() == null)) {
-                BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoal(null);
+                BaritoneHelper.goalProcess().setGoal(null);
             }
 
             this.mc.player.setSprinting(this.startSprinting);
@@ -524,9 +663,9 @@ public class ElytraBounce extends Module {
                 new ElytraBounce.Deferred(1, false, this::equipChestAfterStop);
             } else if ((Boolean)this.toggleElytra.get()
                 && !(Boolean)this.fakeFly.get()
-                && !this.mc.player.getItemBySlot(EquipmentSlot.CHEST).getItem().toString().contains("chestplate")) {
+                && !isChestArmor(this.mc.player.getItemBySlot(EquipmentSlot.CHEST))) {
                 new ElytraBounce.Deferred(2, true, () -> {
-                    if (!this.isActive() && !this.mc.player.getItemBySlot(EquipmentSlot.CHEST).getItem().toString().contains("chestplate")) {
+                    if (!this.isActive() && !isChestArmor(this.mc.player.getItemBySlot(EquipmentSlot.CHEST))) {
                         this.swapChestSafely();
                     }
                 });
@@ -565,6 +704,7 @@ public class ElytraBounce extends Module {
                 this.updateKillAura();
                 this.updateJumpKey();
                 this.updateElytraToggle();
+                this.tickTridentBoost();
                 if (this.enabled()
                     && this.mc.player.getFoodData().hasEnoughFood()
                     && (this.mc.player.isSprinting() || !this.mc.player.hasEffect(MobEffects.BLINDNESS))) {
@@ -580,13 +720,32 @@ public class ElytraBounce extends Module {
                 if ((Boolean)this.bounce.get()) {
                     if (this.tempPath != null && this.mc.player.blockPosition().distSqr(this.tempPath) < 500.0) {
                         this.tempPath = null;
-                        BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoal(null);
+                        if (BaritoneHelper.goalProcess() != null) BaritoneHelper.goalProcess().setGoal(null);
                     } else if (this.tempPath != null) {
-                        BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(new GoalBlock(this.tempPath));
+                        if (BaritoneHelper.goalProcess() == null) return;
+                        BaritoneHelper.goalProcess().setGoalAndPath(new GoalBlock(this.tempPath));
                         return;
                     }
 
-                    if ((Boolean)this.highwayObstaclePasser.get() && BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().getGoal() != null) {
+                    if (this.walkPending && this.mc.player.onGround()) {
+                        this.walkPending = false;
+                        this.walkTarget = this.clearPointAhead();
+                    }
+
+                    if (this.walkTarget != null) {
+                        if (this.mc.player.blockPosition().distSqr(this.walkTarget) <= 4.0) {
+                            this.walkTarget = null;
+                            this.paused = false;
+                            if (BaritoneHelper.goalProcess() != null) BaritoneHelper.goalProcess().setGoal(null);
+                        } else if (this.mc.player.onGround() && !this.mc.player.isFallFlying()) {
+                            this.enterPause();
+                            if (BaritoneHelper.goalProcess() == null) return;
+                            BaritoneHelper.goalProcess().setGoalAndPath(new GoalBlock(this.walkTarget));
+                            return;
+                        }
+                    }
+
+                    if ((Boolean)this.highwayObstaclePasser.get() && BaritoneHelper.goalProcess() != null && BaritoneHelper.goalProcess().getGoal() != null) {
                         this.enterPause();
                         return;
                     }
@@ -621,7 +780,7 @@ public class ElytraBounce extends Module {
                     boolean obstacle = (Boolean)this.highwayObstaclePasser.get()
                         && this.highwayCaptured
                         && this.mc.player.position().multiply(1.0, 0.0, 1.0).length() > 100.0
-                        && (hole || blocked || portalNear || this.waitingForChunksToLoad);
+                        && (hole || blocked || portalNear || this.waitingForChunksToLoad || this.lookAheadBlocked());
                     if (this.mining && (this.obstacleMode.get() != ElytraBounce.ObstacleMode.MINE || !(Boolean)this.highwayObstaclePasser.get())) {
                         this.stopMining(false);
                     }
@@ -660,7 +819,8 @@ public class ElytraBounce extends Module {
                         do {
                             if (currDistance > 80.0) {
                                 this.tempPath = goal;
-                                BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(new GoalBlock(goal));
+                                if (BaritoneHelper.goalProcess() == null) return;
+                                BaritoneHelper.goalProcess().setGoalAndPath(new GoalBlock(goal));
                                 return;
                             }
 
@@ -682,15 +842,17 @@ public class ElytraBounce extends Module {
                                 || !this.mc.level.getBlockState(goal).isAir()
                         );
 
-                        BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(new GoalBlock(goal));
+                        if (BaritoneHelper.goalProcess() == null) return;
+                        BaritoneHelper.goalProcess().setGoalAndPath(new GoalBlock(goal));
                     } else {
                         this.paused = false;
+                        this.trackStuck();
                         if (!this.enabled()) {
                             return;
                         }
 
-                        if ((Boolean)this.lockYaw.get() && !this.ghostHoldsLook) {
-                            this.mc.player.setYRot(((Double)this.yaw.get()).floatValue());
+                        if (((Boolean)this.lockYaw.get() || this.yawMode.get() == ElytraBounce.YawMode.Highway) && !this.ghostHoldsLook) {
+                            this.mc.player.setYRot(this.steeredYaw());
                         }
 
                         if ((Boolean)this.lockPitch.get() && !this.ghostHoldsLook) {
@@ -705,6 +867,94 @@ public class ElytraBounce extends Module {
         }
     }
 
+    private boolean lookAheadBlocked() {
+        if (!(Boolean)this.lookAhead.get()
+            || !this.highwayCaptured
+            || !this.mc.player.onGround()
+            || this.walkTarget != null
+            || BaritoneHelper.goalProcess() != null && BaritoneHelper.goalProcess().getGoal() != null) {
+            return false;
+        }
+
+        Vec3 dir = Utils.yawToDirection((Double)this.yaw.get());
+        int base = this.mc.player.getBlockY();
+        int distance = (Integer)this.lookAheadDistance.get();
+        int clearance = (Integer)this.hopClearance.get();
+        MutableBlockPos pos = new MutableBlockPos();
+
+        for (int d = 2; d <= distance; d++) {
+            int x = Mth.floor(this.mc.player.getX() + dir.x() * d);
+            int z = Mth.floor(this.mc.player.getZ() + dir.z() * d);
+
+            for (int dy = 1; dy <= clearance; dy++) {
+                if (!this.mc.level.getBlockState(pos.set(x, base + dy, z)).isAir()) {
+                    return true;
+                }
+            }
+
+            pos.set(x, base - 1, z);
+            BlockState floor = this.mc.level.getBlockState(pos);
+            if (floor.getBlock() == Blocks.VOID_AIR) {
+                return false;
+            }
+
+            if (!floor.isSolidRender()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private BlockPos clearPointAhead() {
+        Vec3 dir = Utils.yawToDirection((Double)this.yaw.get());
+        int base = this.mc.player.getBlockY();
+        MutableBlockPos pos = new MutableBlockPos();
+
+        for (int d = 1; d <= 12; d++) {
+            int x = Mth.floor(this.mc.player.getX() + dir.x() * d);
+            int z = Mth.floor(this.mc.player.getZ() + dir.z() * d);
+            pos.set(x, base - 1, z);
+            BlockState floor = this.mc.level.getBlockState(pos);
+            if (floor.getBlock() == Blocks.VOID_AIR) {
+                return null;
+            }
+
+            if (floor.isSolidRender()
+                && this.mc.level.getBlockState(pos.set(x, base, z)).isAir()
+                && this.mc.level.getBlockState(pos.set(x, base + 1, z)).isAir()) {
+                return new BlockPos(x, base, z);
+            }
+        }
+
+        return null;
+    }
+
+    private float steeredYaw() {
+        float locked = ((Double)this.yaw.get()).floatValue();
+        if (!(Boolean)this.recentre.get() || !this.highwayCaptured || this.startPos.equals(BlockPos.ZERO)) {
+            return locked;
+        }
+
+        Vec3 unit = Utils.yawToDirection((Double)this.yaw.get());
+        Vec3 origin = new Vec3(this.startPos.getX() + 0.5, 0.0, this.startPos.getZ() + 0.5);
+        Vec3 here = new Vec3(this.mc.player.getX(), 0.0, this.mc.player.getZ());
+        double along = here.subtract(origin).dot(unit);
+        Vec3 nearest = origin.add(unit.scale(along));
+        if (here.distanceTo(nearest) <= (Double)this.recentreTolerance.get()) {
+            return locked;
+        }
+
+        Vec3 ahead = nearest.add(unit.scale(8.0));
+        double dx = ahead.x() - here.x();
+        double dz = ahead.z() - here.z();
+        if (Math.abs(dx) < 1.0E-4 && Math.abs(dz) < 1.0E-4) {
+            return locked;
+        }
+
+        return (float)Math.toDegrees(Math.atan2(-dx, dz));
+    }
+
     private void enterPause() {
         if (!this.paused) {
             this.pairSlot = this.chestMode && this.pairHand(this.mc.player.getItemBySlot(EquipmentSlot.CHEST)) == InteractionHand.MAIN_HAND
@@ -713,6 +963,56 @@ public class ElytraBounce extends Module {
         }
 
         this.paused = true;
+        this.lastStillPos = this.mc.player.position();
+        this.stillTicks = 0;
+        this.stuckWarned = false;
+    }
+
+    public static Input applyAutoWalkInput(Input original) {
+        ElytraBounce bounce = instance;
+        if (bounce == null || !bounce.autoWalkActive()) {
+            return original;
+        } else {
+            return new Input(true, original.backward(), original.left(), original.right(), original.jump(), original.shift(), original.sprint());
+        }
+    }
+
+    private boolean autoWalkActive() {
+        return this.isActive()
+            && (Boolean)this.bounce.get()
+            && (Boolean)this.autoWalk.get()
+            && !this.paused
+            && this.mc.player != null
+            && this.mc.gui.screen() == null
+            && !this.mc.player.getAbilities().mayfly;
+    }
+
+    private void trackStuck() {
+        Vec3 pos = this.mc.player.position();
+        if (!(Boolean)this.autoWalk.get() || this.paused) {
+            this.lastStillPos = pos;
+            this.stillTicks = 0;
+            this.stuckWarned = false;
+        } else {
+            if (this.lastStillPos != null) {
+                double dx = pos.x() - this.lastStillPos.x();
+                double dz = pos.z() - this.lastStillPos.z();
+                if (dx * dx + dz * dz > 1.0E-4) {
+                    this.stillTicks = 0;
+                    this.stuckWarned = false;
+                } else if (++this.stillTicks >= 20 && !this.stuckWarned) {
+                    this.stuckWarned = true;
+                    if ((Boolean)this.stuckNotify.get()) {
+                        this.warning("Bounce is not moving; you may be stuck.");
+                        if ((Boolean)this.stuckSound.get()) {
+                            this.mc.player.playSound((SoundEvent)SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
+                        }
+                    }
+                }
+            }
+
+            this.lastStillPos = pos;
+        }
     }
 
     @EventHandler(
@@ -740,7 +1040,7 @@ public class ElytraBounce extends Module {
         }
 
         if (MiningInput.baritoneActive()) {
-            BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
+            if (BaritoneHelper.isAvailable()) BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
         }
 
         if (this.mineTarget != null && !this.obstructs(this.mineTarget)) {
@@ -946,6 +1246,37 @@ public class ElytraBounce extends Module {
         this.wasFallFlying = flying;
     }
 
+    private void tickTridentBoost() {
+        if (!this.isActive() || !(Boolean)this.bounce.get() || !(Boolean)this.tridentBoost.get()) {
+            return;
+        }
+
+        if (!this.deployEdge || this.paused || this.mc.player == null || this.mc.level == null) {
+            return;
+        }
+
+        if (this.preTick - this.lastTridentBoostTick < 2) {
+            return;
+        }
+
+        TridentFly tridentFly = (TridentFly)Modules.get().get(TridentFly.class);
+        if (tridentFly == null || !tridentFly.pushKitReady()) {
+            return;
+        }
+
+        double y = this.mc.player.getY();
+        if (Math.abs(y - (double)tridentFly.pushCruiseHeight()) > TRIDENT_BOOST_HEIGHT_WINDOW) {
+            return;
+        }
+
+        if (this.mc.player.getDeltaMovement().horizontalDistance() * 20.0 >= (double)tridentFly.pushCruiseSpeed()) {
+            return;
+        }
+
+        this.lastTridentBoostTick = this.preTick;
+        tridentFly.sendPushOnly(this.steeredYaw(), 0.0F);
+    }
+
     private void serviceGhostFloor() {
         this.ghostHoldsLook = false;
         GhostFloor floor = GhostFloor.getInstance();
@@ -990,7 +1321,7 @@ public class ElytraBounce extends Module {
                 if (!ground && vy < 0.0 && y < this.ghostFloorY - 1.0E-4 && this.ghostFloorY - y <= 3.0) {
                     int lower = Mth.floor(y + 2.0 * vy);
                     if (this.ghostCatchSafe(y, vy, lower)) {
-                        if ((Boolean)this.ghostDebug.get()) {
+                        if (BepSettings.debug()) {
                             this.info("ghost: floor %d lost at y=%.2f vy=%.2f - new floor %d", new Object[]{this.ghostFloorY, y, vy, lower});
                         }
 
@@ -1001,7 +1332,7 @@ public class ElytraBounce extends Module {
                 int fy = this.ghostFloorY - 1;
                 double h = y - this.ghostFloorY;
                 BlockPos cell = new BlockPos(this.mc.player.getBlockX(), fy, this.mc.player.getBlockZ());
-                if ((Boolean)this.ghostDebug.get() && h < -0.6 && vy < 0.0 && this.preTick % 4 == 0) {
+                if (BepSettings.debug() && h < -0.6 && vy < 0.0 && this.preTick % 4 == 0) {
                     this.info(
                         "ghost: SINKING y=%.2f floor=%d vy=%.2f fall=%.1f onGround=%b air=%d yaw=%.0f sentPitch=%.0f inGrim=%b",
                         new Object[]{
@@ -1023,7 +1354,7 @@ public class ElytraBounce extends Module {
                 if (phase == GhostLanding.Phase.FREE) {
                     floor.release();
                 } else if (!this.ghostCatchSafe(y, vy, this.ghostFloorY)) {
-                    if (!this.ghostFallNoted && (Boolean)this.ghostDebug.get()) {
+                    if (!this.ghostFallNoted && BepSettings.debug()) {
                         this.ghostFallNoted = true;
                         this.info(
                             "ghost: not catching - vy=%.2f after %.1f blocks of fall, a landing here is fall damage (y=%.2f floor=%d)",
@@ -1037,7 +1368,7 @@ public class ElytraBounce extends Module {
                         || !this.mc.level.getBlockState(cell).getCollisionShape(this.mc.level, cell).isEmpty();
                     if (landNow && !have) {
                         this.ghostHoldsLook = true;
-                        GhostFloor.Result result = floor.plant(cell, 4.5, this.grimCells::contains);
+                        GhostFloor.Result result = floor.plant(cell, 4.5, this.grimCells::contains, (GhostFloor.Recipe)this.ghostRecipe.get());
                         if (result == GhostFloor.Result.PLANTED) {
                             this.grimCells.add(cell.asLong());
 
@@ -1046,7 +1377,7 @@ public class ElytraBounce extends Module {
                             }
 
                             this.ghostPktRing[Math.floorMod(this.preTick, this.ghostPktRing.length)] += floor.lastPackets();
-                            if ((Boolean)this.ghostDebug.get()) {
+                            if (BepSettings.debug()) {
                                 this.info(
                                     "ghost: drop #%d %s (total %d, y=%.2f floor=%d vy=%.2f yaw=%.0f, %d pkt/s%s)",
                                     new Object[]{
@@ -1062,7 +1393,7 @@ public class ElytraBounce extends Module {
                                     }
                                 );
                             }
-                        } else if ((Boolean)this.ghostDebug.get()) {
+                        } else if (BepSettings.debug()) {
                             this.info(
                                 "ghost: MISS %s - %s, look on the wire pitch %.0f, y=%.2f floor=%d vy=%.2f%s",
                                 new Object[]{cell.toShortString(), switch (result) {
@@ -1092,7 +1423,7 @@ public class ElytraBounce extends Module {
     private void noteGhostIdle(String reason) {
         if (!Objects.equals(reason, this.ghostIdle)) {
             this.ghostIdle = reason;
-            if ((Boolean)this.ghostDebug.get()) {
+            if (BepSettings.debug()) {
                 if (reason == null) {
                     this.info(
                         "ghost: live (floor %d, y=%.2f, %d cells)", new Object[]{this.ghostFloorY, this.mc.player.getY(), this.grimCells.size()}
@@ -1135,7 +1466,7 @@ public class ElytraBounce extends Module {
         for (GhostFloor.Refused r : GhostFloor.getInstance().drainRefused()) {
             this.grimCells.remove(r.cell().asLong());
             this.ghostRefused++;
-            if ((Boolean)this.ghostDebug.get()) {
+            if (BepSettings.debug()) {
                 this.info(
                     "ghost: REFUSED %s seq %d - %s (%d this activation)",
                     new Object[]{
@@ -1266,14 +1597,22 @@ public class ElytraBounce extends Module {
                 boolean grim = packet.id() < 0;
                 if (grim) {
                     this.grimSetbacks++;
+                    BlockPos anchor = GhostFloor.getInstance().reset();
+                    if (anchor != null) {
+                        this.ghostFloorY = anchor.getY() + 1;
+                    }
                 }
 
-                if (BepSettings.debug() || (Boolean)this.ghostDebug.get() && (Boolean)this.ghostFloor.get()) {
+                if (BepSettings.debug()) {
                     this.logTeleport(packet, grim);
                 }
 
                 if ((Boolean)this.bounce.get() && (Integer)this.setbackPause.get() > 0) {
                     this.setbackTicks = (Integer)this.setbackPause.get();
+                }
+
+                if ((Boolean)this.bounce.get() && (Boolean)this.walkAfterSetback.get()) {
+                    this.walkPending = true;
                 }
             }
         }
@@ -1615,6 +1954,17 @@ public class ElytraBounce extends Module {
             && !ElytraBounce.Deferred.quiet
             && this.mc.player != null
             && (this.chestMode ? !this.holding : isGlider(this.mc.player.getItemBySlot(EquipmentSlot.CHEST)));
+    }
+
+    /** True while the bounce is flying with its chest/elytra pair held in the main hand. */
+    public static boolean ownsElytraHand() {
+        ElytraBounce bounce = instance;
+        return bounce != null
+            && bounce.enabled()
+            && bounce.chestMode
+            && (Boolean)bounce.bounce.get()
+            && bounce.mc.player != null
+            && bounce.pairHand(bounce.mc.player.getItemBySlot(EquipmentSlot.CHEST)) == InteractionHand.MAIN_HAND;
     }
 
     public boolean isFreePitchEnabled() {
@@ -2239,6 +2589,22 @@ public class ElytraBounce extends Module {
         MINE;
 
         private ObstacleMode() {
+        }
+    }
+
+    public static enum YawMode {
+        Default("Default"),
+        Highway("Highway");
+
+        private final String title;
+
+        private YawMode(String title) {
+            this.title = title;
+        }
+
+        @Override
+        public String toString() {
+            return this.title;
         }
     }
 
