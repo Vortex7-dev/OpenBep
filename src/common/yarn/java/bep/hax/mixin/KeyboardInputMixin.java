@@ -5,6 +5,7 @@ import bep.hax.accessor.InputAccessor;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.modules.MountFly;
 import bep.hax.util.VelocityFreeze;
+import bep.hax.util.InputJumpOverride;
 import net.minecraft.util.PlayerInput;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.input.Input;
@@ -39,6 +40,17 @@ public abstract class KeyboardInputMixin {
     private void bephax$settleForInventoryClick(CallbackInfo ci) {
         if ((Object)this == MinecraftClient.getInstance().player) {
             BaritoneInputSupport.afterTick(this.input);
+            Boolean jumpOverride = InputJumpOverride.get();
+            if (jumpOverride != null && this.input.playerInput != null) {
+                PlayerInput keys = this.input.playerInput;
+                boolean jump = jumpOverride;
+                if (keys.jump() != jump) {
+                    this.input.playerInput = new PlayerInput(
+                        keys.forward(), keys.backward(), keys.left(), keys.right(), jump, keys.sneak(), keys.sprint()
+                    );
+                }
+            }
+
             boolean settle = DeepSwapManager.getInstance().consumeSettle();
             if (!MountFly.drivesVehicle()) {
                 if (settle || VelocityFreeze.isActive()) {

@@ -6,6 +6,8 @@ import bep.hax.managers.DeepSwapManager;
 import bep.hax.util.PingTracker;
 import bep.hax.mixin.accessor.FireworkRocketEntityAccessor;
 import bep.hax.util.ChestSwapGlide;
+import bep.hax.util.ChestSwapReconciler;
+import bep.hax.util.InputJumpOverride;
 import bep.hax.util.FlightPathClearance;
 import bep.hax.util.GrimFireworkCharge;
 import bep.hax.util.Lang;
@@ -24,7 +26,9 @@ import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.meteor.ActiveModulesChangedEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Send;
+import meteordevelopment.meteorclient.events.entity.player.InteractBlockEvent;
 import meteordevelopment.meteorclient.events.world.ParticleEvent;
+import meteordevelopment.meteorclient.events.world.PlaySoundEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
 import meteordevelopment.meteorclient.settings.Setting;
@@ -32,11 +36,14 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
+import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.meteorclient.systems.modules.render.Freecam;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.util.Hand;
 import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.projectile.FireworkRocketEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -95,8 +102,7 @@ public class ControlFly extends Module {
                     .defaultValue(-1.25)
                     .min(-10.0)
                     .max(10.0)
-                    .sliderRange(-10.0, 10.0)
-                    .visible(() -> this.hoverMode.get() == ControlFly.HoverMode.FLIP_FLOP))
+                    .sliderRange(-10.0, 10.0))
                 .build()
         );
     private final Setting<Double> upAngle = this.sgGeneral
@@ -135,6 +141,34 @@ public class ControlFly extends Module {
             ((Builder)((Builder)((Builder)new Builder().name("hide-rocket-particles"))
                         .description("Hide firework rocket particles including launch and trail effects."))
                     .defaultValue(true))
+                .build()
+        );
+    private final Setting<Boolean> antiWaste = this.sgFirework
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("anti-waste"))
+                        .description("A right-click on a block while holding a rocket launches it instead of wasting it on the ground."))
+                    .defaultValue(true))
+                .build()
+        );
+    private final Setting<Boolean> autoTakeoff = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("auto-takeoff"))
+                        .description("Deploy the elytra automatically when jumping while airborne (no double jump needed)."))
+                    .defaultValue(true))
+                .build()
+        );
+    private final Setting<Boolean> responsiveDescend = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("responsive-descend"))
+                        .description("While sneaking with a movement key, descend along your look pitch instead of the fixed down-angle."))
+                    .defaultValue(false))
+                .build()
+        );
+    private final Setting<Boolean> fallChestplate = this.sgGeneral
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("fall-chestplate"))
+                        .description("While sneaking and falling near another player, swap a chestplate you hold onto your chest."))
+                    .defaultValue(false))
                 .build()
         );
     private final Setting<ControlFly.Refire> refire = this.sgFirework
@@ -317,6 +351,13 @@ public class ControlFly extends Module {
                     .defaultValue(false))
                 .build()
         );
+    private final Setting<Boolean> muteElytraSound = this.sgChestSwap
+        .add(
+            ((Builder)((Builder)((Builder)new Builder().name("mute-elytra-sound"))
+                        .description("Silence armour equip sounds while the chest swap runs."))
+                    .defaultValue(true))
+                .build()
+        );
     private final ChestSwapGlide glideSwap = new ChestSwapGlide(this, BepSettings::chestSwapInterval, this::flightContext);
     private int debugTicks = 0;
     private ElytraBounce elytraBounce;
@@ -354,6 +395,18 @@ public class ControlFly extends Module {
     private int recentSetbacks = 0;
     private int ticksSinceSetback = 0;
     private int reparkCooldown = 0;
+    private double parkLastX;
+    private double parkLastZ;
+    private int parkDriftTicks = 0;
+    private int takeoffTicks = 0;
+    private int takeoffPhase = 0;
+    private boolean lastTickLiquid = false;
+    private int fallChestCooldown = 0;
+    private boolean fallChestActive = false;
+    private static final int PARK_DRIFT_LIMIT = 4;
+    private static final double PARK_DRIFT = 0.03;
+    private static final double HOVER_VY_GAIN = 100.0;
+    private static final double HOVER_PITCH_LIMIT = 10.0;
     private boolean boostToggledByUs = false;
     private boolean boostFromPitch40 = false;
     private static final double FIREWORK_TERMINAL_SPEED = 1.7;
@@ -443,12 +496,19 @@ public class ControlFly extends Module {
         this.windowGraceTicks = 0;
         this.clickBlockedTicks = 0;
         this.ticksSinceFirework = 100;
+        this.takeoffTicks = 0;
+        this.takeoffPhase = 0;
+        this.lastTickLiquid = false;
+        InputJumpOverride.clear();
         if ((Boolean)this.useBoost.get()) {
             this.enableBoost();
         }
     }
 
     public void onDeactivate() {
+        InputJumpOverride.clear();
+        this.takeoffPhase = 0;
+        this.takeoffTicks = 0;
         bep.hax.util.GroundTimer.release(this);
         this.resetFlight();
         DeepSwapManager.getInstance().restoreNow(Utils.FIREWORK_SWAP_OWNER);
@@ -457,6 +517,9 @@ public class ControlFly extends Module {
 
     @EventHandler
     private void onGameLeft(GameLeftEvent event) {
+        InputJumpOverride.clear();
+        this.takeoffPhase = 0;
+        this.takeoffTicks = 0;
         this.resetFlight();
     }
 
@@ -591,6 +654,19 @@ public class ControlFly extends Module {
                     this.ticksSinceFirework = 100;
                 }
 
+                if (this.fallChestCooldown > 0) {
+                    this.fallChestCooldown--;
+                }
+
+                if (this.mc.player.isAlive()) {
+                    this.tickFallChestplate();
+                    this.tickTakeoffJump();
+
+                    if (!this.mc.player.isGliding()) {
+                        this.tryAutoTakeoff();
+                    }
+                }
+
                 if (this.mc.player.isAlive() && !this.mc.player.hasVehicle() && this.mc.player.isGliding()) {
                     this.ticksSinceFirework++;
                     if (this.fireworkRetryTicks > 0) {
@@ -668,6 +744,16 @@ public class ControlFly extends Module {
                                     this.clearPark();
                                     this.recentSetbacks = 0;
                                 } else if (this.frozen) {
+                                    if (this.parkDrifting()) {
+                                        // The park only rewrites the client position: a real
+                                        // drift above the movement threshold is still
+                                        // simulated server-side, so brake instead of holding.
+                                        this.clearPark();
+                                        this.reparkCooldown = 20;
+                                        RotationUtils.getInstance().setRotationFullInstant(this, 0, this.antiDriftYaw(), this.hoverServoPitch());
+                                        return;
+                                    }
+
                                     if (this.reanchor) {
                                         this.reanchor = false;
                                         this.wirePos = this.mc.player.getPos();
@@ -835,6 +921,25 @@ public class ControlFly extends Module {
         }
     }
 
+    private boolean parkDrifting() {
+        double x = this.mc.player.getX();
+        double z = this.mc.player.getZ();
+        // A setback teleports the player: that jump is not drift, and the park
+        // reanchors on the new position instead of being torn down.
+        if (this.reanchor || this.passMovePackets.get() > 0) {
+            this.parkLastX = x;
+            this.parkLastZ = z;
+            this.parkDriftTicks = 0;
+            return false;
+        }
+
+        double moved = Math.hypot(x - this.parkLastX, z - this.parkLastZ);
+        this.parkLastX = x;
+        this.parkLastZ = z;
+        this.parkDriftTicks = moved > PARK_DRIFT ? this.parkDriftTicks + 1 : 0;
+        return this.parkDriftTicks > PARK_DRIFT_LIMIT;
+    }
+
     private boolean parkPinned() {
         return this.frozen
             && this.idleHovering
@@ -888,7 +993,11 @@ public class ControlFly extends Module {
     }
 
     private boolean clearOfTerrain() {
-        return this.mc.world.isBlockSpaceEmpty(this.mc.player, this.mc.player.getBoundingBox().expand(4.0));
+        // 1 block of clearance, not 4: a block 2-4 blocks away cannot be hit while
+        // hovering (the park only advances by the resting glide step, a few
+        // millimetres per tick), and a 4-block keep-out is what forced FREEZE to
+        // fall back to the drifting hover whenever the player stopped near the ground.
+        return this.mc.world.isBlockSpaceEmpty(this.mc.player, this.mc.player.getBoundingBox().expand(1.0));
     }
 
     private boolean gliderNearlySpent() {
@@ -1174,6 +1283,9 @@ public class ControlFly extends Module {
                     this.idleHovering = true;
                     double x = this.mc.player.getX();
                     double z = this.mc.player.getZ();
+                    this.parkLastX = x;
+                    this.parkLastZ = z;
+                    this.parkDriftTicks = 0;
                     this.prevActualX = x;
                     this.prevActualZ = z;
                     this.smoothX = x;
@@ -1202,12 +1314,8 @@ public class ControlFly extends Module {
                             this.pendingStep = null;
                             this.clearOwnAim();
                             RotationUtils.getInstance().keepWireFresh();
-                        } else if (this.flipFlop) {
-                            this.flipFlop = false;
-                            RotationUtils.getInstance().setRotationFullInstant(this, 0, 0.0F, 0.0F);
                         } else {
-                            this.flipFlop = true;
-                            RotationUtils.getInstance().setRotationFullInstant(this, 0, 180.0F, 0.0F);
+                            RotationUtils.getInstance().setRotationFullInstant(this, 0, this.antiDriftYaw(), this.hoverServoPitch());
                         }
 
                         return;
@@ -1222,14 +1330,9 @@ public class ControlFly extends Module {
                 if (this.mc.options.useKey.isPressed()) {
                     RotationUtils.getInstance().setRotationFullInstant(this, 0, this.mc.player.getYaw(), this.mc.player.getPitch());
                 } else {
-                    float idlePitch = ((Double)this.hoverPitch.get()).floatValue();
-                    if (this.flipFlop) {
-                        this.flipFlop = false;
-                        RotationUtils.getInstance().setRotationFullInstant(this, 0, 0.0F, idlePitch);
-                    } else {
-                        this.flipFlop = true;
-                        RotationUtils.getInstance().setRotationFullInstant(this, 0, 180.0F, idlePitch);
-                    }
+                    // The pitch sent before is what the server predicts; injecting a
+                    // different idle pitch would desync the glide (syncMovement=true).
+                    RotationUtils.getInstance().setRotationFullInstant(this, 0, this.antiDriftYaw(), this.hoverServoPitch());
                 }
             }
         } else if (!this.frozen || TickPacer.clientTick() > this.lastWirePosTick + 1) {
@@ -1249,7 +1352,9 @@ public class ControlFly extends Module {
             } else {
                 rot = this.getYawPitch(vec);
                 if (sneakHeld) {
-                    rot[1] = ((Double)this.downAngle.get()).floatValue();
+                    rot[1] = (Boolean)this.responsiveDescend.get()
+                        ? MathHelper.clamp(this.mc.player.getPitch(), 0.0F, 90.0F)
+                        : ((Double)this.downAngle.get()).floatValue();
                 } else if (jumpHeld) {
                     rot[1] = -((Double)this.upAngle.get()).floatValue();
                 }
@@ -1269,6 +1374,184 @@ public class ControlFly extends Module {
                 }
             }
         }
+    }
+
+    // Yaw that opposes the current horizontal drift, so the glide's own 10%-per-tick
+    // convergence pulls the player to a stop. Steering is fully predicted by the
+    // server (it sees the look we send), unlike writing the velocity, which Grim
+    // only accepts while a firework is boosting. Falls back to the player's yaw
+    // when the drift is negligible.
+    // Altitude servo for the idle hover: the plain hover pitch is open-loop, so
+    // with a rocket attached the player kept climbing and without one kept
+    // sinking. Pitch is nudged against the measured vertical velocity (clamped
+    // around hover-pitch), which the server predicts from the look we send, so
+    // nothing is desynced.
+    private float hoverServoPitch() {
+        double base = (Double)this.hoverPitch.get();
+        double vy = this.mc.player.getVelocity().y;
+        return (float)Math.max(
+            base - HOVER_PITCH_LIMIT, Math.min(base + HOVER_PITCH_LIMIT, base + HOVER_VY_GAIN * vy)
+        );
+    }
+
+    private float antiDriftYaw() {
+        Vec3d velocity = this.mc.player.getVelocity();
+        double horizontal = velocity.horizontalLength();
+        if (horizontal <= 0.05) {
+            return this.mc.player.getYaw();
+        } else {
+            return (float)Math.toDegrees(Math.atan2(velocity.x, -velocity.z));
+        }
+    }
+
+    @EventHandler
+    private void onInteractBlock(InteractBlockEvent event) {
+        if ((Boolean)this.antiWaste.get()
+            && this.isActive()
+            && this.mc.player != null
+            && this.mc.player.isGliding()
+            && this.mc.player.getStackInHand(event.hand).isOf(Items.FIREWORK_ROCKET)) {
+            event.cancel();
+            this.lightRocket(event.hand);
+        }
+    }
+
+    @EventHandler
+    private void onPlaySound(PlaySoundEvent event) {
+        if ((Boolean)this.muteElytraSound.get() && this.isActive() && this.glideSwap.isEngaged() && event.sound != null) {
+            String key = event.sound.getId().toString();
+            if (key.contains("item.armor.equip") || key.contains("item.elytra.flying")) {
+                event.cancel();
+            }
+        }
+    }
+
+    // Takeoff must look like the vanilla double jump to the anticheat: one tick with
+    // jump released, then one tick with jump pressed. Vanilla's ClientPlayerEntity.tickMovement
+    // then calls checkGliding() and sends the single START_FALL_FLYING packet, so Grim's
+    // ElytraInput check and input-sync prediction stay happy. Sending the packet ourselves
+    // while jump is held is flagged as "no release".
+    private void tickTakeoffJump() {
+        switch (this.takeoffPhase) {
+            case 1:
+                InputJumpOverride.set(Boolean.FALSE);
+                this.takeoffPhase = 2;
+                break;
+            case 2:
+                InputJumpOverride.set(Boolean.TRUE);
+                this.takeoffPhase = 3;
+                break;
+            case 3:
+                InputJumpOverride.set(Boolean.FALSE);
+                this.takeoffPhase = 0;
+                break;
+            default:
+                InputJumpOverride.clear();
+        }
+    }
+
+    private void tryAutoTakeoff() {
+        if (this.mc.player == null) {
+            return;
+        }
+
+        boolean liquid = this.mc.player.isTouchingWater() || this.mc.player.isInLava();
+        boolean wasLiquid = this.lastTickLiquid;
+        this.lastTickLiquid = liquid;
+        if (!(Boolean)this.autoTakeoff.get()
+            || this.mc.getNetworkHandler() == null
+            || this.takeoffPhase != 0
+            || liquid
+            || wasLiquid
+            || this.mc.player.isOnGround()
+            || this.mc.player.hasVehicle()
+            || this.mc.player.hasStatusEffect(StatusEffects.LEVITATION)
+            || this.mc.player.isClimbing()
+            || this.mc.player.isSpectator()
+            || !this.usableElytra()
+            || this.hasCollisionBelow()
+            || !ChestSwapGlide.rawJumpDown()) {
+            this.takeoffTicks = 0;
+            return;
+        }
+
+        if (++this.takeoffTicks >= 2) {
+            this.takeoffTicks = 0;
+            this.takeoffPhase = 1;
+        }
+    }
+
+    private boolean usableElytra() {
+        ItemStack chest = this.mc.player.getEquippedStack(EquipmentSlot.CHEST);
+        return chest.isOf(Items.ELYTRA) && (!chest.isDamageable() || chest.getDamage() < chest.getMaxDamage() - 1);
+    }
+
+    private boolean hasCollisionBelow() {
+        return !this.mc.world.isSpaceEmpty(this.mc.player, this.mc.player.getBoundingBox().stretch(0.0, -0.1, 0.0));
+    }
+
+    private void tickFallChestplate() {
+        if ((Boolean)this.fallChestplate.get()
+            && this.mc.player != null
+            && this.mc.world != null
+            && this.fallChestCooldown <= 0
+            && !this.glideSwap.isEngaged()
+            && !ChestSwapGlide.ownsChestSlot()
+            && ChestSwapReconciler.get().ready()) {
+            ItemStack chest = this.mc.player.getEquippedStack(EquipmentSlot.CHEST);
+            if (chest.isOf(Items.ELYTRA)) {
+                this.fallChestActive = false;
+                boolean falling = this.mc.options.sneakKey.isPressed() && !this.mc.player.isOnGround() && this.mc.player.getVelocity().y < 0.0;
+                if (falling && this.nearPlayerThreat()) {
+                    Hand hand = this.swapHandHolding(true);
+                    if (hand != null) {
+                        ChestSwapReconciler.get().swap(hand, message -> this.warning(message, new Object[0]));
+                        this.fallChestActive = true;
+                        this.fallChestCooldown = 10;
+                    }
+                }
+            } else if (this.fallChestActive && (this.mc.player.isOnGround() || !this.nearPlayerThreat())) {
+                Hand hand = this.swapHandHolding(false);
+                if (hand != null) {
+                    ChestSwapReconciler.get().swap(hand, message -> this.warning(message, new Object[0]));
+                    this.fallChestActive = false;
+                    this.fallChestCooldown = 10;
+                }
+            }
+        }
+    }
+
+    private Hand swapHandHolding(boolean chestplate) {
+        for (Hand hand : new Hand[]{Hand.MAIN_HAND, Hand.OFF_HAND}) {
+            ItemStack stack = this.mc.player.getStackInHand(hand);
+            boolean match = chestplate
+                ? !stack.isEmpty() && !stack.isOf(Items.ELYTRA) && ChestSwapReconciler.canEquip(stack)
+                : stack.isOf(Items.ELYTRA);
+            if (match && ChestSwapReconciler.canSwap(hand)) {
+                return hand;
+            }
+        }
+
+        return null;
+    }
+
+    private boolean nearPlayerThreat() {
+        for (AbstractClientPlayerEntity other : this.mc.world.getPlayers()) {
+            if (other == this.mc.player || Friends.get().isFriend(other)) {
+                continue;
+            }
+
+            if (other.getY() > this.mc.player.getY() + 0.1) {
+                continue;
+            }
+
+            if (Math.hypot(other.getX() - this.mc.player.getX(), other.getZ() - this.mc.player.getZ()) <= 5.0
+                && Math.abs(other.getY() - this.mc.player.getY()) <= 15.0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private float porpoisePitch(float yaw, float keyPitch) {
