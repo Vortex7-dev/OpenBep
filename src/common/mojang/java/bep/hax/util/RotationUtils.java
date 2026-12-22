@@ -24,6 +24,8 @@ public class RotationUtils {
     public static final double DEFAULT_TURN_SPEED = 45.0;
     public static final double DEFAULT_ALIGN_EPS = 2.0;
     public static final int DEFAULT_DECAY_TICKS = 4;
+    /** Ticks a silent aim is held after the action before the camera comes back. */
+    public static final int KEEP_TICKS = 2;
     public static final double DECAY_TURN_SPEED = 80.0;
     private float serverYaw = 0.0F;
     private float serverPitch = 0.0F;
@@ -36,6 +38,15 @@ public class RotationUtils {
     private static final float WIRE_NUDGE = 0.01F;
     private int wireFreshTicks = 0;
     private float wireNudge = 0.0F;
+    /** Smallest aim change Grim accepts between two looks: below it, AimDuplicateLook and DuplicateRotPlace flag. */
+    private static final float MIN_AIM_DELTA = 0.05F;
+    /** Below this the requested aim is the one already held: rewriting it would only put a sub-pixel look on the wire. */
+    private static final float SAME_AIM_EPS = 0.1F;
+    /**
+     * Ticks a held aim survives once it has caught up with its target, before its owner is released. Every
+     * absolute request refreshes it ({@link #KEEP_TICKS}); lattice offsets carry their own
+     * {@link #offsetKeepTicks} instead. Repeating the same aim inside this window costs nothing on the wire.
+     */
     private int keepTicks = 0;
     private boolean decaying = false;
     private int decayTicks = 0;
@@ -171,7 +182,9 @@ public class RotationUtils {
         if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             if (this.wireFreshTicks > 0) {
                 this.wireFreshTicks--;
-                this.wireNudge = this.wireNudge > 0.0F ? -0.01F : 0.01F;
+                // One mouse dot, not a fixed 0.01: Grim's AimProcessor derives the player's sensitivity from the
+                // deltas it samples (AimProcessor.java:40-53), and a look off that grid is not one a mouse can make.
+                this.wireNudge = this.wireNudge > 0.0F ? -this.quantum : this.quantum;
             } else {
                 this.wireNudge = 0.0F;
             }
@@ -193,7 +206,7 @@ public class RotationUtils {
                     }
 
                     boolean ease = !this.direct || this.decaying;
-                    double maxStep = this.decaying ? Math.min(this.turnSpeed, 80.0) : this.turnSpeed;
+                    double maxStep = this.decaying ? Math.min(this.turnSpeed, DECAY_TURN_SPEED) : this.turnSpeed;
                     double frac = 0.55 + 0.3 * this.random.nextDouble();
                     double yawRemaining = Mth.wrapDegrees(this.finalYaw - this.currentYaw);
                     double yawStep = Mth.clamp(ease ? yawRemaining * frac : yawRemaining, -maxStep, maxStep);
@@ -233,16 +246,16 @@ public class RotationUtils {
                     this.ownerPriority = 0;
                 }
             } else if (this.decaying) {
-                if (this.decayTicks-- <= 0 || this.alignedNow(2.0)) {
+                if (this.decayTicks-- <= 0 || this.alignedNow(DEFAULT_ALIGN_EPS)) {
                     this.clearAll();
                 }
-            } else if (this.alignedNow(2.0)) {
+            } else if (this.alignedNow(DEFAULT_ALIGN_EPS)) {
                 if (this.keepTicks > 0) {
                     this.keepTicks--;
                 } else {
                     this.decaying = true;
                     this.syncMovement = false;
-                    this.decayTicks = 4;
+                    this.decayTicks = DEFAULT_DECAY_TICKS;
                     this.decayOwner = this.owner;
                     this.owner = null;
                     this.ownerPriority = 0;
@@ -305,15 +318,19 @@ public class RotationUtils {
     public boolean setRotationSilentInstant(Object owner, int priority, float yaw, float pitch) {
         if (!this.claim(owner, priority)) {
             return false;
+        } else if (this.holdsAim(yaw, pitch)) {
+            this.keepTicks = KEEP_TICKS;
+            this.syncMovement = false;
+            return true;
         } else {
             yaw = this.shortestYaw(yaw);
             this.finalYaw = yaw;
-            this.finalPitch = Mth.clamp(pitch, -90.0F, 90.0F);
+            this.finalPitch = Mth.clamp(this.varyAimPitch(yaw, pitch), -90.0F, 90.0F);
             this.currentYaw = yaw;
             this.currentPitch = this.finalPitch;
             this.turnSpeed = 45.0;
             this.syncMovement = false;
-            this.keepTicks = 2;
+            this.keepTicks = KEEP_TICKS;
             this.decaying = false;
             this.offsetK = null;
             this.offsetKeepTicks = 0;
@@ -332,12 +349,37 @@ public class RotationUtils {
             this.currentPitch = Mth.clamp(pitch, -90.0F, 90.0F);
             this.turnSpeed = 45.0;
             this.syncMovement = true;
-            this.keepTicks = 2;
+            this.keepTicks = KEEP_TICKS;
             this.decaying = false;
             this.offsetK = null;
             this.offsetKeepTicks = 0;
             return true;
         }
+    }
+
+    /**
+     * True when the aim being requested is the one already held, jitter included: nothing to put on the wire, so
+     * the caller only needs its hold refreshed. Anything beyond {@link #SAME_AIM_EPS} is a real change.
+     */
+    private boolean holdsAim(float yaw, float pitch) {
+        if (this.decaying || this.direct || this.offsetK != null || !this.isRotating() || !this.alignedNow(SAME_AIM_EPS)) {
+            return false;
+        } else {
+            float aim = this.shortestYaw(yaw);
+            return Math.abs(Mth.wrapDegrees(aim - this.currentYaw)) <= SAME_AIM_EPS
+                && Math.abs(this.varyAimPitch(aim, pitch) - this.currentPitch) <= SAME_AIM_EPS;
+        }
+    }
+
+    /**
+     * Offsets a pitch by a step derived from the aim itself, so two different blocks get different looks while the
+     * same block keeps the same one: an aim that does not move must not put a sub-pixel look on the wire
+     * ({@link #setRotationSilentInstant} then keeps the held aim as is). Yaw is left exact: the face and ray checks
+     * downstream depend on it.
+     */
+    public float varyAimPitch(float yaw, float pitch) {
+        int step = (int)Math.floor(Math.abs(yaw) * 7.0 + Math.abs(pitch) * 3.0) & 3;
+        return Mth.clamp(pitch + step * MIN_AIM_DELTA, -90.0F, 90.0F);
     }
 
     private float shortestYaw(float yaw) {
@@ -361,7 +403,7 @@ public class RotationUtils {
             this.finalPitch = pitch;
             this.turnSpeed = turnSpeed;
             this.syncMovement = sync;
-            this.keepTicks = 2;
+            this.keepTicks = KEEP_TICKS;
             this.decaying = false;
             this.offsetK = null;
             this.offsetKeepTicks = 0;

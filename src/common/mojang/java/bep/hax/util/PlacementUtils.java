@@ -35,6 +35,7 @@ import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -206,6 +207,12 @@ public class PlacementUtils {
             Vec3 eye = MeteorClient.mc.player.getEyePosition();
             BlockHitResult best = null;
             double bestDist = Double.MAX_VALUE;
+            BlockHitResult bestAimed = null;
+            double bestAimedDist = Double.MAX_VALUE;
+            BlockHitResult bestSeen = null;
+            double bestSeenDist = Double.MAX_VALUE;
+            boolean preferSeen = BepSettings.placeOnHeldLook();
+            RotationUtils rot = RotationUtils.getInstance();
 
             List<Direction> strictAllowed = StrictDirection.getMode() == StrictDirection.Mode.OFF ? null : StrictDirection.allowed(pos);
 
@@ -224,15 +231,33 @@ public class PlacementUtils {
                     Vec3 hitVec = Vec3.atCenterOf(neighbor).add(normal.scale(0.5));
                     if (!(eye.subtract(hitVec).dot(normal) <= 0.0)) {
                         double dist = eye.distanceToSqr(hitVec);
-                        if (!(dist > reach * reach) && dist < bestDist) {
-                            bestDist = dist;
-                            best = new BlockHitResult(hitVec, side, neighbor, false);
+                        if (!(dist > reach * reach)) {
+                            BlockHitResult hit = new BlockHitResult(hitVec, side, neighbor, false);
+                            if (dist < bestDist) {
+                                bestDist = dist;
+                                best = hit;
+                            }
+
+                            if (preferSeen) {
+                                float[] aim = RotationUtils.getRotationsTo(eye, hitVec);
+                                boolean onAim = Math.abs(Mth.wrapDegrees(aim[0] - rot.getServerYaw())) <= RotationUtils.DEFAULT_ALIGN_EPS
+                                    && Math.abs(aim[1] - rot.getServerPitch()) <= RotationUtils.DEFAULT_ALIGN_EPS;
+                                if (onAim) {
+                                    if (dist < bestAimedDist) {
+                                        bestAimedDist = dist;
+                                        bestAimed = hit;
+                                    }
+                                } else if (dist < bestSeenDist && GrimUtils.sentAimHitsBlock(neighbor, reach)) {
+                                    bestSeenDist = dist;
+                                    bestSeen = hit;
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            return best;
+            return bestAimed != null ? bestAimed : bestSeen != null ? bestSeen : best;
         } else {
             return null;
         }
