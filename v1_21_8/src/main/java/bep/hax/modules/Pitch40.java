@@ -42,14 +42,6 @@ import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class Pitch40 extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
-    private final Setting<Boolean> groundTimer = this.sgGeneral
-        .add(
-            new meteordevelopment.meteorclient.settings.BoolSetting.Builder().name("ground-timer")
-                .description("9b9t bypass: x4 timer while on the ground, 1.0 in the air.")
-                .defaultValue(true)
-                .onChanged(value -> bep.hax.util.GroundTimer.set(this, (Boolean)value && this.isActive()))
-                .build()
-        );
     private final SettingGroup sgRockets = this.settings.createGroup("Rockets");
     private final SettingGroup sgRecast = this.settings.createGroup("Auto Recast");
     private final SettingGroup sgChestSwap = this.settings.createGroup("Chest Swap");
@@ -564,7 +556,6 @@ public class Pitch40 extends Module {
     }
 
     public void onActivate() {
-        bep.hax.util.GroundTimer.set(this, (Boolean)this.groundTimer.get());
         Module fly = this.getElytraFly();
         Setting<ElytraFlightModes> mode = this.getElytraFlyMode();
         if (fly != null && mode != null) {
@@ -608,7 +599,6 @@ public class Pitch40 extends Module {
     }
 
     public void onDeactivate() {
-        bep.hax.util.GroundTimer.release(this);
         this.restoreBounds();
         Module fly = this.getElytraFly();
         if (fly != null) {

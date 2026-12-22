@@ -68,14 +68,6 @@ import meteordevelopment.meteorclient.settings.IntSetting;
 public class ControlFly extends Module {
     public static ControlFly INSTANCE;
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
-    private final Setting<Boolean> groundTimer = this.sgGeneral
-        .add(
-            new meteordevelopment.meteorclient.settings.BoolSetting.Builder().name("ground-timer")
-                .description("9b9t bypass: x4 timer while on the ground, 1.0 in the air.")
-                .defaultValue(true)
-                .onChanged(value -> bep.hax.util.GroundTimer.set(this, (Boolean)value && this.isActive()))
-                .build()
-        );
     private final SettingGroup sgFirework = this.settings.createGroup("Firework");
     private final SettingGroup sgChestSwap = this.settings.createGroup("Chest Swap");
     private final Setting<Boolean> autoFirework = this.sgGeneral
@@ -480,7 +472,6 @@ public class ControlFly extends Module {
     }
 
     public void onActivate() {
-        bep.hax.util.GroundTimer.set(this, (Boolean)this.groundTimer.get());
         this.resetFlight();
         this.flipFlop = false;
         this.idleHovering = false;
@@ -509,7 +500,6 @@ public class ControlFly extends Module {
         InputJumpOverride.clear();
         this.takeoffPhase = 0;
         this.takeoffTicks = 0;
-        bep.hax.util.GroundTimer.release(this);
         this.resetFlight();
         DeepSwapManager.getInstance().restoreNow(Utils.FIREWORK_SWAP_OWNER);
         this.disableBoost();

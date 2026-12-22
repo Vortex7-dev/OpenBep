@@ -70,14 +70,6 @@ import meteordevelopment.meteorclient.settings.IntSetting;
 
 public class TridentFly extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
-    private final Setting<Boolean> groundTimer = this.sgGeneral
-        .add(
-            new meteordevelopment.meteorclient.settings.BoolSetting.Builder().name("ground-timer")
-                .description("9b9t bypass: x4 timer while on the ground, 1.0 in the air.")
-                .defaultValue(true)
-                .onChanged(value -> bep.hax.util.GroundTimer.set(this, (Boolean)value && this.isActive()))
-                .build()
-        );
     private final SettingGroup sgSteering = this.settings.createGroup("Steering");
     private final Setting<Boolean> useTrick = this.sgGeneral
         .add(
@@ -537,7 +529,6 @@ public class TridentFly extends Module {
     }
 
     public void onActivate() {
-        bep.hax.util.GroundTimer.set(this, (Boolean)this.groundTimer.get());
         this.stopForceForward();
         this.charge.clear();
         this.ticks = 0;
@@ -568,7 +559,6 @@ public class TridentFly extends Module {
     }
 
     public void onDeactivate() {
-        bep.hax.util.GroundTimer.release(this);
         this.wasWet = false;
         this.stopForceForward();
         if (this.charge.active() && this.mc.player != null && this.mc.getNetworkHandler() != null) {

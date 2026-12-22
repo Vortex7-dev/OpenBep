@@ -38,14 +38,6 @@ public class GrimEntityBoost extends Module {
     private static final double GLIDE_VERTICAL = 0.05;
     private static final double ISSUE_VALUE = 0.06;
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
-    private final Setting<Boolean> groundTimer = this.sgGeneral
-        .add(
-            new meteordevelopment.meteorclient.settings.BoolSetting.Builder().name("ground-timer")
-                .description("9b9t bypass: x4 timer while on the ground, 1.0 in the air.")
-                .defaultValue(true)
-                .onChanged(value -> bep.hax.util.GroundTimer.set(this, (Boolean)value && this.isActive()))
-                .build()
-        );
     private final SettingGroup sgSafety = this.settings.createGroup("Safety");
     private final Setting<GrimEntityBoost.Mode> mode = this.sgGeneral
         .add(
@@ -119,7 +111,6 @@ public class GrimEntityBoost extends Module {
     }
 
     public void onActivate() {
-        bep.hax.util.GroundTimer.set(this, (Boolean)this.groundTimer.get());
         this.resetContact();
         this.correctionReceived.set(false);
         this.debugTicks = 0;
@@ -129,7 +120,6 @@ public class GrimEntityBoost extends Module {
     }
 
     public void onDeactivate() {
-        bep.hax.util.GroundTimer.release(this);
         this.resetContact();
         this.trackedPlayer = this.trackedWorld = null;
         this.correctionReceived.set(false);
