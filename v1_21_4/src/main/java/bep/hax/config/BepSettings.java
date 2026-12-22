@@ -40,15 +40,6 @@ public class BepSettings {
     public static Setting<Integer> placeDelay = ((IntSetting.Builder)new IntSetting.Builder()
             .defaultValue(1))
         .build();
-    public static Setting<Integer> limiterFillers = ((IntSetting.Builder)new IntSetting.Builder()
-            .defaultValue(9))
-        .build();
-    public static Setting<Integer> limiterWindow = ((IntSetting.Builder)new IntSetting.Builder()
-            .defaultValue(450))
-        .build();
-    public static Setting<Integer> limiterChain = ((IntSetting.Builder)new IntSetting.Builder()
-            .defaultValue(4))
-        .build();
     public static Setting<Integer> containerOpenDelay = ((IntSetting.Builder)new IntSetting.Builder()
             .defaultValue(10))
         .build();
@@ -143,18 +134,6 @@ public class BepSettings {
 
     public static int placeDelay() {
         return placeDelay == null ? 1 : (Integer)placeDelay.get();
-    }
-
-    public static int limiterFillers() {
-        return limiterFillers == null ? 9 : (Integer)limiterFillers.get();
-    }
-
-    public static int limiterWindow() {
-        return limiterWindow == null ? 450 : (Integer)limiterWindow.get();
-    }
-
-    public static int limiterChain() {
-        return limiterChain == null ? 4 : (Integer)limiterChain.get();
     }
 
     public static int containerOpenDelay() {
@@ -393,40 +372,6 @@ public class BepSettings {
                 .max(40)
                                     .sliderRange(0, 10)
                     .build()
-        );
-        limiterFillers = sgPlacement.add(
-            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
-                            .name("limiter-fillers"))
-                        .description(
-                            "Empty-hand clicks sent first by the limiter air place (grim-air-place and GrimScaffold). Paper allows 9 interactions per window."
-                        ))
-                    .defaultValue(9))
-                .min(1)
-                .max(20)
-                .sliderRange(1, 20)
-                .build()
-        );
-        limiterWindow = sgPlacement.add(
-            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
-                            .name("limiter-window"))
-                        .description("Milliseconds the limiter air place waits for the interaction limit to reset before the real click."))
-                    .defaultValue(450))
-                .min(300)
-                .max(1000)
-                .sliderRange(300, 1000)
-                .build()
-        );
-        limiterChain = sgPlacement.add(
-            ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
-                            .name("limiter-chain"))
-                        .description(
-                            "Most empty cells between the target of a limiter air place and a real support. Each cell costs one ghost block and one tick."
-                        ))
-                    .defaultValue(4))
-                .min(1)
-                .max(6)
-                .sliderRange(1, 6)
-                .build()
         );
         containerOpenDelay = sgContainers.add(
             ((IntSetting.Builder)((IntSetting.Builder)((IntSetting.Builder)new IntSetting.Builder()
