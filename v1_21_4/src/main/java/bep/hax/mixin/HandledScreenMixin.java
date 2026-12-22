@@ -281,8 +281,10 @@ public abstract class HandledScreenMixin extends Screen {
         }
     }
 
+    // 1.21.4 has no renderMain(): render() still draws the container, the slots and the carried
+    // stack in one method, so its tail is where 1.21.8's renderMain() tail sits.
     @Inject(
-        method = {"renderMain"},
+        method = {"render"},
         at = {@At("TAIL")}
     )
     private void bephax$afterContainer(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
