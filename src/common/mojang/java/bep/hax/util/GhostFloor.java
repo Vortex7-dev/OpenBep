@@ -21,7 +21,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundBlockChangedAckPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
-import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -31,8 +30,15 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class GhostFloor {
-    private static final float DOWN_PITCH = 89.9F;
-    private static final int FILLERS = 11;
+    /** How one ghost cell is dropped into Grim's prediction. */
+    public enum Recipe {
+        /** Same sequence for the cell and the throwaway: the second packet overwrites the first list, so the cell stays in Grim's world. */
+        ORPHAN,
+        /** New sequence for each packet: the server ack reverts the cell. Diagnostic only. */
+        FRESH
+    }
+
+    private int aimStep;
     private static final int GRIM_READBACK_TICKS = 5;
     private static final int PER_CELL = 2;
     private static GhostFloor instance;
@@ -67,12 +73,17 @@ public final class GhostFloor {
 
     public void aimDown() {
         if (MeteorClient.mc.player != null) {
-            RotationUtils.getInstance().setRotationFullInstant(this, 35, MeteorClient.mc.player.getYRot(), 89.9F);
+            float pitch = 89.8F + (this.aimStep++ & 3) * 0.05F;
+            RotationUtils.getInstance().setRotationFullInstant(this, 35, MeteorClient.mc.player.getYRot(), pitch);
             this.spoofed = true;
         }
     }
 
     public GhostFloor.Result plant(BlockPos cell, double reach, LongPredicate ghostCell) {
+        return this.plant(cell, reach, ghostCell, GhostFloor.Recipe.ORPHAN);
+    }
+
+    public GhostFloor.Result plant(BlockPos cell, double reach, LongPredicate ghostCell, GhostFloor.Recipe recipe) {
         if (MeteorClient.mc.player != null
             && MeteorClient.mc.level != null
             && MeteorClient.mc.getConnection() != null
@@ -97,21 +108,14 @@ public final class GhostFloor {
                             if (this.budget < 2) {
                                 return GhostFloor.Result.NO_BUDGET;
                             } else {
-                                RotationUtils rot = RotationUtils.getInstance();
-                                float yaw = rot.getSentYaw();
-                                float pitch = rot.getSentPitch();
                                 int realSlot = SwapManager.getInstance().getServerSlot();
                                 if (realSlot < 0) {
                                     realSlot = ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot();
                                 }
 
-                                List<Packet<?>> burst = new ArrayList<>(15);
+                                List<Packet<?>> burst = new ArrayList<>(4);
                                 if (slot != realSlot) {
                                     burst.add(new ServerboundSetCarriedItemPacket(slot));
-                                }
-
-                                for (int i = 0; i < 11; i++) {
-                                    burst.add(new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, nextSequence(), yaw, pitch));
                                 }
 
                                 int sequence = nextSequence();
@@ -122,7 +126,7 @@ public final class GhostFloor {
                                     new ServerboundUseItemOnPacket(
                                         InteractionHand.MAIN_HAND,
                                         new BlockHitResult(Vec3.atCenterOf(throwaway).add(0.0, 0.5, 0.0), Direction.UP, throwaway, false),
-                                        sequence
+                                        recipe == GhostFloor.Recipe.FRESH ? nextSequence() : sequence
                                     )
                                 );
                                 if (slot != realSlot) {
