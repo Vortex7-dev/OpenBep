@@ -884,7 +884,7 @@ public class ElytraBounce extends Module {
             int x = MathHelper.floor(this.mc.player.getX() + dir.x * d);
             int z = MathHelper.floor(this.mc.player.getZ() + dir.z * d);
 
-            for (int dy = 1; dy <= clearance; dy++) {
+            for (int dy = 0; dy <= clearance; dy++) {
                 if (!this.mc.world.getBlockState(pos.set(x, base + dy, z)).isAir()) {
                     return true;
                 }
