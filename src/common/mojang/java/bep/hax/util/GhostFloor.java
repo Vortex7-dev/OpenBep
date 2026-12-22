@@ -3,6 +3,7 @@ package bep.hax.util;
 import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.LongPredicate;
 import meteordevelopment.meteorclient.MeteorClient;
@@ -347,6 +348,33 @@ public final class GhostFloor {
                 RotationUtils.getInstance().clearRotations(this);
             }
         }
+    }
+
+    /**
+     * Drops everything still in flight after a set-back: the held look, the
+     * sequences Grim may still ack, the budget of the stack it counted, and the
+     * last burst info. Hands back the last cell planted (the anchor to start
+     * from again), or null if nothing was planted. Call it from the packet
+     * handler, not the next tick: Grim has already moved the player back.
+     */
+    public BlockPos reset() {
+        this.release();
+        BlockPos anchor = this.lastCell;
+        synchronized (this.ringLock) {
+            Arrays.fill(this.ringSeq, 0);
+            this.ringHead = 0;
+            this.refused.clear();
+        }
+
+        this.budgetSlot = -1;
+        this.budget = 0;
+        this.lastPlaceTick = -1073741824;
+        this.lastCell = null;
+        this.lastThrowaway = null;
+        this.lastSequence = 0;
+        this.lastPackets = 0;
+        this.blockedWhy = "";
+        return anchor;
     }
 
     public record Refused(BlockPos cell, int sequence) {

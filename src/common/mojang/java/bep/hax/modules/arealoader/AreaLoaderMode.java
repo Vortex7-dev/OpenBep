@@ -7,6 +7,7 @@ import bep.hax.config.BepSettings;
 import bep.hax.modules.ElytraRecast;
 import bep.hax.modules.Pitch40;
 import bep.hax.modules.RocketFly;
+import bep.hax.modules.TridentFly;
 import bep.hax.util.BaritoneHelper;
 import bep.hax.util.MapUtil;
 import bep.hax.util.Utils;
@@ -55,6 +56,8 @@ public abstract class AreaLoaderMode {
     private boolean pitch40FireworkModified = false;
     private AreaLoader.OverworldFlightMode enabledOverworldMode = null;
     private boolean weEnabledPitch40 = false;
+    private boolean weEnabledTridentFly = false;
+    private boolean tridentTravel = false;
     private boolean weEnabledRocketFly = false;
     protected BlockPos currentBaritoneGoal = null;
     protected boolean baritoneElytraStarted = false;
@@ -278,6 +281,18 @@ public abstract class AreaLoaderMode {
                                 this.weEnabledRocketFly = true;
                                 this.debugInfo("AreaLoader: RocketFly enabled.");
                             }
+                        } else if (this.enabledOverworldMode == AreaLoader.OverworldFlightMode.TRIDENT) {
+                            TridentFly tridentFly = (TridentFly)Modules.get().get(TridentFly.class);
+                            if (tridentFly != null) {
+                                if (!tridentFly.isActive()) {
+                                    tridentFly.toggle();
+                                    this.weEnabledTridentFly = true;
+                                    this.debugInfo("AreaLoader: TridentFly enabled.");
+                                }
+
+                                tridentFly.startTravel();
+                                this.tridentTravel = true;
+                            }
                         }
                     }
                 }
@@ -341,6 +356,21 @@ public abstract class AreaLoaderMode {
             }
 
             this.weEnabledRocketFly = false;
+        }
+
+        TridentFly tridentFly = (TridentFly)Modules.get().get(TridentFly.class);
+        if (tridentFly != null) {
+            if (this.tridentTravel) {
+                tridentFly.stopTravel();
+                this.tridentTravel = false;
+            }
+
+            if (this.weEnabledTridentFly && tridentFly.isActive()) {
+                tridentFly.toggle();
+                this.debugInfo("AreaLoader: TridentFly disabled.");
+            }
+
+            this.weEnabledTridentFly = false;
         }
     }
 
