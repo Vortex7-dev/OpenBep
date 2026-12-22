@@ -86,7 +86,6 @@ public class MountFly extends Module {
     private static final double ICE_STEP_RATE = 0.25;
     private static final double ICE_STEP_EASE = 0.5;
     private static final int ICE_CLIMB_BUCKETS = 2;
-    private static final int ICE_CLIMB_BUCKETS_STEADY = 4;
     private static final double ICE_CHUNK_EASE = 0.6;
     private static final double RIPTIDE_HOP_BOOST = 1.1;
     private static final double RIPTIDE_HOP_PUSH = 0.28;
@@ -335,6 +334,7 @@ public class MountFly extends Module {
     private int iceStepDirection;
     private String iceStatus;
     private boolean riptideHopArmed;
+    private boolean riptideHopPending;
     private long riptideHopUntil;
     private static final List<VoxelShape> NO_SHAPES = List.of();
     private AutoWalk autoWalk;
@@ -407,6 +407,7 @@ public class MountFly extends Module {
         this.riptideVelocity = Vec3d.ZERO;
         this.riptideDriving = false;
         this.riptideHopArmed = false;
+        this.riptideHopPending = false;
         this.riptideHopUntil = 0L;
         this.riptideWasWet = false;
         this.cancelRiptideCharge();
@@ -707,6 +708,17 @@ public class MountFly extends Module {
             return;
         }
 
+        // The release tick cannot place anything: SwapManager refuses a swap while that tick's
+        // release packet is in flight, so the pad and the boost land on the first clear tick.
+        if (this.riptideHopPending) {
+            this.riptideHopPending = false;
+            if (this.armRiptideHop(mount)) {
+                // The pad's friction carries the dash from here: the boost starts where the pad is.
+                this.riptideVelocity = this.riptideVelocity.multiply(RIPTIDE_HOP_BOOST);
+                mount.setVelocity(this.riptideVelocity);
+            }
+        }
+
         if (this.riptideCooldown > 0) {
             this.riptideCooldown--;
         }
@@ -792,11 +804,9 @@ public class MountFly extends Module {
         Vec3d dash = this.riptideDash(this.mc.player, tridentSlot);
         mount.setYaw(this.mc.player.getYaw());
         mount.setPitch(this.mc.player.getPitch());
-        if (this.armRiptideHop(mount)) {
-            // A hop lands on a pad of ice only the anticheat sees; the pad's friction pushes the dash on.
-            dash = dash.multiply(RIPTIDE_HOP_BOOST);
-        }
-
+        // The pad and the arm wait one tick: changing the held slot in this one cancels the trident
+        // charge server-side, and the release packet just sent is a swap conflict of its own.
+        this.riptideHopPending = true;
         mount.setVelocity(dash);
         this.riptideVelocity = dash;
         this.riptideDriving = true;
@@ -806,8 +816,8 @@ public class MountFly extends Module {
 
     /**
      * Riptide ice-hops: on a horse, donkey, mule or camel with ice in the hotbar, a level dash is
-     * pushed from a pad of ice only the anticheat sees, so the dash goes straight ahead and each hop
-     * adds a push. Climbs and descents (jump/sprint held, or a real pitch) fly as before.
+     * pushed from a pad of ice laid under the mount a tick after the release, so the server sees a
+     * support and each landing on it adds a push. Climbs and descents fly as before.
      */
     private boolean armRiptideHop(Entity mount) {
         if (!(Boolean)this.iceHops.get() || !(mount instanceof AbstractHorseEntity)) {
@@ -819,7 +829,15 @@ public class MountFly extends Module {
         boolean level = Math.abs(pitch) < 15.0
             && !this.mc.options.jumpKey.isPressed()
             && !this.mc.options.sprintKey.isPressed();
-        if (!level || this.findIceSlot() < 0) {
+        int iceSlot = this.findIceSlot();
+        if (!level || iceSlot < 0) {
+            this.riptideHopArmed = false;
+            return false;
+        }
+
+        // The pad has to exist on the server, not only in the anticheat's idea of the move: a dash
+        // from thin air is a dash the server rubber-bands back.
+        if (!this.placeIceAt(BlockPos.ofFloored(mount.getX(), mount.getY() - 0.5, mount.getZ()), iceSlot)) {
             this.riptideHopArmed = false;
             return false;
         }
@@ -902,6 +920,7 @@ public class MountFly extends Module {
     private void stopRiptide() {
         this.riptideVelocity = Vec3d.ZERO;
         this.riptideDriving = false;
+        this.riptideHopPending = false;
     }
 
     private void abortRiptide() {
@@ -1020,6 +1039,12 @@ public class MountFly extends Module {
         this.roadPending.clear();
     }
 
+    /** Ends the push as well as the road: a boat left on its last velocity carries on by itself. */
+    private void stopIceRoad(AbstractBoatEntity boat) {
+        this.iceVelocity = Vec3d.ZERO;
+        boat.setVelocity(Vec3d.ZERO);
+    }
+
     private void tickIceRoad(Entity mount) {
         if (!this.isActive() || this.mc.player == null || this.mc.world == null) {
             this.iceVelocity = Vec3d.ZERO;
@@ -1037,7 +1062,7 @@ public class MountFly extends Module {
         int iceSlot = this.findIceSlot();
         if (iceSlot < 0) {
             this.iceStatus = "no ice";
-            this.iceVelocity = Vec3d.ZERO;
+            this.stopIceRoad(boat);
             return;
         }
 
@@ -1052,6 +1077,7 @@ public class MountFly extends Module {
         if (this.isLavaAt(under)) {
             this.iceStatus = "lava";
             this.clearRoad();
+            this.stopIceRoad(boat);
             return;
         }
 
@@ -1061,6 +1087,7 @@ public class MountFly extends Module {
                 this.queueRoadCell(under);
             }
 
+            this.stopIceRoad(boat);
             return;
         }
 
@@ -1085,6 +1112,7 @@ public class MountFly extends Module {
 
         int used = this.relayRoadCells(iceSlot, budget);
         if (used < 0) {
+            this.stopIceRoad(boat);
             return;
         }
 
@@ -1132,18 +1160,16 @@ public class MountFly extends Module {
             }
         }
 
-        // The road under the next boat position, one block up or down from the current one.
+        // The road one block up or down under the cell the boat moves into next: its own column
+        // holds the boat, so a cell there is a block placed inside it.
         int nextY = MathHelper.floor(boat.getY() + 1.0E-3) - 1 + wanted;
-        BlockPos next = new BlockPos(MathHelper.floor(boat.getX()), nextY, MathHelper.floor(boat.getZ()));
+        double rad = Math.toRadians(this.iceHeading);
+        BlockPos next = new BlockPos(
+            MathHelper.floor(boat.getX() - Math.sin(rad)), nextY, MathHelper.floor(boat.getZ() + Math.cos(rad))
+        );
         if (!this.isSolidAt(next) && !this.placeIceAt(next, this.findIceSlot())) {
             this.iceStatus = "step not ready";
             return;
-        }
-
-        if (wanted > 0) {
-            // A steady climb burns four buckets, a single step two.
-            int toUse = Math.min(buckets, this.mc.options.sprintKey.isPressed() ? ICE_CLIMB_BUCKETS_STEADY : ICE_CLIMB_BUCKETS);
-            this.useWaterBuckets(toUse);
         }
 
         this.iceStepDirection = wanted;
@@ -1165,23 +1191,6 @@ public class MountFly extends Module {
         }
 
         return count;
-    }
-
-    private void useWaterBuckets(int wanted) {
-        if (this.mc.player == null) {
-            return;
-        }
-
-        PlayerInventory inventory = this.mc.player.getInventory();
-        int left = wanted;
-        for (int i = 0; i < 9 && left > 0; i++) {
-            ItemStack stack = inventory.getStack(i);
-            if (stack.isOf(Items.WATER_BUCKET)) {
-                int take = Math.min(left, stack.getCount());
-                stack.decrement(take);
-                left -= take;
-            }
-        }
     }
 
     /**
@@ -1273,15 +1282,15 @@ public class MountFly extends Module {
         int used = 0;
         for (Iterator<MountFly.IceRoadCell> it = this.roadCells.iterator(); it.hasNext() && used < budget; ) {
             MountFly.IceRoadCell cell = it.next();
-            long age = this.iceTicks - cell.sentTick();
-            if (age > ICE_CELL_EXPIRE) {
-                // The server never confirmed it: keep it forever and the deque grows all ride long.
+            if (this.iceTicks - cell.queuedTick() > ICE_CELL_EXPIRE) {
+                // Aged from the first send, so relaying cannot keep a refused cell alive: otherwise
+                // the server never confirms it and the deque grows all ride long.
                 this.roadPending.remove(cell.pos().asLong());
                 it.remove();
                 continue;
             }
 
-            if (age < ICE_RELAY_TICKS) {
+            if (this.iceTicks - cell.sentTick() < ICE_RELAY_TICKS) {
                 continue;
             }
 
@@ -1327,6 +1336,7 @@ public class MountFly extends Module {
                 BlockState state = this.mc.world.getBlockState(cell);
                 if (isLava(state)) {
                     this.clearRoad();
+                    this.stopIceRoad(boat);
                     return;
                 }
 
@@ -1637,15 +1647,22 @@ public class MountFly extends Module {
 
     private static final class IceRoadCell {
         private final BlockPos pos;
+        /** Tick the cell was first sent; it never moves, so the expiry stays anchored. */
+        private final long queuedTick;
         private long sentTick;
 
-        private IceRoadCell(BlockPos pos, long sentTick) {
+        private IceRoadCell(BlockPos pos, long tick) {
             this.pos = pos;
-            this.sentTick = sentTick;
+            this.queuedTick = tick;
+            this.sentTick = tick;
         }
 
         private BlockPos pos() {
             return this.pos;
+        }
+
+        private long queuedTick() {
+            return this.queuedTick;
         }
 
         private long sentTick() {
