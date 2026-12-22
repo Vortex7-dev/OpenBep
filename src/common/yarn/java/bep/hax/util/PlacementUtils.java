@@ -207,7 +207,13 @@ public class PlacementUtils {
             BlockHitResult best = null;
             double bestDist = Double.MAX_VALUE;
 
+            List<Direction> strictAllowed = StrictDirection.getMode() == StrictDirection.Mode.OFF ? null : StrictDirection.allowed(pos);
+
             for (Direction dir : Direction.values()) {
+                if (strictAllowed != null && !strictAllowed.contains(dir)) {
+                    continue;
+                }
+
                 BlockPos neighbor = pos.offset(dir);
                 BlockState state = MeteorClient.mc.world.getBlockState(neighbor);
                 if (!state.isReplaceable()

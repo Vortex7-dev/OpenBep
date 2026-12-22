@@ -40,6 +40,7 @@ import bep.hax.hud.SpeedKMH;
 import bep.hax.hud.TimerSpeedHud;
 import bep.hax.managers.PacketManager;
 import bep.hax.modules.AngleCalculator;
+import bep.hax.modules.AntiCheat;
 import bep.hax.modules.AntiSpawnSet;
 import bep.hax.modules.Api2b2t;
 import bep.hax.modules.AutoBreed;
@@ -231,6 +232,7 @@ public class Bep extends MeteorAddon {
             Modules.get().add(new VanityESP());
             Modules.get().add(new FlowESP());
             Modules.get().add(new CaveAirESP());
+            Modules.get().add(new AntiCheat());
             Modules.get().add(new NewChunks());
             Modules.get().add(new RotationDetector());
             Modules.get().add(new ODMob());
