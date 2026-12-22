@@ -77,6 +77,7 @@ import bep.hax.modules.LoreLocator;
 import bep.hax.modules.MapDuplicator;
 import bep.hax.modules.Miner;
 import bep.hax.modules.MountFly;
+import bep.hax.modules.NewChunks;
 import bep.hax.modules.NoHurtCam;
 import bep.hax.modules.NoJumpDelay;
 import bep.hax.modules.ODMob;
@@ -230,6 +231,7 @@ public class Bep extends MeteorAddon {
             Modules.get().add(new VanityESP());
             Modules.get().add(new FlowESP());
             Modules.get().add(new CaveAirESP());
+            Modules.get().add(new NewChunks());
             Modules.get().add(new RotationDetector());
             Modules.get().add(new ODMob());
             Modules.get().add(new AreaLoader());
