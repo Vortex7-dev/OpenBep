@@ -3,6 +3,7 @@ package bep.hax.mixin;
 import bep.hax.BaritoneInputSupport;
 import bep.hax.accessor.InputAccessor;
 import bep.hax.managers.DeepSwapManager;
+import bep.hax.modules.ElytraBounce;
 import bep.hax.modules.MountFly;
 import bep.hax.util.VelocityFreeze;
 import bep.hax.util.InputJumpOverride;
@@ -49,6 +50,17 @@ public abstract class KeyboardInputMixin {
                         keys.forward(), keys.backward(), keys.left(), keys.right(), jump, keys.sneak(), keys.sprint()
                     );
                 }
+            }
+
+            // Auto-walk has to reach the vector the local player moves by, not just the packet:
+            // Input.tick() built both from the real keys, so rewrite the keys and the matching
+            // move vector before tickMovementInput() reads them.
+            PlayerInput walked = ElytraBounce.applyAutoWalkInput(this.input.playerInput);
+            if (walked != this.input.playerInput) {
+                this.input.playerInput = walked;
+                InputAccessor movement = (InputAccessor)this.input;
+                movement.setMovementSideways((walked.left() ? 1 : 0) - (walked.right() ? 1 : 0));
+                movement.setMovementForward((walked.forward() ? 1 : 0) - (walked.backward() ? 1 : 0));
             }
 
             boolean settle = DeepSwapManager.getInstance().consumeSettle();
