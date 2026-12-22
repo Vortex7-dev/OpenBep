@@ -116,6 +116,8 @@ public abstract class CrystalAuraMixin extends Module {
     @Unique
     private static final double BEPHAX$PLACE_REACH_MARGIN = 0.05;
     @Unique
+    private static final double BEPHAX$AIM_ALIGNED_DEGREES = 0.01;
+    @Unique
     private float bephax$holdYaw;
     @Unique
     private float bephax$holdPitch;
@@ -585,7 +587,8 @@ public abstract class CrystalAuraMixin extends Module {
             && this.mc.player != null
             && this.mc.level != null
             && this.mc.getConnection() != null) {
-            Entity blocker = this.bephax$blocker(supportBlock);
+            BlockPos support = supportBlock != null ? supportBlock : result.getBlockPos();
+            Entity blocker = this.bephax$blocker(support);
             if (blocker != null && VanillaCrystalAttack.canTarget(blocker) && VanillaCrystalAttack.attack(blocker)) {
                 if (((SwingMode)this.swingMode.get()).client()) {
                     this.mc.player.swing(InteractionHand.MAIN_HAND);
@@ -595,7 +598,7 @@ public abstract class CrystalAuraMixin extends Module {
 
                 this.attacks++;
                 if (BepSettings.debug()) {
-                    this.info("Crystal Aura: broke a blocker crystal at %s.", new Object[]{supportBlock.above().toShortString()});
+                    this.info("Crystal Aura: broke a blocker crystal at %s.", new Object[]{support.above().toShortString()});
                 }
 
                 ci.cancel();
@@ -620,27 +623,20 @@ public abstract class CrystalAuraMixin extends Module {
 
                 float[] rot = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), aim);
                 RotationUtils rm = RotationUtils.getInstance();
-                // Aim and place in the same tick only when the turn fits the speed cap: past it the look
-                // would land on the server after the interaction packet, so the place waits a tick instead.
-                double speed = BepSettings.aimTurnSpeed();
-                boolean fits = Math.abs(Mth.wrapDegrees(rot[0] - rm.getServerYaw())) <= speed
-                    && Math.abs(rot[1] - rm.getServerPitch()) <= speed;
-                if (!fits) {
+                // Place in the same tick only when the look the server already holds points at the aim: a
+                // rotation set here is transmitted at the end of the tick, after the interaction packet, so
+                // any turn left to send would reach the server too late and the place would be refused.
+                boolean aligned = Math.abs(Mth.wrapDegrees(rot[0] - rm.getServerYaw())) <= BEPHAX$AIM_ALIGNED_DEGREES
+                    && Math.abs(rot[1] - rm.getServerPitch()) <= BEPHAX$AIM_ALIGNED_DEGREES;
+                if (!aligned) {
                     this.bephax$rotateTo(aim);
                     ci.cancel();
                     return;
                 }
 
-                this.bephax$holdYaw = rot[0];
-                this.bephax$holdPitch = rot[1];
-                if (!rm.setRotationSilentInstant(this, 30, rot[0], rot[1])) {
-                    ci.cancel();
-                    return;
-                }
-
-                this.bephax$holdTicks = BEPHAX$AIM_HOLD_TICKS;
+                this.bephax$refreshHold();
                 if (BepSettings.debug()) {
-                    this.info("Crystal Aura: aimed and placed in one tick at %s.", new Object[]{result.getBlockPos().toShortString()});
+                    this.info("Crystal Aura: placed on the look the server already holds at %s.", new Object[]{result.getBlockPos().toShortString()});
                 }
             }
         }

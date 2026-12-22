@@ -241,9 +241,9 @@ public class ControlFly extends Module {
         .add(
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("firework-boost"))
                             .description(
-                                "Enable RocketBoost while this module controls flight. Its amount and speed settings still apply; no speed or acceptance guarantee."
+                                "Enable RocketBoost while this module controls flight. Its amount and speed settings still apply; no speed or acceptance guarantee. Off by default: 2b2t's anticheat no longer accepts the boost."
                             ))
-                        .defaultValue(true))
+                        .defaultValue(false))
                     .onChanged(val -> {
                         if (this.isActive()) {
                             if (val) {

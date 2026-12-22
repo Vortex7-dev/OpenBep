@@ -250,7 +250,7 @@ public class ElytraMace extends Module {
                                 .description(
                                     "Turns RocketBoost on for the escape and the turn back, so their rockets climb and turn far faster. Any RocketBoost is held off from the approach to the hit: the dive is planned on vanilla glide physics."
                                 ))
-                            .defaultValue(true))
+                            .defaultValue(false))
                         .visible(() -> (Integer)this.rockets.get() > 0))
                     .onChanged(val -> {
                         if (!val) {
