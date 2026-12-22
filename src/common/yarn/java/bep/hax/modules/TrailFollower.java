@@ -330,6 +330,7 @@ public class TrailFollower extends Module {
     private boolean toggledPitch40;
     private boolean toggledRocketFly;
     private boolean toggledTridentFly;
+    private boolean travelingTridentFly;
     private boolean changedRockets;
     private boolean chunkListenerRegistered;
     private boolean warnedElytraUnavailable;
@@ -486,6 +487,7 @@ public class TrailFollower extends Module {
                             }
 
                             tridentFly.startTravel();
+                            this.travelingTridentFly = true;
                         }
                     }
                 }
@@ -547,11 +549,18 @@ public class TrailFollower extends Module {
             }
         }
 
+        if (this.travelingTridentFly) {
+            this.travelingTridentFly = false;
+            TridentFly tridentFly = (TridentFly)Modules.get().get(TridentFly.class);
+            if (tridentFly != null) {
+                tridentFly.stopTravel();
+            }
+        }
+
         if (this.toggledTridentFly) {
             this.toggledTridentFly = false;
             TridentFly tridentFly = (TridentFly)Modules.get().get(TridentFly.class);
             if (tridentFly != null && tridentFly.isActive()) {
-                tridentFly.stopTravel();
                 tridentFly.toggle();
             }
         }

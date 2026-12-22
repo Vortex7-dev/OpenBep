@@ -59,6 +59,7 @@ public abstract class AreaLoaderMode {
     private boolean weEnabledPitch40 = false;
     private boolean weEnabledRocketFly = false;
     private boolean weEnabledTridentFly = false;
+    private boolean tridentTravel = false;
     protected BlockPos currentBaritoneGoal = null;
     protected boolean baritoneElytraStarted = false;
     private long lastGoalSetTime = 0L;
@@ -291,6 +292,7 @@ public abstract class AreaLoaderMode {
                                 }
 
                                 tridentFly.startTravel();
+                                this.tridentTravel = true;
                             }
                         }
                     }
@@ -359,8 +361,12 @@ public abstract class AreaLoaderMode {
 
         TridentFly tridentFly = (TridentFly)Modules.get().get(TridentFly.class);
         if (tridentFly != null) {
-            if (this.weEnabledTridentFly && tridentFly.isActive()) {
+            if (this.tridentTravel) {
                 tridentFly.stopTravel();
+                this.tridentTravel = false;
+            }
+
+            if (this.weEnabledTridentFly && tridentFly.isActive()) {
                 tridentFly.toggle();
                 this.debugInfo("AreaLoader: TridentFly disabled.");
             }

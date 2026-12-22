@@ -1549,6 +1549,10 @@ public class WaypointFollower extends Module {
                 if (this.startFlightMode(WaypointFollower.FlightMode.TridentFly) && (Boolean)this.showChatMessages.get()) {
                     this.info("Started TridentFly for pathfinding", new Object[0]);
                 }
+            } else if (this.activeFlightMode != WaypointFollower.FlightMode.TridentFly) {
+                // Already on, started by hand: adopt it and hand it the travel overrides too.
+                this.tridentFly.startTravel();
+                this.activeFlightMode = WaypointFollower.FlightMode.TridentFly;
             }
 
             Vec3d targetPos = this.getAdjustedWaypointPos(nextWaypoint);
