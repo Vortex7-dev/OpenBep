@@ -1,5 +1,6 @@
 package bep.hax.mixin;
 
+import bep.hax.accessor.InputAccessor;
 import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.EntitySyncedDataAccessor;
 import bep.hax.modules.BepMine;
@@ -27,6 +28,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.Vec2f;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.EntityPose;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.input.Input;
@@ -154,15 +156,17 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
         return rotations.isRotating() || rotations.isWireFresh() ? rotations.getSentYaw() : original;
     }
 
-    @Inject(
-        method = {"isBlockedFromSprinting"},
-        at = {@At("HEAD")},
-        cancellable = true
+    // 1.21.4 has no PlayerEntity.isBlockedFromSprinting(): the item-use gate sits inside the
+    // two sprint decisions themselves, so it is lifted there while NoSlow allows sprinting.
+    @ModifyExpressionValue(
+        method = {"shouldStopSprinting", "canStartSprinting"},
+        at = {@At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/network/ClientPlayerEntity;isUsingItem()Z"
+        )}
     )
-    private void bephax$allowSprintWhileUsing(CallbackInfoReturnable<Boolean> cir) {
-        if (NoSlowConfigHolder.sprintWhileUsing()) {
-            cir.setReturnValue(false);
-        }
+    private boolean bephax$allowSprintWhileUsing(boolean original) {
+        return NoSlowConfigHolder.sprintWhileUsing() ? false : original;
     }
 
     @ModifyExpressionValue(
@@ -241,19 +245,34 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
         );
     }
 
-    @ModifyExpressionValue(
-        method = {"tickMovementInput"},
+    // 1.21.4 has no tickMovementInput(): the two move axes are scaled inline in tickMovement and
+    // only read in tickNewAi(). The rotation is applied right before that scaling, once
+    // KeyboardInputMixin has settled the declared keys for this tick.
+    @Inject(
+        method = {"tickMovement"},
         at = {@At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/input/Input;getMovementInput()Lnet/minecraft/util/math/Vec2f;"
+            target = "Lnet/minecraft/client/tutorial/TutorialManager;onMovement(Lnet/minecraft/client/input/Input;)V",
+            shift = At.Shift.BEFORE
         )}
     )
-    private Vec2f bephax$rotateMovementInput(Vec2f original) {
-        return RotationUtils.getInstance().rotateMovementInput(original);
+    private void bephax$rotateMovementInput(CallbackInfo ci) {
+        ClientPlayerEntity player = (ClientPlayerEntity)(Object)this;
+        if (player != MinecraftClient.getInstance().player) {
+            return;
+        }
+
+        InputAccessor clientInput = (InputAccessor)player.input;
+        Vec2f original = new Vec2f(clientInput.getMovementSideways(), clientInput.getMovementForward());
+        Vec2f rotated = RotationUtils.getInstance().rotateMovementInput(original);
+        if (rotated != original) {
+            clientInput.setMovementSideways(rotated.x);
+            clientInput.setMovementForward(rotated.y);
+        }
     }
 
     @WrapOperation(
-        method = {"tickMovement", "canStartSprinting", "shouldStopSprinting"},
+        method = {"tickMovement"},
         at = {@At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/input/Input;hasForwardMovement()Z"
@@ -261,5 +280,29 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
     )
     private boolean bephax$blockIllegalSprint(Input clientInput, Operation<Boolean> original) {
         return RotationUtils.getInstance().isSprintBlocked() ? false : (Boolean)original.call(new Object[]{clientInput});
+    }
+
+    // 1.21.4 decides both sprint transitions on the item-use and slow-down flags instead of the
+    // forward movement flag, so a blocked sprint is enforced where vanilla makes the decision.
+    @Inject(
+        method = {"canStartSprinting"},
+        at = {@At("HEAD")},
+        cancellable = true
+    )
+    private void bephax$blockIllegalSprintStart(CallbackInfoReturnable<Boolean> cir) {
+        if (RotationUtils.getInstance().isSprintBlocked()) {
+            cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(
+        method = {"shouldStopSprinting"},
+        at = {@At("HEAD")},
+        cancellable = true
+    )
+    private void bephax$blockIllegalSprintKeep(CallbackInfoReturnable<Boolean> cir) {
+        if (RotationUtils.getInstance().isSprintBlocked()) {
+            cir.setReturnValue(true);
+        }
     }
 }
