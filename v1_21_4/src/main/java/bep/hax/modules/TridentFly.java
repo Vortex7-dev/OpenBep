@@ -1656,6 +1656,11 @@ public class TridentFly extends Module {
         }
     }
 
+    /** True when a bare push packet counts on its own: rain falls here, water, dry-weather, or an older connection. */
+    public boolean pushNeedsNoPrep() {
+        return this.mc.player != null && this.mc.world != null && !this.needsBucket();
+    }
+
     public boolean pushKitReady() {
         return this.mc.player != null && this.mc.world != null && this.hotbarItems() != null;
     }

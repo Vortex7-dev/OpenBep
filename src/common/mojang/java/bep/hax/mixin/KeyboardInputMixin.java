@@ -3,6 +3,7 @@ package bep.hax.mixin;
 import bep.hax.BaritoneInputSupport;
 import bep.hax.accessor.InputAccessor;
 import bep.hax.managers.DeepSwapManager;
+import bep.hax.modules.ElytraBounce;
 import bep.hax.modules.MountFly;
 import bep.hax.util.VelocityFreeze;
 import bep.hax.util.InputJumpOverride;
@@ -10,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.phys.Vec2;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -49,6 +51,18 @@ public abstract class KeyboardInputMixin {
                         keys.forward(), keys.backward(), keys.left(), keys.right(), jump, keys.shift(), keys.sprint()
                     );
                 }
+            }
+
+            // Auto-walk has to reach the vector the local player moves by, not just the packet:
+            // KeyboardInput.tick() built both from the real keys, so rewrite the keys and the
+            // matching move vector before applyInput() reads them.
+            Input walked = ElytraBounce.applyAutoWalkInput(this.input.keyPresses);
+            if (walked != this.input.keyPresses) {
+                this.input.keyPresses = walked;
+                Vec2 walkedVector = BaritoneInputSupport.movementVector(walked);
+                InputAccessor movement = (InputAccessor)this.input;
+                movement.setMovementSideways(walkedVector.x);
+                movement.setMovementForward(walkedVector.y);
             }
 
             boolean settle = DeepSwapManager.getInstance().consumeSettle();

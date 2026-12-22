@@ -733,7 +733,7 @@ public class ElytraBounce extends Module {
                     }
 
                     if (this.walkTarget != null) {
-                        if (this.mc.player.blockPosition().distSqr(this.walkTarget) <= 4.0) {
+                        if (this.mc.player.blockPosition().distSqr(this.walkTarget) < 1.0) {
                             this.walkTarget = null;
                             this.paused = false;
                             if (BaritoneHelper.goalProcess() != null) BaritoneHelper.goalProcess().setGoal(null);
@@ -886,7 +886,7 @@ public class ElytraBounce extends Module {
             int x = Mth.floor(this.mc.player.getX() + dir.x() * d);
             int z = Mth.floor(this.mc.player.getZ() + dir.z() * d);
 
-            for (int dy = 1; dy <= clearance; dy++) {
+            for (int dy = 0; dy <= clearance; dy++) {
                 if (!this.mc.level.getBlockState(pos.set(x, base + dy, z)).isAir()) {
                     return true;
                 }
@@ -1260,7 +1260,7 @@ public class ElytraBounce extends Module {
         }
 
         TridentFly tridentFly = (TridentFly)Modules.get().get(TridentFly.class);
-        if (tridentFly == null || !tridentFly.pushKitReady()) {
+        if (tridentFly == null || !tridentFly.pushKitReady() || !tridentFly.pushNeedsNoPrep()) {
             return;
         }
 

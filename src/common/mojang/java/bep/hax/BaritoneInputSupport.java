@@ -28,7 +28,7 @@ public final class BaritoneInputSupport {
         movement.setMovementForward(raw.y);
     }
 
-    static Vec2 movementVector(Input keys) {
+    public static Vec2 movementVector(Input keys) {
         float sideways = (keys.left() ? 1 : 0) - (keys.right() ? 1 : 0);
         float forward = (keys.forward() ? 1 : 0) - (keys.backward() ? 1 : 0);
         return new Vec2(sideways, forward).normalized();
