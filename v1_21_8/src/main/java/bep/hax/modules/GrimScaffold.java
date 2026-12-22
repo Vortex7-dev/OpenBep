@@ -8,7 +8,6 @@ import bep.hax.util.GrimUtils;
 import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
 import bep.hax.util.printer.AirPlaceExecutor;
-import bep.hax.util.printer.AirPlaceLimiter;
 import bep.hax.util.printer.PlacementContextSim;
 import bep.hax.util.printer.PlacementSolver;
 import java.util.ArrayDeque;
@@ -70,17 +69,6 @@ public class GrimScaffold extends Module {
                             .name("tower"))
                         .description("Towers up while holding jump: vanilla jumps with the support placed at the apex. No velocity modification."))
                     .defaultValue(false))
-                .build()
-        );
-    private final Setting<Boolean> limiterAirPlace = this.sgGeneral
-        .add(
-            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
-                            .name("limiter-air-place"))
-                        .description(
-                            "Place into empty air with the 9b9t limiter: empty-hand clicks fill the server's interaction limit, ghost hops reach out from the last real support, then the block is clicked. Fillers, window and chain are in the BepHax tab."
-                        ))
-                    .defaultValue(false)
-                    .visible(BepSettings::allowAirPlace))
                 .build()
         );
     private final Setting<Boolean> onlyOnClick = this.sgGeneral
@@ -229,8 +217,6 @@ public class GrimScaffold extends Module {
     }
 
     public void onDeactivate() {
-        AirPlaceLimiter.cancel();
-        AirPlaceLimiter.arm(false);
         this.placementLevel = null;
         this.renderedBlocks.clear();
         this.cooldown.clear();
@@ -253,16 +239,6 @@ public class GrimScaffold extends Module {
                 this.onActivate();
             }
 
-            AirPlaceLimiter.arm((Boolean)this.limiterAirPlace.get() && this.mc.currentScreen == null && this.mc.options.useKey.isPressed());
-            String limiterMessage = AirPlaceLimiter.takeMessage();
-            if (limiterMessage != null) {
-                this.warning(limiterMessage);
-            }
-
-            if (AirPlaceLimiter.active()) {
-                SwapManager.getInstance().hold(this, SwapManager.getInstance().getServerSlot(), 35, BepSettings.silentSwap(), 2);
-            }
-
             this.tick++;
             this.cooldown.values().removeIf(exp -> exp <= this.tick);
             if (!this.renderedBlocks.isEmpty()) {
@@ -282,7 +258,7 @@ public class GrimScaffold extends Module {
                     } else {
                         FindItemResult blockItem = this.findBlock(candidates.get(0));
                         if (blockItem.found() && (BepSettings.swapEnabled() || blockItem.getHand() != null)) {
-                            if (this.rotationMode.get() != GrimScaffold.RotationMode.None && !this.limiterNeeded(candidates.get(0))) {
+                            if (this.rotationMode.get() != GrimScaffold.RotationMode.None) {
                                 BlockPos pos = candidates.get(0);
                                 if (!pos.equals(this.aimPos)) {
                                     this.alignTicks = 0;
@@ -391,15 +367,6 @@ public class GrimScaffold extends Module {
         RotationUtils.getInstance().release(this);
     }
 
-    private boolean limiterNeeded(BlockPos pos) {
-        if (!(Boolean)this.limiterAirPlace.get()) {
-            return false;
-        } else {
-            double reach = Math.min(4.5, this.mc.player.getBlockInteractionRange());
-            return PlacementUtils.getSupportHit(pos, reach) == null;
-        }
-    }
-
     private BlockHitResult resolveHit(BlockPos pos) {
         double reach = Math.min(4.5, this.mc.player.getBlockInteractionRange());
         BlockHitResult hit = PlacementUtils.getSupportHit(pos, reach);
@@ -408,19 +375,6 @@ public class GrimScaffold extends Module {
 
     private boolean placeAt(BlockPos pos, BlockHitResult hit, FindItemResult blockItem) {
         if (this.mc.getNetworkHandler() != null && this.canPlace(pos)) {
-            if ((Boolean)this.limiterAirPlace.get()) {
-                if (AirPlaceLimiter.active()) {
-                    return false;
-                } else if (this.limiterNeeded(pos)) {
-                    if (SwapManager.getInstance().hold(this, blockItem.slot(), 35, BepSettings.silentSwap(), 2)) {
-                        double reach = Math.min(4.5, this.mc.player.getBlockInteractionRange());
-                        AirPlaceLimiter.begin(pos, reach, BepSettings.limiterChain());
-                    }
-
-                    return false;
-                }
-            }
-
             BlockState predicted = this.predictedState(pos, hit, blockItem);
             if (predicted == null) {
                 this.cooldown.put(pos.toImmutable(), this.tick + 6);

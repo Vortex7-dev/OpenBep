@@ -7,7 +7,6 @@ import bep.hax.util.GrimUtils;
 import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
 import bep.hax.util.printer.AirPlaceExecutor;
-import bep.hax.util.printer.AirPlaceLimiter;
 import meteordevelopment.meteorclient.events.entity.player.InteractBlockEvent;
 import meteordevelopment.meteorclient.events.render.Render3DEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
@@ -69,16 +68,6 @@ public class GrimAirPlace extends Module {
                 .defaultValue(new SettingColor(12, 0, 204, 255))
                 .build()
         );
-    private final Setting<Server> server = this.sgGeneral
-        .add(
-            ((EnumSetting.Builder)((EnumSetting.Builder)((EnumSetting.Builder)new EnumSetting.Builder()
-                            .name("server"))
-                        .description(
-                            "Default: the Grim path, which waits until the sent look hits the cell. 9b9t: click the empty cell itself, face DOWN, cursor at the centre, after rotating to the centre. Limiter: the Tidal method, tuned in the BepHax tab (Placement > limiter-*)."
-                        ))
-                    .defaultValue(Server.Default))
-                .build()
-        );
     private final Setting<Boolean> customRange = this.sgRange
         .add(
             ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
@@ -101,7 +90,6 @@ public class GrimAirPlace extends Module {
     private HitResult hitResult;
     private int delay = 0;
     private boolean wasPressed = false;
-    private boolean limiterPending = false;
     private ClientWorld placementLevel;
     private BlockPos usedClickPos;
 
@@ -112,7 +100,6 @@ public class GrimAirPlace extends Module {
     public void onActivate() {
         this.delay = 0;
         this.wasPressed = false;
-        this.limiterPending = false;
         this.hitResult = null;
         this.usedClickPos = null;
         this.placementLevel = this.mc.world;
@@ -120,12 +107,9 @@ public class GrimAirPlace extends Module {
 
     public void onDeactivate() {
         SwapManager.getInstance().releaseNow(this);
-        AirPlaceLimiter.cancel();
-        AirPlaceLimiter.arm(false);
         this.hitResult = null;
         this.delay = 0;
         this.wasPressed = false;
-        this.limiterPending = false;
         this.usedClickPos = null;
         this.placementLevel = null;
     }
@@ -143,76 +127,31 @@ public class GrimAirPlace extends Module {
             this.onActivate();
         }
 
-        boolean limiter = this.server.get() == Server.NineB9tLimiter;
-        AirPlaceLimiter.arm(limiter && this.mc.currentScreen == null && this.mc.options.useKey.isPressed() && this.holdsBlock());
-        String message = AirPlaceLimiter.takeMessage();
-        if (message != null) {
-            this.warning(message);
-        }
-
-        if (limiter && AirPlaceLimiter.active()) {
-            SwapManager.getInstance().hold(this, this.selectedSlot(), 35, 2);
-        }
-
         if (this.mc.interactionManager == null || this.mc.getCameraEntity() != this.mc.player || this.mc.player.isUsingItem()) {
             return;
         }
 
-        int delayTicks = this.server.get() != Server.Default ? Math.max(1, BepSettings.placeDelay()) : BepSettings.placeDelay();
-        if (this.delay < delayTicks) {
+        if (this.delay < BepSettings.placeDelay()) {
             this.delay++;
         }
 
         this.hitResult = this.mc.player.raycast(this.interactionRange(), 1.0F, false);
         if (!(this.hitResult instanceof BlockHitResult blockHitResult) || !this.holdsBlock()) {
             this.wasPressed = false;
-            this.limiterPending = false;
             return;
         }
 
         boolean isPressed = this.mc.options.useKey.isPressed();
         if (this.mc.currentScreen != null) {
             this.wasPressed = true;
-            this.limiterPending = false;
             return;
         }
 
-        if (limiter) {
-            if (isPressed && !this.wasPressed) {
-                if (BepSettings.allowAirPlace()) {
-                    this.limiterPending = true;
-                } else {
-                    this.warning("Air places are off (BepHax tab, Placement > allow-air-place).");
-                }
-            } else if (!isPressed) {
-                this.limiterPending = false;
-            }
-
-            if (this.limiterPending
-                && this.delay >= delayTicks
-                && !AirPlaceLimiter.active()
-                && this.useLimiter(blockHitResult.getBlockPos())) {
-                this.limiterPending = false;
-            }
-        } else if (isPressed && !this.wasPressed && this.delay >= delayTicks) {
+        if (isPressed && !this.wasPressed && this.delay >= BepSettings.placeDelay()) {
             this.use(blockHitResult.getBlockPos());
         }
 
         this.wasPressed = isPressed;
-    }
-
-    private boolean useLimiter(BlockPos target) {
-        if (!this.mc.world.getBlockState(target).isReplaceable()) {
-            return false;
-        } else if (!SwapManager.getInstance().hold(this, this.selectedSlot(), 35, 2)) {
-            return false;
-        } else if (!AirPlaceLimiter.begin(target, this.interactionRange(), BepSettings.limiterChain())) {
-            return false;
-        } else {
-            this.delay = 0;
-            this.usedClickPos = target;
-            return true;
-        }
     }
 
     private int selectedSlot() {
@@ -240,15 +179,11 @@ public class GrimAirPlace extends Module {
             return false;
         } else {
             double reach = this.interactionRange();
-            boolean plain = this.server.get() != Server.Default;
-            BlockHitResult hit = plain ? AirPlaceLimiter.plainHit(target) : PlacementUtils.getAirPlaceHit(target, reach);
+            BlockHitResult hit = PlacementUtils.getAirPlaceHit(target, reach);
             if (hit == null
                 || this.mc.player.getEyePos().squaredDistanceTo(hit.getPos()) > reach * reach
                 || !this.mc.world.getWorldBorder().contains(target)) {
                 return false;
-            } else if (plain) {
-                this.plainPlace(hit);
-                return true;
             } else if (!GrimUtils.sentAimHitsBlock(target, reach)) {
                 return false;
             } else {
@@ -310,23 +245,6 @@ public class GrimAirPlace extends Module {
             && (Boolean)this.render.get()
             && BepSettings.allowAirPlace()) {
             event.renderer.box(blockHitResult.getBlockPos(), (Color)this.sideColor.get(), (Color)this.lineColor.get(), (ShapeMode)this.shapeMode.get(), 0);
-        }
-    }
-
-    public enum Server {
-        Default("Default"),
-        NineB9t("9b9t"),
-        NineB9tLimiter("9b9t limiter");
-
-        private final String title;
-
-        private Server(String title) {
-            this.title = title;
-        }
-
-        @Override
-        public String toString() {
-            return this.title;
         }
     }
 }
