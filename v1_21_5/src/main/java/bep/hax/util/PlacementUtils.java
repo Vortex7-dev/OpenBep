@@ -231,7 +231,8 @@ public class PlacementUtils {
             List<Direction> strictAllowed = StrictDirection.getMode() == StrictDirection.Mode.OFF ? null : StrictDirection.allowed(pos);
 
             for (Direction dir : Direction.values()) {
-                if (strictAllowed != null && !strictAllowed.contains(dir)) {
+                Direction side = dir.getOpposite();
+                if (strictAllowed != null && !strictAllowed.contains(side)) {
                     continue;
                 }
 
@@ -240,7 +241,6 @@ public class PlacementUtils {
                 if (!state.isReplaceable()
                     && !clickTriggersAction(state.getBlock())
                     && !state.getCollisionShape(MeteorClient.mc.world, neighbor).isEmpty()) {
-                    Direction side = dir.getOpposite();
                     Vec3d normal = Vec3d.of(side.getVector());
                     Vec3d hitVec = Vec3d.ofCenter(neighbor).add(normal.multiply(0.5));
                     if (!(eye.subtract(hitVec).dotProduct(normal) <= 0.0)) {
