@@ -22,6 +22,19 @@ import bep.hax.util.combat.DivePlanner;
 import bep.hax.util.combat.MaceSmash;
 import bep.hax.util.combat.TargetTrack;
 import java.util.Set;
+import bep.hax.util.InputJumpOverride;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import java.util.ArrayList;
+import java.util.List;
+import meteordevelopment.meteorclient.events.render.Render3DEvent;
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.ColorSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.utils.render.color.Color;
+import meteordevelopment.meteorclient.utils.render.color.SettingColor;
+import net.minecraft.util.Mth;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.meteor.ActiveModulesChangedEvent;
@@ -86,6 +99,7 @@ public class ElytraMace extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
     private final SettingGroup sgDive = this.settings.createGroup("Dive");
     private final SettingGroup sgEscape = this.settings.createGroup("Escape");
+    private final SettingGroup sgRender = this.settings.createGroup("Render");
     private final Setting<ElytraMace.Trigger> trigger = this.sgGeneral
         .add(
             ((Builder)((Builder)((Builder)new Builder().name("trigger"))
@@ -267,6 +281,61 @@ public class ElytraMace extends Module {
                 .sliderRange(10, 200)
                 .build()
         );
+    private final Setting<Sorting> sorting = this.sgGeneral
+        .add(new EnumSetting.Builder<Sorting>()
+            .name("sorting")
+            .description("How a target is picked when several fit: Crosshair = closest to the camera, Distance = nearest, Health = lowest health.")
+            .defaultValue(Sorting.CROSSHAIR)
+            .build());
+    private final Setting<Boolean> ignoreNakeds = this.sgGeneral
+        .add(new BoolSetting.Builder()
+            .name("ignore-nakeds")
+            .description("Skip players wearing no armor.")
+            .defaultValue(false)
+            .build());
+    private final Setting<Boolean> preferEnemies = this.sgGeneral
+        .add(new BoolSetting.Builder()
+            .name("prefer-enemies")
+            .description("Pick enemy-list players before other valid targets.")
+            .defaultValue(true)
+            .build());
+    private final Setting<Boolean> approachPath = this.sgGeneral
+        .add(new BoolSetting.Builder()
+            .name("approach-path")
+            .description("Skip targets whose line of sight from your eyes is blocked by more than one solid block (blocks with open air around them do not count).")
+            .defaultValue(true)
+            .build());
+    private final Setting<Boolean> overheadDive = this.sgGeneral
+        .add(new BoolSetting.Builder()
+            .name("overhead-dive")
+            .description("Also start a dive under a low ceiling (more than 3 solid blocks above the head) even when the target is closer than min-drop below.")
+            .defaultValue(true)
+            .build());
+    private final Setting<Boolean> autoElytra = this.sgGeneral
+        .add(new BoolSetting.Builder()
+            .name("auto-elytra")
+            .description("While airborne without a glider, put a wearable elytra from the inventory on the chest and start gliding; the chestplate comes back on when the module is turned off.")
+            .defaultValue(true)
+            .build());
+    private final Setting<Boolean> rocketSpeedGate = this.sgGeneral
+        .add(new BoolSetting.Builder()
+            .name("rocket-speed-gate")
+            .description("Only plan with your attached rocket in the dive when the target moves at 60 km/h or less, and cap the planned boost at 10 ticks.")
+            .defaultValue(true)
+            .build());
+    private final Setting<Boolean> render = this.sgRender
+        .add(new BoolSetting.Builder()
+            .name("render")
+            .description("Shows an expanding ring at the target when a dive starts.")
+            .defaultValue(false)
+            .build());
+    private final Setting<SettingColor> renderColor = this.sgRender
+        .add(new ColorSetting.Builder()
+            .name("color")
+            .description("Ring color.")
+            .defaultValue(new SettingColor(255, 105, 180, 200))
+            .build());
+    private final List<ElytraMace.TargetMarker> markers = new ArrayList<>();
     private final MaceSmash.FallLedger fall = new MaceSmash.FallLedger();
     private final TargetTrack track = new TargetTrack();
     private volatile boolean teleported;
@@ -290,6 +359,12 @@ public class ElytraMace extends Module {
     private String lastWithheld;
     private int pairSlot = -1;
     private final HotbarFetch plateFetch = new HotbarFetch(this, this::plateFetched);
+    private final HotbarFetch elytraFetch = new HotbarFetch(this, this::elytraFetched);
+    private int elytraSlot = -1;
+    private boolean autoEquipped;
+    private int deployPhase;
+    private int deployCooldown;
+    private Boolean deployOwned;
     private boolean dropped;
     private ElytraMace.DeferredGliderRestore gliderRestore;
     private boolean clearSeen;
@@ -336,6 +411,11 @@ public class ElytraMace extends Module {
             this.pairSlot = -1;
         }
 
+        this.deployPhase = 0;
+        this.deployOwned = null;
+        this.deployCooldown = 0;
+        this.elytraSlot = -1;
+        this.autoEquipped = false;
         this.measuredClear = 0.0;
         this.teleported = false;
         this.fall.reset();
@@ -356,6 +436,7 @@ public class ElytraMace extends Module {
             }
         }
 
+        this.restoreChestplateOnDeactivate();
         this.letGo();
         this.phase = ElytraMace.Phase.IDLE;
         this.target = null;
@@ -378,6 +459,11 @@ public class ElytraMace extends Module {
         this.target = null;
         this.dropped = false;
         this.pairSlot = -1;
+        this.deployPhase = 0;
+        this.deployOwned = null;
+        this.deployCooldown = 0;
+        this.elytraSlot = -1;
+        this.autoEquipped = false;
         this.measuredClear = 0.0;
         this.pongsHeld = true;
         this.holdStartTick = this.tick - 20;
@@ -479,9 +565,18 @@ public class ElytraMace extends Module {
                         }
                     }
 
+                    if (this.mc.player.isInWater() || this.mc.player.isInLava()) {
+                        if (this.phase != ElytraMace.Phase.IDLE) {
+                            this.finish("in water");
+                        }
+
+                        return;
+                    }
+
                     this.phaseTicks++;
                     switch (this.phase) {
                         case IDLE:
+                            this.tickAutoElytra(gliding);
                             this.idle(gliding);
                             break;
                         case APPROACH:
@@ -529,6 +624,62 @@ public class ElytraMace extends Module {
         }
     }
 
+    private void addMarker(LivingEntity picked) {
+        if (!(Boolean)this.render.get() || picked == null) {
+            return;
+        }
+
+        AABB box = picked.getBoundingBox();
+        double radius = Math.max(0.6, (box.maxX - box.minX) * 2.0);
+        this.markers.add(new ElytraMace.TargetMarker(picked, radius, System.currentTimeMillis() + 1500L));
+        if (this.markers.size() > 16) {
+            this.markers.remove(0);
+        }
+    }
+
+    @EventHandler
+    private void onRenderTargets(Render3DEvent event) {
+        if (this.mc.player == null || this.markers.isEmpty()) {
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        this.markers.removeIf(marker -> now >= marker.expiresAt());
+        if (this.markers.isEmpty()) {
+            return;
+        }
+
+        SettingColor configured = (SettingColor)this.renderColor.get();
+        for (ElytraMace.TargetMarker marker : this.markers) {
+            Entity entity = marker.target();
+            if (entity == null) {
+                continue;
+            }
+
+            double remaining = (double)(marker.expiresAt() - now) / 1500.0;
+            double progress = 1.0 - Math.max(0.0, Math.min(1.0, remaining));
+            double radius = progress * marker.radius();
+            Color color = new Color(configured.r, configured.g, configured.b, (int)(configured.a * (1.0 - progress)));
+            double centerX = Mth.lerp((double)event.tickDelta, entity.xOld, entity.getX());
+            double centerY = Mth.lerp((double)event.tickDelta, entity.yOld, entity.getY()) + 0.05;
+            double centerZ = Mth.lerp((double)event.tickDelta, entity.zOld, entity.getZ());
+            int segments = 32;
+            double prevX = centerX + radius;
+            double prevZ = centerZ;
+            for (int i = 1; i <= segments; i++) {
+                double angle = Math.PI * 2.0 * i / segments;
+                double nextX = centerX + Math.cos(angle) * radius;
+                double nextZ = centerZ + Math.sin(angle) * radius;
+                event.renderer.line(prevX, centerY, prevZ, nextX, centerY, nextZ, color);
+                prevX = nextX;
+                prevZ = nextZ;
+            }
+        }
+    }
+
+    private record TargetMarker(Entity target, double radius, long expiresAt) {
+    }
+
     private void beginDive(LivingEntity picked) {
         this.target = picked;
         this.diveStart = this.mc.player.position();
@@ -538,6 +689,7 @@ public class ElytraMace extends Module {
         this.unreachableTicks = 0;
         this.noGoTicks = 0;
         this.lastWithheld = null;
+        this.addMarker(picked);
         this.enter(ElytraMace.Phase.APPROACH);
     }
 
@@ -604,47 +756,338 @@ public class ElytraMace extends Module {
     }
 
     private LivingEntity pickTarget() {
+        if (this.mc.player.isInWater() || this.mc.player.isInLava()) {
+            return null;
+        }
+
         Vec3 eye = this.mc.player.getEyePosition();
         Vec3 camera = RotationUtils.getRotationVector(this.mc.player.getXRot(), this.mc.player.getYRot());
         double cosCone = Math.cos(Math.toRadians((Double)this.lookCone.get()));
         double rangeSq = (Double)this.range.get() * (Double)this.range.get();
         LivingEntity best = null;
-        double bestDistance = Double.MAX_VALUE;
+        double bestMetric = Double.MAX_VALUE;
+
+        boolean overhead = (Boolean)this.overheadDive.get() && this.hasOverheadCollision();
 
         for (Entity entity : this.mc.level.entitiesForRendering()) {
-            if (entity instanceof LivingEntity living
-                && entity != this.mc.player
-                && entity.isAlive()
-                && !entity.isSpectator()
-                && ((Set)this.targets.get()).contains(entity.getType())
-                && !(
-                    entity instanceof Player player
-                        && (
-                            player.isCreative()
-                                || (Boolean)this.ignoreFriends.get() && Friends.get().isFriend(player)
-                                || (Boolean)this.enemiesOnly.get() && !EnemyManager.get().isEnemy(player)
-                        )
-                )
-                && !(this.mc.player.getY() - entity.getY() < (Double)this.minDrop.get())) {
-                double distance = entity.distanceToSqr(this.mc.player);
-                if (!(distance > rangeSq)) {
-                    if (this.trigger.get() == ElytraMace.Trigger.Look) {
-                        Vec3 to = entity.getBoundingBox().getCenter().subtract(eye);
-                        if (to.lengthSqr() < 1.0E-6 || to.normalize().dot(camera) < cosCone) {
-                            continue;
-                        }
-                    }
+            if (!(entity instanceof LivingEntity living)
+                || entity == this.mc.player
+                || !entity.isAlive()
+                || entity.isSpectator()
+                || !((Set)this.targets.get()).contains(entity.getType())
+                || entity instanceof Player player
+                    && (
+                        player.isCreative()
+                            || (Boolean)this.ignoreFriends.get() && Friends.get().isFriend(player)
+                            || (Boolean)this.enemiesOnly.get() && !EnemyManager.get().isEnemy(player)
+                            || (Boolean)this.ignoreNakeds.get() && !ElytraMace.hasArmor(player)
+                    )
+                || !overhead && this.mc.player.getY() - entity.getY() < (Double)this.minDrop.get()) {
+                continue;
+            }
 
-                    if (distance < bestDistance) {
-                        bestDistance = distance;
-                        best = living;
-                    }
-                }
+            double distance = entity.distanceToSqr(this.mc.player);
+            if (distance > rangeSq) {
+                continue;
+            }
+
+            Vec3 to = entity.getBoundingBox().getCenter().subtract(eye);
+            if (this.trigger.get() == ElytraMace.Trigger.Look
+                && (to.lengthSqr() < 1.0E-6 || to.normalize().dot(camera) < cosCone)) {
+                continue;
+            }
+
+            if ((Boolean)this.approachPath.get() && !this.hasApproachPath(entity)) {
+                continue;
+            }
+
+            double metric = this.targetMetric(living, to, camera, distance);
+            if ((Boolean)this.preferEnemies.get() && entity instanceof Player player && EnemyManager.get().isEnemy(player)) {
+                metric -= 1.0E9;
+            }
+
+            if (metric < bestMetric) {
+                bestMetric = metric;
+                best = living;
             }
         }
 
         return best;
     }
+
+    private double targetMetric(LivingEntity entity, Vec3 to, Vec3 camera, double distance) {
+        switch ((Sorting)this.sorting.get()) {
+            case DISTANCE:
+                return distance;
+            case HEALTH:
+                return (double)(entity.getHealth() + entity.getAbsorptionAmount());
+            case CROSSHAIR:
+            default:
+                double length = to.length();
+                return length < 1.0E-6 ? 0.0 : -to.scale(1.0 / length).dot(camera);
+        }
+    }
+
+    private static boolean hasArmor(Player player) {
+        return !player.getItemBySlot(EquipmentSlot.HEAD).isEmpty()
+            || !player.getItemBySlot(EquipmentSlot.CHEST).isEmpty()
+            || !player.getItemBySlot(EquipmentSlot.LEGS).isEmpty()
+            || !player.getItemBySlot(EquipmentSlot.FEET).isEmpty();
+    }
+
+    private boolean hasApproachPath(Entity candidate) {
+        Vec3 eye = this.mc.player.getEyePosition();
+        Vec3 delta = new Vec3(candidate.getX(), candidate.getY(), candidate.getZ()).subtract(eye);
+        double length = delta.length();
+        if (length < 1.0E-4) {
+            return true;
+        }
+
+        AABB targetBounds = candidate.getBoundingBox().inflate(0.5);
+        int x = Mth.floor(eye.x);
+        int y = Mth.floor(eye.y);
+        int z = Mth.floor(eye.z);
+        int endX = Mth.floor(eye.x + delta.x);
+        int endY = Mth.floor(eye.y + delta.y);
+        int endZ = Mth.floor(eye.z + delta.z);
+        int stepX = delta.x > 0.0 ? 1 : (delta.x < 0.0 ? -1 : 0);
+        int stepY = delta.y > 0.0 ? 1 : (delta.y < 0.0 ? -1 : 0);
+        int stepZ = delta.z > 0.0 ? 1 : (delta.z < 0.0 ? -1 : 0);
+        double tDeltaX = stepX == 0 ? Double.MAX_VALUE : Math.abs(1.0 / delta.x);
+        double tDeltaY = stepY == 0 ? Double.MAX_VALUE : Math.abs(1.0 / delta.y);
+        double tDeltaZ = stepZ == 0 ? Double.MAX_VALUE : Math.abs(1.0 / delta.z);
+        double tMaxX = stepX == 0 ? Double.MAX_VALUE : (stepX > 0 ? x + 1 - eye.x : eye.x - x) * tDeltaX;
+        double tMaxY = stepY == 0 ? Double.MAX_VALUE : (stepY > 0 ? y + 1 - eye.y : eye.y - y) * tDeltaY;
+        double tMaxZ = stepZ == 0 ? Double.MAX_VALUE : (stepZ > 0 ? z + 1 - eye.z : eye.z - z) * tDeltaZ;
+        int solid = 0;
+
+        for (int i = 0; i < 1024; i++) {
+            BlockPos pos = new BlockPos(x, y, z);
+            if (!ElytraMace.intersects(targetBounds, pos)) {
+                BlockState state = this.mc.level.getBlockState(pos);
+                if (!state.getCollisionShape(this.mc.level, pos).isEmpty()
+                    && ++solid > 1
+                    && !ElytraMace.hasNearbyAir(this.mc.level, pos)) {
+                    return false;
+                }
+            }
+
+            if (x == endX && y == endY && z == endZ) {
+                break;
+            }
+
+            if (tMaxX <= tMaxY && tMaxX <= tMaxZ) {
+                x += stepX;
+                tMaxX += tDeltaX;
+            } else if (tMaxY <= tMaxZ) {
+                y += stepY;
+                tMaxY += tDeltaY;
+            } else {
+                z += stepZ;
+                tMaxZ += tDeltaZ;
+            }
+        }
+
+        return true;
+    }
+
+    private static boolean intersects(AABB box, BlockPos pos) {
+        int x = pos.getX();
+        int y = pos.getY();
+        int z = pos.getZ();
+        return x + 1 > box.minX && x < box.maxX && y + 1 > box.minY && y < box.maxY && z + 1 > box.minZ && z < box.maxZ;
+    }
+
+    private static boolean hasNearbyAir(Level level, BlockPos pos) {
+        int air = 0;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                BlockPos near = pos.offset(dx, 0, dz);
+                if (level.getBlockState(near).getCollisionShape(level, near).isEmpty() && ++air > 2) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private boolean hasOverheadCollision() {
+        AABB box = this.mc.player.getBoundingBox();
+        int y = Mth.floor(box.maxY);
+        int minX = Mth.floor(box.minX - 1.0);
+        int maxX = Mth.floor(box.maxX + 1.0 - 1.0E-4);
+        int minZ = Mth.floor(box.minZ - 1.0);
+        int maxZ = Mth.floor(box.maxZ + 1.0 - 1.0E-4);
+        int solid = 0;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                pos.set(x, y, z);
+                if (!this.mc.level.getBlockState(pos).getCollisionShape(this.mc.level, pos).isEmpty() && ++solid > 3) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private int diveRocketTicks() {
+        int ticks = this.rocketTicks(this.mc.player);
+        if (!(Boolean)this.rocketSpeedGate.get()) {
+            return ticks;
+        }
+
+        return this.track.speed() * 72.0 <= 60.0 ? Math.min(ticks, 10) : 0;
+    }
+
+    private void elytraFetched(int slot) {
+        this.elytraSlot = slot;
+        if (BepSettings.debug()) {
+            this.info("Elytra moved into hotbar slot %d for the auto-equip.", new Object[]{slot + 1});
+        }
+    }
+
+    private void tickAutoElytra(boolean gliding) {
+        if (this.deployCooldown > 0) {
+            this.deployCooldown--;
+        }
+
+        this.tickDeploySequence(gliding);
+        if ((Boolean)this.autoElytra.get()
+            && !gliding
+            && !this.mc.player.isFallFlying()
+            && !this.mc.player.onGround()
+            && !this.mc.player.isPassenger()
+            && !this.mc.player.isInWater()
+            && !this.mc.player.isInLava()) {
+            if (ChestSwapGlide.gliderWorn()) {
+                this.startDeploySequence();
+            } else if (this.elytraSlot >= 0) {
+                if (this.tick % 5 == 0) {
+                    if (!ChestPieces.isChestGlider(this.mc.player.getInventory().getItem(this.elytraSlot))) {
+                        this.elytraSlot = -1;
+                    } else if (this.clickChestSwap(this.elytraSlot)) {
+                        this.autoEquipped = true;
+                        if (ChestPieces.isChestArmor(this.mc.player.getInventory().getItem(this.elytraSlot))) {
+                            this.pairSlot = this.elytraSlot;
+                        }
+
+                        this.startDeploySequence();
+                    }
+                }
+            } else if (this.tick % 5 == 0 && this.pickTarget() != null) {
+                int slot = ChestPieces.bestPiece(true, 0, 36, s -> DeepSwapManager.getInstance().isReservedByOther(this, s));
+                if (slot < 9) {
+                    if (slot >= 0 && this.clickChestSwap(slot)) {
+                        this.elytraSlot = slot;
+                        this.autoEquipped = true;
+                        if (ChestPieces.isChestArmor(this.mc.player.getInventory().getItem(slot))) {
+                            this.pairSlot = slot;
+                        }
+
+                        this.startDeploySequence();
+                    }
+                } else {
+                    this.elytraFetch.fetch(slot);
+                }
+            }
+        }
+    }
+
+    private void startDeploySequence() {
+        if (this.deployPhase != 0 || this.deployCooldown > 0 || this.mc.player == null) {
+            return;
+        }
+
+        if (!this.mc.player.onGround()
+            && !this.mc.player.isFallFlying()
+            && !this.mc.player.isPassenger()
+            && !this.mc.player.isInWater()
+            && !this.mc.player.isInLava()
+            && ChestSwapGlide.gliderWorn()
+            && !ChestSwapGlide.rawJumpDown()
+            && InputJumpOverride.get() == null) {
+            this.deployPhase = 1;
+            this.setDeployJump(Boolean.FALSE);
+        }
+    }
+
+    private void tickDeploySequence(boolean gliding) {
+        if (this.deployPhase == 0) {
+            return;
+        }
+
+        if (gliding
+            || this.mc.player.onGround()
+            || this.mc.player.isInWater()
+            || this.mc.player.isInLava()
+            || !ChestSwapGlide.gliderWorn()) {
+            this.stopDeploySequence();
+            return;
+        }
+
+        if (!this.ownsJump()) {
+            this.deployPhase = 0;
+            this.deployCooldown = 20;
+            this.deployOwned = null;
+            return;
+        }
+
+        switch (this.deployPhase) {
+            case 1:
+                this.deployPhase = 2;
+                this.setDeployJump(Boolean.TRUE);
+                break;
+            case 2:
+                this.deployPhase = 3;
+                this.setDeployJump(Boolean.FALSE);
+                break;
+            default:
+                this.stopDeploySequence();
+        }
+    }
+
+    private boolean ownsJump() {
+        Boolean current = InputJumpOverride.get();
+        return current == null ? this.deployOwned == null : current.equals(this.deployOwned);
+    }
+
+    private void setDeployJump(Boolean value) {
+        this.deployOwned = value;
+        InputJumpOverride.set(value);
+    }
+
+    private void stopDeploySequence() {
+        if (this.deployPhase != 0 && this.deployOwned != null && this.ownsJump()) {
+            InputJumpOverride.clear();
+        }
+
+        if (this.deployPhase != 0) {
+            this.deployCooldown = 20;
+        }
+
+        this.deployPhase = 0;
+        this.deployOwned = null;
+    }
+
+    private void restoreChestplateOnDeactivate() {
+        if (!this.autoEquipped || this.dropped || !ChestSwapGlide.gliderWorn()) {
+            return;
+        }
+
+        if (this.mc.player != null && this.mc.level != null && this.mc.player.isAlive()) {
+            int slot = this.pairSlotNow();
+            if (slot >= 0 && this.clickChestSwap(slot)) {
+                this.info("Chestplate back on - elytra stowed.", new Object[0]);
+                this.autoEquipped = false;
+                this.elytraSlot = -1;
+            }
+        }
+    }
+
 
     private void approach(boolean gliding) {
         if (!gliding) {
@@ -747,7 +1190,7 @@ public class ElytraMace extends Module {
             v.z,
             this.mc.player.getGravity(),
             this.mc.player.hasEffect(MobEffects.SLOW_FALLING),
-            this.rocketTicks(this.mc.player),
+            this.diveRocketTicks(),
             glideTicks,
             course,
             this.mc.player.entityInteractionRange(),
@@ -1316,6 +1759,7 @@ public class ElytraMace extends Module {
     }
 
     private void letGo() {
+        this.stopDeploySequence();
         SwapManager.getInstance().releaseNow(this);
         DeepSwapManager.getInstance().restoreNow(this);
         RotationUtils.getInstance().release(this);
@@ -1695,6 +2139,12 @@ public class ElytraMace extends Module {
                 ElytraMace.this.pairSlot = -1;
             }
         }
+    }
+
+    private static enum Sorting {
+        CROSSHAIR,
+        DISTANCE,
+        HEALTH
     }
 
     public static enum Escape {
