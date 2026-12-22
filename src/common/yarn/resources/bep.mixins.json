@@ -84,6 +84,7 @@
     "RotationMixin",
     "SignEditEmojiMixin",
     "TitleScreenRealmsMixin",
+    "TextRendererDrawerEmojiMixin",
     "TextRendererMixin",
     "WebChatMixin",
     "accessor.AbstractSignEditScreenAccessor",
