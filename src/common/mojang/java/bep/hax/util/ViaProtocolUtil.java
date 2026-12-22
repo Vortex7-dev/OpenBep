@@ -7,7 +7,9 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class ViaProtocolUtil {
     public static final int PROTOCOL_1_9 = 107;
     public static final int PROTOCOL_1_18_2 = 758;
+    public static final int PROTOCOL_1_21_1 = 767;
     public static final int PROTOCOL_1_21_2 = 768;
+    public static final int PROTOCOL_1_21_4 = 769;
     public static final int UNKNOWN = -1;
     private static final String VFP = "com.viaversion.viafabricplus.";
     private static final String[][] SHAPES = new String[][]{
@@ -59,6 +61,17 @@ public final class ViaProtocolUtil {
                 }
             }
         }
+    }
+
+    public static boolean atMost(int protocol) {
+        int target = targetProtocol();
+        return target != UNKNOWN && target <= protocol;
+    }
+
+    /** ViaFabricPlus 1.21.4 and older replaces the client's click packet with its own, so the vanilla packet is never sent. */
+    public static boolean hidesClickPackets() {
+        int protocol = targetProtocol();
+        return LOADED && protocol >= 0 && protocol <= PROTOCOL_1_21_4;
     }
 
     public static boolean isLegacyBand(int protocol) {

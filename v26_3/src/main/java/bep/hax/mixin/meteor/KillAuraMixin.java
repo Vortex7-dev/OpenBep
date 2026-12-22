@@ -290,9 +290,13 @@ public abstract class KillAuraMixin extends Module {
             float[] rot = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), aim);
             RotationUtils rm = RotationUtils.getInstance();
             double speed = BepSettings.aimTurnSpeed();
-            if (!instant) {
+            boolean fits = Math.abs(Mth.wrapDegrees(rot[0] - rm.getServerYaw())) <= speed
+                && Math.abs(rot[1] - rm.getServerPitch()) <= speed;
+            if (!instant || !fits) {
+                // Past the speed cap, keep easing towards the target: dropping the aim here would leave the
+                // server looking elsewhere, and every later hit is then refused as a miss.
                 rm.setRotationSilentDirect(this, 20, rot[0], rot[1], speed);
-            } else if (!(Math.abs(Mth.wrapDegrees(rot[0] - rm.getServerYaw())) > speed) && !(Math.abs(rot[1] - rm.getServerPitch()) > speed)) {
+            } else {
                 rm.setRotationSilentInstant(this, 20, rot[0], rot[1]);
             }
         }

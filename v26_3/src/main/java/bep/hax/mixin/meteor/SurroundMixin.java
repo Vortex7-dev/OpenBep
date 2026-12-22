@@ -11,6 +11,7 @@ import bep.hax.util.SurroundPlaceMode;
 import bep.hax.util.VanillaCrystalAttack;
 import bep.hax.util.printer.AirPlaceExecutor;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.function.Predicate;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
@@ -22,15 +23,18 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.combat.Surround;
 import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
+import meteordevelopment.meteorclient.utils.player.PlayerUtils;
 import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -55,8 +59,21 @@ public abstract class SurroundMixin extends Module {
     @Shadow
     @Final
     private Setting<Boolean> swing;
+    @Shadow
+    @Final
+    private Setting<Boolean> doubleHeight;
+    @Shadow
+    @Final
+    private Setting<Integer> blocksPerTick;
+    @Shadow
+    @Final
+    private Setting<List<Block>> blocks;
+    @Shadow
+    protected abstract boolean place(BlockPos pos, FindItemResult block);
     @Unique
     private static final double BEPHAX$REACH = 4.5;
+    @Unique
+    private static final Direction[] BEPHAX$HORIZONTAL = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
     @Unique
     private static final int BEPHAX$STAGE_TICKS = 20;
     @Unique
@@ -66,11 +83,15 @@ public abstract class SurroundMixin extends Module {
     @Unique
     private Setting<SurroundPlaceMode> bephax$placeMode;
     @Unique
+    private Setting<Boolean> bephax$footprint;
+    @Unique
     private Setting<Double> bephax$alignTolerance;
     @Unique
     private BlockPos bephax$pending;
     @Unique
     private boolean bephax$aimedThisTick;
+    @Unique
+    private int bephax$looksThisTick;
     @Unique
     private int bephax$realPlacesThisTick;
     @Unique
@@ -79,6 +100,14 @@ public abstract class SurroundMixin extends Module {
     private int bephax$protectedId;
     @Unique
     private int bephax$protectRetry;
+    @Unique
+    private static final int BEPHAX$PLACE_WINDOW_TICKS = 6;
+    @Unique
+    private static final int BEPHAX$PLACE_WINDOW_MAX = 9;
+    @Unique
+    private final ArrayDeque<Integer> bephax$placeWindow = new ArrayDeque<>();
+    @Unique
+    private int bephax$windowTick;
 
     public SurroundMixin(Category category, String name, String description) {
         super(category, name, description);
@@ -97,6 +126,13 @@ public abstract class SurroundMixin extends Module {
                         ))
                     .defaultValue(SurroundPlaceMode.AirPlace))
                 .build()
+        );
+        this.bephax$footprint = sg.add(
+            ((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)((meteordevelopment.meteorclient.settings.BoolSetting.Builder)new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+                                    .name("footprint"))
+                                .description("Surround every block your hitbox crosses, not only the one under your feet. Off: only the block under your feet."))
+                            .defaultValue(true))
+                    .build()
         );
         this.bephax$alignTolerance = sg.add(
             ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
@@ -117,8 +153,14 @@ public abstract class SurroundMixin extends Module {
         priority = 200
     )
     private void bephax$onTickPre(Pre event) {
+        if (BepSettings.debug() && this.bephax$looksThisTick > 1) {
+            this.info("Surround: %d looks in one tick.", new Object[]{this.bephax$looksThisTick});
+        }
+
         this.bephax$aimedThisTick = false;
+        this.bephax$looksThisTick = 0;
         this.bephax$realPlacesThisTick = 0;
+        this.bephax$windowTick++;
         if (this.bephax$protectRetry > 0) {
             this.bephax$protectRetry--;
         }
@@ -132,6 +174,7 @@ public abstract class SurroundMixin extends Module {
             }
         } else {
             this.bephax$protectCrystal = null;
+            this.bephax$placeWindow.clear();
             this.bephax$dropAim();
         }
     }
@@ -143,6 +186,7 @@ public abstract class SurroundMixin extends Module {
     private void bephax$onDeactivate(CallbackInfo ci) {
         this.bephax$protectCrystal = null;
         this.bephax$protectRetry = 0;
+        this.bephax$placeWindow.clear();
         this.bephax$dropAim();
         SwapManager.getInstance().releaseNow(this);
         DeepSwapManager.getInstance().restoreNow(this);
@@ -226,6 +270,83 @@ public abstract class SurroundMixin extends Module {
         }
     }
 
+    @Redirect(
+        method = {"onTick"},
+        at = @At(
+            value = "INVOKE",
+            target = "Lmeteordevelopment/meteorclient/utils/player/PlayerUtils;centerPlayer()V"
+        )
+    )
+    private void bephax$keepOffCentre() {
+        if (this.bephax$footprint == null || !(Boolean)this.bephax$footprint.get()) {
+            PlayerUtils.centerPlayer();
+        }
+    }
+
+    @Inject(
+        method = {"onTick"},
+        at = {@At("TAIL")}
+    )
+    private void bephax$footprintPlace(Pre event, CallbackInfo ci) {
+        if (this.bephax$footprint == null || !(Boolean)this.bephax$footprint.get()) {
+            return;
+        }
+
+        if (this.mc.player == null || this.mc.level == null || !this.mc.player.onGround()) {
+            return;
+        }
+
+        AABB box = this.mc.player.getBoundingBox();
+        int x0 = Mth.floor(box.minX + 1.0E-7);
+        int x1 = Mth.floor(box.maxX - 1.0E-7);
+        int z0 = Mth.floor(box.minZ + 1.0E-7);
+        int z1 = Mth.floor(box.maxZ - 1.0E-7);
+        if (x0 == x1 && z0 == z1) {
+            return;
+        }
+
+        int feetY = Mth.floor(box.minY + 1.0E-7);
+        List<Block> allowed = this.blocks.get();
+        FindItemResult item = InvUtils.findInHotbar(stack -> allowed.contains(Block.byItem(stack.getItem())));
+        if (!item.found()) {
+            return;
+        }
+
+        int max = this.blocksPerTick.get();
+        int placed = 0;
+        int rows = (Boolean)this.doubleHeight.get() ? 2 : 1;
+
+        for (int row = 0; row < rows; row++) {
+            int y = feetY + row;
+
+            for (int x = x0; x <= x1; x++) {
+                for (int z = z0; z <= z1; z++) {
+                    for (Direction dir : BEPHAX$HORIZONTAL) {
+                        int tx = x + dir.getStepX();
+                        int tz = z + dir.getStepZ();
+                        if (tx >= x0 && tx <= x1 && tz >= z0 && tz <= z1) {
+                            continue;
+                        }
+
+                        if (this.bephax$mode() != SurroundPlaceMode.Meteor
+                            && (this.bephax$windowBudget() <= 0 || this.bephax$realPlacesThisTick >= 1)) {
+                            return;
+                        }
+
+                        BlockPos target = new BlockPos(tx, y, tz);
+                        if (!this.mc.level.getBlockState(target).canBeReplaced()) {
+                            continue;
+                        }
+
+                        if (this.place(target, item) && ++placed >= max) {
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Unique
     private void bephax$protect() {
         Entity crystal = this.bephax$protectCrystal;
@@ -247,6 +368,7 @@ public abstract class SurroundMixin extends Module {
                     : rot.setRotationSilentDirect(this, 25, aim[0], aim[1], speed);
                 if (claimed) {
                     this.bephax$aimedThisTick = true;
+                    this.bephax$looksThisTick++;
                     this.bephax$pending = null;
                 }
             }
@@ -261,6 +383,8 @@ public abstract class SurroundMixin extends Module {
             ItemStack stack = item.isOffhand() ? this.mc.player.getOffhandItem() : this.mc.player.getInventory().getItem(item.slot());
             if (!(stack.getItem() instanceof BlockItem blockItem)) {
                 return false;
+            } else if (this.bephax$windowBudget() <= 0) {
+                return false;
             } else {
                 BlockState var11 = blockItem.getBlock().defaultBlockState();
                 BlockHitResult support = PlacementUtils.getSupportHit(pos, 4.5);
@@ -272,7 +396,12 @@ public abstract class SurroundMixin extends Module {
                             return false;
                         }
 
-                        return AirPlaceExecutor.place(hit, pos, item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, var11);
+                        if (AirPlaceExecutor.place(hit, pos, item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, var11)) {
+                            this.bephax$recordPlace();
+                            return true;
+                        }
+
+                        return false;
                     }
                 }
 
@@ -285,12 +414,13 @@ public abstract class SurroundMixin extends Module {
                         RotationUtils rot = RotationUtils.getInstance();
                         if (!this.bephax$aimedThisTick) {
                             float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), support.getLocation());
-                            if (!rot.setRotationSilent(this, 25, aim[0], aim[1], BepSettings.aimTurnSpeed())) {
+                            if (!rot.setRotationSilentInstant(this, 25, aim[0], aim[1])) {
                                 return false;
                             }
 
                             this.bephax$pending = pos;
                             this.bephax$aimedThisTick = true;
+                            this.bephax$looksThisTick++;
                         } else if (!pos.equals(this.bephax$pending)) {
                             return false;
                         }
@@ -307,6 +437,7 @@ public abstract class SurroundMixin extends Module {
                         if (!AirPlaceExecutor.silentPlace(support, pos, var11, hand, (Boolean)this.swing.get())) {
                             return false;
                         } else {
+                            this.bephax$recordPlace();
                             this.bephax$realPlacesThisTick++;
                             this.bephax$pending = null;
                             return true;
@@ -335,6 +466,21 @@ public abstract class SurroundMixin extends Module {
                 ? false
                 : SwapManager.getInstance().hold(this, item.slot(), 25, BepSettings.silentSwap(), 4);
         }
+    }
+
+    @Unique
+    private int bephax$windowBudget() {
+        while (!this.bephax$placeWindow.isEmpty()
+            && this.bephax$placeWindow.peekFirst() <= this.bephax$windowTick - BEPHAX$PLACE_WINDOW_TICKS) {
+            this.bephax$placeWindow.pollFirst();
+        }
+
+        return BEPHAX$PLACE_WINDOW_MAX - this.bephax$placeWindow.size();
+    }
+
+    @Unique
+    private void bephax$recordPlace() {
+        this.bephax$placeWindow.addLast(this.bephax$windowTick);
     }
 
     @Unique
