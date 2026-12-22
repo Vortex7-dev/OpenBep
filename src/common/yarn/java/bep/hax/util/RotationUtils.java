@@ -323,6 +323,7 @@ public class RotationUtils {
             return false;
         } else if (this.holdsAim(yaw, pitch)) {
             this.keepTicks = KEEP_TICKS;
+            this.syncMovement = false;
             this.instant = true;
             return true;
         } else {

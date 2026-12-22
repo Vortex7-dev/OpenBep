@@ -28,6 +28,9 @@ public class BepSettings {
     public static Setting<Boolean> grimRotations = ((BoolSetting.Builder)new BoolSetting.Builder()
             .defaultValue(true))
         .build();
+    public static Setting<Boolean> placeOnHeldLook = ((BoolSetting.Builder)new BoolSetting.Builder()
+            .defaultValue(true))
+        .build();
     public static Setting<BepSettings.AutoSwap> autoSwap = ((EnumSetting.Builder)new EnumSetting.Builder()
             .defaultValue(BepSettings.AutoSwap.SILENT_ALT))
         .build();
@@ -105,6 +108,10 @@ public class BepSettings {
 
     public static boolean grimRotations() {
         return grimRotations == null || (Boolean)grimRotations.get();
+    }
+
+    public static boolean placeOnHeldLook() {
+        return placeOnHeldLook == null || (Boolean)placeOnHeldLook.get();
     }
 
     public static BepSettings.AutoSwap autoSwap() {
@@ -326,6 +333,15 @@ public class BepSettings {
                             .name("grim-rotations"))
                         .description(
                             "Route KillAura and CrystalAura aim through the BepHax rotation system and hold each action until the server-side look reaches the target. Off uses Meteor's aim."
+                        ))
+                    .defaultValue(true))
+                .build()
+        );
+        placeOnHeldLook = sgAim.add(
+            ((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder()
+                            .name("place-on-held-look"))
+                        .description(
+                            "Click the face of a placement's support block that the look already on the server can see, instead of the nearest one, so the block goes down on that look without a rotation and without the tick those rotations cost. Off always picks the nearest face."
                         ))
                     .defaultValue(true))
                 .build()
