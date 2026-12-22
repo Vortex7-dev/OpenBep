@@ -333,6 +333,7 @@ public class MountFly extends Module {
     private int iceStepDirection;
     private String iceStatus;
     private boolean riptideHopArmed;
+    private boolean riptideHopPending;
     private long riptideHopUntil;
     private static final List<VoxelShape> NO_SHAPES = List.of();
     private AutoWalk autoWalk;
@@ -405,6 +406,7 @@ public class MountFly extends Module {
         this.riptideVelocity = Vec3d.ZERO;
         this.riptideDriving = false;
         this.riptideHopArmed = false;
+        this.riptideHopPending = false;
         this.riptideHopUntil = 0L;
         this.riptideWasWet = false;
         this.cancelRiptideCharge();
@@ -705,6 +707,17 @@ public class MountFly extends Module {
             return;
         }
 
+        // The release tick cannot place anything: SwapManager refuses a swap while that tick's
+        // release packet is in flight, so the pad and the boost land on the first clear tick.
+        if (this.riptideHopPending) {
+            this.riptideHopPending = false;
+            if (this.armRiptideHop(mount)) {
+                // The pad's friction carries the dash from here: the boost starts where the pad is.
+                this.riptideVelocity = this.riptideVelocity.multiply(RIPTIDE_HOP_BOOST);
+                mount.setVelocity(this.riptideVelocity);
+            }
+        }
+
         if (this.riptideCooldown > 0) {
             this.riptideCooldown--;
         }
@@ -790,11 +803,9 @@ public class MountFly extends Module {
         Vec3d dash = this.riptideDash(this.mc.player, tridentSlot);
         mount.setYaw(this.mc.player.getYaw());
         mount.setPitch(this.mc.player.getPitch());
-        if (this.armRiptideHop(mount)) {
-            // A hop lands on the pad of ice laid under the mount; the pad's friction pushes the dash on.
-            dash = dash.multiply(RIPTIDE_HOP_BOOST);
-        }
-
+        // The pad and the arm wait one tick: changing the held slot in this one cancels the trident
+        // charge server-side, and the release packet just sent is a swap conflict of its own.
+        this.riptideHopPending = true;
         mount.setVelocity(dash);
         this.riptideVelocity = dash;
         this.riptideDriving = true;
@@ -804,8 +815,8 @@ public class MountFly extends Module {
 
     /**
      * Riptide ice-hops: on a horse, donkey, mule or camel with ice in the hotbar, a level dash is
-     * pushed from a pad of ice laid under the mount, so the server sees a support and each landing on
-     * it adds a push. Climbs and descents (jump/sprint held, or a real pitch) fly as before.
+     * pushed from a pad of ice laid under the mount a tick after the release, so the server sees a
+     * support and each landing on it adds a push. Climbs and descents fly as before.
      */
     private boolean armRiptideHop(Entity mount) {
         if (!(Boolean)this.iceHops.get() || !(mount instanceof AbstractHorseEntity)) {
@@ -908,6 +919,7 @@ public class MountFly extends Module {
     private void stopRiptide() {
         this.riptideVelocity = Vec3d.ZERO;
         this.riptideDriving = false;
+        this.riptideHopPending = false;
     }
 
     private void abortRiptide() {
