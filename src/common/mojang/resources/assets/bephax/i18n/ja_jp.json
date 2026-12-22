@@ -6650,7 +6650,7 @@
 "Take altitudes from Pitch40's bounds: recover below its lower bounds, ascend above its upper. Uses the settings below when Pitch40 is inactive.": "高度をPitch40の範囲から取得します。下限を下回ったら復帰し、上限の上まで上昇します。Pitch40が無効の時は下の設定を使います。",
 "Take more factors into account before filling a hole.": "穴を埋める前により多くの要素を考慮します。",
 "Take the 10 closest chunks, even if they aren't strictly tied for distance metric from origin.": "起点からの距離が厳密に同じでなくても、最も近い10個のチャンクを対象にします。",
-"Take what the hotbar lacks from your inventory without opening it, keep your own items drawn in the hotbar, and put everything back when the module is turned off. Needs auto-swap on SILENT_ALT in the BepHax tab.": "ホットバーに足りない物をインベントリから開かずに取り出し、ホットバーには自分のアイテムを表示したままにし、モジュールをオフにするとすべて戻します。BepHax タブの SILENT_ALT の自動スワップが必要です。",
+"Take the Riptide trident from your inventory without opening it when the hotbar has none: the original stack is masked and put back when the module is turned off. The water bucket, the spyglass, shield or enchanted golden apple and the filler block stay hotbar items. Needs auto-swap on SILENT_ALT in the BepHax tab.": "ホットバーに無いときはインベントリを開かずにリップタイドのトライデントを取り出します。元のスタックは隠され、モジュールを切ると戻されます。水入りバケツ、望遠鏡・盾・エンチャントされた金のリンゴ、埋め用ブロックはホットバーに持っておく必要があります。BepHax タブの auto-swap を SILENT_ALT にする必要があります。",
 "Taken velocity folded into the held one": "受けた速度を保持中の速度に統合",
 "Takes a bow from your inventory to quiver.": "Quiverのためにインベントリから弓を取り出します。",
 "Takes off armor if it is about to break.": "防具が壊れそうになったら外します。",

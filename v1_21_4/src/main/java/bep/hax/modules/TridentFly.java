@@ -177,7 +177,7 @@ public class TridentFly extends Module {
         .add(
             ((Builder)((Builder)((Builder)new Builder().name("kit-from-inventory"))
                         .description(
-                            "Take what the hotbar lacks from your inventory without opening it, keep your own items drawn in the hotbar, and put everything back when the module is turned off. Needs auto-swap on SILENT_ALT in the BepHax tab."
+                            "Take the Riptide trident from your inventory without opening it when the hotbar has none: the original stack is masked and put back when the module is turned off. The water bucket, the spyglass, shield or enchanted golden apple and the filler block stay hotbar items. Needs auto-swap on SILENT_ALT in the BepHax tab."
                         ))
                     .defaultValue(true))
                 .build()

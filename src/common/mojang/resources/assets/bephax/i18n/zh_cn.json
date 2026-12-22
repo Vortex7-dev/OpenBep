@@ -6659,7 +6659,7 @@
 "Take altitudes from Pitch40's bounds: recover below its lower bounds, ascend above its upper. Uses the settings below when Pitch40 is inactive.": "从Pitch40的边界获取高度：低于其下边界时恢复，爬升至其上边界以上。Pitch40未启用时使用下方设置。",
 "Take more factors into account before filling a hole.": "填坑前考虑更多因素。",
 "Take the 10 closest chunks, even if they aren't strictly tied for distance metric from origin.": "取最近的10个区块，即使它们与原点的距离度量并非严格相同。",
-"Take what the hotbar lacks from your inventory without opening it, keep your own items drawn in the hotbar, and put everything back when the module is turned off. Needs auto-swap on SILENT_ALT in the BepHax tab.": "无需打开物品栏即可取用快捷栏缺少的物品，在快捷栏中保留自己的物品显示，并在关闭模块时全部放回。需要在 BepHax 标签页中开启 SILENT_ALT 的自动切换。",
+"Take the Riptide trident from your inventory without opening it when the hotbar has none: the original stack is masked and put back when the module is turned off. The water bucket, the spyglass, shield or enchanted golden apple and the filler block stay hotbar items. Needs auto-swap on SILENT_ALT in the BepHax tab.": "快捷栏没有激流三叉戟时，从背包中取出它而不打开背包；原本的物品会被遮盖，关闭模块后归位。水桶、望远镜/盾牌/附魔金苹果以及填充方块仍需放在快捷栏。需要在 BepHax 标签页把 auto-swap 设为 SILENT_ALT。",
 "Taken velocity folded into the held one": "已承受的击退并入暂存的击退",
 "Takes a bow from your inventory to quiver.": "从物品栏中取弓来自射。",
 "Takes off armor if it is about to break.": "盔甲即将损坏时将其脱下。",
