@@ -8426,5 +8426,7 @@
   "Stop the client tick of dropped items and experience orbs that are on the ground and not moving.": "Para o tick do cliente de itens no chão e orbes de experiência que estão parados.",
   "Show a small stats panel: active state, particles and sounds skipped, deferred chunk rebuilds and idle ticks skipped.": "Mostra um pequeno painel de estatísticas: estado ativo, partículas e sons ignorados, reconstruções de chunks adiadas e ticks ociosos ignorados.",
   "Ticks to wait for the server's crafting result before giving up. 20 ticks = 1 second. Default 100 ticks = 5 seconds.": "Tiques de espera pelo resultado de fabricação do servidor antes de desistir. 20 tiques = 1 segundo. Padrão: 100 tiques = 5 segundos.",
-  "Warn in chat when the rain that carries the pushes stops falling.": "Avisar no chat quando a chuva que carrega os empurrões para de cair."
+  "Warn in chat when the rain that carries the pushes stops falling.": "Avisar no chat quando a chuva que carrega os empurrões para de cair.",
+  "Timer speed while on the ground; 4.0 is x4.": "Velocidade do timer no chão; 4.0 é x4.",
+  "When on, use ground-speed only while on the ground and 1.0 in the air, gliding or flying. The server accepts x4 on the ground.": "Quando ativado, usa ground-speed apenas no chão e 1.0 no ar, planando ou voando. O servidor aceita x4 no chão."
 }

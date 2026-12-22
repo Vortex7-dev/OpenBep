@@ -8477,5 +8477,7 @@
   "Stop the client tick of dropped items and experience orbs that are on the ground and not moving.": "Yerde hareketsiz duran eşyaların ve deneyim kürelerinin istemci tickini durdurur.",
   "Show a small stats panel: active state, particles and sounds skipped, deferred chunk rebuilds and idle ticks skipped.": "Küçük bir istatistik paneli gösterir: etkin durum, atlanan parçacıklar ve sesler, ertelenen chunk yeniden oluşturmaları ve atlanan boşta tickler.",
   "Ticks to wait for the server's crafting result before giving up. 20 ticks = 1 second. Default 100 ticks = 5 seconds.": "Sunucunun üretim sonucunu beklemeden önce vazgeçmek için beklenecek tik sayısı. 20 tik = 1 saniye. Varsayılan 100 tik = 5 saniye.",
-  "Warn in chat when the rain that carries the pushes stops falling.": "İtmeleri taşıyan yağmur yağmayı bırakınca sohbette uyar."
+  "Warn in chat when the rain that carries the pushes stops falling.": "İtmeleri taşıyan yağmur yağmayı bırakınca sohbette uyar.",
+  "Timer speed while on the ground; 4.0 is x4.": "Yerdeki Timer hızı; 4.0 x4 demektir.",
+  "When on, use ground-speed only while on the ground and 1.0 in the air, gliding or flying. The server accepts x4 on the ground.": "Açıkken ground-speed yalnızca yerde kullanılır, havada, süzülürken veya uçarken 1.0 olur. Sunucu yerde x4'ü kabul eder."
 }

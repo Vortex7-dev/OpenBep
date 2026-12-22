@@ -8508,5 +8508,7 @@
   "Stop the client tick of dropped items and experience orbs that are on the ground and not moving.": "停止地面上静止的掉落物品和经验球的客户端Tick。",
   "Show a small stats panel: active state, particles and sounds skipped, deferred chunk rebuilds and idle ticks skipped.": "显示小型统计面板：启用状态、跳过的粒子和声音、延迟的区块重建以及跳过的空闲Tick。",
   "Ticks to wait for the server's crafting result before giving up. 20 ticks = 1 second. Default 100 ticks = 5 seconds.": "放弃前等待服务器制作结果的刻数。20 刻 = 1 秒。默认 100 刻 = 5 秒。",
-  "Warn in chat when the rain that carries the pushes stops falling.": "承载推进的雨停止下落时在聊天栏警告。"
+  "Warn in chat when the rain that carries the pushes stops falling.": "承载推进的雨停止下落时在聊天栏警告。",
+  "Timer speed while on the ground; 4.0 is x4.": "地面上的Timer速度；4.0 即 x4。",
+  "When on, use ground-speed only while on the ground and 1.0 in the air, gliding or flying. The server accepts x4 on the ground.": "开启时仅在地面使用 ground-speed，空中、滑翔或飞行时为 1.0。服务器接受地面上的 x4。"
 }

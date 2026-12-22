@@ -8497,5 +8497,7 @@
   "Stop the client tick of dropped items and experience orbs that are on the ground and not moving.": "地面で動かずにいるドロップアイテムと経験値オーブのクライアントTickを停止します。",
   "Show a small stats panel: active state, particles and sounds skipped, deferred chunk rebuilds and idle ticks skipped.": "小さな統計パネルを表示します：有効状態、スキップしたパーティクルと音、遅延したチャンク再構築、スキップした待機Tick。",
   "Ticks to wait for the server's crafting result before giving up. 20 ticks = 1 second. Default 100 ticks = 5 seconds.": "サーバーの製作結果を待ってから諦めるまでのティック数。20ティック = 1秒。既定は100ティック = 5秒。",
-  "Warn in chat when the rain that carries the pushes stops falling.": "押し出しを支える雨が降らなくなったらチャットで警告する。"
+  "Warn in chat when the rain that carries the pushes stops falling.": "押し出しを支える雨が降らなくなったらチャットで警告する。",
+  "Timer speed while on the ground; 4.0 is x4.": "地上でのタイマー速度。4.0がx4です。",
+  "When on, use ground-speed only while on the ground and 1.0 in the air, gliding or flying. The server accepts x4 on the ground.": "オンにすると、ground-speedは地上のみで使用し、空中・滑空・飛行中は1.0になります。サーバーは地上でのx4を許可しています。"
 }

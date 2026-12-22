@@ -8384,5 +8384,7 @@
   "Stop the client tick of dropped items and experience orbs that are on the ground and not moving.": "Arrête le tick client des objets au sol et des orbes d'XP qui sont immobiles au sol.",
   "Show a small stats panel: active state, particles and sounds skipped, deferred chunk rebuilds and idle ticks skipped.": "Affiche un petit panneau de stats : état actif, particules et sons coupés, reconstructions de chunks différées et ticks d'objets ignorés.",
   "Ticks to wait for the server's crafting result before giving up. 20 ticks = 1 second. Default 100 ticks = 5 seconds.": "Ticks d'attente du résultat de fabrication du serveur avant d'abandonner. 20 ticks = 1 seconde. Par défaut 100 ticks = 5 secondes.",
-  "Warn in chat when the rain that carries the pushes stops falling.": "Avertir dans le chat quand la pluie qui porte les poussées cesse de tomber."
+  "Warn in chat when the rain that carries the pushes stops falling.": "Avertir dans le chat quand la pluie qui porte les poussées cesse de tomber.",
+  "Timer speed while on the ground; 4.0 is x4.": "Vitesse du Timer au sol ; 4.0 correspond au x4.",
+  "When on, use ground-speed only while on the ground and 1.0 in the air, gliding or flying. The server accepts x4 on the ground.": "Quand c'est activé, n'utilise ground-speed qu'au sol et 1.0 en l'air, en vol plané ou en vol. Le serveur accepte le x4 au sol."
 }
