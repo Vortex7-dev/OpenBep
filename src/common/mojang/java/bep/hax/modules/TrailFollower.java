@@ -78,7 +78,7 @@ public class TrailFollower extends Module {
         .add(
             ((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)((meteordevelopment.meteorclient.settings.EnumSetting.Builder)new meteordevelopment.meteorclient.settings.EnumSetting.Builder()
                             .name("overworld-flight-mode"))
-                        .description("How TrailFollower flies in the Overworld. OTHER enables nothing and only turns your yaw towards the trail."))
+                        .description("How TrailFollower flies in the Overworld. TRIDENT uses TridentFly. OTHER enables nothing and only turns your yaw towards the trail."))
                     .defaultValue(TrailFollower.OverworldFlightMode.PITCH40))
                 .build()
         );
@@ -326,6 +326,7 @@ public class TrailFollower extends Module {
     private Pitch40.Rockets oldRockets;
     private boolean toggledPitch40;
     private boolean toggledRocketFly;
+    private boolean toggledTridentFly;
     private boolean changedRockets;
     private boolean chunkListenerRegistered;
     private boolean warnedElytraUnavailable;
@@ -473,6 +474,16 @@ public class TrailFollower extends Module {
                             rocketFly.toggle();
                             this.toggledRocketFly = true;
                         }
+                    } else if (this.overworldFlightMode.get() == TrailFollower.OverworldFlightMode.TRIDENT) {
+                        TridentFly tridentFly = (TridentFly)Modules.get().get(TridentFly.class);
+                        if (tridentFly != null) {
+                            if (!tridentFly.isActive()) {
+                                tridentFly.toggle();
+                                this.toggledTridentFly = true;
+                            }
+
+                            tridentFly.startTravel();
+                        }
                     }
                 }
 
@@ -522,6 +533,15 @@ public class TrailFollower extends Module {
     }
 
     private void restoreFlightModules() {
+        if (this.toggledTridentFly) {
+            this.toggledTridentFly = false;
+            TridentFly tridentFly = (TridentFly)Modules.get().get(TridentFly.class);
+            if (tridentFly != null && tridentFly.isActive()) {
+                tridentFly.stopTravel();
+                tridentFly.toggle();
+            }
+        }
+
         if (this.toggledRocketFly) {
             this.toggledRocketFly = false;
             RocketFly rocketFly = (RocketFly)Modules.get().get(RocketFly.class);
@@ -1367,6 +1387,7 @@ public class TrailFollower extends Module {
     public static enum OverworldFlightMode {
         ROCKETS,
         PITCH40,
+        TRIDENT,
         OTHER;
 
         private OverworldFlightMode() {
