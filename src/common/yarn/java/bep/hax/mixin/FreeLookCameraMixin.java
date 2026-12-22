@@ -2,8 +2,6 @@ package bep.hax.mixin;
 
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.render.FreeLook;
-import net.minecraft.entity.Entity;
-import net.minecraft.world.World;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.client.render.Camera;
@@ -32,13 +30,13 @@ public class FreeLookCameraMixin {
     public FreeLookCameraMixin() {
     }
 
+    // Camera.update takes a World on 1.21.11 and a BlockView before it, so this handler declares
+    // none of its arguments instead of pinning the signature to one of them.
     @Inject(
         method = {"update"},
         at = {@At("HEAD")}
     )
-    private void bephax$advanceFreeLookZoom(
-        World area, Entity focusedEntity, boolean thirdPerson, boolean inverseView, float tickProgress, CallbackInfo ci
-    ) {
+    private void bephax$advanceFreeLookZoom(CallbackInfo ci) {
         boolean active = this.bephax$freeLookThirdPerson();
         long now = System.nanoTime();
         float dt = this.bephax$lastNanos == 0L ? 0.0F : (float)(now - this.bephax$lastNanos) / 1.0E9F;

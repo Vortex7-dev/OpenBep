@@ -10,4 +10,7 @@ public interface BepFolderNavigation {
 
     default void bep$setCurrentFolderId(@Nullable String folderId) {
     }
+
+    default void bep$updateWidgetPositions() {
+    }
 }

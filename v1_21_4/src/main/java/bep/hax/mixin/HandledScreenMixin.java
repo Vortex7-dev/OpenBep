@@ -251,7 +251,7 @@ public abstract class HandledScreenMixin extends Screen {
         at = {@At("HEAD")},
         cancellable = true
     )
-    private void onDrawSlotHead(DrawContext context, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
+    private void onDrawSlotHead(DrawContext context, Slot slot, CallbackInfo ci) {
         if (InventoryTweaksConfigHolder.hoverEffectEnabled() && this.focusedSlot == slot && slot.hasStack() && !this.bephax$inQuickCraft(slot)) {
             ci.cancel();
         }
@@ -261,7 +261,7 @@ public abstract class HandledScreenMixin extends Screen {
         method = {"drawSlot"},
         at = {@At("TAIL")}
     )
-    private void onDrawSlotTail(DrawContext context, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
+    private void onDrawSlotTail(DrawContext context, Slot slot, CallbackInfo ci) {
         ShulkerOverviewModule shulkerModule = (ShulkerOverviewModule)Modules.get().get(ShulkerOverviewModule.class);
         if (shulkerModule != null && shulkerModule.isActive()) {
             shulkerModule.renderShulkerOverlay(context, slot.x, slot.y, slot.getStack());
