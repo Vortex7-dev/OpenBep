@@ -74,6 +74,7 @@
     "PlayerInteractEntityC2SPacketMixin",
     "RotationMixin",
     "SignEditEmojiMixin",
+    "TextRendererEmojiMixin",
     "TitleScreenRealmsMixin",
     "TextRendererMixin",
     "WebChatMixin",
