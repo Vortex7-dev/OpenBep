@@ -8490,7 +8490,6 @@
 "§fMessages by §7%s §8(Page %s/%s)": "§7%s§fのメッセージ §8（%s/%sページ）",
 "⚠ Coordinates - do not share ⚠": "⚠ 座標 - 共有しないでください ⚠",
   "Click the face of a placement's support block that the look already on the server can see, instead of the nearest one, so the block goes down on that look without a rotation and without the tick those rotations cost. Blocks whose placed state depends on the clicked face, like stairs, slabs, trapdoors, doors, logs, pistons and observers, always keep the nearest face so the orientation you aim at wins. Off always picks the nearest face.": "サーバーがすでに保持している視点が見えている設置先ブロックの面を、最も近い面ではなくクリックし、回転もその回転に費やすティックもなしに、その視点でブロックを置きます。階段、ハーフブロック、トラップドア、ドア、原木、ピストン、オブザーバーなど、設置後の状態がクリックした面で変わるブロックは常に最も近い面を使うので、狙った向きが優先されます。オフでは常に最も近い面を選びます。",
-  "Holds a gliding flight at the pitch Grim predicts, with the rocket aligned to the sent aim.": "Grim が予測するピッチで滑空飛行を維持し、ロケットを送信した照準に合わせます。",
   "Pitch held while cruising. Grim's elytra prediction glides almost level around -1, which is the angle the server computes the flight from.": "巡航中に保つピッチ。Grim のエリトラ予測は -1 付近でほぼ水平に滑空し、サーバーはその角度で飛行を計算します。",
   "Pitch while jump is held. With no movement key the heading is reversed so the climb stays vertical.": "ジャンプを押している間のピッチ。移動キーがないときは進行方向を反転させ、上昇が垂直になるようにします。",
   "Pitch while sneak is held.": "スニークを押している間のピッチ。",
@@ -8504,5 +8503,6 @@
   "Ticks to stop steering for after the server moves you, so the module does not keep flying into a setback. 0 disables.": "サーバーに移動させられた後、操縦を止める tick 数。setback に向かって飛び続けないようにします。0 で無効。",
   "Hold the jump key on a ground tick so vanilla relaunches the glide and the impulse Grim allows by default is carried back into it. Yields to ElytraBounce.": "地面の tick でジャンプを押し、バニラに滑空を再開させて Grim が既定で許可するダッシュジャンプの勢いを戻します。ElytraBounce に譲ります。",
   "Send the glide start yourself while the chest slot holds no elytra. Grim's own elytra checks are off by default, so only the server's validation of the start can refuse it: this is the whole risk, and nothing here can make the server accept it.": "チェスト枠にエリトラがない間、滑空の開始を自分で送ります。Grim のエリトラチェックは既定で無効なので、開始を拒否できるのはサーバー側の検証だけです。リスクはそこに尽き、ここからサーバーに受理させることはできません。",
-  "Ticks between two glide-start attempts. Keep it above 1: ElytraFrequency flags two starts in the same or consecutive ticks.": "2 回の開始試行の間の tick 数。1 より大きく保ってください。ElytraFrequency は同じ tick か連続する 2 tick での開始を検出します。"
+  "Ticks between two glide-start attempts. Keep it above 1: ElytraFrequency flags two starts in the same or consecutive ticks.": "2 回の開始試行の間の tick 数。1 より大きく保ってください。ElytraFrequency は同じ tick か連続する 2 tick での開始を検出します。",
+  "Drive the glide from the pitch Grim predicts, with the rocket aligned to the sent aim. Off leaves every steering path in this module exactly as it was.": "Grim が予測するピッチで滑空を操り、ロケットを送信した照準に合わせます。オフではこのモジュールの操縦経路はすべて従来どおりです。"
 }

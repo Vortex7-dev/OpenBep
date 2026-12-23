@@ -8501,7 +8501,6 @@
 "§fMessages by §7%s §8(Page %s/%s)": "§7%s§f的消息§8（第%s/%s页）",
 "⚠ Coordinates - do not share ⚠": "⚠ 坐标：请勿分享 ⚠",
   "Click the face of a placement's support block that the look already on the server can see, instead of the nearest one, so the block goes down on that look without a rotation and without the tick those rotations cost. Blocks whose placed state depends on the clicked face, like stairs, slabs, trapdoors, doors, logs, pistons and observers, always keep the nearest face so the orientation you aim at wins. Off always picks the nearest face.": "点击放置支撑方块上服务器已保持的视角能看到的面，而不是最近的面，让方块落在该视角上，无需旋转，也没有这些旋转消耗的刻。放置状态取决于所点击面的方块，例如楼梯、台阶、活板门、门、原木、活塞和侦测器，始终保留最近的面，让你瞄准的朝向胜出。关闭时始终选择最近的面。",
-  "Holds a gliding flight at the pitch Grim predicts, with the rocket aligned to the sent aim.": "在 Grim 预测的俯仰角上维持鞘翅飞行，火箭按发送的视角对齐。",
   "Pitch held while cruising. Grim's elytra prediction glides almost level around -1, which is the angle the server computes the flight from.": "巡航时保持的俯仰角。Grim 的鞘翅预测在 -1 附近几乎水平滑翔，服务端正是用这个角度计算飞行。",
   "Pitch while jump is held. With no movement key the heading is reversed so the climb stays vertical.": "按住跳跃时的俯仰角。没有移动键时航向翻转，使爬升保持垂直。",
   "Pitch while sneak is held.": "按住潜行时的俯仰角。",
@@ -8515,5 +8514,6 @@
   "Ticks to stop steering for after the server moves you, so the module does not keep flying into a setback. 0 disables.": "服务端移动你之后停止操纵的 tick 数，避免模块继续飞进 setback。0 为关闭。",
   "Hold the jump key on a ground tick so vanilla relaunches the glide and the impulse Grim allows by default is carried back into it. Yields to ElytraBounce.": "在地面 tick 上按住跳跃，让原版重新开始滑翔，并把 Grim 默认允许的冲刺跳跃冲量带回去。会让位给 ElytraBounce。",
   "Send the glide start yourself while the chest slot holds no elytra. Grim's own elytra checks are off by default, so only the server's validation of the start can refuse it: this is the whole risk, and nothing here can make the server accept it.": "胸甲槽没有鞘翅时，由自己发送滑翔开始。Grim 自己的鞘翅检查默认关闭，因此只有服务端的校验能否决这次开始：风险全在这里，本模块无法让服务端接受它。",
-  "Ticks between two glide-start attempts. Keep it above 1: ElytraFrequency flags two starts in the same or consecutive ticks.": "两次滑翔开始尝试之间的 tick 数。请保持大于 1：ElytraFrequency 会标记同一 tick 或连续两个 tick 内的两次开始。"
+  "Ticks between two glide-start attempts. Keep it above 1: ElytraFrequency flags two starts in the same or consecutive ticks.": "两次滑翔开始尝试之间的 tick 数。请保持大于 1：ElytraFrequency 会标记同一 tick 或连续两个 tick 内的两次开始。",
+  "Drive the glide from the pitch Grim predicts, with the rocket aligned to the sent aim. Off leaves every steering path in this module exactly as it was.": "按 Grim 预测的俯仰角驱动滑翔，火箭按发送的视角对齐。关闭时，本模块的所有操纵路径与之前完全一致。"
 }
