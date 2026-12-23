@@ -8437,6 +8437,7 @@
   "Auto-takeoff refused: the elytra is down to %d durability, repair or replace it first.": "自動離陸を拒否：エリトラの耐久値は %d です。先に修理または交換してください。",
   "AutoPortal: no progress for 10 s, giving up.": "AutoPortal：10 秒間進行がないため中止します。",
   "Crystal Aura: aimed and placed in one tick at %s.": "Crystal Aura：%s で同じティックに照準と設置を行いました。",
+  "Crystal Aura: placed on the look the server already holds at %s.": "Crystal Aura：サーバーが保持している視点で %s に設置しました。",
   "Surround: %d looks in one tick.": "Surround：1 ティックに %d 回照準しました。",
   "Fallback when grim-bypass is OFF: place any instantly-breakable block from your hotbar into the hole, wait for the server to confirm it, then break it at once.": "grim-bypass が OFF のときのフォールバック：ホットバーにある即時破壊可能な任意のブロックを穴に設置し、サーバーの確認を待ってからすぐに壊します。",
   "Max Climb": "最大上昇",

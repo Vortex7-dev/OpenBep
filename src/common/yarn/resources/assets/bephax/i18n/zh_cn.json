@@ -8448,6 +8448,7 @@
   "Auto-takeoff refused: the elytra is down to %d durability, repair or replace it first.": "自动起飞被拒绝：鞘翅耐久仅剩 %d，请先修复或更换。",
   "AutoPortal: no progress for 10 s, giving up.": "AutoPortal：10 秒无进展，放弃。",
   "Crystal Aura: aimed and placed in one tick at %s.": "Crystal Aura：在 %s 处同一 tick 完成瞄准并放置。",
+  "Crystal Aura: placed on the look the server already holds at %s.": "Crystal Aura：已按服务器持有的视角在 %s 放置。",
   "Surround: %d looks in one tick.": "Surround：同一 tick 内 %d 次瞄准。",
   "Fallback when grim-bypass is OFF: place any instantly-breakable block from your hotbar into the hole, wait for the server to confirm it, then break it at once.": "grim-bypass 为 OFF 时的后备：把快捷栏中任意可瞬间破坏的方块放进坑里，等待服务器确认，然后立刻破坏它。",
   "Max Climb": "最大爬升",

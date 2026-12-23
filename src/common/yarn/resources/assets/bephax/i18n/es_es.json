@@ -8355,6 +8355,7 @@
   "Auto-takeoff refused: the elytra is down to %d durability, repair or replace it first.": "Despegue automático rechazado: la elytra tiene %d de durabilidad, repárala o reemplázala primero.",
   "AutoPortal: no progress for 10 s, giving up.": "AutoPortal: sin progreso durante 10 s, abandonando.",
   "Crystal Aura: aimed and placed in one tick at %s.": "Crystal Aura: apuntado y colocado en un tick en %s.",
+  "Crystal Aura: placed on the look the server already holds at %s.": "Crystal Aura: colocado sobre la vista que el servidor ya tiene en %s.",
   "Surround: %d looks in one tick.": "Surround: %d apuntados en un tick.",
   "Fallback when grim-bypass is OFF: place any instantly-breakable block from your hotbar into the hole, wait for the server to confirm it, then break it at once.": "Respaldo con grim-bypass OFF: coloca cualquier bloque rompible al instante de tu barra rápida en el agujero, espera la confirmación del servidor y lo rompe al instante.",
   "Max Climb": "Ascenso máximo",

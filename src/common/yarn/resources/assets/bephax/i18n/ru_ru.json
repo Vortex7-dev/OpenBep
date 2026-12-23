@@ -8452,6 +8452,7 @@
   "Auto-takeoff refused: the elytra is down to %d durability, repair or replace it first.": "Автовзлёт отклонён: прочность элитр %d, сначала почините или замените их.",
   "AutoPortal: no progress for 10 s, giving up.": "AutoPortal: нет прогресса 10 с, сдаюсь.",
   "Crystal Aura: aimed and placed in one tick at %s.": "Crystal Aura: прицеливание и установка за один тик в %s.",
+  "Crystal Aura: placed on the look the server already holds at %s.": "Crystal Aura: установка по взгляду, который уже имеет сервер, в %s.",
   "Surround: %d looks in one tick.": "Surround: %d прицеливаний за тик.",
   "Fallback when grim-bypass is OFF: place any instantly-breakable block from your hotbar into the hole, wait for the server to confirm it, then break it at once.": "Запасной вариант при grim-bypass OFF: поставьте в яму любой мгновенно разрушаемый блок из хотбара, дождитесь подтверждения сервера и сразу сломайте его.",
   "Max Climb": "Макс. подъём",
