@@ -8489,5 +8489,11 @@
 "§f%s §7has no messages": "§f%s§7のメッセージはありません",
 "§fMessages by §7%s §8(Page %s/%s)": "§7%s§fのメッセージ §8（%s/%sページ）",
 "⚠ Coordinates - do not share ⚠": "⚠ 座標 - 共有しないでください ⚠",
-  "Click the face of a placement's support block that the look already on the server can see, instead of the nearest one, so the block goes down on that look without a rotation and without the tick those rotations cost. Blocks whose placed state depends on the clicked face, like stairs, slabs, trapdoors, doors, logs, pistons and observers, always keep the nearest face so the orientation you aim at wins. Off always picks the nearest face.": "サーバーがすでに保持している視点が見えている設置先ブロックの面を、最も近い面ではなくクリックし、回転もその回転に費やすティックもなしに、その視点でブロックを置きます。階段、ハーフブロック、トラップドア、ドア、原木、ピストン、オブザーバーなど、設置後の状態がクリックした面で変わるブロックは常に最も近い面を使うので、狙った向きが優先されます。オフでは常に最も近い面を選びます。"
+  "Click the face of a placement's support block that the look already on the server can see, instead of the nearest one, so the block goes down on that look without a rotation and without the tick those rotations cost. Blocks whose placed state depends on the clicked face, like stairs, slabs, trapdoors, doors, logs, pistons and observers, always keep the nearest face so the orientation you aim at wins. Off always picks the nearest face.": "サーバーがすでに保持している視点が見えている設置先ブロックの面を、最も近い面ではなくクリックし、回転もその回転に費やすティックもなしに、その視点でブロックを置きます。階段、ハーフブロック、トラップドア、ドア、原木、ピストン、オブザーバーなど、設置後の状態がクリックした面で変わるブロックは常に最も近い面を使うので、狙った向きが優先されます。オフでは常に最も近い面を選びます。",
+"When on, use ground-speed only while on the ground and 1.0 in the air, gliding or flying. The server accepts x4 on the ground.": "オンにすると、ground-speedは地上のみで使用し、空中・滑空・飛行中は1.0になります。サーバーは地上でのx4を許可しています。",
+"Timer speed while on the ground; 4.0 is x4.": "地上でのタイマー速度。4.0がx4です。",
+"Grim bypass on a real instantly-breakable block nearby (new anticheat). Off keeps the old air dig.": "近くの実際に即時破壊可能なブロックを使う Grim バイパス（新アンチチート）。オフなら従来の空中掘り。",
+"New Grim double-break: the primary FINISH goes out explicitly before the next block's START, with the MiningManager lease released in between.": "新しい Grim の double-break：次のブロックの START より前にプライマリの FINISH を明示的に送信し、その間に MiningManager のリースを解放します。",
+"New Grim re-break: dig START+STOP on the empty hole, then re-START the block as soon as the server puts it back.": "新しい Grim の re-break：空の穴に START+STOP を送り、サーバーがブロックを戻したらすぐに re-START します。",
+"Fallback when grim-bypass is OFF: place any instantly-breakable block from your hotbar into the hole, wait for the server to confirm it, then break it at once.": "grim-bypass が OFF のときのフォールバック：ホットバーにある即時破壊可能な任意のブロックを穴に設置し、サーバーの確認を待ってからすぐに壊します。"
 }
