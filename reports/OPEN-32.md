@@ -167,7 +167,9 @@ Fichiers touchés par la PR : six copies de `ControlFly.java`, les vingt catalog
 
 Avant == après, à la référence près : la PR n'ajoute aucun mixin et n'en modifie aucun. Les 22 non résolues au total sont préexistantes et sans rapport (stubs optionnels `XaeroGuiMapCoordsMixin` et `ViaClientVehicleStorageMixin`, résolus contre `libs/`).
 
-**i18n.** Le groupe ajoute **une** clé, sa description maître (`Drive the glide from the pitch Grim predicts…`), présente dans les vingt catalogues et traduite (fr, de, es, ja, pl, pt, ru, tr, uk, zh). La clé de description du module supprimé a été retirée des vingt catalogues ; aucune autre clé n'a été touchée, JSON revalidé après écriture, ajouts seuls pour le reste. Les descriptions détaillées de `ControlFly` restent individuelles et regroupées visuellement par le groupe.
+**i18n.** `scripts/check-i18n.py` (la vérification de la CI) passe pour les dix langues : les comptes de clés manquantes restent à leur base (`ja_jp` 33, `pl_pl` 65, `zh_cn` 22, etc.), le groupe n'ajoutant à chaque catalogue que ses propres descriptions.
+
+**i18n (détail).** Le groupe ajoute **une** clé, sa description maître (`Drive the glide from the pitch Grim predicts…`), présente dans les vingt catalogues et traduite (fr, de, es, ja, pl, pt, ru, tr, uk, zh). La clé de description du module supprimé a été retirée des vingt catalogues ; aucune autre clé n'a été touchée, JSON revalidé après écriture, ajouts seuls pour le reste. Les descriptions détaillées de `ControlFly` restent individuelles et regroupées visuellement par le groupe.
 
 ## 9. Réserves
 
