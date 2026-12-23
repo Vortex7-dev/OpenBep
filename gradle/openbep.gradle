@@ -1,6 +1,7 @@
 // Shared build logic for one OpenBep version module. Each v<version> subproject applies
 // it after its `plugins { id("fabric-loom") }` line; the shared sources come from
-// src/common/<mapping track> and the module's own src/main overrides them.
+// src/common/shared and src/common/<mapping track>, and the module's own src/main
+// overrides them.
 // Written in Groovy because a script applied from a Kotlin build file cannot see the
 // Loom/Kotlin extension types.
 
@@ -10,6 +11,7 @@ def mc = p("mc")
 def mappingsProp = p("mappings")
 def mojangMapped = mappingsProp == "mojang"
 def track = mojangMapped ? "mojang" : "yarn"
+def sharedDir = new File(rootDir, "src/common/shared")
 def commonDir = new File(rootDir, "src/common/$track")
 def moduleDir = projectDir
 
@@ -148,16 +150,21 @@ def overlapping = { File commonRoot, File moduleRoot ->
     }
 }
 
+// src/common/shared holds the files that are byte-identical across the two tracks (no
+// Minecraft API in them), so a module of either track sees the same copy instead of two.
+def sharedJava = new File(sharedDir, "java")
 def commonJava = new File(commonDir, "java")
 def commonResources = new File(commonDir, "resources")
+def shadowedShared = overlapping(sharedJava, new File(moduleDir, "src/main/java"))
 def shadowedJava = overlapping(commonJava, new File(moduleDir, "src/main/java"))
 def shadowedResources = overlapping(commonResources, new File(moduleDir, "src/main/resources"))
 
 sourceSets {
     main {
         java {
-            setSrcDirs([commonJava, new File(moduleDir, "src/main/java")])
+            setSrcDirs([sharedJava, commonJava, new File(moduleDir, "src/main/java")])
             exclude(excluded.findAll { it.startsWith("java/") }.collect { it.substring(5) })
+            exclude { el -> shadowedShared(el.file) }
             exclude { el -> shadowedJava(el.file) }
         }
         resources {
