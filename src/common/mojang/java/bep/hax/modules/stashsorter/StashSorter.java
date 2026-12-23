@@ -13,6 +13,7 @@ import bep.hax.modules.stashsorter.data.SortZone;
 import bep.hax.modules.stashsorter.data.SorterWorldStore;
 import bep.hax.modules.stashsorter.logic.SortPlanner;
 import bep.hax.util.BaritoneHelper;
+import bep.hax.util.BepCompat;
 import bep.hax.util.ContainerGeometry;
 import bep.hax.util.Lang;
 import bep.hax.util.RotationUtils;
@@ -1709,7 +1710,7 @@ public class StashSorter extends Module {
                     this.session.tolerateForeignClicks();
                     return !this.session.interact(() -> {
                         this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit);
-                        this.mc.player.swing(InteractionHand.MAIN_HAND);
+                        BepCompat.swing(this.mc.player, InteractionHand.MAIN_HAND);
                     }) ? StashSorter.OpenStep.WAITING : StashSorter.OpenStep.CLICKED;
                 } else {
                     return StashSorter.OpenStep.WAITING;

@@ -7,6 +7,7 @@ import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.mixin.meteor.accessor.SettingAccessor;
 import bep.hax.util.ActionInput;
 import bep.hax.util.AttackCooldownTracker;
+import bep.hax.util.BepCompat;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
@@ -748,7 +749,7 @@ public abstract class CrystalAuraMixin extends Module {
     @Unique
     private boolean bephax$rayHits(Box box, double reach, float yaw, float pitch) {
         Vec3d dir = RotationUtils.getRotationVector(pitch, yaw);
-        Vec3d base = this.mc.player.getEntityPos();
+        Vec3d base = BepCompat.pos(this.mc.player);
 
         for (double h : GrimUtils.getPossibleEyeHeights(this.mc.player)) {
             Vec3d eye = base.add(0.0, h, 0.0);

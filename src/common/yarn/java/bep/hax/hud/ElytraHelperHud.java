@@ -6,6 +6,7 @@ import bep.hax.modules.ElytraRecast;
 import bep.hax.modules.ElytraSwap;
 import bep.hax.modules.TrailFollower;
 import bep.hax.modules.arealoader.AreaLoader;
+import bep.hax.util.BepCompat;
 import bep.hax.util.Lang;
 import java.lang.ref.WeakReference;
 import meteordevelopment.meteorclient.MeteorClient;
@@ -190,17 +191,17 @@ public class ElytraHelperHud extends HudElement {
             if (isFlying && !this.wasFlying) {
                 if (this.sessionStartTime == 0L) {
                     this.sessionStartTime = now;
-                    this.sessionStartPos = MeteorClient.mc.player.getEntityPos();
+                    this.sessionStartPos = BepCompat.pos(MeteorClient.mc.player);
                     this.sessionDistance = 0.0;
                 }
 
-                this.lastRenderPos = MeteorClient.mc.player.getEntityPos();
+                this.lastRenderPos = BepCompat.pos(MeteorClient.mc.player);
                 this.lastSessionUpdateMs = now;
             }
 
             if (isFlying) {
                 this.sessionFlyingMs = this.sessionFlyingMs + Math.min(Math.max(0L, now - this.lastSessionUpdateMs), 1000L);
-                Vec3d currentPos = MeteorClient.mc.player.getEntityPos();
+                Vec3d currentPos = BepCompat.pos(MeteorClient.mc.player);
                 if (this.lastRenderPos != null) {
                     double moved = currentPos.distanceTo(this.lastRenderPos);
                     if (moved <= 10.0) {
@@ -331,7 +332,7 @@ public class ElytraHelperHud extends HudElement {
                 );
                 curY += lineH + spacing;
                 if (this.sessionStartPos != null) {
-                    double distFromStart = MeteorClient.mc.player.getEntityPos().distanceTo(this.sessionStartPos);
+                    double distFromStart = BepCompat.pos(MeteorClient.mc.player).distanceTo(this.sessionStartPos);
                     String startLabel = this.compactMode.get() ? Lang.tr("From start: ") : Lang.tr("From Start: ");
                     maxW = Math.max(
                         maxW, this.drawLabelValue(renderer, startLabel, this.formatDistance(distFromStart), curX, curY, (SettingColor)this.valueColor.get())

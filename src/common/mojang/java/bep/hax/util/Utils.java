@@ -250,7 +250,7 @@ public class Utils {
     private static boolean lightFirework(InteractionHand hand) {
         if (MeteorClient.mc.player.getItemInHand(hand).is(Items.FIREWORK_ROCKET)
             && MeteorClient.mc.gameMode.useItem(MeteorClient.mc.player, hand).consumesAction()) {
-            MeteorClient.mc.player.swing(hand);
+            BepCompat.swing(MeteorClient.mc.player, hand);
             return true;
         } else {
             return false;

@@ -7,6 +7,7 @@ import bep.hax.Bep;
 import bep.hax.config.BepConfig;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
+import bep.hax.util.BepCompat;
 import bep.hax.util.ChatSenderParser;
 import bep.hax.util.InventoryManager;
 import bep.hax.util.Lang;
@@ -818,7 +819,7 @@ public class PearlLoader extends Module {
                             case INTERACT:
                                 this.mc.options.keyShift.setDown(false);
                                 this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit);
-                                this.mc.player.swing(InteractionHand.MAIN_HAND);
+                                BepCompat.swing(this.mc.player, InteractionHand.MAIN_HAND);
                                 this.ipPhase = PearlLoader.IPhase.VERIFY;
                                 this.ipTicks = 0;
                         }

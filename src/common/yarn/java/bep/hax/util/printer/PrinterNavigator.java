@@ -9,6 +9,7 @@ import baritone.api.pathing.goals.GoalComposite;
 import baritone.api.pathing.goals.GoalNear;
 import baritone.api.pathing.goals.GoalXZ;
 import bep.hax.config.BepSettings;
+import bep.hax.util.BepCompat;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -169,7 +170,7 @@ public final class PrinterNavigator {
                 MeteorClient.mc.player.getX() - (this.target.getX() + 0.5),
                 MeteorClient.mc.player.getZ() - (this.target.getZ() + 0.5)
             )
-            : MeteorClient.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(this.target));
+            : BepCompat.pos(MeteorClient.mc.player).distanceTo(Vec3d.ofCenter(this.target));
     }
 
     public void stop() {
@@ -240,7 +241,7 @@ public final class PrinterNavigator {
         if (candidates.isEmpty()) {
             return List.of();
         } else {
-            Vec3d me = MeteorClient.mc.player.getEntityPos();
+            Vec3d me = BepCompat.pos(MeteorClient.mc.player);
             candidates.sort(Comparator.comparingDouble(px -> me.squaredDistanceTo(Vec3d.ofCenter(px))));
             List<BlockPos> visible = new ArrayList<>();
             int traced = 0;

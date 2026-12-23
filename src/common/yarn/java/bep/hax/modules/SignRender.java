@@ -2,6 +2,7 @@ package bep.hax.modules;
 
 import bep.hax.Bep;
 import bep.hax.emoji.EmojiData;
+import bep.hax.util.BepCompat;
 import bep.hax.util.FallbackTextRenderer;
 import bep.hax.util.WordFilter;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
@@ -294,7 +295,7 @@ public class SignRender extends Module {
 
     private void collectSigns() {
         this.allSigns.clear();
-        Vec3d playerPos = this.mc.player.getEntityPos();
+        Vec3d playerPos = BepCompat.pos(this.mc.player);
         double maxDist = (Double)this.maxDistance.get();
         List<SignRender.SignRenderData> tempSignList = new ArrayList<>();
 
@@ -348,7 +349,7 @@ public class SignRender extends Module {
 
     private void updateSignPositions() {
         if (this.mc.player != null) {
-            Vec3d playerPos = this.mc.player.getEntityPos();
+            Vec3d playerPos = BepCompat.pos(this.mc.player);
 
             for (SignRender.SignRenderData sign : this.allSigns) {
                 sign.distance = playerPos.distanceTo(sign.worldPos);
