@@ -8415,6 +8415,7 @@
   "Auto-takeoff refused: the elytra is down to %d durability, repair or replace it first.": "Otomatik kalkış reddedildi: elytra dayanıklılığı %d, önce onar veya değiştir.",
   "AutoPortal: no progress for 10 s, giving up.": "AutoPortal: 10 sn ilerleme yok, vazgeçiyorum.",
   "Crystal Aura: aimed and placed in one tick at %s.": "Crystal Aura: %s konumunda tek tickte nişan alındı ve yerleştirildi.",
+  "Crystal Aura: placed on the look the server already holds at %s.": "Crystal Aura: sunucunun hâlihazırda tuttuğu bakışla %s konumuna yerleştirildi.",
   "Surround: %d looks in one tick.": "Surround: tek tickte %d bakış.",
   "Fallback when grim-bypass is OFF: place any instantly-breakable block from your hotbar into the hole, wait for the server to confirm it, then break it at once.": "grim-bypass OFF iken yedek: hotbar'ındaki anında kırılabilen herhangi bir bloğu deliğe koy, sunucunun onayını bekle, sonra hemen kır.",
   "Max Climb": "Maks. tırmanış",
