@@ -50,16 +50,7 @@ import meteordevelopment.meteorclient.settings.DoubleSetting;
 public abstract class AutoTrapMixin extends Module {
     @Shadow
     @Final
-    private Setting<Double> placeRange;
-    @Shadow
-    @Final
-    private Setting<Double> placeWallsRange;
-    @Shadow
-    @Final
     private Setting<Integer> delay;
-    @Shadow
-    @Final
-    private Setting<Integer> blocksPerTick;
     @Shadow
     @Final
     private Setting<BottomMode> bottomPlacement;
@@ -100,10 +91,7 @@ public abstract class AutoTrapMixin extends Module {
         at = {@At("TAIL")}
     )
     private void bephax$init(CallbackInfo ci) {
-        bephax$overrideDefault(this.placeRange, 4.5);
-        bephax$overrideDefault(this.placeWallsRange, 4.5);
         bephax$overrideDefault(this.delay, 0);
-        bephax$overrideDefault(this.blocksPerTick, 4);
         bephax$overrideDefault(this.bottomPlacement, BottomMode.Full);
         SettingGroup sg = this.settings.createGroup("Grim Place");
         this.bephax$placeMode = sg.add(
