@@ -12,6 +12,7 @@ import bep.hax.util.GhostFloor;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.InventoryManager;
 import bep.hax.util.RotationUtils;
+import bep.hax.util.StabSwing;
 import bep.hax.util.TickPacer;
 import bep.hax.util.ViaProtocolUtil;
 import meteordevelopment.meteorclient.MeteorClient;
@@ -68,10 +69,15 @@ import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.ClipContext.Block;
 import meteordevelopment.meteorclient.settings.EnumSetting;
 import meteordevelopment.meteorclient.settings.IntSetting;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.Holder;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 
 public class TridentFly extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
     private final SettingGroup sgSteering = this.settings.createGroup("Steering");
+    private final SettingGroup sgLunge = this.settings.createGroup("Spear Lunge");
     private final Setting<Boolean> useTrick = this.sgGeneral
         .add(
             ((Builder)((Builder)((Builder)new Builder().name("start-use-trick"))
@@ -223,6 +229,47 @@ public class TridentFly extends Module {
                     .visible(() -> this.pushSteering.get() == TridentFly.PushSteering.Aimed))
                 .build()
         );
+    private final Setting<Boolean> spearLunge = this.sgLunge
+        .add(
+            new Builder().name("spear-lunge")
+                .description(
+                    "Hold jump in the air with a spear enchanted with Lunge anywhere in the hotbar and the spear's own stab goes out for you on a full charge, so the dash the server computes comes with no packet a vanilla client would not send. The count resets when you touch the ground."
+                )
+                .defaultValue(false)
+                .build()
+        );
+    private final Setting<Integer> lungeAmount = this.sgLunge
+        .add(
+            new IntSetting.Builder().name("lunge-amount")
+                .description(
+                    "Lunges to spend per airborne trip. Each one costs four points of food exhaustion per enchantment level."
+                )
+                .defaultValue(1)
+                .range(1, 4)
+                .sliderRange(1, 4)
+                .visible(() -> (Boolean)this.spearLunge.get())
+                .build()
+        );
+    private final Setting<Boolean> lungeSwap = this.sgLunge
+        .add(
+            new Builder().name("lunge-swap")
+                .description(
+                    "Reach the Lunge spear wherever it sits in the hotbar and hand the slot back once the stab is out. The stab goes out on the last tick the old item's charge still counts, the way a hotbar key and a click land together."
+                )
+                .defaultValue(true)
+                .visible(() -> (Boolean)this.spearLunge.get())
+                .build()
+        );
+    private final Setting<Boolean> lungeLevelPitch = this.sgLunge
+        .add(
+            new Builder().name("lunge-level-pitch")
+                .description(
+                    "Put a level look on the wire for the stab and give the camera back the tick after. The dash keeps its heading but loses nothing to the pitch: flat is the whole impulse."
+                )
+                .defaultValue(true)
+                .visible(() -> (Boolean)this.spearLunge.get())
+                .build()
+        );
     private static final int MIN_PUSH_TICKS = 3;
     private static final int TAKEOFF_MIN_WALK_TICKS = 3;
     private static final int TAKEOFF_WALK_TICKS = 5;
@@ -238,6 +285,14 @@ public class TridentFly extends Module {
     private static final int NO_LIMIT = 720;
     private static final float[] PUSH_PITCHES = new float[]{0.0F, -1.0F, -2.0F, -3.0F, -5.0F, -10.0F, -15.0F, -20.0F, -30.0F};
     private static final float SMALL_TILT = -3.0F;
+    /** Ticks between two stabs: a spear's own charge is longer, this only keeps a component-less spear off a pile. */
+    private static final int LUNGE_MIN_INTERVAL = 4;
+    /** Food the lunge enchantment asks for on a survival player (data/minecraft/enchantment/lunge.json). */
+    private static final int SPEAR_MIN_FOOD = 7;
+    /** Pitch the wire must be holding before the stab: below it the look is level enough for the full impulse. */
+    private static final float LUNGE_WIRE_PITCH = 0.5F;
+    /** Below the aura and placement owners: the lunge yields its look rather than take one already held. */
+    private static final int LUNGE_AIM_PRIORITY = 15;
     private double target;
     private int ticks;
     private int lastPushTick;
@@ -321,6 +376,12 @@ public class TridentFly extends Module {
     private int lastDurabilityRemaining;
     private int lastDurabilityMax;
     private boolean durabilityLanding;
+    private boolean lungeFiring;
+    private boolean lungeLook;
+    private boolean lungeRestore;
+    private int lungeUses;
+    private int lungeLastTick = -100;
+    private int lungeRestoreSlot = -1;
     private final ChestSwapGlide glideSwap = new ChestSwapGlide(this, BepSettings::chestSwapInterval, this::flightContext);
     private final TridentFly.Charge charge = new TridentFly.Charge();
 
@@ -554,6 +615,9 @@ public class TridentFly extends Module {
         this.lastWhyTick = -100;
         this.ghostAnchor = null;
         this.durabilityLanding = false;
+        this.lungeFiring = this.lungeLook = this.lungeRestore = false;
+        this.lungeUses = 0;
+        this.lungeRestoreSlot = -1;
         if (this.mc.player != null) {
             this.serverSlot = this.selectedSlot();
         }
@@ -563,6 +627,7 @@ public class TridentFly extends Module {
 
     public void onDeactivate() {
         this.wasWet = false;
+        this.standDownLunge();
         this.stopForceForward();
         if (this.charge.active() && this.mc.player != null && this.mc.getConnection() != null) {
             this.charge.cancel();
@@ -640,6 +705,10 @@ public class TridentFly extends Module {
                     this.recoverUntilTick = this.ticks + 40;
                     this.dbg("trident-fly: setback spiral - standing down ~2 s to let Grim resync");
                 }
+            }
+
+            if (this.tickSpearLunge()) {
+                return;
             }
 
             if (this.charge.active()) {
@@ -1179,6 +1248,17 @@ public class TridentFly extends Module {
 
     private void postTick() {
         if (this.mc.player != null) {
+            // The stab goes out after this tick's move, so the level look claimed at its start is the one
+            // the server holds when it turns the stab into the dash.
+            if (this.lungeFiring) {
+                this.lungeFiring = false;
+                if (this.lungeWireLevel()) {
+                    this.sendLunge();
+                } else {
+                    this.dropLungeLook();
+                }
+            }
+
             // Step 1: land and refuse to redeploy when the elytra in play is down to 30 durability.
             // Once it is that low the module dives to the ground and only then turns itself off: dropping
             // the glide at cruise height (300 by default) would be a fall, not a landing.
@@ -1437,6 +1517,196 @@ public class TridentFly extends Module {
             this.spoofed = false;
             this.rot().clearRotations(this);
         }
+    }
+
+    /**
+     * The spear lunge. A Lunge spear's dash is not a client velocity at all: the client sends the plain stab
+     * the game already sends for a spear, and the server works the dash out from the look it holds
+     * (ApplyEntityImpulse over the entity's own Y rotation, level on Y) and hands it back as ENTITY_VELOCITY.
+     * So the group fabricates nothing: it only waits for the charge the server gate reads, puts a level look
+     * on the wire for the stab's tick, and hands the hotbar slot back. Returns true on a tick it drives, so
+     * the elytra path stays out of the look while the stab is being set up.
+     */
+    private boolean tickSpearLunge() {
+        if (!(Boolean)this.spearLunge.get()) {
+            this.standDownLunge();
+            return false;
+        }
+
+        if (this.lungeRestore) {
+            this.lungeRestore = false;
+            this.releaseLungeSlot();
+        }
+
+        if (!this.lungeWanted()) {
+            this.standDownLunge();
+            return false;
+        }
+
+        if (this.lungeUses >= (Integer)this.lungeAmount.get() || this.ticks - this.lungeLastTick < LUNGE_MIN_INTERVAL) {
+            return false;
+        }
+
+        if (!this.lungeSpearReady()) {
+            return false;
+        }
+
+        if (!this.claimLungeLook()) {
+            this.standDownLunge();
+            return false;
+        }
+
+        this.lungeFiring = true;
+        return true;
+    }
+
+    /** Everything the enchantment's requirements ask for: off the ground, no glide, no vehicle, dry, fed. */
+    private boolean lungeWanted() {
+        LocalPlayer player = this.mc.player;
+        return player != null
+            && this.mc.level != null
+            && this.mc.gui.screen() == null
+            && this.mc.options.keyJump.isDown()
+            && this.ticks >= this.recoverUntilTick
+            && !this.charge.active()
+            && player.isAlive()
+            && !player.isFallFlying()
+            && !player.onGround()
+            && !player.isPassenger()
+            && !player.isInWater()
+            && !player.isInLava()
+            && (player.isCreative() || player.getFoodData().getFoodLevel() >= SPEAR_MIN_FOOD);
+    }
+
+    /** The Lunge spear in the server's hand and charged enough for the stab the server would take. */
+    private boolean lungeSpearReady() {
+        LocalPlayer player = this.mc.player;
+        int slot = this.serverSlot >= 0 && this.serverSlot <= 8 ? this.serverSlot : this.selectedSlot();
+        if (lungeLevel(player.getInventory().getItem(slot)) > 0) {
+            return !player.cannotAttackWithItem(player.getInventory().getItem(slot), 0);
+        }
+
+        if (!(Boolean)this.lungeSwap.get()) {
+            return false;
+        }
+
+        int spear = this.lungeSpearSlot();
+        if (spear < 0 || spear == slot) {
+            return false;
+        }
+
+        ItemStack stack = player.getInventory().getItem(spear);
+        // The swap costs a charge on the server the tick after it lands, so it only goes out once ours is whole.
+        if (player.cannotAttackWithItem(stack, 0)) {
+            return false;
+        }
+
+        this.lungeRestoreSlot = this.selectedSlot();
+        this.holdSlot(spear);
+        return true;
+    }
+
+    private boolean claimLungeLook() {
+        if (!(Boolean)this.lungeLevelPitch.get()) {
+            return true;
+        }
+
+        this.lungeLook = this.rot().setRotationSilentInstant(this, LUNGE_AIM_PRIORITY, this.rot().getServerYaw(), 0.0F);
+        return this.lungeLook;
+    }
+
+    private boolean lungeWireLevel() {
+        return !(Boolean)this.lungeLevelPitch.get()
+            || !Float.isNaN(this.sentPitch) && Math.abs(this.sentPitch) <= LUNGE_WIRE_PITCH;
+    }
+
+    private void dropLungeLook() {
+        if (this.lungeLook) {
+            this.lungeLook = false;
+            this.rot().clearRotations(this);
+        }
+    }
+
+    private void sendLunge() {
+        LocalPlayer player = this.mc.player;
+        ClientPacketListener con = this.mc.getConnection();
+        if (player == null || con == null) {
+            return;
+        }
+
+        int slot = this.serverSlot >= 0 && this.serverSlot <= 8 ? this.serverSlot : this.selectedSlot();
+        ItemStack spear = player.getInventory().getItem(slot);
+        if (lungeLevel(spear) <= 0 || player.cannotAttackWithItem(spear, 0)) {
+            this.releaseLungeSlot();
+            this.dropLungeLook();
+            return;
+        }
+
+        con.send(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.STAB, BlockPos.ZERO, Direction.DOWN));
+        player.onAttack();
+        player.postPiercingAttack();
+        StabSwing.send(con);
+        this.lungeUses++;
+        this.lungeLastTick = this.ticks;
+        this.lungeRestore = this.lungeRestoreSlot >= 0;
+        this.dropLungeLook();
+        this.dbg(String.format("trident-fly: spear lunge, level %d, slot %d", lungeLevel(spear), slot));
+    }
+
+    /** Hands the hotbar slot the swap took back, once, and never as a repeat of the slot already on the wire. */
+    private void releaseLungeSlot() {
+        int slot = this.lungeRestoreSlot;
+        if (slot < 0) {
+            return;
+        }
+
+        this.lungeRestoreSlot = -1;
+        ClientPacketListener con = this.mc.getConnection();
+        if (con != null && slot != this.serverSlot) {
+            con.send(new ServerboundSetCarriedItemPacket(slot));
+        }
+
+        this.serverSlot = slot;
+    }
+
+    private void standDownLunge() {
+        this.lungeFiring = false;
+        this.lungeRestore = false;
+        this.dropLungeLook();
+        this.releaseLungeSlot();
+        if (this.mc.player == null || this.mc.player.onGround()) {
+            this.lungeUses = 0;
+        }
+    }
+
+    /** Hotbar slot holding the strongest Lunge spear, or -1 when the hotbar carries none. */
+    private int lungeSpearSlot() {
+        Inventory inventory = this.mc.player.getInventory();
+        int best = -1;
+        int bestLevel = 0;
+        for (int i = 0; i < Inventory.getSelectionSize(); i++) {
+            int level = lungeLevel(inventory.getItem(i));
+            if (level > bestLevel) {
+                bestLevel = level;
+                best = i;
+            }
+        }
+
+        return best;
+    }
+
+    private static int lungeLevel(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return 0;
+        }
+
+        for (Holder<Enchantment> holder : stack.getEnchantments().keySet()) {
+            if (holder.is(Enchantments.LUNGE)) {
+                return stack.getEnchantments().getLevel(holder);
+            }
+        }
+
+        return 0;
     }
 
     private float jitter(float yaw) {
