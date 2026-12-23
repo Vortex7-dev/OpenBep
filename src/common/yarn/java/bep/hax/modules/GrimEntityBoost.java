@@ -22,7 +22,9 @@ import net.minecraft.entity.vehicle.AbstractBoatEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MovementType;
+import net.minecraft.entity.mob.ShulkerEntity;
 import net.minecraft.entity.passive.BatEntity;
+import net.minecraft.entity.passive.HappyGhastEntity;
 import net.minecraft.entity.passive.ParrotEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.vehicle.AbstractMinecartEntity;
@@ -37,12 +39,15 @@ public class GrimEntityBoost extends Module {
     private static final double PER_ENTITY = 0.08;
     private static final double GLIDE_VERTICAL = 0.05;
     private static final double ISSUE_VALUE = 0.06;
+    private static final int HARD_GRACE_TICKS = 3;
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
     private final SettingGroup sgSafety = this.settings.createGroup("Safety");
     private final Setting<GrimEntityBoost.Mode> mode = this.sgGeneral
         .add(
             ((Builder)((Builder)((Builder)new Builder().name("mode"))
-                        .description("Ride scales a local estimate of entity uncertainty. Issue adds the report's fixed 0.06 per axis."))
+                        .description(
+                            "Ride scales a local estimate of pushable-entity uncertainty. Issue adds the report's fixed 0.06 per axis. Offset-Erase spends Grim's 1.2-block hard-collision offset erasure while a boat, shulker or happy ghast is within one block."
+                        ))
                     .defaultValue(GrimEntityBoost.Mode.Ride))
                 .build()
         );
@@ -51,7 +56,7 @@ public class GrimEntityBoost extends Module {
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("direction"))
                             .description("Motion keeps pushing the way you are already going, which is what compounds. Look pushes along your yaw."))
                         .defaultValue(GrimEntityBoost.Direction.Motion))
-                    .visible(() -> this.mode.get() == GrimEntityBoost.Mode.Ride))
+                    .visible(() -> this.mode.get() != GrimEntityBoost.Mode.Issue))
                 .build()
         );
     private final Setting<Double> safety = this.sgGeneral
@@ -63,6 +68,19 @@ public class GrimEntityBoost extends Module {
                     .range(0.1, 1.0)
                     .sliderRange(0.5, 1.0)
                     .visible(() -> this.mode.get() == GrimEntityBoost.Mode.Ride))
+                .build()
+        );
+    private final Setting<Double> offsetBudget = this.sgGeneral
+        .add(
+            new DoubleSetting.Builder()
+                .name("offset-budget")
+                .description(
+                    "Extra horizontal blocks per tick while a boat, shulker or happy ghast sits within one block. Grim erases up to 1.2 blocks of hard-collision offset, so the default keeps a margin."
+                )
+                .defaultValue(1.0)
+                .range(0.1, 1.2)
+                .sliderRange(0.4, 1.2)
+                .visible(() -> this.mode.get() == GrimEntityBoost.Mode.OffsetErase)
                 .build()
         );
     private final Setting<Boolean> vertical = this.sgGeneral
@@ -97,6 +115,7 @@ public class GrimEntityBoost extends Module {
     private final int[] recentCounts = new int[2];
     private int count;
     private int live;
+    private int hardGrace;
     private double spent;
     private int debugTicks;
     private int appliedTicks;
@@ -107,7 +126,7 @@ public class GrimEntityBoost extends Module {
     private final AtomicBoolean correctionReceived = new AtomicBoolean();
 
     public GrimEntityBoost() {
-        super(Bep.CATEGORY, "grim-entity-boost", "Adds motion using a local estimate of Grim's entity-pushing uncertainty.");
+        super(Bep.CATEGORY, "grim-entity-boost", "Adds motion using Grim's entity-pushing uncertainty and its hard-collision offset erasure.");
     }
 
     public void onActivate() {
@@ -128,6 +147,7 @@ public class GrimEntityBoost extends Module {
     private void resetContact() {
         Arrays.fill(this.recentCounts, 0);
         this.count = this.live = 0;
+        this.hardGrace = 0;
         this.spent = 0.0;
         this.lastPos = null;
         this.boostPending = false;
@@ -165,10 +185,16 @@ public class GrimEntityBoost extends Module {
                 && !this.mc.player.isSpectator()
                 && !this.mc.player.getAbilities().flying
                 && (protocol < 0 || protocol >= 107)) {
-                this.live = this.countPushable();
-                this.count = record(this.recentCounts, this.live);
-                this.spent = 0.0;
-                this.boostPending = this.count > 0 && (!(Boolean)this.airborneOnly.get() || !this.mc.player.isOnGround());
+                if (this.mode.get() == GrimEntityBoost.Mode.OffsetErase) {
+                    this.hardGrace = this.nearHardEntity() ? HARD_GRACE_TICKS : Math.max(0, this.hardGrace - 1);
+                    this.boostPending = this.hardGrace > 0;
+                } else {
+                    this.live = this.countPushable();
+                    this.count = record(this.recentCounts, this.live);
+                    this.spent = 0.0;
+                    this.boostPending = this.count > 0 && (!(Boolean)this.airborneOnly.get() || !this.mc.player.isOnGround());
+                }
+
                 this.lastPos = this.mc.player.getEntityPos();
             } else {
                 this.resetContact();
@@ -206,32 +232,38 @@ public class GrimEntityBoost extends Module {
                 && !this.correctionReceived.get()) {
                 if (event.movement != Vec3d.ZERO) {
                     Vec3d velocity = event.movement;
-                    double budget = this.mode.get() == GrimEntityBoost.Mode.Issue ? 0.06 : 0.08 * this.count * (Double)this.safety.get();
+                    GrimEntityBoost.Mode current = this.mode.get();
+                    double budget = current == GrimEntityBoost.Mode.Issue
+                        ? 0.06
+                        : current == GrimEntityBoost.Mode.OffsetErase ? (Double)this.offsetBudget.get() : 0.08 * this.count * (Double)this.safety.get();
                     if (!(budget <= 0.0)) {
                         double dx;
                         double dz;
-                        if (this.mode.get() == GrimEntityBoost.Mode.Issue) {
+                        Vec3d push;
+                        if (current == GrimEntityBoost.Mode.OffsetErase) {
+                            Vec3d heading = this.heading(velocity);
+                            dx = heading.x * budget;
+                            dz = heading.z * budget;
+                            push = new Vec3d(dx, 0.0, dz);
+                        } else if (current == GrimEntityBoost.Mode.Issue) {
                             dx = velocity.x <= 0.0 ? -budget : budget;
                             dz = velocity.z <= 0.0 ? -budget : budget;
+                            push = cappedPush(velocity, dx, dz, (Double)this.maxSpeed.get(), 0.0);
                         } else {
                             Vec3d heading = this.heading(velocity);
                             double scale = budget / Math.max(Math.abs(heading.x), Math.abs(heading.z));
                             dx = heading.x * scale;
                             dz = heading.z * scale;
+                            push = cappedPush(
+                                velocity,
+                                dx,
+                                dz,
+                                (Double)this.maxSpeed.get(),
+                                verticalAllowance(
+                                    (Boolean)this.vertical.get(), this.mc.player.isGliding(), this.countPushable(true), (Double)this.safety.get()
+                                )
+                            );
                         }
-
-                        Vec3d push = cappedPush(
-                            velocity,
-                            dx,
-                            dz,
-                            (Double)this.maxSpeed.get(),
-                            verticalAllowance(
-                                this.mode.get() == GrimEntityBoost.Mode.Ride && (Boolean)this.vertical.get(),
-                                this.mc.player.isGliding(),
-                                this.countPushable(true),
-                                (Double)this.safety.get()
-                            )
-                        );
                         if (push.lengthSquared() != 0.0) {
                             Vec3d boosted = velocity.add(push);
                             this.mc.player.setVelocity(boosted);
@@ -305,6 +337,21 @@ public class GrimEntityBoost extends Module {
         }
     }
 
+    private boolean nearHardEntity() {
+        Box box = this.mc.player.getBoundingBox().expand(1.0);
+
+        for (Entity entity : this.mc.world.getEntities()) {
+            if (entity != this.mc.player
+                && entity != this.mc.player.getVehicle()
+                && (entity instanceof AbstractBoatEntity || entity instanceof ShulkerEntity || entity instanceof HappyGhastEntity)
+                && GrimContactGeometry.hardIntersection(box, entity.getBoundingBox())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private boolean isPushable(Entity entity) {
         return !(entity instanceof ArmorStandEntity) && !(entity instanceof BatEntity) && !(entity instanceof ParrotEntity)
             ? entity instanceof LivingEntity || entity instanceof AbstractBoatEntity || entity instanceof AbstractMinecartEntity
@@ -322,6 +369,12 @@ public class GrimEntityBoost extends Module {
     }
 
     public String getInfoString() {
+        if (this.mode.get() == GrimEntityBoost.Mode.OffsetErase) {
+            return this.hardGrace > 0
+                ? Lang.f("hard collision | %+.2f/tick", (Double)this.offsetBudget.get())
+                : Lang.tr("no hard collision");
+        }
+
         if (this.count == 0) {
             return Lang.tr("no entities");
         } else {
@@ -348,7 +401,8 @@ public class GrimEntityBoost extends Module {
 
     public static enum Mode {
         Ride("Ride"),
-        Issue("Issue");
+        Issue("Issue"),
+        OffsetErase("Offset-Erase");
 
         private final String title;
 
