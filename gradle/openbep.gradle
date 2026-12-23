@@ -43,6 +43,9 @@ repositories {
     mavenCentral()
     maven { name = "meteor-snapshots"; url = "https://maven.meteordev.org/snapshots" }
     maven { name = "meteor-releases"; url = "https://maven.meteordev.org/releases" }
+    // Baritone (meteor fork) calls into nether-pathfinder for its elytra pathing; the
+    // artifact is only published on its author's maven and is not in the mod POM.
+    maven { name = "babbaj"; url = "https://babbaj.github.io/maven/" }
 }
 
 dependencies {
@@ -57,7 +60,21 @@ dependencies {
     // intermediary names that differ between Yarn and Mojang-mapped targets.
     def libs = ["$rootDir/libs/$track/xaerominimap.jar", "$rootDir/libs/$track/xaeroworldmap.jar",
                 "$rootDir/libs/$track/xaeroplus.jar", "$rootDir/libs/$track/litematica.jar",
-                "$rootDir/libs/$track/malilib.jar"]
+                "$rootDir/libs/$track/malilib.jar"]    // The dev client has to resolve the Xaero classes Bep touches at start-up. The real
+    // jars only run on the Minecraft version they were built for, so a target opts in with
+    // xaero_runtime=real in its gradle.properties; every other target gets metadata stubs.
+    // xaero_dir=<dir> names a per-Minecraft-version set under libs/<track>/ instead, for the
+    // targets whose Minecraft version libs/<track> is not built for.
+    def xaeroDir = p("xaero_dir") ? "$rootDir/libs/$track/${p("xaero_dir")}"
+            : p("xaero_runtime") == "real" ? "$rootDir/libs/$track" : null
+    def xaeroRuntime = xaeroDir
+            // Xaero Plus is only required as metadata: its own mixins do not apply against
+            // these Xaero builds, and Bep only needs the minimap/worldmap classes.
+            ? ["$xaeroDir/xaerominimap.jar", "$xaeroDir/xaeroworldmap.jar",
+               "$xaeroDir/xaerolib.jar", "$rootDir/libs/devstub/xaeroplus.jar"]
+            : ["$rootDir/libs/devstub/xaerominimap.jar", "$rootDir/libs/devstub/xaeroworldmap.jar",
+               "$rootDir/libs/devstub/xaeroplus.jar", "$rootDir/libs/devstub/xaerolib.jar"]
+
 
     if (mojangMapped) {
         implementation("net.fabricmc:fabric-loader:${p("loader_version")}")
@@ -68,12 +85,12 @@ dependencies {
         compileOnly("org.jetbrains:annotations:26.0.2")
         compileOnly(files(libs))
         // Dev client runtime (see the Yarn branch below).
-        runtimeOnly(files("$rootDir/libs/devstub/xaerominimap.jar", "$rootDir/libs/devstub/xaeroworldmap.jar",
-                          "$rootDir/libs/devstub/xaeroplus.jar", "$rootDir/libs/devstub/xaerolib.jar"))
+        runtimeOnly(files(xaeroRuntime))
         implementation("net.lenni0451:LambdaEvents:2.4.2")
         include("net.lenni0451:LambdaEvents:2.4.2")
         implementation("com.github.ben-manes.caffeine:caffeine:3.2.0")
         include("com.github.ben-manes.caffeine:caffeine:3.2.0")
+        runtimeOnly("dev.babbaj:nether-pathfinder:1.4")
         implementation("com.github.oshi:oshi-core:6.8.3")
         include("com.github.oshi:oshi-core:6.8.3")
     } else {
@@ -90,10 +107,13 @@ dependencies {
         // hard dependency in fabric.mod.json). Only metadata stubs are used: the real
         // Xaero jars are not redistributed and are built for one Minecraft version, so
         // they cannot boot on the other targets (libs/<track> keeps them for compiling).
-        modRuntimeOnly(files("$rootDir/libs/devstub/xaerominimap.jar", "$rootDir/libs/devstub/xaeroworldmap.jar",
-                             "$rootDir/libs/devstub/xaeroplus.jar", "$rootDir/libs/devstub/xaerolib.jar"))
+        modRuntimeOnly(files(xaeroRuntime))
         modImplementation("net.lenni0451:LambdaEvents:2.4.2")
         include("net.lenni0451:LambdaEvents:2.4.2")
+        // Runtime-only host library: Baritone eagerly builds its elytra pathfinder at
+        // client start, and fails with NoClassDefFoundError without it. 1.4 is the last
+        // release whose signatures match the Baritone we build against.
+        runtimeOnly("dev.babbaj:nether-pathfinder:1.4")
         modImplementation("com.github.ben-manes.caffeine:caffeine:3.2.0")
         include("com.github.ben-manes.caffeine:caffeine:3.2.0")
     }

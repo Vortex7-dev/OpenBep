@@ -1,4 +1,4 @@
-package bep.hax.mixin.accessor;
+package bep.hax.accessor;
 
 import net.minecraft.util.math.Vec3d;
 

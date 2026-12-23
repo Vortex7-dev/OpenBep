@@ -64,12 +64,13 @@ public abstract class SurroundMixin extends Module {
     private Setting<Boolean> doubleHeight;
     @Shadow
     @Final
-    private Setting<Integer> blocksPerTick;
-    @Shadow
-    @Final
     private Setting<List<Block>> blocks;
-    @Shadow
-    protected abstract boolean place(BlockPos pos, FindItemResult block);
+    @Unique
+    private static final int BEPHAX$BLOCKS_PER_TICK = 4;
+    @Unique
+    private boolean bephax$placeAt(BlockPos pos, FindItemResult item) {
+        return BlockUtils.place(pos, item, (Boolean)this.rotate.get(), 100, (Boolean)this.swing.get(), true);
+    }
     @Unique
     private static final double BEPHAX$REACH = 4.5;
     @Unique
@@ -193,7 +194,7 @@ public abstract class SurroundMixin extends Module {
     }
 
     @Redirect(
-        method = {"onTick"},
+        method = {"getInvBlock"},
         at = @At(
             value = "INVOKE",
             target = "Lmeteordevelopment/meteorclient/utils/player/InvUtils;findInHotbar(Ljava/util/function/Predicate;)Lmeteordevelopment/meteorclient/utils/player/FindItemResult;"
@@ -294,7 +295,7 @@ public abstract class SurroundMixin extends Module {
             return;
         }
 
-        int max = this.blocksPerTick.get();
+        int max = BEPHAX$BLOCKS_PER_TICK;
         int placed = 0;
         int rows = (Boolean)this.doubleHeight.get() ? 2 : 1;
 
@@ -320,7 +321,7 @@ public abstract class SurroundMixin extends Module {
                             continue;
                         }
 
-                        if (this.place(target, item) && ++placed >= max) {
+                        if (this.bephax$placeAt(target, item) && ++placed >= max) {
                             return;
                         }
                     }

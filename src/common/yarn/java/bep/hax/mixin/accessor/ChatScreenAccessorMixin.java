@@ -1,5 +1,6 @@
 package bep.hax.mixin.accessor;
 
+import bep.hax.accessor.ChatScreenAccessor;
 import net.minecraft.client.gui.screen.ChatScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;

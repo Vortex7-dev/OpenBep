@@ -223,7 +223,7 @@ public abstract class AutoTrapMixin extends Module {
         method = {"onTick"},
         at = @At(
             value = "INVOKE",
-            target = "Lmeteordevelopment/meteorclient/utils/world/BlockUtils;place(Lnet/minecraft/util/math/BlockPos;Lmeteordevelopment/meteorclient/utils/player/FindItemResult;ZIZ)Z"
+            target = "Lmeteordevelopment/meteorclient/utils/world/BlockUtils;place(Lnet/minecraft/core/BlockPos;Lmeteordevelopment/meteorclient/utils/player/FindItemResult;ZIZ)Z"
         ),
         remap = true
     )

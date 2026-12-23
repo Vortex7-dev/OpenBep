@@ -1,7 +1,7 @@
 package bep.hax.modules.livemessage;
 
 import bep.hax.Bep;
-import bep.hax.mixin.accessor.ChatScreenAccessor;
+import bep.hax.accessor.ChatScreenAccessor;
 import bep.hax.modules.livemessage.gui.ChatWindow;
 import bep.hax.modules.livemessage.gui.LiveWindow;
 import bep.hax.modules.livemessage.gui.LivemessageGui;

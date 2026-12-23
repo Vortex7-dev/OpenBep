@@ -2,7 +2,7 @@ package bep.hax.mixin.meteor;
 
 import bep.hax.config.BepSettings;
 import bep.hax.mixin.accessor.AccessorClientWorld;
-import bep.hax.mixin.accessor.EntityVelocityUpdateS2CPacketAccessor;
+import bep.hax.accessor.EntityVelocityUpdateS2CPacketAccessor;
 import bep.hax.mixin.accessor.ExplosionS2CPacketAccessor;
 import bep.hax.mixin.accessor.FireworkRocketEntityAccessor;
 import bep.hax.mixin.accessor.LocalPlayerAccessor;
