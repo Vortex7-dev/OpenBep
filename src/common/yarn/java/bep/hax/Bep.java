@@ -67,6 +67,7 @@ import bep.hax.modules.GrimGhostJump;
 import bep.hax.modules.GhostMode;
 import bep.hax.modules.GrimAirPlace;
 import bep.hax.modules.GrimEntityBoost;
+import bep.hax.modules.GrimGlide;
 import bep.hax.modules.GrimScaffold;
 import bep.hax.modules.GrimShulkerLaunch;
 import bep.hax.modules.InvFix2b2t;
@@ -213,6 +214,7 @@ public class Bep extends MeteorAddon {
             Modules.get().add(new RocketBoost());
             Modules.get().add(new ElytraRecast());
             Modules.get().add(new ControlFly());
+            Modules.get().add(new GrimGlide());
             Modules.get().add(new NoJumpDelay());
             Modules.get().add(new AutoPortal());
             Modules.get().add(new ChestTrackerModule());

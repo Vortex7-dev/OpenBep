@@ -1,6 +1,7 @@
 {
   "Adds motion using Grim's entity-pushing uncertainty and its hard-collision offset erasure.": "Grim のエンティティ押し出しの不確実性とハードコリジョンのオフセット消去を使って移動を追加します。",
   "Extra horizontal blocks per tick while a boat, shulker or happy ghast sits within one block. Grim erases up to 1.2 blocks of hard-collision offset, so the default keeps a margin.": "ボート、シュルカー、ハッピーガストが 1 ブロック以内にある間の、1 ティックあたりの追加水平ブロック数。Grim は最大 1.2 ブロックのハードコリジョンオフセットを消去するため、既定値は余裕を残します。",
+  "Hide the elytra between rockets through the chest swap instead of wearing it out: the worn elytra is swapped for a chestplate and handed back by the same silent machinery ControlFly uses, on the interval set in the BepHax tab. Off glides on elytra durability.": "ロケットの合間にチェスト入れ替えでエリトラを隠し、耐久を消耗させません。装備中のエリトラをチェストプレートと交換し、ControlFly と同じ無音の処理で BepHax タブで設定した間隔で戻します。オフの場合はエリトラの耐久を消費して滑空します。",
   "Offset-Erase": "オフセット消去",
   "Ride scales a local estimate of pushable-entity uncertainty. Issue adds the report's fixed 0.06 per axis. Offset-Erase spends Grim's 1.2-block hard-collision offset erasure while a boat, shulker or happy ghast is within one block.": "ライド：押し出し可能なエンティティの不確実性のローカル推定をスケールします。報告：レポートの固定 0.06 を軸ごとに加算します。オフセット消去：ボート、シュルカー、ハッピーガストが 1 ブロック以内にある間、Grim の 1.2 ブロックのハードコリジョンオフセット消去を消費します。",
   "\n §8 └ §7Gear: §f%s": "\n §8 └ §7装備: §f%s",

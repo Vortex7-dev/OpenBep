@@ -3139,6 +3139,7 @@
 "IRC: (green)Connected(default) to %s as %s (%d users)": "IRC: (green)Подключено(default) к %s, ник: %s (пользователей: %d)",
 "IRC: (red)Disconnected(default). Use (highlight).irc connect(default) to connect.": "IRC: (red)Отключено(default). Для подключения: (highlight).irc connect(default).",
 "IRC: (yellow)Connecting...": "IRC: (yellow)Подключение...",
+  "Hide the elytra between rockets through the chest swap instead of wearing it out: the worn elytra is swapped for a chestplate and handed back by the same silent machinery ControlFly uses, on the interval set in the BepHax tab. Off glides on elytra durability.": "Прячет элитры между ракетами через смену нагрудника вместо их износа: надетые элитры меняются на нагрудник и возвращаются тем же тихим механизмом, что и в ControlFly, с интервалом из вкладки BepHax. Выключено: полёт расходует прочность элитр.",
   "Ice Hops": "Прыжки по льду",
   "IceRoad": "Ледяная дорога",
   "IceRoad mode: Fast places one air block per tick at a higher speed, Quiet lays a continuous road. Fast is the default; 'packet-limit' paces Quiet only.": "Режим IceRoad: Fast ставит один воздушный блок за тик на большей скорости, Quiet кладёт непрерывную дорогу. Fast теперь по умолчанию; 'packet-limit' задаёт темп только для Quiet.",

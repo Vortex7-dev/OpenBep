@@ -1,6 +1,7 @@
 {
   "Adds motion using Grim's entity-pushing uncertainty and its hard-collision offset erasure.": "使用 Grim 的实体推动不确定度及其硬碰撞偏移消除来增加移动。",
   "Extra horizontal blocks per tick while a boat, shulker or happy ghast sits within one block. Grim erases up to 1.2 blocks of hard-collision offset, so the default keeps a margin.": "当船、潜影贝或快乐恶魂位于一格内时，每 tick 额外的水平格数。Grim 最多消除 1.2 格硬碰撞偏移，因此默认值保留余量。",
+  "Hide the elytra between rockets through the chest swap instead of wearing it out: the worn elytra is swapped for a chestplate and handed back by the same silent machinery ControlFly uses, on the interval set in the BepHax tab. Off glides on elytra durability.": "在火箭之间通过胸甲交换隐藏鞘翅，而不是消耗其耐久：已穿戴的鞘翅会与胸甲交换，并由与 ControlFly 相同的静默机制按 BepHax 标签页中设置的间隔归还。关闭时，飞行会消耗鞘翅耐久。",
   "Offset-Erase": "偏移消除",
   "Ride scales a local estimate of pushable-entity uncertainty. Issue adds the report's fixed 0.06 per axis. Offset-Erase spends Grim's 1.2-block hard-collision offset erasure while a boat, shulker or happy ghast is within one block.": "乘骑：按比例缩放可推动实体不确定度的本地估计。报告：按轴加入报告中固定的 0.06。偏移消除：当船、潜影贝或快乐恶魂位于一格内时，花费 Grim 的 1.2 格硬碰撞偏移消除。",
   "\n §8 └ §7Gear: §f%s": "\n §8 └ §7装备：§f%s",

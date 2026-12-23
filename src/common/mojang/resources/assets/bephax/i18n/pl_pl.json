@@ -3119,6 +3119,7 @@
 "IRC: (green)Connected(default) to %s as %s (%d users)": "IRC: (green)połączono(default) z %s jako %s (użytkownicy: %d)",
 "IRC: (red)Disconnected(default). Use (highlight).irc connect(default) to connect.": "IRC: (red)rozłączono(default). Użyj (highlight).irc connect(default), aby się połączyć.",
 "IRC: (yellow)Connecting...": "IRC: (yellow)łączenie...",
+  "Hide the elytra between rockets through the chest swap instead of wearing it out: the worn elytra is swapped for a chestplate and handed back by the same silent machinery ControlFly uses, on the interval set in the BepHax tab. Off glides on elytra durability.": "Ukrywa elytry między rakietami przez podmianę napierśnika zamiast je zużywać: założona elytra jest zamieniana na napierśnik i zwracana przez ten sam cichy mechanizm co w ControlFly, w odstępie ustawionym w zakładce BepHax. Wyłączone: lot zużywa wytrzymałość elytry.",
   "Ice Hops": "Skoki po lodzie",
   "IceRoad": "Lodowa droga",
   "IceRoad mode: Fast places one air block per tick at a higher speed, Quiet lays a continuous road. Fast is the default; 'packet-limit' paces Quiet only.": "Tryb IceRoad: Fast stawia jeden blok w powietrzu na tick przy większej prędkości, Quiet kładzie ciągłą drogę. Fast jest domyślny; 'packet-limit' ogranicza już tylko Quiet.",

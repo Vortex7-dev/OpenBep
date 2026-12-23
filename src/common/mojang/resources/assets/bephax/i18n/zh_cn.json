@@ -3136,6 +3136,7 @@
 "IRC: (green)Connected(default) to %s as %s (%d users)": "IRC：(green)已连接(default)到%s，昵称为%s（%d名用户）",
 "IRC: (red)Disconnected(default). Use (highlight).irc connect(default) to connect.": "IRC：(red)已断开连接(default)。使用(highlight).irc connect(default)进行连接。",
 "IRC: (yellow)Connecting...": "IRC：(yellow)正在连接…",
+  "Hide the elytra between rockets through the chest swap instead of wearing it out: the worn elytra is swapped for a chestplate and handed back by the same silent machinery ControlFly uses, on the interval set in the BepHax tab. Off glides on elytra durability.": "在火箭之间通过胸甲交换隐藏鞘翅，而不是消耗其耐久：已穿戴的鞘翅会与胸甲交换，并由与 ControlFly 相同的静默机制按 BepHax 标签页中设置的间隔归还。关闭时，飞行会消耗鞘翅耐久。",
   "Ice Hops": "冰上跳跃",
   "IceRoad": "冰路",
   "IceRoad mode: Fast places one air block per tick at a higher speed, Quiet lays a continuous road. Fast is the default; 'packet-limit' paces Quiet only.": "IceRoad 模式：Fast 每 tick 在空中放置一个方块并以更高速度前进，Quiet 铺设连续道路。Fast 现为默认；'packet-limit' 只限制 Quiet。",

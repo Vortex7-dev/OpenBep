@@ -3081,6 +3081,7 @@
 "IRC: (green)Connected(default) to %s as %s (%d users)": "IRC : (green)Connecté(default) à %s en tant que %s (%d utilisateurs)",
 "IRC: (red)Disconnected(default). Use (highlight).irc connect(default) to connect.": "IRC : (red)Déconnecté(default). Utilisez (highlight).irc connect(default) pour vous connecter.",
 "IRC: (yellow)Connecting...": "IRC : (yellow)Connexion...",
+  "Hide the elytra between rockets through the chest swap instead of wearing it out: the worn elytra is swapped for a chestplate and handed back by the same silent machinery ControlFly uses, on the interval set in the BepHax tab. Off glides on elytra durability.": "Cache les élytres entre deux fusées via l'échange plastron-élytres au lieu de les user : les élytres portés sont échangés contre un plastron puis rendus par la même mécanique silencieuse que dans ControlFly, selon l'intervalle réglé dans l'onglet BepHax. Désactivé : le vol use la durabilité des élytres.",
   "Ice Hops": "Sauts sur glace",
   "IceRoad": "Route de glace",
   "IceRoad mode: Fast places one air block per tick at a higher speed, Quiet lays a continuous road. Fast is the default; 'packet-limit' paces Quiet only.": "Mode IceRoad : Fast pose un bloc en l'air par tick à vitesse plus élevée, Quiet pose une route continue. Fast est le défaut ; 'packet-limit' ne cadence plus que Quiet.",
