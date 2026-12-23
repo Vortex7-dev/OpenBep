@@ -3,6 +3,7 @@ package bep.hax.mixin.meteor;
 import bep.hax.accessor.IHighwayBuilder;
 import bep.hax.modules.BepMine;
 import bep.hax.util.BaritoneHelper;
+import bep.hax.util.BepCompat;
 import bep.hax.util.HighwayBaritoneDriver;
 import bep.hax.util.HighwayBuilderConfigHolder;
 import bep.hax.util.HighwayCentering;
@@ -345,7 +346,7 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
                     && this.dir != null
                     && this.input != null
                     && MeteorClient.mc.player.input == this.input) {
-                    Vec3d p = MeteorClient.mc.player.getEntityPos();
+                    Vec3d p = BepCompat.pos(MeteorClient.mc.player);
                     Vec3d v = MeteorClient.mc.player.getVelocity();
                     double laneX = Math.floor(this.start.x) + 0.5;
                     double laneZ = Math.floor(this.start.z) + 0.5;

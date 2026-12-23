@@ -7,6 +7,7 @@ import baritone.api.pathing.goals.Goal;
 import baritone.api.pathing.goals.GoalBlock;
 import baritone.api.pathing.goals.GoalComposite;
 import baritone.api.pathing.goals.GoalNear;
+import bep.hax.util.BepCompat;
 import bep.hax.util.ContainerGeometry;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -122,7 +123,7 @@ public final class ChestNavigator {
                         b.getCustomGoalProcess().setGoalAndPath(goal);
                     }
 
-                    double dist = MeteorClient.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(canonical));
+                    double dist = BepCompat.pos(MeteorClient.mc.player).distanceTo(Vec3d.ofCenter(canonical));
                     if (dist < this.bestDist - 0.5) {
                         this.bestDist = dist;
                         this.stallTicks = 0;
@@ -249,7 +250,7 @@ public final class ChestNavigator {
         if (candidates.isEmpty()) {
             return List.of();
         } else {
-            Vec3d me = MeteorClient.mc.player.getEntityPos();
+            Vec3d me = BepCompat.pos(MeteorClient.mc.player);
             candidates.sort(Comparator.comparingDouble(px -> me.squaredDistanceTo(Vec3d.ofCenter(px))));
             List<BlockPos> visible = new ArrayList<>();
             int traced = 0;

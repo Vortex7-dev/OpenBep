@@ -4,6 +4,7 @@ import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
+import bep.hax.util.BepCompat;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
@@ -469,7 +470,7 @@ public class GrimScaffold extends Module {
 
     private List<BlockPos> getPlacementPositions() {
         List<BlockPos> positions = new ArrayList<>();
-        Vec3d playerPos = this.mc.player.getEntityPos();
+        Vec3d playerPos = BepCompat.pos(this.mc.player);
         Vec3d velocity = this.mc.player.getVelocity();
         Vec3d predictedPos = playerPos;
         if ((Boolean)this.velocityPredict.get() && Math.abs(velocity.y) > 0.1) {

@@ -92,6 +92,20 @@ const RENAMES = [
   [/\bsendCommand\(/g, 'SENDCOMMAND('],
 ];
 
+// The trunk calls the API families below through bep.hax.util.BepCompat, the one place a target
+// cannot spell a call the way the trunk does. Rewriting a seam call into the member it stands for
+// before the table below runs keeps "a target copy that still calls the member directly" in the
+// rename class, where a reader can delete it, instead of the override class.
+const SEAM = [
+  [/\bBepCompat\s*\.\s*pos\s*\(\s*([^()]*?)\s*\)/g, '$1.getPos()'],
+  [/\bBepCompat\s*\.\s*world\s*\(\s*([^()]*?)\s*\)/g, '$1.getWorld()'],
+  [/\bBepCompat\s*\.\s*profileName\s*\(\s*([^()]*?)\s*\)/g, '$1.name()'],
+  [/\bBepCompat\s*\.\s*profileId\s*\(\s*([^()]*?)\s*\)/g, '$1.id()'],
+  [/\bBepCompat\s*\.\s*ui\s*\(/g, 'PositionedSoundInstance.ui('],
+  [/\bBepCompat\s*\.\s*swing\s*\(\s*([^,()]+?)\s*,\s*([^()]+?)\s*\)/g, '$1.swing($2)'],
+  [/\bBepCompat\s*\.\s*particle\s*\(/g, 'ADDPARTICLE('],
+];
+
 // Identifiers whose *name* changes with the mapping family (`world`/`level`, `player`/
 // `localPlayer`), normalised on word boundaries so a qualified field reads the same.
 const IDENTIFIERS = [
@@ -123,6 +137,7 @@ const DROPPED_LINE = new Set(['{', '}', '};', '});', ');', '});']);
 
 function normalisedLines(src) {
   let s = stripComments(src).replace(SWING_ARGS, '.swing($1)');
+  for (const [re, to] of SEAM) s = s.replace(re, to);
   for (const [re, to] of RENAMES) s = s.replace(re, to);
   for (const [re, to] of IDENTIFIERS) s = s.replace(re, to);
   const lines = [];

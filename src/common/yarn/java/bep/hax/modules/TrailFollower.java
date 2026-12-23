@@ -7,6 +7,7 @@ import bep.hax.Bep;
 import bep.hax.config.BepConfig;
 import bep.hax.config.BepSettings;
 import bep.hax.util.BaritoneHelper;
+import bep.hax.util.BepCompat;
 import bep.hax.util.LogUtil;
 import bep.hax.util.Utils;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
@@ -725,14 +726,14 @@ public class TrailFollower extends Module {
                                         baritoneTarget = new Vec3d(this.goalX, this.mc.player.getY(), this.goalZ);
                                     } else {
                                         baritoneTarget = Utils.positionInDirection(
-                                            this.mc.player.getEntityPos(), this.targetYaw, (Double)this.pathDistance.get()
+                                            BepCompat.pos(this.mc.player), this.targetYaw, (Double)this.pathDistance.get()
                                         );
                                     }
 
                                     this.setNetherGoal((int)baritoneTarget.x, (int)baritoneTarget.z);
                                 } else {
                                     Vec3d targetPos = Utils.positionInDirection(
-                                        this.mc.player.getEntityPos(), this.targetYaw, (Double)this.pathDistance.get()
+                                        BepCompat.pos(this.mc.player), this.targetYaw, (Double)this.pathDistance.get()
                                     );
                                     BaritoneAPI.getProvider()
                                         .getPrimaryBaritone()
@@ -1365,7 +1366,7 @@ public class TrailFollower extends Module {
         String message = String.format(template, args);
         String url = BepSettings.discordWebhookUrl();
         if ((Boolean)this.discordWebhook.get() && !url.isEmpty()) {
-            String playerName = this.mc.player != null ? this.mc.player.getGameProfile().name() : "unknown";
+            String playerName = this.mc.player != null ? BepCompat.profileName(this.mc.player.getGameProfile()) : "unknown";
             MeteorExecutor.execute(() -> Utils.sendWebhook(url, "TrailFollower", message, null, playerName));
         }
     }

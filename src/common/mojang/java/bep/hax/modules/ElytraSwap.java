@@ -3,6 +3,7 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
+import bep.hax.util.BepCompat;
 import bep.hax.util.ChestPieces;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.ChestSwapReconciler;
@@ -367,7 +368,7 @@ public class ElytraSwap extends Module {
                                 return false;
                             } else {
                                 DeepSwapManager.getInstance().equipmentUsed(this, this.equipmentTakenOff);
-                                this.mc.player.swing(InteractionHand.MAIN_HAND);
+                                BepCompat.swing(this.mc.player, InteractionHand.MAIN_HAND);
                                 return true;
                             }
                         });

@@ -7,6 +7,7 @@ import bep.hax.Bep;
 import bep.hax.config.BepConfig;
 import bep.hax.modules.arealoader.AreaLoader;
 import bep.hax.util.BaritoneHelper;
+import bep.hax.util.BepCompat;
 import bep.hax.util.Lang;
 import bep.hax.util.LogUtil;
 import bep.hax.util.Utils;
@@ -311,7 +312,7 @@ public class WaypointFollower extends Module {
             this.isPaused = false;
             this.waypointsCompletedThisSession = 0;
             this.totalDistanceTraveled = 0.0;
-            this.lastPlayerPos = this.mc.player.getEntityPos();
+            this.lastPlayerPos = BepCompat.pos(this.mc.player);
             this.waypointsToFollow.clear();
             this.currentWaypointIndex = 0;
             this.startupDelayTicks = 0;
@@ -973,7 +974,7 @@ public class WaypointFollower extends Module {
 
     private BlockPos getClosestWaypoint() {
         if (!this.waypointsToFollow.isEmpty() && this.mc.player != null) {
-            Vec3d playerPos = this.mc.player.getEntityPos();
+            Vec3d playerPos = BepCompat.pos(this.mc.player);
             BlockPos closest = null;
             double closestDistance = Double.MAX_VALUE;
 
@@ -1104,7 +1105,7 @@ public class WaypointFollower extends Module {
 
     private void rotateYawTowards(Vec3d targetPos, float rotationSpeedMultiplier) {
         if (this.mc.player != null) {
-            Vec3d playerPos = this.mc.player.getEntityPos();
+            Vec3d playerPos = BepCompat.pos(this.mc.player);
             double deltaX = targetPos.x - playerPos.x;
             double deltaZ = targetPos.z - playerPos.z;
             float targetYaw = (float)(Math.atan2(deltaZ, deltaX) * 180.0 / Math.PI) - 90.0F;
@@ -1168,7 +1169,7 @@ public class WaypointFollower extends Module {
                     this.waypointsToFollow.clear();
                     this.currentWaypointIndex = 0;
                     this.waypointsFullyLoaded = false;
-                    this.lastPlayerPos = this.mc.player.getEntityPos();
+                    this.lastPlayerPos = BepCompat.pos(this.mc.player);
                     this.startAsyncWaypointLoad();
                 }
 
@@ -1205,7 +1206,7 @@ public class WaypointFollower extends Module {
                 } else {
                     if (!this.wasInSurvival) {
                         this.rearmStartupFlight();
-                        this.lastPlayerPos = this.mc.player.getEntityPos();
+                        this.lastPlayerPos = BepCompat.pos(this.mc.player);
                         if ((Boolean)this.showChatMessages.get()) {
                             this.info("Survival detected - resuming waypoint following", new Object[0]);
                         }
@@ -1227,13 +1228,13 @@ public class WaypointFollower extends Module {
                             this.startAsyncWaypointLoad();
                         } else {
                             if (this.lastPlayerPos != null) {
-                                double distance = this.mc.player.getEntityPos().distanceTo(this.lastPlayerPos);
+                                double distance = BepCompat.pos(this.mc.player).distanceTo(this.lastPlayerPos);
                                 if (distance < 100.0) {
                                     this.totalDistanceTraveled += distance;
                                 }
                             }
 
-                            this.lastPlayerPos = this.mc.player.getEntityPos();
+                            this.lastPlayerPos = BepCompat.pos(this.mc.player);
                             this.checkAndReloadWaypoints();
                             if (this.waypointsToFollow.isEmpty()) {
                                 this.stopFlightMode();
@@ -1397,7 +1398,7 @@ public class WaypointFollower extends Module {
                         return;
                     }
 
-                    Vec3d playerPos = this.mc.player.getEntityPos();
+                    Vec3d playerPos = BepCompat.pos(this.mc.player);
                     int checkX = this.toPlayerDimensionCoord(nextWaypoint.getX());
                     int checkZ = this.toPlayerDimensionCoord(nextWaypoint.getZ());
                     double deltaX = checkX - playerPos.x;
@@ -1459,7 +1460,7 @@ public class WaypointFollower extends Module {
         if (!this.waypointsToFollow.isEmpty()) {
             BlockPos nextWaypoint = this.getNextWaypoint();
             if (nextWaypoint != null) {
-                Vec3d playerPos = this.mc.player.getEntityPos();
+                Vec3d playerPos = BepCompat.pos(this.mc.player);
                 int targetX = this.toPlayerDimensionCoord(nextWaypoint.getX());
                 int targetZ = this.toPlayerDimensionCoord(nextWaypoint.getZ());
                 Vec3d scaledTarget = new Vec3d(targetX, nextWaypoint.getY(), targetZ);
@@ -1531,7 +1532,7 @@ public class WaypointFollower extends Module {
 
             Vec3d targetPos = this.getAdjustedWaypointPos(nextWaypoint);
             this.rotateYawTowards(targetPos, ((Double)this.rotationSpeed.get()).floatValue());
-            double horizontalDistance = this.getHorizontalDistance(this.mc.player.getEntityPos(), targetPos);
+            double horizontalDistance = this.getHorizontalDistance(BepCompat.pos(this.mc.player), targetPos);
             if (horizontalDistance < (Double)this.reachDistance.get()) {
                 this.removeCurrentWaypoint(nextWaypoint);
                 if (this.waypointsToFollow.isEmpty()) {
@@ -1570,7 +1571,7 @@ public class WaypointFollower extends Module {
 
             Vec3d targetPos = this.getAdjustedWaypointPos(nextWaypoint);
             this.rotateYawTowards(targetPos, ((Double)this.rotationSpeed.get()).floatValue());
-            double horizontalDistance = this.getHorizontalDistance(this.mc.player.getEntityPos(), targetPos);
+            double horizontalDistance = this.getHorizontalDistance(BepCompat.pos(this.mc.player), targetPos);
             if (horizontalDistance < (Double)this.reachDistance.get()) {
                 this.removeCurrentWaypoint(nextWaypoint);
                 if (this.waypointsToFollow.isEmpty()) {
@@ -1612,7 +1613,7 @@ public class WaypointFollower extends Module {
                 this.rocketRequested = true;
             }
 
-            double horizontalDistance = this.getHorizontalDistance(this.mc.player.getEntityPos(), targetPos);
+            double horizontalDistance = this.getHorizontalDistance(BepCompat.pos(this.mc.player), targetPos);
             if (horizontalDistance < (Double)this.reachDistance.get()) {
                 this.removeCurrentWaypoint(nextWaypoint);
                 if (this.waypointsToFollow.isEmpty()) {
@@ -1630,7 +1631,7 @@ public class WaypointFollower extends Module {
     private void handleManualPathfinding(BlockPos nextWaypoint) {
         Vec3d targetPos = this.getAdjustedWaypointPos(nextWaypoint);
         this.rotateYawTowards(targetPos, ((Double)this.rotationSpeed.get()).floatValue());
-        double horizontalDistance = this.getHorizontalDistance(this.mc.player.getEntityPos(), targetPos);
+        double horizontalDistance = this.getHorizontalDistance(BepCompat.pos(this.mc.player), targetPos);
         if (horizontalDistance < (Double)this.reachDistance.get()) {
             this.removeCurrentWaypoint(nextWaypoint);
             if (this.waypointsToFollow.isEmpty()) {
@@ -1714,7 +1715,7 @@ public class WaypointFollower extends Module {
             info.append(modeInfo);
             BlockPos next = this.getNextWaypoint();
             if (next != null && this.mc.player != null) {
-                double dist = this.getHorizontalDistance(this.mc.player.getEntityPos(), this.getAdjustedWaypointPos(next));
+                double dist = this.getHorizontalDistance(BepCompat.pos(this.mc.player), this.getAdjustedWaypointPos(next));
                 info.append(Lang.f(" - %.0fm", dist));
             }
 
