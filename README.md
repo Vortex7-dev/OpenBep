@@ -6,7 +6,7 @@ Unofficial fork of the BepHax Meteor addon, released under the **GNU General Pub
 Not affiliated with the upstream project; please do not report issues with this fork upstream.
 
 Version **1.6.1**, built for six Minecraft targets from one branch: **1.21.11**, **1.21.8**, **1.21.5**,
-**1.21.4**, **26.2** and **26.3**. It registers **75 modules** (52 Bephax, 23 BepHunt), **23 commands**,
+**1.21.4**, **26.2** and **26.3**. It registers **76 modules** (53 Bephax, 23 BepHunt), **23 commands**,
 **10 HUD elements** and **163 mixin entries** on the 1.21.x targets, 148 on the 26.x ones.
 
 ## Installation
@@ -117,6 +117,7 @@ The 1.21.x targets register all 75. The 26.x targets register 71: `coord-hider`,
 | `RocketBoost` | `RocketBoost` | Changes firework flight velocity using a local Grim-model estimate. Server acceptance is unverified. Light rockets yourself or with a flight module. |
 | `ElytraRecast` | `ElytraRecast` | Flight recovery fallback. Monitors and recovers when you stop flying or drop too low. |
 | `control-fly` | `ControlFly` | Elytra steering, rocket scheduling and optional modeled flight controls. |
+| `grim-glide` | `GrimGlide` | Holds a gliding flight at the pitch Grim predicts, with the rocket aligned to the sent aim. Optional durability-free chest swap. |
 | `auto-portal` | `AutoPortal` | For the Base Hunter who has places to be. By Stash Hunt Addon (Jeff) |
 | `Pitch40` | `Pitch40` | Pitch40 elytra travel: rockets spent only where they pay, optional RocketBoost, ElytraRecast as safety net and a durability-free chest swap. |
 | `elytra-mace` | `ElytraMace` | Mace dive from the elytra: the target's course predicted, the glide flown onto it, the server's glide flag dropped for one packet-timed smash, then straight back up and away. |
