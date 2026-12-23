@@ -337,7 +337,7 @@ public abstract class AutoSignMixin extends Module {
                 this.bephax$pendingEditor = signScreen;
                 this.tickCounter = 0;
                 this.waitingToSend = true;
-                return;
+                ci.cancel();
             }
         }
     }
