@@ -9,8 +9,8 @@ import net.minecraft.client.network.PlayerListEntry;
  * <p>The ping is updated by the keepalive exchange that the server and the client already run.
  * On 1.21.11 the only play-state ping packet is the server one ({@code CommonPingS2CPacket}), and
  * the server does not send our own pings back. So the round trip the server measures stays the raw
- * value, and this class keeps a local average and a local maximum of it. The tab list is still read
- * as the fallback, which keeps the first seconds after a join correct.
+ * value, and this class keeps a local average of it. The tab list is still read as the fallback,
+ * which keeps the first seconds after a join correct.
  */
 public final class PingTracker {
     private static final PingTracker INSTANCE = new PingTracker();
@@ -19,7 +19,6 @@ public final class PingTracker {
     private final int[] samples = new int[WINDOW];
     private int count;
     private int index;
-    private int maxMs;
 
     private PingTracker() {
     }
@@ -41,10 +40,6 @@ public final class PingTracker {
         if (this.count < WINDOW) {
             this.count++;
         }
-
-        if (raw > this.maxMs) {
-            this.maxMs = raw;
-        }
     }
 
     /** Smoothed round trip in milliseconds. 0 when nothing is known yet. */
@@ -65,11 +60,6 @@ public final class PingTracker {
     public int latencyOr(int fallback) {
         int ms = this.latencyMs();
         return ms > 0 ? ms : fallback;
-    }
-
-    /** Highest round trip seen since the game started. */
-    public int maxMs() {
-        return this.maxMs;
     }
 
     private int rawMs() {

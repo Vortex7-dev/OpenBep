@@ -8500,5 +8500,11 @@
 "§f%s §7has no messages": "§f%s§7没有消息",
 "§fMessages by §7%s §8(Page %s/%s)": "§7%s§f的消息§8（第%s/%s页）",
 "⚠ Coordinates - do not share ⚠": "⚠ 坐标：请勿分享 ⚠",
-  "Click the face of a placement's support block that the look already on the server can see, instead of the nearest one, so the block goes down on that look without a rotation and without the tick those rotations cost. Blocks whose placed state depends on the clicked face, like stairs, slabs, trapdoors, doors, logs, pistons and observers, always keep the nearest face so the orientation you aim at wins. Off always picks the nearest face.": "点击放置支撑方块上服务器已保持的视角能看到的面，而不是最近的面，让方块落在该视角上，无需旋转，也没有这些旋转消耗的刻。放置状态取决于所点击面的方块，例如楼梯、台阶、活板门、门、原木、活塞和侦测器，始终保留最近的面，让你瞄准的朝向胜出。关闭时始终选择最近的面。"
+  "Click the face of a placement's support block that the look already on the server can see, instead of the nearest one, so the block goes down on that look without a rotation and without the tick those rotations cost. Blocks whose placed state depends on the clicked face, like stairs, slabs, trapdoors, doors, logs, pistons and observers, always keep the nearest face so the orientation you aim at wins. Off always picks the nearest face.": "点击放置支撑方块上服务器已保持的视角能看到的面，而不是最近的面，让方块落在该视角上，无需旋转，也没有这些旋转消耗的刻。放置状态取决于所点击面的方块，例如楼梯、台阶、活板门、门、原木、活塞和侦测器，始终保留最近的面，让你瞄准的朝向胜出。关闭时始终选择最近的面。",
+"When on, use ground-speed only while on the ground and 1.0 in the air, gliding or flying. The server accepts x4 on the ground.": "开启时仅在地面使用 ground-speed，空中、滑翔或飞行时为 1.0。服务器接受地面上的 x4。",
+"Timer speed while on the ground; 4.0 is x4.": "地面上的Timer速度；4.0 即 x4。",
+"Grim bypass on a real instantly-breakable block nearby (new anticheat). Off keeps the old air dig.": "在附近真实可瞬间破坏的方块上绕过 Grim（新反作弊）。关闭则保留旧的空挖。",
+"New Grim double-break: the primary FINISH goes out explicitly before the next block's START, with the MiningManager lease released in between.": "新的 Grim 双重破坏：主 FINISH 明确在下一个方块的 START 之前发出，中间释放 MiningManager 租约。",
+"New Grim re-break: dig START+STOP on the empty hole, then re-START the block as soon as the server puts it back.": "新的 Grim 重破坏：对空坑发送 START+STOP，服务器把方块放回后立即 re-START。",
+"Fallback when grim-bypass is OFF: place any instantly-breakable block from your hotbar into the hole, wait for the server to confirm it, then break it at once.": "grim-bypass 为 OFF 时的后备：把快捷栏中任意可瞬间破坏的方块放进坑里，等待服务器确认，然后立刻破坏它。"
 }
