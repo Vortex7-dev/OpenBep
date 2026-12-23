@@ -8495,5 +8495,20 @@
 "Grim bypass on a real instantly-breakable block nearby (new anticheat). Off keeps the old air dig.": "近くの実際に即時破壊可能なブロックを使う Grim バイパス（新アンチチート）。オフなら従来の空中掘り。",
 "New Grim double-break: the primary FINISH goes out explicitly before the next block's START, with the MiningManager lease released in between.": "新しい Grim の double-break：次のブロックの START より前にプライマリの FINISH を明示的に送信し、その間に MiningManager のリースを解放します。",
 "New Grim re-break: dig START+STOP on the empty hole, then re-START the block as soon as the server puts it back.": "新しい Grim の re-break：空の穴に START+STOP を送り、サーバーがブロックを戻したらすぐに re-START します。",
-"Fallback when grim-bypass is OFF: place any instantly-breakable block from your hotbar into the hole, wait for the server to confirm it, then break it at once.": "grim-bypass が OFF のときのフォールバック：ホットバーにある即時破壊可能な任意のブロックを穴に設置し、サーバーの確認を待ってからすぐに壊します。"
+"Fallback when grim-bypass is OFF: place any instantly-breakable block from your hotbar into the hole, wait for the server to confirm it, then break it at once.": "grim-bypass が OFF のときのフォールバック：ホットバーにある即時破壊可能な任意のブロックを穴に設置し、サーバーの確認を待ってからすぐに壊します。",
+  "Pitch held while cruising. Grim's elytra prediction glides almost level around -1, which is the angle the server computes the flight from.": "巡航中に保つピッチ。Grim のエリトラ予測は -1 付近でほぼ水平に滑空し、サーバーはその角度で飛行を計算します。",
+  "Pitch while jump is held. With no movement key the heading is reversed so the climb stays vertical.": "ジャンプを押している間のピッチ。移動キーがないときは進行方向を反転させ、上昇が垂直になるようにします。",
+  "Pitch while sneak is held.": "スニークを押している間のピッチ。",
+  "Take the flight heading from your camera every tick. Off locks the heading to the one held when the module was turned on.": "毎 tick、カメラから飛行方向を取ります。オフではモジュールを有効にしたときの方向に固定します。",
+  "Alternating degrees added to the sent yaw so no two looks on the wire are identical. Keep it small: the server predicts with the value it receives.": "送信する yaw に交互に加える度数。ネットワーク上で同じ視線が二度続かないようにします。小さく保ってください。サーバーは受け取った値で予測します。",
+  "Degrees per tick the aim is allowed to move when it is re-requested.": "照準を再要求したときに 1 tick で動かせる度数。",
+  "Light a firework before the attached one burns out, so the boost never lapses.": "付いているロケットが切れる前に次を点火し、加速を途切れさせません。",
+  "Ticks before the attached rocket's earliest expiry to light the next one.": "付いているロケットの最短消滅の何 tick 前に次を点火するか。",
+  "Horizontal speed the pitch servo holds, in blocks per tick. 1.2 is about 24 m/s and is what a -1 glide settles at.": "ピッチサーボが保つ水平速度（ブロック/tick）。1.2 は約 24 m/s で、-1 の滑空が落ち着く値です。",
+  "Steepen the pitch when faster than the target. Suspended while a rocket burns, because a burning rocket sets the speed, not the pitch.": "目標より速いときにピッチを立てます。ロケット燃焼中は停止します。速度を決めるのはピッチではなくロケットだからです。",
+  "Ticks to stop steering for after the server moves you, so the module does not keep flying into a setback. 0 disables.": "サーバーに移動させられた後、操縦を止める tick 数。setback に向かって飛び続けないようにします。0 で無効。",
+  "Hold the jump key on a ground tick so vanilla relaunches the glide and the impulse Grim allows by default is carried back into it. Yields to ElytraBounce.": "地面の tick でジャンプを押し、バニラに滑空を再開させて Grim が既定で許可するダッシュジャンプの勢いを戻します。ElytraBounce に譲ります。",
+  "Send the glide start yourself while the chest slot holds no elytra. Grim's own elytra checks are off by default, so only the server's validation of the start can refuse it: this is the whole risk, and nothing here can make the server accept it.": "チェスト枠にエリトラがない間、滑空の開始を自分で送ります。Grim のエリトラチェックは既定で無効なので、開始を拒否できるのはサーバー側の検証だけです。リスクはそこに尽き、ここからサーバーに受理させることはできません。",
+  "Ticks between two glide-start attempts. Keep it above 1: ElytraFrequency flags two starts in the same or consecutive ticks.": "2 回の開始試行の間の tick 数。1 より大きく保ってください。ElytraFrequency は同じ tick か連続する 2 tick での開始を検出します。",
+  "Drive the glide from the pitch Grim predicts, with the rocket aligned to the sent aim. Off leaves every steering path in this module exactly as it was.": "Grim が予測するピッチで滑空を操り、ロケットを送信した照準に合わせます。オフではこのモジュールの操縦経路はすべて従来どおりです。"
 }
