@@ -429,6 +429,7 @@
 "Anti Drop Items": "防丢弃物品",
 "Anti Fly Kick": "防飞行踢出",
 "Anti Kick": "防踢出",
+  "Adds motion using Grim's entity-pushing uncertainty and its hard-collision offset erasure.": "使用 Grim 的实体推动不确定度及其硬碰撞偏移消除来增加移动。",
   "Anti Kick Delay": "防踢出延迟",
 "Anti Spam": "防刷屏",
 "Anti Suicide": "防自杀",
@@ -2437,6 +2438,7 @@
 "Fancy Chat": "花式聊天",
 "Fast": "快速",
 "Fast Break": "快速破坏",
+  "Extra horizontal blocks per tick while a boat, shulker or happy ghast sits within one block. Grim erases up to 1.2 blocks of hard-collision offset, so the default keeps a margin.": "当船、潜影贝或快乐恶魂位于一格内时，每 tick 额外的水平格数。Grim 最多消除 1.2 格硬碰撞偏移，因此默认值保留余量。",
   "Fast Speed": "快速速度",
 "Fast Tower": "快速搭柱",
 "Fast-places blocks if the mode is \"Some\" mode.": "模式为“部分”时快速放置方块。",
@@ -5197,6 +5199,7 @@
 "Queued pearl load %s (busy with %s)": "已将珍珠加载%s加入队列（正忙于%s）",
 "Queued triggers: %s": "排队中的触发：%s",
 "Quick Swap": "快速切换",
+  "Offset-Erase": "偏移消除",
   "Quiet": "安静",
   "Quiet Speed": "安静速度",
 "ROTATING TO BREAK": "转头准备破坏",
@@ -5603,6 +5606,7 @@
 "Right": "右",
 "Right Gapple": "右键金苹果",
 "Right click - Open module settings": "右键 - 打开模块设置",
+  "Ride scales a local estimate of pushable-entity uncertainty. Issue adds the report's fixed 0.06 per axis. Offset-Erase spends Grim's 1.2-block hard-collision offset erasure while a boat, shulker or happy ghast is within one block.": "乘骑：按比例缩放可推动实体不确定度的本地估计。报告：按轴加入报告中固定的 0.06。偏移消除：当船、潜影贝或快乐恶魂位于一格内时，花费 Grim 的 1.2 格硬碰撞偏移消除。",
   "Riptide": "激流",
   "Riptide mode: Keys climbs with jump and descends with sprint; Look follows the camera pitch.": "Riptide 模式：Keys 用跳跃上升、疾跑下降；Look 跟随相机俯仰。",
   "Riptide mode: blocks a jump climbs and how far the look pitch can climb per tick.": "Riptide 模式：跳跃能爬升的方块数，以及视线俯仰每 tick 可爬升的高度。",
@@ -8521,5 +8525,7 @@
   "Hold the jump key on a ground tick so vanilla relaunches the glide and the impulse Grim allows by default is carried back into it. Yields to ElytraBounce.": "在地面 tick 上按住跳跃，让原版重新开始滑翔，并把 Grim 默认允许的冲刺跳跃冲量带回去。会让位给 ElytraBounce。",
   "Send the glide start yourself while the chest slot holds no elytra. Grim's own elytra checks are off by default, so only the server's validation of the start can refuse it: this is the whole risk, and nothing here can make the server accept it.": "胸甲槽没有鞘翅时，由自己发送滑翔开始。Grim 自己的鞘翅检查默认关闭，因此只有服务端的校验能否决这次开始：风险全在这里，本模块无法让服务端接受它。",
   "Ticks between two glide-start attempts. Keep it above 1: ElytraFrequency flags two starts in the same or consecutive ticks.": "两次滑翔开始尝试之间的 tick 数。请保持大于 1：ElytraFrequency 会标记同一 tick 或连续两个 tick 内的两次开始。",
-  "Drive the glide from the pitch Grim predicts, with the rocket aligned to the sent aim. Off leaves every steering path in this module exactly as it was.": "按 Grim 预测的俯仰角驱动滑翔，火箭按发送的视角对齐。关闭时，本模块的所有操纵路径与之前完全一致。"
+  "Drive the glide from the pitch Grim predicts, with the rocket aligned to the sent aim. Off leaves every steering path in this module exactly as it was.": "按 Grim 预测的俯仰角驱动滑翔，火箭按发送的视角对齐。关闭时，本模块的所有操纵路径与之前完全一致。",
+  "hard collision | %+.2f/tick": "硬碰撞 | %+.2f/tick",
+  "no hard collision": "无硬碰撞"
 }

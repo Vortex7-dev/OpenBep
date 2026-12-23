@@ -420,6 +420,7 @@
 "Anti Drop Items": "ドロップ防止アイテム",
 "Anti Fly Kick": "飛行キック防止",
 "Anti Kick": "キック防止",
+  "Adds motion using Grim's entity-pushing uncertainty and its hard-collision offset erasure.": "Grim のエンティティ押し出しの不確実性とハードコリジョンのオフセット消去を使って移動を追加します。",
   "Anti Kick Delay": "キック防止の遅延",
 "Anti Spam": "スパム防止",
 "Anti Suicide": "自滅防止",
@@ -2429,6 +2430,7 @@
 "Fancy Chat": "ファンシーチャット",
 "Fast": "高速",
 "Fast Break": "高速破壊",
+  "Extra horizontal blocks per tick while a boat, shulker or happy ghast sits within one block. Grim erases up to 1.2 blocks of hard-collision offset, so the default keeps a margin.": "ボート、シュルカー、ハッピーガストが 1 ブロック以内にある間の、1 ティックあたりの追加水平ブロック数。Grim は最大 1.2 ブロックのハードコリジョンオフセットを消去するため、既定値は余裕を残します。",
   "Fast Speed": "高速",
 "Fast Tower": "高速タワー",
 "Fast-places blocks if the mode is \"Some\" mode.": "モードが「一部」のときにブロックを高速設置します。",
@@ -5188,6 +5190,7 @@
 "Queued pearl load %s (busy with %s)": "パールロード%sをキューに追加しました（%sを処理中）",
 "Queued triggers: %s": "キュー内のトリガー: %s",
 "Quick Swap": "クイック持ち替え",
+  "Offset-Erase": "オフセット消去",
   "Quiet": "静か",
   "Quiet Speed": "低速",
 "ROTATING TO BREAK": "破壊のため回転中",
@@ -5594,6 +5597,7 @@
 "Right": "右",
 "Right Gapple": "右クリックで金リンゴ",
 "Right click - Open module settings": "右クリック - モジュール設定を開く",
+  "Ride scales a local estimate of pushable-entity uncertainty. Issue adds the report's fixed 0.06 per axis. Offset-Erase spends Grim's 1.2-block hard-collision offset erasure while a boat, shulker or happy ghast is within one block.": "ライド：押し出し可能なエンティティの不確実性のローカル推定をスケールします。報告：レポートの固定 0.06 を軸ごとに加算します。オフセット消去：ボート、シュルカー、ハッピーガストが 1 ブロック以内にある間、Grim の 1.2 ブロックのハードコリジョンオフセット消去を消費します。",
   "Riptide": "激流",
   "Riptide mode: Keys climbs with jump and descends with sprint; Look follows the camera pitch.": "Riptideモード：Keysはジャンプで上昇しスプリントで下降、Lookはカメラのピッチに従います。",
   "Riptide mode: blocks a jump climbs and how far the look pitch can climb per tick.": "Riptideモード：ジャンプで上がるブロック数と、視点ピッチで1ティックに上がれる高さ。",
@@ -8510,5 +8514,7 @@
   "Hold the jump key on a ground tick so vanilla relaunches the glide and the impulse Grim allows by default is carried back into it. Yields to ElytraBounce.": "地面の tick でジャンプを押し、バニラに滑空を再開させて Grim が既定で許可するダッシュジャンプの勢いを戻します。ElytraBounce に譲ります。",
   "Send the glide start yourself while the chest slot holds no elytra. Grim's own elytra checks are off by default, so only the server's validation of the start can refuse it: this is the whole risk, and nothing here can make the server accept it.": "チェスト枠にエリトラがない間、滑空の開始を自分で送ります。Grim のエリトラチェックは既定で無効なので、開始を拒否できるのはサーバー側の検証だけです。リスクはそこに尽き、ここからサーバーに受理させることはできません。",
   "Ticks between two glide-start attempts. Keep it above 1: ElytraFrequency flags two starts in the same or consecutive ticks.": "2 回の開始試行の間の tick 数。1 より大きく保ってください。ElytraFrequency は同じ tick か連続する 2 tick での開始を検出します。",
-  "Drive the glide from the pitch Grim predicts, with the rocket aligned to the sent aim. Off leaves every steering path in this module exactly as it was.": "Grim が予測するピッチで滑空を操り、ロケットを送信した照準に合わせます。オフではこのモジュールの操縦経路はすべて従来どおりです。"
+  "Drive the glide from the pitch Grim predicts, with the rocket aligned to the sent aim. Off leaves every steering path in this module exactly as it was.": "Grim が予測するピッチで滑空を操り、ロケットを送信した照準に合わせます。オフではこのモジュールの操縦経路はすべて従来どおりです。",
+  "hard collision | %+.2f/tick": "ハードコリジョン | %+.2f/tick",
+  "no hard collision": "ハードコリジョンなし"
 }

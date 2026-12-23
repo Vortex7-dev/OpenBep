@@ -413,6 +413,7 @@
 "Anti Drop Items": "Geschützte Gegenstände",
 "Anti Fly Kick": "Anti-Flug-Kick",
 "Anti Kick": "Anti-Kick",
+  "Adds motion using Grim's entity-pushing uncertainty and its hard-collision offset erasure.": "Fügt Bewegung hinzu, basierend auf Grims Unsicherheit beim Schieben von Entitäten und dem Löschen des Versatzes bei harter Kollision.",
   "Anti Kick Delay": "Anti-Kick-Verzögerung",
 "Anti Spam": "Anti-Spam",
 "Anti Suicide": "Anti-Suizid",
@@ -2393,6 +2394,7 @@
 "Fancy Chat": "Schicker Chat",
 "Fast": "Schnell",
 "Fast Break": "Schnelles Abbauen",
+  "Extra horizontal blocks per tick while a boat, shulker or happy ghast sits within one block. Grim erases up to 1.2 blocks of hard-collision offset, so the default keeps a margin.": "Zusätzliche horizontale Blöcke pro Tick, solange ein Boot, Shulker oder Happy Ghast innerhalb eines Blocks ist. Grim löscht bis zu 1.2 Blöcke Versatz bei harter Kollision, daher lässt der Standard einen Puffer.",
   "Fast Speed": "Schnelle Geschwindigkeit",
 "Fast Tower": "Schnell hochbauen",
 "Fast-places blocks if the mode is \"Some\" mode.": "Platziert Blöcke schnell, wenn der Modus \"Bestimmte\" ist.",
@@ -5111,6 +5113,7 @@
 "Queued pearl load %s (busy with %s)": "Perlenladen %s eingereiht (beschäftigt mit %s)",
 "Queued triggers: %s": "Wartende Auslöser: %s",
 "Quick Swap": "Schnellwechsel",
+  "Offset-Erase": "Versatz löschen",
   "Quiet": "Leise",
   "Quiet Speed": "Leise Geschwindigkeit",
 "ROTATING TO BREAK": "DREHEN ZUM ABBAUEN",
@@ -5514,6 +5517,7 @@
 "Right": "Rechts",
 "Right Gapple": "Apfel per Rechtsklick",
 "Right click - Open module settings": "Rechtsklick - Moduleinstellungen öffnen",
+  "Ride scales a local estimate of pushable-entity uncertainty. Issue adds the report's fixed 0.06 per axis. Offset-Erase spends Grim's 1.2-block hard-collision offset erasure while a boat, shulker or happy ghast is within one block.": "Reiten: skaliert eine lokale Schätzung der Unsicherheit schiebbarer Entitäten. Meldung: fügt die festen 0.06 pro Achse aus dem Bericht hinzu. Versatz löschen: verbraucht das Löschen des Versatzes bei harter Kollision von Grim (1.2 Blöcke), solange ein Boot, Shulker oder Happy Ghast innerhalb eines Blocks ist.",
   "Riptide": "Sog",
   "Riptide mode: Keys climbs with jump and descends with sprint; Look follows the camera pitch.": "Riptide-Modus: Keys steigt mit Sprung und sinkt mit Sprinten; Look folgt der Kameraneigung.",
   "Riptide mode: blocks a jump climbs and how far the look pitch can climb per tick.": "Riptide-Modus: Blöcke, die ein Sprung aufsteigt, und wie weit die Blickneigung pro Tick aufsteigen kann.",
@@ -8394,5 +8398,7 @@
   "Hold the jump key on a ground tick so vanilla relaunches the glide and the impulse Grim allows by default is carried back into it. Yields to ElytraBounce.": "Springen auf einem Bodentick halten, damit Vanilla den Gleitflug neu startet und der von Grim standardmäßig erlaubte Impuls mitgenommen wird. Weicht ElytraBounce.",
   "Send the glide start yourself while the chest slot holds no elytra. Grim's own elytra checks are off by default, so only the server's validation of the start can refuse it: this is the whole risk, and nothing here can make the server accept it.": "Den Gleitstart selbst senden, solange im Brustslot keine Elytra liegt. Grims eigene Elytra-Checks sind standardmäßig aus, also kann nur die Prüfung des Servers den Start ablehnen: genau darin liegt das Risiko, und nichts hier kann den Server zur Annahme bringen.",
   "Ticks between two glide-start attempts. Keep it above 1: ElytraFrequency flags two starts in the same or consecutive ticks.": "Ticks zwischen zwei Startversuchen. Über 1 halten: ElytraFrequency flaggt zwei Starts im selben oder in aufeinanderfolgenden Ticks.",
-  "Drive the glide from the pitch Grim predicts, with the rocket aligned to the sent aim. Off leaves every steering path in this module exactly as it was.": "Den Gleitflug aus dem Pitch steuern, den Grim vorhersagt, mit der Rakete ausgerichtet auf die gesendete Blickrichtung. Aus lässt jeden Steuerpfad in diesem Modul genau wie bisher."
+  "Drive the glide from the pitch Grim predicts, with the rocket aligned to the sent aim. Off leaves every steering path in this module exactly as it was.": "Den Gleitflug aus dem Pitch steuern, den Grim vorhersagt, mit der Rakete ausgerichtet auf die gesendete Blickrichtung. Aus lässt jeden Steuerpfad in diesem Modul genau wie bisher.",
+  "hard collision | %+.2f/tick": "harte Kollision | %+.2f/tick",
+  "no hard collision": "keine harte Kollision"
 }
