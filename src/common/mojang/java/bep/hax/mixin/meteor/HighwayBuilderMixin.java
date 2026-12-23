@@ -307,7 +307,8 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
             value = "INVOKE",
             target = "Lnet/minecraft/client/player/LocalPlayer;swing(Lnet/minecraft/world/InteractionHand;)V",
             remap = true
-        )}
+        )},
+        require = 0
     )
     private boolean bephax$skipSwingWhileDelegating(LocalPlayer player, InteractionHand hand) {
         BepMine bepMine = (BepMine)Modules.get().get(BepMine.class);
