@@ -57,6 +57,10 @@ public abstract class TimerMixin extends Module {
     @Unique
     private Setting<Integer> checkInterval;
     @Unique
+    private Setting<Boolean> groundOnly;
+    @Unique
+    private Setting<Double> groundSpeed;
+    @Unique
     private double targetSpeed = 1.0;
     @Unique
     private double currentAutoSpeed = 1.0;
@@ -168,6 +172,24 @@ public abstract class TimerMixin extends Module {
                         .visible(this.autoAdjust::get))
                     .build()
             );
+        this.groundOnly = this.sgGeneral
+            .add(
+                ((Builder)((Builder)((Builder)new Builder().name("ground-only"))
+                            .description("When on, use ground-speed only while on the ground and 1.0 in the air, gliding or flying. The server accepts x4 on the ground."))
+                        .defaultValue(false))
+                    .build()
+            );
+        this.groundSpeed = this.sgGeneral
+            .add(
+                ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
+                                .name("ground-speed"))
+                            .description("Timer speed while on the ground; 4.0 is x4."))
+                        .defaultValue(4.0)
+                        .min(0.1)
+                        .sliderRange(0.1, 10.0)
+                        .visible(this.groundOnly::get))
+                    .build()
+            );
     }
 
     public void onActivate() {
@@ -185,7 +207,24 @@ public abstract class TimerMixin extends Module {
         cancellable = true
     )
     private void bephax$applyAutoMultiplier(CallbackInfoReturnable<Double> cir) {
-        if (this.override == 1.0 && this.isActive() && this.autoAdjust != null && (Boolean)this.autoAdjust.get() && !Double.isNaN(this.bephax$autoMultiplier)) {
+        if (this.override != 1.0) {
+            return;
+        }
+
+        boolean onGround = this.mc.player != null
+            && this.mc.player.onGround()
+            && !this.mc.player.isFallFlying()
+            && !this.mc.player.getAbilities().flying;
+        if (!this.isActive()) {
+            return;
+        }
+
+        if (this.groundOnly != null && (Boolean)this.groundOnly.get()) {
+            cir.setReturnValue(onGround ? (Double)this.groundSpeed.get() : 1.0);
+            return;
+        }
+
+        if (this.autoAdjust != null && (Boolean)this.autoAdjust.get() && !Double.isNaN(this.bephax$autoMultiplier)) {
             cir.setReturnValue(this.bephax$autoMultiplier);
         }
     }
