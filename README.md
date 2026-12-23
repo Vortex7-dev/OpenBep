@@ -76,6 +76,7 @@ The 1.21.x targets register all 75. The 26.x targets register 71: `coord-hider`,
 | `piston-push` | `PistonPush` | Pushes phased or sheltered players into open space with a piston and redstone block. |
 | `grim-air-place` | `GrimAirPlace` | Places a block where your crosshair is pointing at. |
 | `grim-scaffold` | `GrimScaffold` | Places blocks under you with Grim-compatible packets and rotations. |
+| `grim-elytra-fly` | `GrimElytraFly` | Holds a gliding flight at the pitch Grim predicts, with the rocket aligned to the sent aim. |
 | `grim-entity-boost` | `GrimEntityBoost` | Adds motion using a local estimate of Grim's entity-pushing uncertainty. |
 | `grim-shulker-launch` | `GrimShulkerLaunch` | Adds motion using local estimates of Grim's shulker collision uncertainty. |
 | `trident-fly` | `TridentFly` | Rocketless elytra flight with a Riptide trident, open air, any height. In rain only the trident is needed; with no rain the fake block and water are sent for the anticheat, and a 1.21.1 or older connection (or dry-weather) flies on the trident alone. Needs a Riptide trident, a spyglass, shield or enchanted golden apple, any full block and, when it has to fake water, a water bucket. Turn on chest-swap for no wear. |
