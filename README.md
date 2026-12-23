@@ -202,6 +202,7 @@ Everything lives on `main`: one Gradle subproject per Minecraft target, so there
 per-version branch to maintain.
 
 ```
+src/common/shared/     sources with no Minecraft API, identical for every target
 src/common/yarn/       sources shared by the Yarn targets (from 1.21.11)
 src/common/mojang/     sources shared by the Mojang-mapped targets (from 26.2)
 v1_21_11/ ... v26_3/    one subproject per target: only the files that differ from its
@@ -209,11 +210,15 @@ v1_21_11/ ... v26_3/    one subproject per target: only the files that differ fr
                        bep.build.accesswidener (compile-time) and bep.accesswidener
 gradle/openbep.gradle  the build logic every module applies
 libs/yarn, libs/mojang third-party mod jars (their intermediary names differ per track)
-scripts/               audit-mixins.py and check-i18n.py
+scripts/               audit-mixins.py, check-i18n.py and override-audit.mjs
 ```
 
-A module compiles `src/common/<track>` plus its own `src/main` overrides, where a module
-file shadows the shared one. To change shared code, edit `src/common`; to diverge for one
+A module compiles `src/common/shared`, `src/common/<track>` and its own `src/main`
+overrides, where a module file shadows the shared one. A file belongs in
+`src/common/shared` only while it is byte-identical in both tracks; anything that names a
+Minecraft class goes in `src/common/<track>` and is written twice. `scripts/override-audit.mjs`
+prints how many files still shadow each track and which of them are pure mapping renames.
+To change shared code, edit `src/common`; to diverge for one
 version, drop the file under that module.
 
 ```bash

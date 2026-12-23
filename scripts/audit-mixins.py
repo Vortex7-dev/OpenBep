@@ -161,7 +161,8 @@ def has_member(fqcn, name, jars, depth=0, seen=None):
 
 def effective_files(module):
     track = "mojang" if module.startswith("v26") else "yarn"
-    roots = [os.path.join(ROOT, "src", "common", track, "java"),
+    roots = [os.path.join(ROOT, "src", "common", "shared", "java"),
+             os.path.join(ROOT, "src", "common", track, "java"),
              os.path.join(ROOT, module, "src", "main", "java")]
     excl_file = os.path.join(ROOT, module, "exclude.txt")
     excl = set()

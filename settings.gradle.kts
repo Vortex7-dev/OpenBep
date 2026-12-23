@@ -12,8 +12,8 @@ pluginManagement {
 rootProject.name = "OpenBep"
 
 // One Gradle subproject per supported Minecraft target. Every target compiles the
-// shared sources in src/common (one track per mapping family) plus its own
-// src overrides in <module>/src/main. Build one with e.g.
+// shared sources in src/common/shared and src/common/<track> (one track per mapping
+// family) plus its own src overrides in <module>/src/main. Build one with e.g.
 //   ./gradlew :v1_21_8:build
 // or every supported target with
 //   ./gradlew buildAll
