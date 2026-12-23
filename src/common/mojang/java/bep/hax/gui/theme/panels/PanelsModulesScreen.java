@@ -41,7 +41,9 @@ public class PanelsModulesScreen extends BepModulesScreen {
 
     @Override
     protected void refresh() {
-        this.controller.refresh();
+        if (this.controller != null) {
+            this.controller.refresh();
+        }
     }
 
     @Override
