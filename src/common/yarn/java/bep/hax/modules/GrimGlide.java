@@ -263,11 +263,8 @@ public class GrimGlide extends Module {
 
         ControlFly control = (ControlFly)Modules.get().get(ControlFly.class);
         if (control != null && control.isActive()) {
-            // ControlFly drives tick() itself while the player is gliding; on any other tick the swap is ours to release.
-            if (this.mc.interactionManager == null
-                || !this.mc.player.isAlive()
-                || this.mc.player.hasVehicle()
-                || !this.mc.player.isGliding()) {
+            // ControlFly drives tick() itself on the ticks drivesGrimGlide() accepts; on any other tick the swap is ours to release.
+            if (!control.drivesGrimGlide()) {
                 this.glideSwap.tick(false);
             }
             return;

@@ -81,6 +81,7 @@ The 1.21.x targets register all 76. The 26.x targets register 72: `coord-hider`,
 | `grim-scaffold` | `GrimScaffold` | Places blocks under you with Grim-compatible packets and rotations. |
 | `grim-entity-boost` | `GrimEntityBoost` | Adds motion using a local estimate of Grim's entity-pushing uncertainty. |
 | `grim-shulker-launch` | `GrimShulkerLaunch` | Adds motion using local estimates of Grim's shulker collision uncertainty. |
+| `grim-glide` | `GrimGlide` | Holds a gliding flight at the pitch Grim predicts, with the rocket aligned to the sent aim. Optional durability-free chest swap. |
 | `trident-fly` | `TridentFly` | Rocketless elytra flight with a Riptide trident, open air, any height. In rain only the trident is needed; with no rain the fake block and water are sent for the anticheat, and a 1.21.1 or older connection (or dry-weather) flies on the trident alone. Needs a Riptide trident, a spyglass, shield or enchanted golden apple, any full block and, when it has to fake water, a water bucket. Turn on chest-swap for no wear. |
 | `mount-fly` | `MountFly` | Flies the mob or boat you ride: WASD steer, jump climbs, sprint descends. Bypass modes cover the flight: NaN steering through ViaFabricPlus, a pig stack in a boat, a fake ice road laid under a boat, or Riptide dashes pushed by ice pads on a horse. |
 | `stripper` | `Stripper` | Strips and breaks logs after you place the first one |
@@ -120,7 +121,6 @@ The 1.21.x targets register all 76. The 26.x targets register 72: `coord-hider`,
 | `RocketBoost` | `RocketBoost` | Changes firework flight velocity using a local Grim-model estimate. Server acceptance is unverified. Light rockets yourself or with a flight module. |
 | `ElytraRecast` | `ElytraRecast` | Flight recovery fallback. Monitors and recovers when you stop flying or drop too low. |
 | `control-fly` | `ControlFly` | Elytra steering, rocket scheduling and optional modeled flight controls. |
-| `grim-glide` | `GrimGlide` | Holds a gliding flight at the pitch Grim predicts, with the rocket aligned to the sent aim. Optional durability-free chest swap. |
 | `auto-portal` | `AutoPortal` | For the Base Hunter who has places to be. By Stash Hunt Addon (Jeff) |
 | `Pitch40` | `Pitch40` | Pitch40 elytra travel: rockets spent only where they pay, optional RocketBoost, ElytraRecast as safety net and a durability-free chest swap. |
 | `elytra-mace` | `ElytraMace` | Mace dive from the elytra: the target's course predicted, the glide flown onto it, the server's glide flag dropped for one packet-timed smash, then straight back up and away. |

@@ -680,7 +680,7 @@ public class ControlFly extends Module {
 
                     this.refreshRocketObservation();
                     TickPacer.arm();
-                    if (grim != null && grim.tick(this.attachedRocketIds)) {
+                    if (grim != null && this.drivesGrimGlide() && grim.tick(this.attachedRocketIds)) {
                         this.debugLine();
                         return;
                     }
@@ -1214,6 +1214,17 @@ public class ControlFly extends Module {
 
     boolean mutesElytraSound() {
         return this.isActive() && (Boolean)this.muteElytraSound.get();
+    }
+
+    /** True when this module's tick drives GrimGlide on this tick. */
+    boolean drivesGrimGlide() {
+        return this.isActive()
+            && this.mc.player != null
+            && this.mc.world != null
+            && this.mc.interactionManager != null
+            && this.mc.player.isAlive()
+            && !this.mc.player.hasVehicle()
+            && this.mc.player.isGliding();
     }
 
     public GrimGlide grimGlide() {
