@@ -130,9 +130,11 @@ public class SpearLunge extends Module {
             return;
         }
 
-        // The swap, when one is needed, goes out here too: HELD_ITEM_CHANGE then STAB, as vanilla sends a
-        // hotbar key followed by an attack in the same tick, and before this tick's end counts the charge.
+        // The swap (or, without swap, the pending selection sync) goes out here too: HELD_ITEM_CHANGE then
+        // STAB, as vanilla sends a hotbar key followed by an attack in the same tick, and before this tick's
+        // end counts the charge. A refused slot move drops the level look and tries again later.
         if (!this.spearReady()) {
+            this.standDown();
             return;
         }
 
@@ -166,10 +168,9 @@ public class SpearLunge extends Module {
 
     /**
      * The charge gate alone: the Lunge spear in the server's hand is charged enough for the stab the server
-     * would take, or (swap on) a Lunge spear in the hotbar is charged for the swap. Never swaps, so the look
-     * can be levelled a tick before the slot moves. Without the swap, a selection vanilla has not sent yet is
-     * synced here first. The charge is judged against the spear's own attack speed when the local hand holds
-     * another item, since the local attack-speed attribute belongs to that item.
+     * would take, or (swap on) a Lunge spear in the hotbar is charged for the swap, or (swap off) the local
+     * hand holds a charged Lunge spear while the server's hand still holds another item. Never sends a packet
+     * and never swaps, so the look can be levelled a tick before the slot moves.
      */
     private boolean spearCharged() {
         LocalPlayer player = this.mc.player;
@@ -181,9 +182,7 @@ public class SpearLunge extends Module {
 
         ItemStack current = player.getInventory().getItem(slot);
         if (SpearCompat.lungeLevel(current) > 0) {
-            return SpearCompat.lungeLevel(player.getMainHandItem()) > 0
-                ? SpearCompat.ready(player, current)
-                : SpearCompat.chargedForSwap(player, current);
+            return this.handReady(player, current);
         }
 
         if (swaps.isHolding(this)) {
@@ -195,19 +194,19 @@ public class SpearLunge extends Module {
             return spear >= 0 && spear != slot && SpearCompat.chargedForSwap(player, player.getInventory().getItem(spear));
         }
 
-        // No swap: the spear must be the item the player actually holds. Vanilla sends no slot packet for a
-        // hotbar key until the next action, so bring the server's hand up to the local selection first.
-        if (InventoryManager.getInstance().isDesynced() && SpearCompat.lungeLevel(player.getMainHandItem()) > 0) {
-            swaps.syncSelection();
-        }
-
-        return false;
+        // No swap: the local hand must hold the charged Lunge spear. When the server's hand still holds
+        // another item because vanilla has not sent the selection yet, the sync waits for the stab tick so
+        // that the slot change and the STAB go out together, as with a swap.
+        return InventoryManager.getInstance().isDesynced() && SpearCompat.lungeLevel(player.getMainHandItem()) > 0 && this.handReady(player, player.getMainHandItem());
     }
 
     /**
-     * Brings the Lunge spear into the server's hand when it is only in the hotbar: the swap goes through
-     * SwapManager here, in the same tick as the stab, so the server reads the spear in its hand and the
-     * charge the player already holds: a slot change resets no attack ticker.
+     * Puts the Lunge spear into the server's hand at the stab tick, right before the STAB. With swap, the
+     * swap goes through SwapManager here. Without swap, a local selection vanilla has not sent yet is synced
+     * now, in the same tick as the stab, when the local hand holds the charged Lunge spear: the server reads
+     * the spear in its hand and the charge the player already holds, since a slot change resets no attack
+     * ticker. When vanilla sends nothing (another owner moved the slot), the server slot still differs and
+     * no stab goes out.
      */
     private boolean spearReady() {
         LocalPlayer player = this.mc.player;
@@ -219,26 +218,46 @@ public class SpearLunge extends Module {
 
         ItemStack current = player.getInventory().getItem(slot);
         if (SpearCompat.lungeLevel(current) > 0) {
-            return SpearCompat.lungeLevel(player.getMainHandItem()) > 0
-                ? SpearCompat.ready(player, current)
-                : SpearCompat.chargedForSwap(player, current);
+            return this.handReady(player, current);
         }
 
-        if (swaps.isHolding(this) || !(Boolean)this.swap.get()) {
+        if (swaps.isHolding(this)) {
             return false;
         }
 
-        int spear = this.lungeSpearSlot();
-        if (spear < 0 || spear == slot) {
+        if ((Boolean)this.swap.get()) {
+            int spear = this.lungeSpearSlot();
+            if (spear < 0 || spear == slot) {
+                return false;
+            }
+
+            ItemStack stack = player.getInventory().getItem(spear);
+            if (!SpearCompat.chargedForSwap(player, stack)) {
+                return false;
+            }
+
+            return swaps.hold(this, spear, SwapManager.Priority.STRIKE, 1) && swaps.getServerSlot() == spear;
+        }
+
+        ItemStack hand = player.getMainHandItem();
+        if (!InventoryManager.getInstance().isDesynced() || SpearCompat.lungeLevel(hand) <= 0 || !this.handReady(player, hand)) {
             return false;
         }
 
-        ItemStack stack = player.getInventory().getItem(spear);
-        if (!SpearCompat.chargedForSwap(player, stack)) {
-            return false;
-        }
+        swaps.syncSelection();
+        int synced = swaps.getServerSlot();
+        return this.validSlot(synced) && SpearCompat.lungeLevel(player.getInventory().getItem(synced)) > 0 && this.handReady(player, player.getInventory().getItem(synced));
+    }
 
-        return swaps.hold(this, spear, SwapManager.Priority.STRIKE, 1) && swaps.getServerSlot() == spear;
+    /**
+     * The vanilla charge predicate when the local hand holds a Lunge spear (the local attack-speed attribute
+     * is the spear's), the spear's own attack speed otherwise (the local attribute belongs to the other item
+     * in hand).
+     */
+    private boolean handReady(LocalPlayer player, ItemStack spear) {
+        return SpearCompat.lungeLevel(player.getMainHandItem()) > 0
+            ? SpearCompat.ready(player, spear)
+            : SpearCompat.chargedForSwap(player, spear);
     }
 
     private boolean claimLook() {
@@ -283,10 +302,7 @@ public class SpearLunge extends Module {
             return;
         }
 
-        // The local attack-speed attribute belongs to the item in the local hand: with a Lunge spear there the
-        // vanilla gate is exact, otherwise the charge is judged against the spear's own attack speed.
-        boolean spearInHand = SpearCompat.lungeLevel(player.getMainHandItem()) > 0;
-        if (spearInHand ? !SpearCompat.ready(player, spear) : !SpearCompat.chargedForSwap(player, spear)) {
+        if (!this.handReady(player, spear)) {
             this.standDown();
             return;
         }
