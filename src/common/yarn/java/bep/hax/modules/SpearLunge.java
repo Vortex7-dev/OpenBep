@@ -7,7 +7,6 @@ import bep.hax.util.InventoryManager;
 import bep.hax.util.RotationUtils;
 import bep.hax.util.SpearCompat;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
-import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
 import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.IntSetting;
@@ -23,8 +22,8 @@ import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
  * The spear lunge. A Lunge spear's dash is not a client velocity: the client sends the plain stab the game
  * already sends for a spear, and the server works the dash out from the look it holds and hands it back as
  * a velocity. This module fabricates nothing: it waits for the charge the server gate reads, puts a level
- * look on the wire for the stab's tick, sends the stab at Post (after this tick's move), then hands the
- * hotbar slot back.
+ * look on the wire one tick ahead, sends the swap and then the stab at the head of the next tick (before
+ * that tick's move, the order vanilla uses), then hands the hotbar slot back.
  * <p>
  * The held slot is never guessed: the server slot comes from InventoryManager (kept in step with every slot
  * packet, the join and the server's own slot packets) and a swap goes through SwapManager, which reserves the
@@ -69,7 +68,6 @@ public class SpearLunge extends Module {
     private int ticks;
     private int uses;
     private int lastStabTick = -100;
-    private boolean firing;
     private boolean lookClaimed;
     /** Pitch of the last look the server holds: the camera pitch at activation, then every rotation packet seen. */
     private float sentPitch = Float.NaN;
@@ -87,7 +85,6 @@ public class SpearLunge extends Module {
         this.ticks = 0;
         this.uses = 0;
         this.lastStabTick = -100;
-        this.firing = false;
         this.lookClaimed = false;
         this.sentPitch = this.mc.player == null ? Float.NaN : this.mc.player.getPitch();
     }
@@ -110,34 +107,33 @@ public class SpearLunge extends Module {
             return;
         }
 
-        if (this.uses >= (Integer)this.amount.get() || this.ticks - this.lastStabTick < MIN_INTERVAL) {
+        if (this.uses >= (Integer)this.amount.get()
+            || this.ticks - this.lastStabTick < MIN_INTERVAL
+            || !this.spearCharged()) {
+            if (this.lookClaimed) {
+                this.standDown();
+            }
             return;
         }
 
+        // The STAB goes out here, at the head of the tick and before its movement packet, so the look the
+        // server holds when it reads the STAB is the one this tick started with. Put the level look on the
+        // wire one tick ahead and stab once the sent look is level; this tick's own movement packet then
+        // gives the camera look back, after the STAB.
+        if (!this.wireLevel()) {
+            if (!this.claimLook()) {
+                this.standDown();
+            }
+            return;
+        }
+
+        // The swap, when one is needed, goes out here too: HELD_ITEM_CHANGE then STAB, as vanilla sends a
+        // hotbar key followed by an attack in the same tick, and before this tick's end counts the charge.
         if (!this.spearReady()) {
             return;
         }
 
-        if (!this.claimLook()) {
-            this.standDown();
-            return;
-        }
-
-        this.firing = true;
-    }
-
-    @EventHandler
-    private void onTickPost(Post event) {
-        if (!this.firing) {
-            return;
-        }
-
-        this.firing = false;
-        if (this.wireLevel()) {
-            this.sendStab();
-        } else {
-            this.standDown();
-        }
+        this.sendStab();
     }
 
     @EventHandler
@@ -165,10 +161,49 @@ public class SpearLunge extends Module {
     }
 
     /**
-     * The Lunge spear in the server's hand and charged enough for the stab the server would take. When the
-     * spear is only in the hotbar the swap goes through SwapManager here, in the same tick as the stab, so
-     * the server reads the spear in its hand and the charge the player already holds: a slot change resets
-     * no attack ticker. Without the swap, a selection vanilla has not sent yet is synced first.
+     * The charge gate alone: the Lunge spear in the server's hand is charged enough for the stab the server
+     * would take, or (swap on) a Lunge spear in the hotbar is charged for the swap. Never swaps, so the look
+     * can be levelled a tick before the slot moves. Without the swap, a selection vanilla has not sent yet is
+     * synced here first. The charge is judged against the spear's own attack speed when the local hand holds
+     * another item, since the local attack-speed attribute belongs to that item.
+     */
+    private boolean spearCharged() {
+        ClientPlayerEntity player = this.mc.player;
+        SwapManager swaps = SwapManager.getInstance();
+        int slot = swaps.getServerSlot();
+        if (!this.validSlot(slot)) {
+            return false;
+        }
+
+        ItemStack current = player.getInventory().getStack(slot);
+        if (SpearCompat.lungeLevel(current) > 0) {
+            return SpearCompat.lungeLevel(player.getMainHandStack()) > 0
+                ? SpearCompat.ready(player, current)
+                : SpearCompat.chargedForSwap(player, current);
+        }
+
+        if (swaps.isHolding(this)) {
+            return false;
+        }
+
+        if ((Boolean)this.swap.get()) {
+            int spear = this.lungeSpearSlot();
+            return spear >= 0 && spear != slot && SpearCompat.chargedForSwap(player, player.getInventory().getStack(spear));
+        }
+
+        // No swap: the spear must be the item the player actually holds. Vanilla sends no slot packet for a
+        // hotbar key until the next action, so bring the server's hand up to the local selection first.
+        if (InventoryManager.getInstance().isDesynced() && SpearCompat.lungeLevel(player.getMainHandStack()) > 0) {
+            swaps.syncSelection();
+        }
+
+        return false;
+    }
+
+    /**
+     * Brings the Lunge spear into the server's hand when it is only in the hotbar: the swap goes through
+     * SwapManager here, in the same tick as the stab, so the server reads the spear in its hand and the
+     * charge the player already holds: a slot change resets no attack ticker.
      */
     private boolean spearReady() {
         ClientPlayerEntity player = this.mc.player;
@@ -180,34 +215,26 @@ public class SpearLunge extends Module {
 
         ItemStack current = player.getInventory().getStack(slot);
         if (SpearCompat.lungeLevel(current) > 0) {
-            return SpearCompat.ready(player, current);
+            return SpearCompat.lungeLevel(player.getMainHandStack()) > 0
+                ? SpearCompat.ready(player, current)
+                : SpearCompat.chargedForSwap(player, current);
         }
 
-        if (swaps.isHolding(this)) {
+        if (swaps.isHolding(this) || !(Boolean)this.swap.get()) {
             return false;
         }
 
-        if ((Boolean)this.swap.get()) {
-            int spear = this.lungeSpearSlot();
-            if (spear < 0 || spear == slot) {
-                return false;
-            }
-
-            ItemStack stack = player.getInventory().getStack(spear);
-            if (!SpearCompat.chargedForSwap(player, stack)) {
-                return false;
-            }
-
-            return swaps.hold(this, spear, SwapManager.Priority.STRIKE, 1) && swaps.getServerSlot() == spear;
+        int spear = this.lungeSpearSlot();
+        if (spear < 0 || spear == slot) {
+            return false;
         }
 
-        // No swap: the spear must be the item the player actually holds. Vanilla sends no slot packet for a
-        // hotbar key until the next action, so bring the server's hand up to the local selection first.
-        if (InventoryManager.getInstance().isDesynced() && SpearCompat.lungeLevel(player.getMainHandStack()) > 0) {
-            swaps.syncSelection();
+        ItemStack stack = player.getInventory().getStack(spear);
+        if (!SpearCompat.chargedForSwap(player, stack)) {
+            return false;
         }
 
-        return false;
+        return swaps.hold(this, spear, SwapManager.Priority.STRIKE, 1) && swaps.getServerSlot() == spear;
     }
 
     private boolean claimLook() {
@@ -268,7 +295,6 @@ public class SpearLunge extends Module {
     }
 
     private void standDown() {
-        this.firing = false;
         this.dropLook();
         // Gives a slot this module borrowed back to the player's current selection, as soon as the tick allows.
         SwapManager.getInstance().releaseNow(this);
