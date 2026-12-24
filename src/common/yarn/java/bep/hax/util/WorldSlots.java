@@ -2,6 +2,7 @@ package bep.hax.util;
 
 import bep.hax.managers.DeepSwapManager;
 import java.util.function.Predicate;
+import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -16,7 +17,7 @@ public final class WorldSlots {
      * The pinned slot when its stack matches, else the first matching hotbar slot (restoring a deep
      * staged swap when it is that slot), else a deep-swap reach when allowed, else -1.
      */
-    public static int managedSlot(Object owner, boolean deepManaged, ClientPlayerEntity player, int pinned, Predicate<ItemStack> match) {
+    public static int managedSlot(Module owner, boolean deepManaged, ClientPlayerEntity player, int pinned, Predicate<ItemStack> match) {
         if (match.test(player.getInventory().getStack(pinned))) {
             return pinned;
         } else {

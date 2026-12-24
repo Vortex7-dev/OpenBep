@@ -134,10 +134,9 @@ public class MacroRecorder extends Module {
             MacroFileManager.save(this.macroFile);
             this.info(
                 "Recording saved: %s.json (%s ticks%s)",
-                                    this.macroFile.name,
-                    this.macroFile.totalTicks,
-                    recorded > this.macroFile.totalTicks ? Lang.f(", %s idle skipped", recorded - this.macroFile.totalTicks) : ""
-                
+                this.macroFile.name,
+                this.macroFile.totalTicks,
+                recorded > this.macroFile.totalTicks ? Lang.f(", %s idle skipped", recorded - this.macroFile.totalTicks) : ""
             );
         }
 

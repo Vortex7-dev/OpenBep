@@ -161,12 +161,11 @@ public class SpiralCircle extends AreaLoaderMode {
                     this.pd.currPos = this.legStartPoint;
                     this.debugInfo(
                         "Circle spiral: waypoint reached, now heading to X=%d Z=%d (theta=%.3f, %.2f loops, radius=%.0f)",
-                                                    this.nextWaypoint.getX(),
-                            this.nextWaypoint.getZ(),
-                            this.pd.theta,
-                            this.pd.theta / (Math.PI * 2),
-                            radiusPerRadian(blockGap) * this.pd.theta
-                        
+                        this.nextWaypoint.getX(),
+                        this.nextWaypoint.getZ(),
+                        this.pd.theta,
+                        this.pd.theta / (Math.PI * 2),
+                        radiusPerRadian(blockGap) * this.pd.theta
                     );
                     long now = System.currentTimeMillis();
                     if (now - this.lastWaypointSaveTime >= 3000L) {
@@ -226,8 +225,7 @@ public class SpiralCircle extends AreaLoaderMode {
                         this.setBaritoneGoal(this.nextWaypoint);
                         this.debugInfo(
                             "Circle spiral: reached waypoint, next target X=%d Z=%d (theta=%.3f, radius=%.0f) (saved)",
-                                                            this.nextWaypoint.getX(), this.nextWaypoint.getZ(), this.pd.theta, radiusPerRadian(blockGap) * this.pd.theta
-                            
+                            this.nextWaypoint.getX(), this.nextWaypoint.getZ(), this.pd.theta, radiusPerRadian(blockGap) * this.pd.theta
                         );
                     } else if (this.needsNewGoal()) {
                         this.debugInfo("Circle spiral: Baritone needs new goal, resetting to waypoint target");

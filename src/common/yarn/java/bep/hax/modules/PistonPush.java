@@ -413,11 +413,10 @@ public class PistonPush extends Module {
                     if (BepSettings.debug()) {
                         this.info(
                             "Pushing %s %s from %s%s.",
-                                                            player.getName().getString(),
-                                this.plan.direction().getId(),
-                                this.plan.piston().toShortString(),
-                                this.plan.power() == null ? ", already powered" : ""
-                            
+                            player.getName().getString(),
+                            this.plan.direction().getId(),
+                            this.plan.piston().toShortString(),
+                            this.plan.power() == null ? ", already powered" : ""
                         );
                     }
 

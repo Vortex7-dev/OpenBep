@@ -1219,8 +1219,7 @@ public class ElytraBounce extends Module {
                 if (ms >= 400L) {
                     this.info(
                         "Chestplate mode: a glide ran %d ticks / %d ms from the deploy (the server damages at ~950 ms of its own ticks), cleared by %s.",
-                                                    this.preTick - this.glideStartTick, ms, cause < 0 ? "nothing pending" : (cause == this.pendingLandingTick ? "a landing" : "a swap")
-                        
+                        this.preTick - this.glideStartTick, ms, cause < 0 ? "nothing pending" : (cause == this.pendingLandingTick ? "a landing" : "a swap")
                     );
                 }
             }
@@ -1334,16 +1333,15 @@ public class ElytraBounce extends Module {
                 if (BepSettings.debug() && h < -0.6 && vy < 0.0 && this.preTick % 4 == 0) {
                     this.info(
                         "ghost: SINKING y=%.2f floor=%d vy=%.2f fall=%.1f onGround=%b air=%d yaw=%.0f sentPitch=%.0f inGrim=%b",
-                                                    y,
-                            this.ghostFloorY,
-                            vy,
-                            this.ghostFall,
-                            ground,
-                            this.airTicks,
-                            this.mc.player.getYRot(),
-                            RotationUtils.getInstance().getSentPitch(),
-                            this.grimCells.contains(cell.asLong())
-                        
+                        y,
+                        this.ghostFloorY,
+                        vy,
+                        this.ghostFall,
+                        ground,
+                        this.airTicks,
+                        this.mc.player.getYRot(),
+                        RotationUtils.getInstance().getSentPitch(),
+                        this.grimCells.contains(cell.asLong())
                     );
                 }
 
@@ -1378,16 +1376,15 @@ public class ElytraBounce extends Module {
                             if (BepSettings.debug()) {
                                 this.info(
                                     "ghost: drop #%d %s (total %d, y=%.2f floor=%d vy=%.2f yaw=%.0f, %d pkt/s%s)",
-                                                                            ++this.ghostHops,
-                                        floor.lastBurstInfo(),
-                                        this.grimCells.size(),
-                                        y,
-                                        this.ghostFloorY,
-                                        vy,
-                                        this.mc.player.getYRot(),
-                                        Arrays.stream(this.ghostPktRing).sum(),
-                                        this.deployEdge ? ", DEPLOY TICK" : ""
-                                    
+                                    ++this.ghostHops,
+                                    floor.lastBurstInfo(),
+                                    this.grimCells.size(),
+                                    y,
+                                    this.ghostFloorY,
+                                    vy,
+                                    this.mc.player.getYRot(),
+                                    Arrays.stream(this.ghostPktRing).sum(),
+                                    this.deployEdge ? ", DEPLOY TICK" : ""
                                 );
                             }
                         } else if (BepSettings.debug()) {
@@ -1466,13 +1463,12 @@ public class ElytraBounce extends Module {
             if (BepSettings.debug()) {
                 this.info(
                     "ghost: REFUSED %s seq %d - %s (%d this activation)",
-                                            r.cell().toShortString(),
-                        r.sequence(),
-                        this.mc.level.getBlockState(r.cell()).isAir()
-                            ? "Grim cancelled the placement"
-                            : "the server placed it: a real block is there now",
-                        this.ghostRefused
-                    
+                    r.cell().toShortString(),
+                    r.sequence(),
+                    this.mc.level.getBlockState(r.cell()).isAir()
+                    ? "Grim cancelled the placement"
+                    : "the server placed it: a real block is there now",
+                    this.ghostRefused
                 );
             }
         }
@@ -1519,10 +1515,9 @@ public class ElytraBounce extends Module {
                     if (BepSettings.debug() && this.holdTicks > 1) {
                         this.info(
                             "Held a glide clear %d tick(s)%s (clear delay ~%d ticks).",
-                                                            this.holdTicks - 1,
-                                free ? "" : (this.exposed ? " and let it go, Grim already had it" : " and let it go unplaced"),
-                                this.persistMedian()
-                            
+                            this.holdTicks - 1,
+                            free ? "" : (this.exposed ? " and let it go, Grim already had it" : " and let it go unplaced"),
+                            this.persistMedian()
                         );
                     }
 
@@ -1631,19 +1626,18 @@ public class ElytraBounce extends Module {
             String worn = isGlider(this.mc.player.getItemBySlot(EquipmentSlot.CHEST)) ? "elytra worn" : "chest armour worn";
             this.warning(
                 "Server teleport #%d (%s): %.1f blocks behind the client (dx %.1f, dy %.1f, dz %.1f), velocity %s | %d ticks in the air, %d since the deploy, %s, %s, %s.",
-                                    packet.id(),
-                    grim ? "Grim setback" : "vanilla: moved too quickly or wrongly",
-                    back.length(),
-                    back.x,
-                    back.y,
-                    back.z,
-                    velocity,
-                    this.airTicks,
-                    this.preTick - this.glideStartTick,
-                    hold,
-                    worn,
-                    this.enabled() ? "bouncing" : (this.mining ? "mining the line" : (this.paused ? "obstacle passing" : "not bouncing"))
-                
+                packet.id(),
+                grim ? "Grim setback" : "vanilla: moved too quickly or wrongly",
+                back.length(),
+                back.x,
+                back.y,
+                back.z,
+                velocity,
+                this.airTicks,
+                this.preTick - this.glideStartTick,
+                hold,
+                worn,
+                this.enabled() ? "bouncing" : (this.mining ? "mining the line" : (this.paused ? "obstacle passing" : "not bouncing"))
             );
         }
     }

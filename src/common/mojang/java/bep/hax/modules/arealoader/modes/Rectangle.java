@@ -180,8 +180,7 @@ public class Rectangle extends AreaLoaderMode {
                         if (this.nextWaypointTarget != null) {
                             this.debugInfo(
                                 "Rectangle: New waypoint at X=%d Z=%d (mainPath=%b, yaw=%.1f)",
-                                                                    this.nextWaypointTarget.getX(), this.nextWaypointTarget.getZ(), this.pd.mainPath, this.pd.yawDirection
-                                
+                                this.nextWaypointTarget.getX(), this.nextWaypointTarget.getZ(), this.pd.mainPath, this.pd.yawDirection
                             );
                             this.setBaritoneGoal(this.nextWaypointTarget);
                         }

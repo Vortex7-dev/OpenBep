@@ -178,8 +178,7 @@ public class ZigZag extends AreaLoaderMode {
                         if (this.nextWaypointTarget != null) {
                             this.debugInfo(
                                 "ZigZag: New waypoint at X=%d Z=%d (onMainLeg=%b, yaw=%.1f)",
-                                                                    this.nextWaypointTarget.getX(), this.nextWaypointTarget.getZ(), this.pd.onMainLeg, this.pd.yawDirection
-                                
+                                this.nextWaypointTarget.getX(), this.nextWaypointTarget.getZ(), this.pd.onMainLeg, this.pd.yawDirection
                             );
                             this.setBaritoneGoal(this.nextWaypointTarget);
                         }

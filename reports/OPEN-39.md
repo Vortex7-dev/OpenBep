@@ -46,14 +46,15 @@ Les 272 copies restantes sont 270 overrides réels (différences de comportement
 
 Détecteur de clones (méthodes de ≥ 8 lignes, commentaires et littéraux neutralisés) : **17 → 0** groupes dupliqués sur yarn + shared ; **0** également sur mojang + shared.
 
-Nouveaux utilitaires (16 fichiers) :
+Nouveaux utilitaires (16 fichiers neufs) et 2 déplacements :
 
 | fichier | piste | rôle |
 |---|---|---|
 | `util/BaritoneFlight.java` | shared | helpers de vol Baritone partagés |
 | `gui/theme/ModuleTally.java` | shared | compteur « actif/total » des en-têtes (`WCompactHeader`, `WRailCategory`), recalcul seulement quand le compte change |
 | `util/commands/ApiTimeFormat.java` | shared | `formatPlaytime` / `formatTime` des commandes 2b2t |
-| `commands/Kills2b2t.java`, `commands/Deaths2b2t.java` | shared | commandes identiques sur les deux pistes (déplacées depuis yarn, copies mojang supprimées) |
+| `commands/History2b2tCommand.java` | mojang | commande `history` extraite en classe dédiée (neuve) |
+| `commands/Kills2b2t.java`, `commands/Deaths2b2t.java` | shared | commandes identiques sur les deux pistes (déplacées depuis yarn en R100, copies mojang supprimées) |
 | `util/WheelDraw.java` | yarn + mojang | dessin de la roue (`EmoteWheel`, `WheelPicker`) |
 | `util/ScreenHandlerGuard.java` | yarn + mojang | garde d'écran de conteneur (`ContainerInventoryScreenMixin`, `PeekScreenMixin`) |
 | `util/PeekClose.java` | yarn + mojang | fermeture du peek (`PeekScreenMixin` et copies cibles) |
@@ -61,7 +62,7 @@ Nouveaux utilitaires (16 fichiers) :
 | `util/AimLook.java` | yarn + mojang | `turnTowardsReal`, `nearestFace`, `lookingAt` |
 | `util/WorldSlots.java` | yarn + mojang | `managedSlot` |
 
-Autres regroupements : `PlacementUtils.clickTriggersAction` (public static, remplace les copies `standable`/`clickTriggersAction`), `baritoneFlying` via `BaritoneFlight`, `ItemSearchBar`/`LoreLocator` et `EmoteWheel`/`WheelPicker` autour des helpers GUI, `WCompactHeader`/`WRailCategory` autour de `ModuleTally`. Chaque helper n'a été créé que pour des corps réellement identiques entre appelants.
+Autres regroupements : `PlacementUtils.clickTriggersAction` (public static, remplace les copies `standable`/`clickTriggersAction`), `baritoneFlying` via `BaritoneFlight`, `ItemSearchBar`/`LoreLocator` et `EmoteWheel`/`WheelPicker` autour des helpers GUI, `WCompactHeader`/`WRailCategory` autour de `ModuleTally`. Chaque helper n'a été créé que pour des corps réellement identiques entre appelants. `WorldSlots.managedSlot` prend maintenant un `Module` comme propriétaire (les seuls appelants sont `AutoRegear` et `Miner`) au lieu d'un `Object`.
 
 ## 3. Commandes et `ApiHandler`
 
@@ -81,13 +82,13 @@ Les 51 occurrences (19 fichiers : `AutoBreed`, `Phase`, `ChestSwapReconciler`, `
 
 ### 4.3 Tableaux varargs du décompilateur : 4698 → 1
 
-Le décompilateur transformait chaque appel varargs en `new Object[]{...}` ou `new Object[0]`. **4697 tableaux** ont été retirés sur **285 fichiers** (264 + 21), par script avec tokenizer (chaînes, commentaires, accolades imbriquées) et liste blanche d'appelants :
+Le décompilateur transformait chaque appel varargs en `new Object[]{...}` ou `new Object[0]`. **4697 tableaux** ont disparu sur **313 fichiers** : 4502 dans 285 fichiers conservés (264 réécrits par le script, + un second passage de 25 appels, et 21 fichiers dont les tableaux sont partis avec le dédoublonnage amont), et 195 partis avec 28 copies de cibles supprimées (§1). La réécriture passe par un script avec tokenizer (chaînes, commentaires, accolades imbriquées) et liste blanche d'appelants :
 
 - `this.info` / `this.warning` / `this.error` (`Module(String, Object...)`), `debugInfo` (`AreaLoaderMode`, même délégation), `ChatUtils.*`, `Text.translatable` / `Component.translatable`, `original.call(Object...)` (MixinExtras, méthode varargs unique) ;
 - récepteurs `.info` / `.warning` / `.error` non-loggers (modules Meteor, `owner`, `waypointFollower`, `efly`, etc.) ;
 - `LOG.*` (SLF4J) uniquement quand le tableau porte ≥ 3 arguments : l'overload varargs est alors celui d'origine (les appels à 1–2 arguments sont laissés intacts, ainsi que le `new Object[]{...}` légitime de `ChatUtilsMixin` qui retourne un `Object[]`).
 
-Les tableaux à un seul élément ont été contrôlés (aucun n'a un type tableau qui serait « splaté » par le passage en varargs), et chaque étape a été suivie d'une compilation des six cibles. Il reste exactement **1** occurrence, dans `ChatUtilsMixin.bephax$toggledState`, où le tableau est la valeur de retour — pas un argument.
+Les tableaux à un seul élément ont été contrôlés (aucun n'a un type tableau qui serait « splaté » par le passage en varargs), et chaque étape a été suivie d'une compilation des six cibles. Les 80 tableaux multi-lignes ont été remis à l'indentation des arguments (463 lignes réindentées, lignes blanches résiduelles supprimées) : `git diff --check 0684ec4 HEAD` est vide. Il reste exactement **1** occurrence, dans `ChatUtilsMixin.bephax$toggledState`, où le tableau est la valeur de retour — pas un argument.
 
 ## 5. Correction trouvée au lancement du jeu
 
@@ -105,8 +106,9 @@ Correction dans les **5 copies** de `ChatHudMixin` (yarn, mojang, `v1_21_4`, `v1
 | commande | résultat |
 |---|---|
 | `:v1_21_11:compileJava :v1_21_4:compileJava :v1_21_5:compileJava :v1_21_8:compileJava :v26_2:compileJava :v26_3:compileJava` | ✅ `BUILD SUCCESSFUL` (15 s après la correction §5) |
-| `buildAll` (six cibles, remapJar) | ✅ `BUILD SUCCESSFUL` (41 s) |
+| `buildAll` (six cibles, compilations + remapJar) sur la tête finale | ✅ `BUILD SUCCESSFUL` (47 s) |
 | jars produits | `OpenBep-1.21.11-1.6.1.jar` 14,5 Mo ; `1.21.4` 14,5 Mo ; `1.21.5` 14,5 Mo ; `1.21.8` 14,5 Mo ; `26.2` 15,4 Mo ; `26.3` 15,4 Mo |
+| `git diff --check 0684ec4 HEAD` | vide (0 ligne) |
 
 ### 6.2 Scripts du dépôt
 

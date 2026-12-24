@@ -2114,15 +2114,14 @@ public class ControlFly extends Module {
             Vec3d velocity = this.mc.player.getVelocity();
             this.info(
                 "%.1f b/s | %.1f b/s vertical | Y %.0f | pitch %.0f | %s%s | %s, %d catch-up ticks paced",
-                                    velocity.horizontalLength() * 20.0,
-                    velocity.y * 20.0,
-                    this.mc.player.getY(),
-                    this.mc.player.getPitch(),
-                    this.flightState(),
-                    this.chestSwap.get() && this.glideSwap.isEngaged() ? " | chest swap " + this.glideSwap.stats() : "",
-                    this.glideSwap.telemetry(),
-                    TickPacer.takeDeferred()
-                
+                velocity.horizontalLength() * 20.0,
+                velocity.y * 20.0,
+                this.mc.player.getY(),
+                this.mc.player.getPitch(),
+                this.flightState(),
+                this.chestSwap.get() && this.glideSwap.isEngaged() ? " | chest swap " + this.glideSwap.stats() : "",
+                this.glideSwap.telemetry(),
+                TickPacer.takeDeferred()
             );
         }
     }

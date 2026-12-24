@@ -1084,14 +1084,13 @@ public class Pitch40 extends Module {
                                             if (BepSettings.debug()) {
                                                 this.info(
                                                     "Rocket request %d %s at Y %.0f, pitch %.0f, (highlight)%.0f b/s(default), %.0f blocks since the last one%s.",
-                                                                                                            this.rocket.attempts(),
-                                                        emergency ? "under the floor" : (this.cycle.rocketForBoost ? "for the boost" : "to hold the corridor"),
-                                                        playerY,
-                                                        this.mc.player.getPitch(),
-                                                        this.getSpeedBPS(),
-                                                        this.blocksSinceRocket,
-                                                        this.riding() ? ", RocketBoost riding it" : ""
-                                                    
+                                                    this.rocket.attempts(),
+                                                    emergency ? "under the floor" : (this.cycle.rocketForBoost ? "for the boost" : "to hold the corridor"),
+                                                    playerY,
+                                                    this.mc.player.getPitch(),
+                                                    this.getSpeedBPS(),
+                                                    this.blocksSinceRocket,
+                                                    this.riding() ? ", RocketBoost riding it" : ""
                                                 );
                                             }
 
@@ -1134,17 +1133,16 @@ public class Pitch40 extends Module {
             Vec3d velocity = this.mc.player.getVelocity();
             this.info(
                 "%.1f b/s | %.1f b/s vertical | Y %.0f | pitch %.0f | %d rocket requests, %.0f blocks since%s%s | %s, %d catch-up ticks paced",
-                                    velocity.horizontalLength() * 20.0,
-                    velocity.y * 20.0,
-                    this.mc.player.getY(),
-                    this.mc.player.getPitch(),
-                    this.rocket.attempts(),
-                    this.blocksSinceRocket,
-                    this.riding() ? " | ride" : "",
-                    this.chestSwap.get() && this.glideSwap.isEngaged() ? " | chest swap " + this.glideSwap.stats() : "",
-                    this.glideSwap.telemetry(),
-                    TickPacer.takeDeferred()
-                
+                velocity.horizontalLength() * 20.0,
+                velocity.y * 20.0,
+                this.mc.player.getY(),
+                this.mc.player.getPitch(),
+                this.rocket.attempts(),
+                this.blocksSinceRocket,
+                this.riding() ? " | ride" : "",
+                this.chestSwap.get() && this.glideSwap.isEngaged() ? " | chest swap " + this.glideSwap.stats() : "",
+                this.glideSwap.telemetry(),
+                TickPacer.takeDeferred()
             );
         }
     }

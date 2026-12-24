@@ -610,13 +610,12 @@ public class StashSorter extends Module {
             this.spareEmpties.sort(Comparator.<BlockPos>comparingDouble(origin::distSqr).thenComparing(p -> p));
             this.info(
                 "Plan ready%s: %s chest(s) in the area (%s empty%s), %s to sweep%s.",
-                                    this.pass > 1 ? Lang.f(" (pass %s)", this.pass) : "",
-                    snapshots.size(),
-                    emptyIndexed,
-                    unknown.isEmpty() ? "" : Lang.f(", %s unindexed", unknown.size()),
-                    this.jobs.size(),
-                    plan.claimedEmpties().isEmpty() ? "" : Lang.f(", %s claimed for new homes", plan.claimedEmpties().size())
-                
+                this.pass > 1 ? Lang.f(" (pass %s)", this.pass) : "",
+                snapshots.size(),
+                emptyIndexed,
+                unknown.isEmpty() ? "" : Lang.f(", %s unindexed", unknown.size()),
+                this.jobs.size(),
+                plan.claimedEmpties().isEmpty() ? "" : Lang.f(", %s claimed for new homes", plan.claimedEmpties().size())
             );
             this.state = this.depositInventoryFirst.get() ? StashSorter.SortState.SELECT_DEST : StashSorter.SortState.SELECT_JOB;
         }
@@ -1142,13 +1141,12 @@ public class StashSorter extends Module {
             long seconds = Math.max(1L, (System.currentTimeMillis() - this.startTime) / 1000L);
             this.info(
                 "Sorting done: %d chest(s) swept, %d stack(s) + %d shulker(s) moved in %d:%02d%s.",
-                                    this.chestsSwept,
-                    this.stacksMoved,
-                    this.shulkersMoved,
-                    seconds / 60L,
-                    seconds % 60L,
-                    this.pass > 1 ? Lang.f(" (%s passes)", this.pass) : ""
-                
+                this.chestsSwept,
+                this.stacksMoved,
+                this.shulkersMoved,
+                seconds / 60L,
+                seconds % 60L,
+                this.pass > 1 ? Lang.f(" (%s passes)", this.pass) : ""
             );
 
             for (int i : this.cargoSlots()) {

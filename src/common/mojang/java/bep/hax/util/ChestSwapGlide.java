@@ -662,18 +662,17 @@ public class ChestSwapGlide {
                 this.owner
                     .warning(
                         "Server teleport #%d (%s): %.1f blocks behind the client (dx %.1f, dy %.1f, dz %.1f), velocity %s | %s | swap: %s | last ticks (gap ms/moves): %s | ping gap max %d ms",
-                                                    packet.id(),
-                            grim ? "Grim setback" : "vanilla: moved too quickly or wrongly",
-                            back.length(),
-                            back.x,
-                            back.y,
-                            back.z,
-                            velocity,
-                            context,
-                            this.swapState(),
-                            this.recentTicks(),
-                            this.maxPingGapMs
-                        
+                        packet.id(),
+                        grim ? "Grim setback" : "vanilla: moved too quickly or wrongly",
+                        back.length(),
+                        back.x,
+                        back.y,
+                        back.z,
+                        velocity,
+                        context,
+                        this.swapState(),
+                        this.recentTicks(),
+                        this.maxPingGapMs
                     );
             }
         }
@@ -1009,14 +1008,13 @@ public class ChestSwapGlide {
                     this.owner
                         .warning(
                             "Chest swap: the elytra lost %d durability (%d/%d left) - %d ticks after the last burst, %s.",
-                                                            damage - this.lastDamage,
-                                elytra.getMaxDamage() - damage,
-                                elytra.getMaxDamage(),
-                                this.preTick - this.burstTick,
-                                this.outTick >= 0
-                                    ? "a swap-out unanswered for " + (this.preTick - this.outTick) + " ticks"
-                                    : (this.holdActive ? "a clear held " + this.holdTicks + " ticks" : "no swap in flight")
-                            
+                            damage - this.lastDamage,
+                            elytra.getMaxDamage() - damage,
+                            elytra.getMaxDamage(),
+                            this.preTick - this.burstTick,
+                            this.outTick >= 0
+                            ? "a swap-out unanswered for " + (this.preTick - this.outTick) + " ticks"
+                            : (this.holdActive ? "a clear held " + this.holdTicks + " ticks" : "no swap in flight")
                         );
                 }
             }

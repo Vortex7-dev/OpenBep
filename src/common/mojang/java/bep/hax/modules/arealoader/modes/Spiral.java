@@ -158,13 +158,12 @@ public class Spiral extends AreaLoaderMode {
                         super.saveToJsonExact(this.pd);
                         this.debugInfo(
                             "Spiral: Turned corner at X=%d Z=%d (yaw=%.1f, mainPath=%b, width=%d, height=%d)",
-                                                            snappedCorner.getX(),
-                                snappedCorner.getZ(),
-                                this.pd.yawDirection,
-                                this.pd.mainPath,
-                                this.pd.spiralWidth,
-                                this.pd.spiralHeight
-                            
+                            snappedCorner.getX(),
+                            snappedCorner.getZ(),
+                            this.pd.yawDirection,
+                            this.pd.mainPath,
+                            this.pd.spiralWidth,
+                            this.pd.spiralHeight
                         );
                     } else {
                         Utils.setPressed(this.mc.options.keyUp, true);
@@ -233,8 +232,7 @@ public class Spiral extends AreaLoaderMode {
                     this.updateGoalWaypoint(this.nextCornerTarget);
                     this.debugInfo(
                         "Spiral: Next corner target at X=%d, Z=%d (yaw=%.1f, mainPath=%b)",
-                                                    this.nextCornerTarget.getX(), this.nextCornerTarget.getZ(), normalizeYaw(this.pd.yawDirection), this.pd.mainPath
-                        
+                        this.nextCornerTarget.getX(), this.nextCornerTarget.getZ(), normalizeYaw(this.pd.yawDirection), this.pd.mainPath
                     );
                     this.setBaritoneGoal(this.nextCornerTarget);
                 } else {
@@ -390,13 +388,12 @@ public class Spiral extends AreaLoaderMode {
                         if (legxxxxxx.distanceToLeg(targetX, targetZ) <= closestPossible + 10.0) {
                             this.debugInfo(
                                 "Selected Leg #%d (closest): (%d,%d)->(%d,%d) dist=%.0f",
-                                                                    legxxxxxx.legNumber,
-                                    legxxxxxx.startX,
-                                    legxxxxxx.startZ,
-                                    legxxxxxx.endX,
-                                    legxxxxxx.endZ,
-                                    legxxxxxx.distanceToLeg(targetX, targetZ)
-                                
+                                legxxxxxx.legNumber,
+                                legxxxxxx.startX,
+                                legxxxxxx.startZ,
+                                legxxxxxx.endX,
+                                legxxxxxx.endZ,
+                                legxxxxxx.distanceToLeg(targetX, targetZ)
                             );
                             return legxxxxxx;
                         }

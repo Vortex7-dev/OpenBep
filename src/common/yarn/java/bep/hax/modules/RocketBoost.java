@@ -488,18 +488,17 @@ public class RocketBoost extends Module {
                 if (this.appliedInWindow > 0) {
                     this.info(
                         "(highlight)%.0f(default) km/h / %.0f b/s (%.2f b/t) - boosting %d/%d ticks at %.2f, %.1f deg off aim (yaw budget %.0f, pitch %s), limited by %s%s",
-                                                    bpt * 72.0,
-                            bpt * 20.0,
-                            bpt,
-                            this.appliedInWindow,
-                            this.debugTicks,
-                            this.appliedSpeed,
-                            this.appliedOffAim,
-                            this.effectiveAlignment(),
-                            this.pitchAlignment() >= 90.0 ? "free" : String.format("%.0f", this.pitchAlignment()),
-                            this.limiter,
-                            this.syncedToBaritone ? " - straightened onto Baritone's line" : ""
-                        
+                        bpt * 72.0,
+                        bpt * 20.0,
+                        bpt,
+                        this.appliedInWindow,
+                        this.debugTicks,
+                        this.appliedSpeed,
+                        this.appliedOffAim,
+                        this.effectiveAlignment(),
+                        this.pitchAlignment() >= 90.0 ? "free" : String.format("%.0f", this.pitchAlignment()),
+                        this.limiter,
+                        this.syncedToBaritone ? " - straightened onto Baritone's line" : ""
                     );
                 } else {
                     this.info("(highlight)%.0f(default) km/h / %.0f b/s (%.2f b/t) - idle: %s", bpt * 72.0, bpt * 20.0, bpt, this.state);

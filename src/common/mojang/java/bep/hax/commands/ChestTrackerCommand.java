@@ -122,14 +122,13 @@ public class ChestTrackerCommand extends Command {
                                                 String col = d <= module.getRenderDistance() ? "\u00a7a" : "\u00a77";
                                                 this.info(
                                                     "%s[%d,%d,%d] \u00a7e%.0fm \u00a7b%d\u00a77items%s",
-                                                                                                            col,
-                                                        p.getX(),
-                                                        p.getY(),
-                                                        p.getZ(),
-                                                        d,
-                                                        c.getItems().size(),
-                                                        c.isEmpty() ? " \u00a7c\u2717" : ""
-                                                    
+                                                    col,
+                                                    p.getX(),
+                                                    p.getY(),
+                                                    p.getZ(),
+                                                    d,
+                                                    c.getItems().size(),
+                                                    c.isEmpty() ? " \u00a7c\u2717" : ""
                                                 );
                                                 found++;
                                             }

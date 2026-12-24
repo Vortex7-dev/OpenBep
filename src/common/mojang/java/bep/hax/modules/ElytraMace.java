@@ -614,10 +614,9 @@ public class ElytraMace extends Module {
                 if (BepSettings.debug()) {
                     this.info(
                         "Diving on %s, %.0f blocks below%s.",
-                                                    picked.getName().getString(),
-                            this.mc.player.getY() - picked.getY(),
-                            ChestSwapGlide.engaged() != null ? ", the chest swap handing the glide back first" : ""
-                        
+                        picked.getName().getString(),
+                        this.mc.player.getY() - picked.getY(),
+                        ChestSwapGlide.engaged() != null ? ", the chest swap handing the glide back first" : ""
                     );
                 }
             }
@@ -1421,20 +1420,18 @@ public class ElytraMace extends Module {
                             double damage = (attack * (0.2 + 0.8 * strength * strength) + MaceSmash.bonusDamage(serverFall)) * (crit ? 1.5 : 1.0);
                             this.info(
                                 "Smash on (highlight)%s(default): %.1f blocks of fall, ~%.0f damage before armour%s.",
-                                                                    name,
-                                    serverFall,
-                                    damage,
-                                    Lang.tr(crit ? ", crit" : (strength <= 0.9 ? " (no crit: the held item's charge was short)" : " (no crit: sprinting)"))
-                                
+                                name,
+                                serverFall,
+                                damage,
+                                Lang.tr(crit ? ", crit" : (strength <= 0.9 ? " (no crit: the held item's charge was short)" : " (no crit: sprinting)"))
                             );
                             if (BepSettings.debug()) {
                                 this.info(
                                     "Hit %d ticks (%.0f ms) after the click, %s, last look %s.",
-                                                                            this.tick - this.clickTick,
-                                        this.millisSinceClick(),
-                                        this.clearSeen ? "falling" : "still gliding",
-                                        lastLookOn ? "on the target" : "off it (last tick of the pass)"
-                                    
+                                    this.tick - this.clickTick,
+                                    this.millisSinceClick(),
+                                    this.clearSeen ? "falling" : "still gliding",
+                                    lastLookOn ? "on the target" : "off it (last tick of the pass)"
                                 );
                             }
 
