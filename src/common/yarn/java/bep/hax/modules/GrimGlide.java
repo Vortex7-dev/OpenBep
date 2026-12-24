@@ -38,7 +38,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * The sustained glide held at the pitch the server predicts, from {@code reports/OPEN-32.md}: the aim is the
+ * The sustained glide held at the pitch the server predicts, from the Grim prediction table: the aim is the
  * only thing this module decides, and it is requested through the synchronised form of the rotation, which is
  * the one that survives a glide and the one the flight physics is computed from. The rocket needs no separate
  * alignment: vanilla pushes along the look angle, which is the value that goes on the wire.
@@ -48,7 +48,7 @@ import net.minecraft.util.math.Vec3d;
  * holds the aim, so nothing is decided or sent twice; this module drives itself when ControlFly is off.
  */
 public class GrimGlide extends Module {
-    /** Degrees of pitch per block/tick of over-speed, fitted on the prediction table of {@code reports/OPEN-32.md}. */
+    /** Degrees of pitch per block/tick of over-speed, fitted on the Grim prediction table. */
     private static final double GRIM_SERVO_SLOPE = 12.5;
     private static final double GRIM_SERVO_FLOOR = -30.0;
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -463,7 +463,7 @@ public class GrimGlide extends Module {
 
     /**
      * Steepens the pitch while the player is faster than the target. Between -1 and -10 degrees the terminal
-     * horizontal speed falls from 1.23 to 0.50 blocks per tick (prediction table of {@code reports/OPEN-32.md}),
+     * horizontal speed falls from 1.23 to 0.50 blocks per tick (Grim prediction table),
      * so 12.5 degrees per block per tick. Suspended while a rocket burns: a burning rocket sets the speed.
      */
     private float grimServoed(float pitch) {
