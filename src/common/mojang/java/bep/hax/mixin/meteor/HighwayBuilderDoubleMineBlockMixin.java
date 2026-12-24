@@ -58,8 +58,7 @@ public abstract class HighwayBuilderDoubleMineBlockMixin {
             bephax$warnedNoBepMine = true;
             this.b
                 .warning(
-                    "Double Mine delegates breaking to BepMine - enable BepMine in Packet mode for this to work on 2b2t. Falling back to Meteor's breaker for now.",
-                    new Object[0]
+                    "Double Mine delegates breaking to BepMine - enable BepMine in Packet mode for this to work on 2b2t. Falling back to Meteor's breaker for now."
                 );
         }
     }

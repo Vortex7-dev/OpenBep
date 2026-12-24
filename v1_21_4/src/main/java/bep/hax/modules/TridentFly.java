@@ -4,6 +4,7 @@ import baritone.api.BaritoneAPI;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
+import bep.hax.util.BaritoneFlight;
 import bep.hax.util.ChestPieces;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.GhostFloor;
@@ -12,6 +13,7 @@ import bep.hax.util.InventoryManager;
 import bep.hax.util.RotationUtils;
 import bep.hax.util.TickPacer;
 import bep.hax.util.ViaProtocolUtil;
+import bep.hax.util.WorldProbe;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.entity.player.PlayerMoveEvent;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
@@ -327,7 +329,7 @@ public class TridentFly extends Module {
         try {
             Class.forName("baritone.api.BaritoneAPI");
             return true;
-        } catch (Throwable var1) {
+        } catch (Throwable ignored) {
             return false;
         }
     }
@@ -411,7 +413,7 @@ public class TridentFly extends Module {
 
     private void dbg(String msg) {
         if (BepSettings.debug()) {
-            this.info("%s", new Object[]{msg});
+            this.info("%s", msg);
         }
     }
 
@@ -447,7 +449,7 @@ public class TridentFly extends Module {
             String dur = !ely.isEmpty() && ely.getMaxDamage() != 0 ? "ely " + (ely.getMaxDamage() - ely.getDamage()) : "ely?";
             this.info(
                 "tfly 1s: push %d/%d due, %d burst | setback %d | %.0f b/s | dY %+.2f | %s | %s",
-                new Object[]{this.tPushLanded, this.tPushDue, this.tBurstSent, this.tSetback, spd, drift, swap, dur}
+                this.tPushLanded, this.tPushDue, this.tBurstSent, this.tSetback, spd, drift, swap, dur
             );
             this.tTicks = this.tPushDue = this.tPushLanded = this.tSetback = this.tBurstSent = 0;
         }
@@ -479,7 +481,7 @@ public class TridentFly extends Module {
     private boolean why(String reason) {
         if (!reason.equals(this.lastWhy) || this.ticks - this.lastWhyTick >= 40) {
             if (!reason.equals(this.lastWhy)) {
-                this.warning("No push: %s.", new Object[]{reason});
+                this.warning("No push: %s.", reason);
             }
 
             this.dbg("trident-fly: no push, " + reason);
@@ -606,7 +608,7 @@ public class TridentFly extends Module {
         if (this.mc.player != null && this.mc.world != null && this.mc.getNetworkHandler() != null) {
             boolean wet = this.wetEnough();
             if ((Boolean)this.rainWarning.get() && this.wasWet && !wet) {
-                this.warning("The rain is easing: land before it stops.", new Object[0]);
+                this.warning("The rain is easing: land before it stops.");
             }
             this.wasWet = wet;
             this.ticks++;
@@ -666,12 +668,12 @@ public class TridentFly extends Module {
                 this.glideSwap.tick(false);
                 if (this.mc.currentScreen == null
                     && (Boolean)this.autoTakeoff.get()
-                    && (!(Boolean)this.baritoneBoost.get() || !this.baritoneFlying())) {
+                    && (!(Boolean)this.baritoneBoost.get() || !BaritoneFlight.isFlying())) {
                     this.attemptTakeoff();
                 } else {
                     this.stopForceForward();
                 }
-            } else if ((Boolean)this.baritoneBoost.get() && this.baritoneFlying() && !this.durabilityLanding) {
+            } else if ((Boolean)this.baritoneBoost.get() && BaritoneFlight.isFlying() && !this.durabilityLanding) {
                 this.cancelCharge();
                 this.baritoneTick();
                 this.glideSwap
@@ -864,18 +866,6 @@ public class TridentFly extends Module {
         }
     }
 
-    private boolean baritoneFlying() {
-        if (!BARITONE) {
-            return false;
-        } else {
-            try {
-                return BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess().isActive();
-            } catch (Throwable var2) {
-                return false;
-            }
-        }
-    }
-
     private void suppressBaritoneFireworks() {
         if (!this.baritoneActive && BARITONE) {
             try {
@@ -883,7 +873,7 @@ public class TridentFly extends Module {
                 BaritoneAPI.getSettings().elytraFireworkSpeed.value = 0.0;
                 this.baritoneActive = true;
                 this.dbg("trident-fly: baritone boost on, fireworks suppressed");
-            } catch (Throwable var2) {
+            } catch (Throwable ignored) {
             }
         }
     }
@@ -896,7 +886,7 @@ public class TridentFly extends Module {
                 if (this.savedFireworkSpeed != null) {
                     BaritoneAPI.getSettings().elytraFireworkSpeed.value = this.savedFireworkSpeed;
                 }
-            } catch (Throwable var2) {
+            } catch (Throwable ignored) {
             }
 
             this.savedFireworkSpeed = null;
@@ -912,14 +902,14 @@ public class TridentFly extends Module {
 
         if (!this.mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA)) {
             if (!this.warnedNoElytra) {
-                this.warning("Auto-takeoff needs an elytra equipped.", new Object[0]);
+                this.warning("Auto-takeoff needs an elytra equipped.");
                 this.warnedNoElytra = true;
             }
         } else if (!this.elytraRepaired()) {
             // Refuse to restart on a worn elytra: the durability guard in postTick disabled the module,
             // and takeoff must not put it back in the air on the same elytra.
             if (this.autoTakeoff.get()) {
-                this.warning("Auto-takeoff refused: the elytra is down to %d durability, repair or replace it first.", new Object[]{this.lastDurabilityRemaining});
+                this.warning("Auto-takeoff refused: the elytra is down to %d durability, repair or replace it first.", this.lastDurabilityRemaining);
             }
         } else {
             this.warnedNoElytra = false;
@@ -1142,7 +1132,7 @@ public class TridentFly extends Module {
         this.restoreBaritoneFireworks();
         this.warning(
             "Elytra at %d of %d durability left: TridentFly is off and will not deploy again until it is repaired or replaced.",
-            new Object[]{this.lastDurabilityRemaining, this.lastDurabilityMax}
+            this.lastDurabilityRemaining, this.lastDurabilityMax
         );
     }
 
@@ -1452,22 +1442,8 @@ public class TridentFly extends Module {
         }
     }
 
-    private boolean rainFallsHere() {
-        if (this.mc.player == null || this.mc.world == null) {
-            return false;
-        } else if (this.mc.player.isTouchingWater()) {
-            return true;
-        } else if (!this.mc.world.isRaining()) {
-            return false;
-        } else {
-            // The server only lets rain fall where the biome accepts it and the sky is visible.
-            BlockPos pos = this.mc.player.getBlockPos();
-            return this.mc.world.hasRain(pos);
-        }
-    }
-
     private boolean wetEnough() {
-        return this.rainFallsHere();
+        return WorldProbe.rainFallsHere();
     }
 
     // The fake water under you is only worth sending when the real riptide would not count:

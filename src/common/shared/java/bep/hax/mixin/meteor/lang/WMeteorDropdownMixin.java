@@ -23,6 +23,6 @@ public abstract class WMeteorDropdownMixin {
         )}
     )
     private String bephax$translate(Object value, Operation<String> original) {
-        return Lang.value(value, (String)original.call(new Object[]{value}));
+        return Lang.value(value, (String)original.call(value));
     }
 }

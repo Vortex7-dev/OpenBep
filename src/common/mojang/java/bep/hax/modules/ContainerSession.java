@@ -2,6 +2,7 @@ package bep.hax.modules;
 
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
+import bep.hax.util.BepCompat;
 import bep.hax.util.InventoryManager;
 import java.util.function.Predicate;
 import meteordevelopment.meteorclient.MeteorClient;
@@ -635,7 +636,7 @@ public final class ContainerSession {
     private synchronized void onSent(Sent event) {
         if (this.active && MeteorClient.mc.getConnection() != null && event.connection == MeteorClient.mc.getConnection().getConnection()) {
             if (event.packet instanceof ServerboundUseItemOnPacket packet) {
-                if (this.opening && this.dispatching && packet.getHitResult().getBlockPos().equals(this.target)) {
+                if (this.opening && this.dispatching && BepCompat.hitResult(packet).getBlockPos().equals(this.target)) {
                     this.interactionSent = true;
                 } else {
                     this.fail("Another block interaction interrupted the container operation.");

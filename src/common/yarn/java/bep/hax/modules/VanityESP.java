@@ -1,6 +1,7 @@
 package bep.hax.modules;
 
 import bep.hax.Bep;
+import bep.hax.util.BepCompat;
 import bep.hax.util.Lang;
 import bep.hax.util.MapUtil;
 import bep.hax.util.MsgUtil;
@@ -1513,7 +1514,7 @@ public class VanityESP extends Module {
             Chunk chunk;
             try {
                 chunk = this.mc.world.getChunk(chunkPos.x, chunkPos.z);
-            } catch (Exception var13) {
+            } catch (Exception ignored) {
                 return false;
             }
 
@@ -1880,7 +1881,7 @@ public class VanityESP extends Module {
                             if (background.a > 0) {
                                 Renderer2D.COLOR.begin();
                                 Renderer2D.COLOR.quad(-width / 2.0 - 1.0, -height - 1.0, width + 2.0, height + 2.0, background);
-                                Renderer2D.COLOR.render();
+                                BepCompat.render2dColor();
                             }
 
                             text.beginBig();

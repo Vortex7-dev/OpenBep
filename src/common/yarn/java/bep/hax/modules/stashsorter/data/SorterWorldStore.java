@@ -144,14 +144,14 @@ public class SorterWorldStore {
 
             try {
                 GSON.toJson(root, writer);
-            } catch (Throwable var8) {
+            } catch (Throwable writeError) {
                 try {
                     writer.close();
-                } catch (Throwable var7) {
-                    var8.addSuppressed(var7);
+                } catch (Throwable closeError) {
+                    writeError.addSuppressed(closeError);
                 }
 
-                throw var8;
+                throw writeError;
             }
 
             writer.close();
@@ -167,12 +167,12 @@ public class SorterWorldStore {
 
             try {
                 Files.move(this.tempFile.toPath(), this.dataFile.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException var10) {
+            } catch (AtomicMoveNotSupportedException ignored) {
                 Files.move(this.tempFile.toPath(), this.dataFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
             this.dirty = false;
-        } catch (Exception var9) {
-            LOGGER.error("Failed to save StashSorter data", var9);
+        } catch (Exception saveError) {
+            LOGGER.error("Failed to save StashSorter data", saveError);
         }
     }
 
@@ -212,8 +212,8 @@ public class SorterWorldStore {
                 }
 
                 return true;
-            } catch (Exception var7) {
-                LOGGER.error("Failed to load StashSorter data from {}", file.getName(), var7);
+            } catch (Exception closeError) {
+                LOGGER.error("Failed to load StashSorter data from {}", file.getName(), closeError);
                 this.zones.clear();
                 this.pins.clear();
                 return false;

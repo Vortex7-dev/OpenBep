@@ -247,7 +247,7 @@ public class AreaRecoveryScreen extends WindowScreen {
             if (element != null && !element.isJsonNull()) {
                 try {
                     return (BlockPos)AreaLoaderMode.GSON.fromJson(element, BlockPos.class);
-                } catch (Exception var5) {
+                } catch (Exception ignored) {
                     return null;
                 }
             } else {
@@ -282,7 +282,7 @@ public class AreaRecoveryScreen extends WindowScreen {
         try {
             String text = textBox.get().trim();
             return !text.isEmpty() && !text.equals("-") ? Integer.parseInt(text) : defaultValue;
-        } catch (NumberFormatException var4) {
+        } catch (NumberFormatException ignored) {
             return defaultValue;
         }
     }
@@ -477,7 +477,7 @@ public class AreaRecoveryScreen extends WindowScreen {
             this.setStatus(Lang.tr("Nothing was saved, the reason is in chat.") + (wasActive ? Lang.tr(" AreaLoader was switched off.") : ""), BAD_COLOR);
         } else {
             this.persistSettings();
-            ChatUtils.info("Recovery state saved. Go to %d %d and enable AreaLoader.", new Object[]{this.resumeX, this.resumeZ});
+            ChatUtils.info("Recovery state saved. Go to %d %d and enable AreaLoader.", this.resumeX, this.resumeZ);
             this.close();
         }
     }
@@ -496,9 +496,9 @@ public class AreaRecoveryScreen extends WindowScreen {
         } else {
             this.persistSettings();
             if (corner != null) {
-                ChatUtils.info("Recovery state saved. Go to %d %d and enable AreaLoader.", new Object[]{corner[0], corner[1]});
+                ChatUtils.info("Recovery state saved. Go to %d %d and enable AreaLoader.", corner[0], corner[1]);
             } else {
-                ChatUtils.info("Recovery state saved. Go to the corner and enable AreaLoader.", new Object[0]);
+                ChatUtils.info("Recovery state saved. Go to the corner and enable AreaLoader.");
             }
 
             this.close();

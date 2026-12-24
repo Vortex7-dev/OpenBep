@@ -166,7 +166,7 @@ public final class CommandModel {
             try {
                 byte[] data = Base64.getDecoder().decode(clipboard.trim());
                 return data.length > 2 && data[0] == 31 && (data[1] & 255) == 139;
-            } catch (IllegalArgumentException var2) {
+            } catch (IllegalArgumentException ignored) {
                 return false;
             }
         }

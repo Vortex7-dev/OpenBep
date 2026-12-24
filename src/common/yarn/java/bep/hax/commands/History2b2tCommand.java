@@ -4,13 +4,12 @@ import bep.hax.util.BepCompat;
 import bep.hax.util.Lang;
 import bep.hax.util.LogUtil;
 import bep.hax.util.commands.ApiHandler;
+import bep.hax.util.commands.ApiTimeFormat;
 import com.google.gson.Gson;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
-import java.time.Instant;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
@@ -145,7 +144,7 @@ abstract class History2b2tCommand<E extends History2b2tCommand.Entry> extends Co
                 sb.append(this.historyTitle(playerName, page, resp.pageCount())).append("\n");
 
                 for (E entry : resp.entries()) {
-                    String time = formatTime(entry.time());
+                    String time = ApiTimeFormat.formatTime(entry.time(), TIME);
                     sb.append("\u00a78[").append(time).append("] \u00a7f").append(this.formatEntry(entry, playerName)).append(" \u00a78| ");
                 }
 
@@ -164,18 +163,6 @@ abstract class History2b2tCommand<E extends History2b2tCommand.Entry> extends Co
                 LogUtil.error("Parse error: " + ex.getMessage(), this.getClass().getSimpleName());
             }
         });
-    }
-
-    private static String formatTime(String iso) {
-        if (iso == null) {
-            return "??:??";
-        }
-
-        try {
-            return Instant.parse(iso).atZone(ZoneId.systemDefault()).format(TIME);
-        } catch (Exception ex) {
-            return "??:??";
-        }
     }
 
     protected interface Entry {

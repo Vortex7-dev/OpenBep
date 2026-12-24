@@ -273,7 +273,7 @@ public class PistonPush extends Module {
                     switch (this.sequence.stage()) {
                         case Complete:
                             if (BepSettings.debug()) {
-                                this.info("Pushed %s.", new Object[]{this.target.getName().getString()});
+                                this.info("Pushed %s.", this.target.getName().getString());
                             }
 
                             this.pushedTargets.put(this.target.getUuid(), this.tick + (Integer)this.targetCooldown.get());
@@ -411,12 +411,11 @@ public class PistonPush extends Module {
                     if (BepSettings.debug()) {
                         this.info(
                             "Pushing %s %s from %s%s.",
-                            new Object[]{
-                                player.getName().getString(),
+                                                            player.getName().getString(),
                                 this.plan.direction().getId(),
                                 this.plan.piston().toShortString(),
                                 this.plan.power() == null ? ", already powered" : ""
-                            }
+                            
                         );
                     }
 
@@ -463,7 +462,7 @@ public class PistonPush extends Module {
         if (this.plan != null) {
             this.failedPositions.put(this.plan.piston(), this.tick + 2 * this.timeout());
             if (BepSettings.debug()) {
-                this.info("Push abandoned: %s.", new Object[]{reason});
+                this.info("Push abandoned: %s.", reason);
             }
         }
 
@@ -619,16 +618,16 @@ public class PistonPush extends Module {
                 return prepared == null ? null : prepared.hit();
             } else {
                 float[][] prepared = new float[][]{{rot.getServerYaw(), rot.getServerPitch()}, {rot.getSentYaw(), rot.getSentPitch()}};
-                int var9 = prepared.length;
-                int var10 = 0;
+                int lookCount = prepared.length;
+                int lookIndex = 0;
 
-                while (var10 < var9) {
-                    float[] look = prepared[var10];
+                while (lookIndex < lookCount) {
+                    float[] look = prepared[lookIndex];
                     PlacementContextSim ctx = new PlacementContextSim(this.mc.player, hand, stack, placement.hit(), look[0], look[1]);
                     if (ctx.canPlace() && ctx.getBlockPos().equals(pos)) {
                         BlockState result = ((BlockItem)stack.getItem()).getBlock().getPlacementState(ctx);
                         if (result != null && result.equals(desired)) {
-                            var10++;
+                            lookIndex++;
                             continue;
                         }
 

@@ -3,6 +3,7 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.util.FadeAnimator;
 import bep.hax.util.Lang;
+import bep.hax.util.WheelDraw;
 import bep.hax.util.prox.EmoteManager;
 import java.util.List;
 import java.util.UUID;
@@ -199,7 +200,7 @@ public class EmoteWheel extends Module {
                 if (keyPressed && !wheelActive) {
                     this.emotes = EmoteManager.getInstance().emotes();
                     if (this.emotes.isEmpty()) {
-                        this.info("No emotes loaded.", new Object[0]);
+                        this.info("No emotes loaded.");
                         return;
                     }
 
@@ -323,7 +324,7 @@ public class EmoteWheel extends Module {
             int radius = (Integer)this.wheelRadius.get();
             int background = this.fade.apply(((SettingColor)this.backgroundColor.get()).getPacked());
             int border = this.fade.apply(-1879048192);
-            this.drawFilledCircle(context, centerX, centerY, radius, background);
+            WheelDraw.filledCircle(context, centerX, centerY, radius, background);
             int slots = this.slotCount();
             if (this.selectedSlot >= 0 && this.selectedSlot < slots) {
                 this.drawSlice(
@@ -331,8 +332,8 @@ public class EmoteWheel extends Module {
                 );
             }
 
-            this.drawRing(context, centerX, centerY, radius, radius - 2, border);
-            this.drawRing(context, centerX, centerY, 18, 16, border);
+            WheelDraw.ring(context, centerX, centerY, radius, radius - 2, border);
+            WheelDraw.ring(context, centerX, centerY, 18, 16, border);
             UUID playing = EmoteManager.getInstance().localPlaying();
 
             for (int i = 0; i < slots; i++) {
@@ -394,63 +395,8 @@ public class EmoteWheel extends Module {
     private void drawCursor(DrawContext context, int centerX, int centerY) {
         int x = centerX + (int)Math.round(this.cursorX);
         int y = centerY + (int)Math.round(this.cursorY);
-        this.drawFilledCircle(context, x, y, 4, this.fade.apply(-16777216));
-        this.drawFilledCircle(context, x, y, 2, this.fade.apply(((SettingColor)this.textColor.get()).getPacked()));
-    }
-
-    private void drawFilledCircle(DrawContext context, int centerX, int centerY, int radius, int packedColor) {
-        int radiusSq = radius * radius;
-        int runX = -1;
-        int runTop = 0;
-
-        for (int y = -radius; y <= radius; y++) {
-            int xMax = (int)Math.sqrt(radiusSq - y * y);
-            if (xMax != runX) {
-                if (runX >= 0) {
-                    context.fill(centerX - runX, centerY + runTop, centerX + runX + 1, centerY + y, packedColor);
-                }
-
-                runX = xMax;
-                runTop = y;
-            }
-        }
-
-        if (runX >= 0) {
-            context.fill(centerX - runX, centerY + runTop, centerX + runX + 1, centerY + radius + 1, packedColor);
-        }
-    }
-
-    private void drawRing(DrawContext context, int centerX, int centerY, int outerRadius, int innerRadius, int packedColor) {
-        int outerSq = outerRadius * outerRadius;
-        int innerSq = innerRadius * innerRadius;
-        int runOuter = 0;
-        int runInner = 0;
-        int runTop = 0;
-
-        for (int y = -outerRadius; y <= outerRadius; y++) {
-            int ySq = y * y;
-            int xOuter = (int)Math.sqrt(outerSq - ySq);
-            int xInner = ySq < innerSq ? (int)Math.sqrt(innerSq - ySq) : 0;
-            if (xOuter != runOuter || xInner != runInner) {
-                this.fillRingRun(context, centerX, centerY, runOuter, runInner, runTop, y, packedColor);
-                runOuter = xOuter;
-                runInner = xInner;
-                runTop = y;
-            }
-        }
-
-        this.fillRingRun(context, centerX, centerY, runOuter, runInner, runTop, outerRadius + 1, packedColor);
-    }
-
-    private void fillRingRun(DrawContext context, int centerX, int centerY, int xOuter, int xInner, int top, int bottom, int packedColor) {
-        if (xOuter > 0) {
-            if (xInner <= 0) {
-                context.fill(centerX - xOuter, centerY + top, centerX + xOuter + 1, centerY + bottom, packedColor);
-            } else {
-                context.fill(centerX - xOuter, centerY + top, centerX - xInner, centerY + bottom, packedColor);
-                context.fill(centerX + xInner + 1, centerY + top, centerX + xOuter + 1, centerY + bottom, packedColor);
-            }
-        }
+        WheelDraw.filledCircle(context, x, y, 4, this.fade.apply(-16777216));
+        WheelDraw.filledCircle(context, x, y, 2, this.fade.apply(((SettingColor)this.textColor.get()).getPacked()));
     }
 
     private void drawSlice(DrawContext context, int centerX, int centerY, int radius, int index, int slots, int packedColor) {

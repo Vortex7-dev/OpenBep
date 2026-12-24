@@ -13,17 +13,17 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface SettingAccessor {
     @Mutable
     @Accessor("visible")
-    void setVisible(IVisible var1);
+    void setVisible(IVisible visible);
 
     @Mutable
     @Accessor("description")
-    void setDescription(String var1);
+    void setDescription(String description);
 
     @Mutable
     @Accessor("title")
-    void setTitle(String var1);
+    void setTitle(String title);
 
     @Mutable
     @Accessor("defaultValue")
-    <T> void setDefaultValue(T var1);
+    <T> void setDefaultValue(T defaultValue);
 }

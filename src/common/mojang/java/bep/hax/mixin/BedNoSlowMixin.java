@@ -29,16 +29,16 @@ public abstract class BedNoSlowMixin {
     private Vec2 bephax$bedItemInput(LocalPlayer player, Vec2 input, Operation<Vec2> original) {
         NoSlowConfigHolder.beginBedInput(player, input);
 
-        Vec2 var5;
+        Vec2 output;
         try {
-            Vec2 result = (Vec2)original.call(new Object[]{player, input});
+            Vec2 result = (Vec2)original.call(player, input);
             NoSlowConfigHolder.endBedInput(result);
-            var5 = result;
+            output = result;
         } finally {
             NoSlowConfigHolder.closeBedInput();
         }
 
-        return var5;
+        return output;
     }
 
     @Inject(

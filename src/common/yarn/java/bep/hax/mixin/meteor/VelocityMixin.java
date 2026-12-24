@@ -722,7 +722,7 @@ public abstract class VelocityMixin extends Module {
     @Unique
     private void bephax$skipLog(String message) {
         if (BepSettings.debug()) {
-            this.mc.executeSync(() -> this.info(message, new Object[0]));
+            this.mc.executeSync(() -> this.info(message));
         }
     }
 

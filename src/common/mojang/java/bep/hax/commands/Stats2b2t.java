@@ -3,12 +3,12 @@ package bep.hax.commands;
 import bep.hax.util.Lang;
 import bep.hax.util.LogUtil;
 import bep.hax.util.commands.ApiHandler;
+import bep.hax.util.commands.ApiTimeFormat;
 import com.google.gson.Gson;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.text.NumberFormat;
 import java.util.Locale;
-import java.util.concurrent.TimeUnit;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
 import net.minecraft.client.multiplayer.ClientSuggestionProvider;
@@ -29,7 +29,7 @@ public class Stats2b2t extends Command {
                         : suggestionsBuilder.buildFuture()
                 )
                 .executes(ctx -> {
-                    this.executeStats((String)ctx.getArgument("player", String.class));
+                    this.executeStats(ctx.getArgument("player", String.class));
                     return 1;
                 })
         );
@@ -41,48 +41,34 @@ public class Stats2b2t extends Command {
 
     private void executeStats(String playerName) {
         MeteorExecutor.execute(() -> {
-            String response = new ApiHandler().fetchResponse("https://api.2b2t.vc/stats/player?playerName=" + playerName.trim());
+            String response = new ApiHandler().fetchResponse(ApiHandler.API_2B2T_URL + API_ENDPOINT + playerName.trim());
             if (response != null) {
                 if (response.equals("204 Undocumented")) {
                     ApiHandler.sendNotFoundResponse(playerName);
                 } else {
                     try {
                         Gson gson = new Gson();
-                        Stats2b2t.PlayerStats s = (Stats2b2t.PlayerStats)gson.fromJson(response, Stats2b2t.PlayerStats.class);
+                        PlayerStats s = gson.fromJson(response, PlayerStats.class);
                         NumberFormat nf = NumberFormat.getNumberInstance(Locale.US);
                         String kd = s.deathCount > 0 ? String.format("%.2f", (double)s.killCount / s.deathCount) : Lang.tr("N/A");
-                        String pt = this.formatPlaytime(s.playtimeSeconds);
+                        String pt = ApiTimeFormat.formatPlaytime(s.playtimeSeconds);
                         StringBuilder sb = new StringBuilder();
                         sb.append(Lang.f("\u00a76%s\u00a7e Stats", playerName)).append("\n");
-                        sb.append(Lang.f("\u00a76Joins: \u00a7e%s", nf.format((long)s.joinCount)));
-                        sb.append(" \u00a78| ").append(Lang.f("\u00a76Kills: \u00a7e%s", nf.format((long)s.killCount)));
-                        sb.append(" \u00a78| ").append(Lang.f("\u00a76Deaths: \u00a7e%s", nf.format((long)s.deathCount)));
+                        sb.append(Lang.f("\u00a76Joins: \u00a7e%s", nf.format(s.joinCount)));
+                        sb.append(" \u00a78| ").append(Lang.f("\u00a76Kills: \u00a7e%s", nf.format(s.killCount)));
+                        sb.append(" \u00a78| ").append(Lang.f("\u00a76Deaths: \u00a7e%s", nf.format(s.deathCount)));
                         sb.append(" \u00a78| ").append(Lang.f("\u00a76K/D: \u00a7e%s", kd)).append("\n");
-                        sb.append(Lang.f("\u00a76Messages: \u00a7e%s", nf.format((long)s.chatsCount)));
+                        sb.append(Lang.f("\u00a76Messages: \u00a7e%s", nf.format(s.chatsCount)));
                         sb.append(" \u00a78| ").append(Lang.f("\u00a76Playtime: \u00a7e%s", pt));
                         sb.append(" \u00a78| ").append(Lang.f("\u00a76Prio: \u00a7e%s", s.prio ? Lang.tr("Yes") : Lang.tr("No")));
                         ApiHandler.sendResponse(sb.toString(), playerName);
-                    } catch (Exception var9) {
+                    } catch (Exception parseError) {
                         ApiHandler.sendErrorResponse();
-                        LogUtil.error("Parse error: " + var9.getMessage(), "Stats2b2t");
+                        LogUtil.error("Parse error: " + parseError.getMessage(), "Stats2b2t");
                     }
                 }
             }
         });
-    }
-
-    private String formatPlaytime(long seconds) {
-        if (seconds <= 0L) {
-            return "0m";
-        } else {
-            long days = TimeUnit.SECONDS.toDays(seconds);
-            long hours = TimeUnit.SECONDS.toHours(seconds) % 24L;
-            if (days > 0L) {
-                return days + "d " + hours + "h";
-            } else {
-                return hours > 0L ? hours + "h" : TimeUnit.SECONDS.toMinutes(seconds) + "m";
-            }
-        }
     }
 
     private record PlayerStats(

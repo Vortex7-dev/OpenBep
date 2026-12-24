@@ -19,7 +19,7 @@ public class BaritoneHelper {
             try {
                 Class.forName("baritone.api.BaritoneAPI");
                 available = true;
-            } catch (ClassNotFoundException var1) {
+            } catch (ClassNotFoundException ignored) {
                 available = false;
             }
         }
@@ -41,7 +41,7 @@ public class BaritoneHelper {
                 try {
                     Class.forName("baritone.api.IBaritone").getMethod("getElytraProcess");
                     elytraProcess = true;
-                } catch (Exception var1) {
+                } catch (Exception ignored) {
                     elytraProcess = false;
                 }
             }

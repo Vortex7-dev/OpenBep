@@ -2,6 +2,7 @@ package bep.hax.modules;
 
 import baritone.api.BaritoneAPI;
 import bep.hax.config.BepSettings;
+import bep.hax.util.BepCompat;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.InventoryManager;
 import bep.hax.util.PingTracker;
@@ -494,8 +495,8 @@ final class MinerInventoryActions {
         if (MeteorClient.mc.isOnThread() && MeteorClient.mc.getNetworkHandler() != null && event.connection == MeteorClient.mc.getNetworkHandler().getConnection()) {
             if (event.packet instanceof ClickSlotC2SPacket click) {
                 this.sentClicks++;
-                this.sentMenu = click.syncId();
-                this.sentSlot = click.slot();
+                this.sentMenu = BepCompat.clickSyncId(click);
+                this.sentSlot = BepCompat.clickSlot(click);
             }
         }
     }
@@ -514,7 +515,7 @@ final class MinerInventoryActions {
     }
 
     interface FailureListener {
-        void failed(String var1, boolean var2);
+        void failed(String message, boolean resumable);
     }
 
     private static enum Kind {

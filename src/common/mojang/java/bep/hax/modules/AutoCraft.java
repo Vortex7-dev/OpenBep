@@ -172,7 +172,7 @@ public class AutoCraft extends Module {
 
     private void stopCrafting(String reason) {
         if (reason != null) {
-            this.warning(reason, new Object[0]);
+            this.warning(reason);
         }
 
         this.activeCraftButton = null;
@@ -249,7 +249,7 @@ public class AutoCraft extends Module {
                                         if (this.session.failure() != null && this.session.active()) {
                                             this.stopCrafting(this.session.failure());
                                         } else if (this.activeCraftButton.currentCrafts > 0) {
-                                            this.info("No matching craftable recipe remains.", new Object[0]);
+                                            this.info("No matching craftable recipe remains.");
                                             this.stopCrafting(null);
                                         } else {
                                             this.stopCrafting("No matching craftable recipe remains.");
@@ -425,10 +425,10 @@ public class AutoCraft extends Module {
 
                 this.debug("Found " + totalCraftable + " total craftable recipes, but none match " + new ItemStack(targetItem).getHoverName().getString());
                 this.debugError("No craftable recipe found for " + new ItemStack(targetItem).getHoverName().getString());
-            } catch (Exception var18) {
-                this.debugError("Craft failed: " + var18.getMessage());
+            } catch (Exception craftError) {
+                this.debugError("Craft failed: " + craftError.getMessage());
                 if (BepSettings.debug()) {
-                    var18.printStackTrace();
+                    craftError.printStackTrace();
                 }
             }
 
@@ -511,13 +511,13 @@ public class AutoCraft extends Module {
 
     private void debug(String message) {
         if (BepSettings.debug()) {
-            this.info(message, new Object[0]);
+            this.info(message);
         }
     }
 
     private void debugError(String message) {
         if (BepSettings.debug()) {
-            this.error(message, new Object[0]);
+            this.error(message);
         }
     }
 
@@ -626,7 +626,7 @@ public class AutoCraft extends Module {
                 Identifier id = Identifier.parse(this.itemId);
                 Item item = (Item)BuiltInRegistries.ITEM.getValue(id);
                 return new ItemStack(item).getHoverName().getString();
-            } catch (Exception var3) {
+            } catch (Exception ignored) {
                 return this.itemId;
             }
         }
@@ -677,7 +677,7 @@ public class AutoCraft extends Module {
                     Identifier id = Identifier.parse(btn.itemId);
                     Item item = (Item)BuiltInRegistries.ITEM.getValue(id);
                     table.add(this.theme.label(new ItemStack(item).getHoverName().getString()));
-                } catch (Exception var7) {
+                } catch (Exception ignored) {
                     table.add(this.theme.label(btn.itemId));
                 }
 
@@ -727,7 +727,7 @@ public class AutoCraft extends Module {
             try {
                 Identifier id = Identifier.parse(this.button.itemId);
                 this.selectedItem = (Item)BuiltInRegistries.ITEM.getValue(id);
-            } catch (Exception var5) {
+            } catch (Exception ignored) {
                 this.selectedItem = Items.STICK;
             }
         }

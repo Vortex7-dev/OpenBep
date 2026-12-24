@@ -907,7 +907,7 @@ public abstract class AutoLogMixin extends Module {
                             } else {
                                 for (AutoLogTrigger trigger : this.bephaxTriggers) {
                                     if (trigger.tryRearm()) {
-                                        this.info("%s trigger re-armed.", new Object[]{trigger.name()});
+                                        this.info("%s trigger re-armed.", trigger.name());
                                     }
                                 }
 

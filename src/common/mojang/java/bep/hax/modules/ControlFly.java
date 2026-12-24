@@ -5,6 +5,7 @@ import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.mixin.accessor.FireworkRocketEntityAccessor;
 import bep.hax.util.AttachedFirework;
+import bep.hax.util.BepCompat;
 import bep.hax.util.ChestPieces;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.ChestSwapReconciler;
@@ -51,7 +52,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
@@ -730,14 +730,14 @@ public class ControlFly extends Module {
                                     && !this.rocketLaunch.pending();
                                 if (rocketsGone && (!this.idleHovering || this.hoverMode.get() != ControlFly.HoverMode.FREEZE)) {
                                     if (this.fuelOut.get() == ControlFly.FuelOut.DISABLE && !this.guardedControls()) {
-                                        this.info("Out of firework rockets, disabling.", new Object[0]);
+                                        this.info("Out of firework rockets, disabling.");
                                         this.toggle();
                                         return;
                                     }
 
                                     if (!this.fuelOutNotified) {
                                         this.fuelOutNotified = true;
-                                        this.info("Out of firework rockets, gliding on the keys.", new Object[0]);
+                                        this.info("Out of firework rockets, gliding on the keys.");
                                     }
                                 } else if (!rocketsGone) {
                                     this.fuelOutNotified = false;
@@ -1075,11 +1075,11 @@ public class ControlFly extends Module {
             && !flownCadence((ControlFly.Refire)this.refire.get(), (Boolean)this.leanRefire.get())
             && this.rocketLaunch.pending()
             && this.rocketLaunch.age() == 2 * this.pingTicks() + 2) {
-            this.info("Rocket attachment not observed after %d ticks; the next rocket may light.", new Object[]{this.rocketLaunch.age() + 1});
+            this.info("Rocket attachment not observed after %d ticks; the next rocket may light.", this.rocketLaunch.age() + 1);
         }
 
         if (this.rocketLaunch.tick(this.attachedRocketIds) == RocketLaunchTracker.Observation.UNCONFIRMED && BepSettings.debug()) {
-            this.warning("Rocket attachment not observed after %d ticks; firing again.", new Object[]{40});
+            this.warning("Rocket attachment not observed after %d ticks; firing again.", 40);
         }
     }
 
@@ -1172,8 +1172,7 @@ public class ControlFly extends Module {
         } else {
             if (this.findFireworkHotbar() == -1 && this.hasFireworkInInventory() && ++this.clickBlockedTicks == 40) {
                 this.warning(
-                    "Rockets are in the inventory but none has reached the hotbar for 2 seconds: an open container, an item on the cursor or another inventory action is in the way.",
-                    new Object[0]
+                    "Rockets are in the inventory but none has reached the hotbar for 2 seconds: an open container, an item on the cursor or another inventory action is in the way."
                 );
             }
 
@@ -1270,7 +1269,7 @@ public class ControlFly extends Module {
         if (!this.mc.gameMode.useItem(this.mc.player, hand).consumesAction()) {
             return false;
         } else {
-            this.mc.getConnection().send(new ServerboundSwingPacket(hand));
+            BepCompat.swingPacket(this.mc.player, this.mc.getConnection(), hand);
             return true;
         }
     }
@@ -1556,7 +1555,7 @@ public class ControlFly extends Module {
                 if (falling && this.nearPlayerThreat()) {
                     InteractionHand hand = this.swapHandHolding(true);
                     if (hand != null) {
-                        ChestSwapReconciler.get().swap(hand, message -> this.warning(message, new Object[0]));
+                        ChestSwapReconciler.get().swap(hand, message -> this.warning(message));
                         this.fallChestActive = true;
                         this.fallChestCooldown = 10;
                     }
@@ -1564,7 +1563,7 @@ public class ControlFly extends Module {
             } else if (this.fallChestActive && (this.mc.player.onGround() || !this.nearPlayerThreat())) {
                 InteractionHand hand = this.swapHandHolding(false);
                 if (hand != null) {
-                    ChestSwapReconciler.get().swap(hand, message -> this.warning(message, new Object[0]));
+                    ChestSwapReconciler.get().swap(hand, message -> this.warning(message));
                     this.fallChestActive = false;
                     this.fallChestCooldown = 10;
                 }
@@ -1615,7 +1614,7 @@ public class ControlFly extends Module {
             this.guardedStatus = "enable guarded-flight";
             if (!this.guardedFlightWarned) {
                 this.guardedFlightWarned = true;
-                this.warning("guarded-travel needs RocketBoost on with guarded-flight; flying the normal swing until it is.", new Object[0]);
+                this.warning("guarded-travel needs RocketBoost on with guarded-flight; flying the normal swing until it is.");
             }
         }
 
@@ -2108,8 +2107,7 @@ public class ControlFly extends Module {
             Vec3 velocity = this.mc.player.getDeltaMovement();
             this.info(
                 "%.1f b/s | %.1f b/s vertical | Y %.0f | pitch %.0f | %s%s | %s, %d catch-up ticks paced",
-                new Object[]{
-                    velocity.horizontalDistance() * 20.0,
+                                    velocity.horizontalDistance() * 20.0,
                     velocity.y * 20.0,
                     this.mc.player.getY(),
                     this.mc.player.getXRot(),
@@ -2117,7 +2115,7 @@ public class ControlFly extends Module {
                     this.chestSwap.get() && this.glideSwap.isEngaged() ? " | chest swap " + this.glideSwap.stats() : "",
                     this.glideSwap.telemetry(),
                     TickPacer.takeDeferred()
-                }
+                
             );
         }
     }

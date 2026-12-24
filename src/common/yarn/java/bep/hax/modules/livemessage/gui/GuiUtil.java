@@ -71,14 +71,14 @@ public class GuiUtil {
                 JsonObject json;
                 try {
                     json = (JsonObject)gson.fromJson(reader, JsonObject.class);
-                } catch (Throwable var8) {
+                } catch (Throwable failure) {
                     try {
                         reader.close();
-                    } catch (Throwable var7) {
-                        var8.addSuppressed(var7);
+                    } catch (Throwable suppressed) {
+                        failure.addSuppressed(suppressed);
                     }
 
-                    throw var8;
+                    throw failure;
                 }
 
                 reader.close();
@@ -89,11 +89,11 @@ public class GuiUtil {
                     }
                 }
             }
-        } catch (Exception var9) {
+        } catch (Exception ignored) {
         }
 
-        String var10 = uuid.toString();
-        switch (var10) {
+        String uuidKey = uuid.toString();
+        switch (uuidKey) {
             case "342fc44b-1fd1-4272-a4c3-a98a2df98abc":
                 return -13273633;
             case "cda8edd9-430e-4f6e-a45a-be4566f39c38":

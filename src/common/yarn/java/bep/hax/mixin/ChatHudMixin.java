@@ -51,7 +51,7 @@ public class ChatHudMixin {
         )}
     )
     private List<OrderedText> bephax$filterDisplayedWords(ChatHudLine message, TextRenderer font, int width, Operation<List<OrderedText>> original) {
-        return (List<OrderedText>)original.call(new Object[]{WordFilterText.chat(message), font, width});
+        return (List<OrderedText>)original.call(WordFilterText.chat(message), font, width);
     }
 
     @Inject(
@@ -65,7 +65,7 @@ public class ChatHudMixin {
             if (bephaxPearlLoader != null) {
                 bephaxPearlLoader.tryTriggerFromChat(message.getString());
             }
-        } catch (Exception var13) {
+        } catch (Exception ignored) {
         }
 
         if (LiveMessage.INSTANCE.isActive()) {

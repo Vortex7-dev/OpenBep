@@ -15,6 +15,7 @@ import bep.hax.util.InventoryManager;
 import bep.hax.util.Lang;
 import bep.hax.util.RotationUtils;
 import bep.hax.util.TickPacer;
+import bep.hax.util.BepCompat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -276,19 +277,19 @@ public class MacroPlayer extends Module {
                 } else if ((Boolean)this.requireNearOrigin.get()) {
                     double dist = this.getDistanceToOriginXZ();
                     if (dist > (Double)this.originRadius.get()) {
-                        this.error("Too far from recording origin (%.1f blocks). Move closer to start.", new Object[]{dist});
+                        this.error("Too far from recording origin (%.1f blocks). Move closer to start.", dist);
                         this.toggle();
                         return;
                     }
 
                     this.state = MacroPlayer.State.PLAYING;
-                    this.info("Playing macro: %s (%s ticks)", new Object[]{this.macroFile.name, this.played.length});
+                    this.info("Playing macro: %s (%s ticks)", this.macroFile.name, this.played.length);
                 } else {
                     this.state = MacroPlayer.State.PLAYING;
-                    this.info("Playing macro: %s (%s ticks)", new Object[]{this.macroFile.name, this.played.length});
+                    this.info("Playing macro: %s (%s ticks)", this.macroFile.name, this.played.length);
                 }
             } else {
-                this.error("Failed to load macro: %s.json", new Object[]{this.macroName.get()});
+                this.error("Failed to load macro: %s.json", this.macroName.get());
                 this.toggle();
             }
         } else {
@@ -315,7 +316,7 @@ public class MacroPlayer extends Module {
     private void onTick(Pre event) {
         if (this.mc.player != null && this.mc.world != null && this.macroFile != null && this.state != null) {
             if (this.mc.world != this.playbackWorld) {
-                this.error("World changed, stopping playback.", new Object[0]);
+                this.error("World changed, stopping playback.");
                 this.toggle();
             } else if (this.mc.player != this.playbackPlayer) {
                 this.playbackPlayer = this.mc.player;
@@ -323,7 +324,7 @@ public class MacroPlayer extends Module {
             } else {
                 this.menuTracker.tick();
                 if ((Boolean)this.stopOnDeath.get() && this.mc.player.isDead()) {
-                    this.error("Player died, stopping playback.", new Object[0]);
+                    this.error("Player died, stopping playback.");
                     this.toggle();
                 } else if (this.mc.player.isDead()) {
                     this.releaseAllKeys();
@@ -356,18 +357,18 @@ public class MacroPlayer extends Module {
         this.releaseAllKeys();
         this.resetActions();
         if (!(Boolean)this.stopOnDeath.get() && (Boolean)this.loop.get()) {
-            this.info("Player respawned, restarting the macro.", new Object[0]);
+            this.info("Player respawned, restarting the macro.");
             this.state = MacroPlayer.State.LOOP_DELAY;
             this.delayCounter = 0;
         } else {
-            this.error("Player respawned, stopping playback.", new Object[0]);
+            this.error("Player respawned, stopping playback.");
             this.toggle();
         }
     }
 
     private void beginBaritoneToOrigin() {
         if (!this.isBaritoneAvailable()) {
-            this.error("Baritone is not installed. Cannot path to origin.", new Object[0]);
+            this.error("Baritone is not installed. Cannot path to origin.");
             this.toggle();
         } else {
             double dist = this.getDistanceToOriginXZ();
@@ -378,9 +379,9 @@ public class MacroPlayer extends Module {
             } else {
                 if (this.startBaritoneToOrigin()) {
                     this.state = MacroPlayer.State.BARITONE_PATHING;
-                    this.info("Pathing to origin (%.1f blocks away)...", new Object[]{dist});
+                    this.info("Pathing to origin (%.1f blocks away)...", dist);
                 } else {
-                    this.error("Failed to start Baritone pathing.", new Object[0]);
+                    this.error("Failed to start Baritone pathing.");
                     this.toggle();
                 }
             }
@@ -391,7 +392,7 @@ public class MacroPlayer extends Module {
         if (MacroPlaybackRules.baritoneSettled(++this.pathingTicks, this.isBaritonePathing(), this.isBaritoneGoalActive())) {
             this.cancelBaritone();
             if (this.getDistanceToOriginXZ() >= 1.5) {
-                this.error("Baritone could not reach the recording origin, stopping playback.", new Object[0]);
+                this.error("Baritone could not reach the recording origin, stopping playback.");
                 this.toggle();
             } else {
                 this.fineTicks = 0;
@@ -411,12 +412,12 @@ public class MacroPlayer extends Module {
             this.currentFrame = 0;
             this.state = MacroPlayer.State.PLAYING;
             if (this.loopCount == 0) {
-                this.info("Playing macro: %s (%s ticks)", new Object[]{this.macroFile.name, this.played.length});
+                this.info("Playing macro: %s (%s ticks)", this.macroFile.name, this.played.length);
             } else {
-                this.info("Repositioned. Starting loop #%d.", new Object[]{this.loopCount + 1});
+                this.info("Repositioned. Starting loop #%d.", this.loopCount + 1);
             }
         } else if (++this.fineTicks > 100) {
-            this.error("Could not reach the recording origin, stopping playback.", new Object[0]);
+            this.error("Could not reach the recording origin, stopping playback.");
             this.toggle();
         } else {
             float targetYaw = (float)(MathHelper.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
@@ -454,13 +455,13 @@ public class MacroPlayer extends Module {
         if (this.currentFrame >= this.played.length) {
             if ((Boolean)this.loop.get()) {
                 this.loopCount++;
-                this.info("Loop #%s completed.", new Object[]{this.loopCount});
+                this.info("Loop #%s completed.", this.loopCount);
                 this.state = MacroPlayer.State.LOOP_DELAY;
                 this.delayCounter = 0;
                 this.releaseAllKeys();
                 this.guiSession.end();
             } else {
-                this.info("Playback completed.", new Object[0]);
+                this.info("Playback completed.");
                 this.toggle();
             }
         } else {
@@ -470,7 +471,7 @@ public class MacroPlayer extends Module {
                     this.mc.player.getX(), this.mc.player.getZ(), this.macroFile.frames, this.played, this.currentFrame
                 );
                 if (drift > (Double)this.positionTolerance.get()) {
-                    this.warning("Position drift too large (%s blocks), stopping.", new Object[]{String.format("%.1f", drift)});
+                    this.warning("Position drift too large (%s blocks), stopping.", String.format("%.1f", drift));
                     this.toggle();
                     return;
                 }
@@ -587,13 +588,13 @@ public class MacroPlayer extends Module {
                     && !this.menuBindings.accepts(action.menu, actual, actual)) {
                     if (!this.menuBindings.wasBound(action.menu) && actual == null) {
                         if (++this.screenWaitCounter > (Integer)this.screenWaitTicks.get()) {
-                            this.error("Expected container did not appear, stopping playback.", new Object[0]);
+                            this.error("Expected container did not appear, stopping playback.");
                             this.toggle();
                         } else {
                             this.waitingForScreen = true;
                         }
                     } else {
-                        this.error("Recorded container was replaced or does not match, stopping playback.", new Object[0]);
+                        this.error("Recorded container was replaced or does not match, stopping playback.");
                         this.toggle();
                     }
 
@@ -604,7 +605,7 @@ public class MacroPlayer extends Module {
             String actualScreen = this.mc.currentScreen != null ? this.mc.currentScreen.getClass().getSimpleName() : null;
             if (frame.currentScreenClass != null && !frame.currentScreenClass.equals(actualScreen)) {
                 if (++this.screenWaitCounter > (Integer)this.screenWaitTicks.get()) {
-                    this.error("Expected screen did not appear, stopping.", new Object[0]);
+                    this.error("Expected screen did not appear, stopping.");
                     this.toggle();
                 } else {
                     this.waitingForScreen = true;
@@ -635,23 +636,23 @@ public class MacroPlayer extends Module {
                     this.inputWaitCounter = 0;
                     return true;
                 case CURSOR_NOT_EMPTY:
-                    this.error("The cursor must be empty before the macro's first action in this container, stopping playback.", new Object[0]);
+                    this.error("The cursor must be empty before the macro's first action in this container, stopping playback.");
                     this.toggle();
                     break;
                 case CURSOR_CHANGED:
-                    this.error("Container cursor changed outside playback, stopping.", new Object[0]);
+                    this.error("Container cursor changed outside playback, stopping.");
                     this.toggle();
                     break;
                 case WAIT:
                     if (++this.inputWaitCounter > (Integer)this.screenWaitTicks.get()) {
-                        this.error("Inventory input did not settle or another module holds the inventory, stopping playback.", new Object[0]);
+                        this.error("Inventory input did not settle or another module holds the inventory, stopping playback.");
                         this.toggle();
                     }
             }
 
             return false;
         } else {
-            this.error("Container is unavailable, stopping playback.", new Object[0]);
+            this.error("Container is unavailable, stopping playback.");
             this.toggle();
             return false;
         }
@@ -688,7 +689,7 @@ public class MacroPlayer extends Module {
             this.lastGuiTick = TickPacer.clientTick();
             return true;
         } else {
-            this.error("Container action was cancelled or replaced locally, stopping playback.", new Object[0]);
+            this.error("Container action was cancelled or replaced locally, stopping playback.");
             this.toggle();
             return false;
         }
@@ -715,7 +716,7 @@ public class MacroPlayer extends Module {
                 return true;
             }
         } else {
-            this.error("Anvil rename was interrupted or its result did not arrive, stopping playback.", new Object[0]);
+            this.error("Anvil rename was interrupted or its result did not arrive, stopping playback.");
             this.toggle();
             return false;
         }
@@ -745,8 +746,8 @@ public class MacroPlayer extends Module {
                 if (ChatInteraction.get().sendNow(action.message)) {
                     return true;
                 }
-            } catch (IllegalStateException | IllegalArgumentException var6) {
-                this.error("%s", new Object[]{Lang.tr(var6.getMessage())});
+            } catch (IllegalStateException | IllegalArgumentException chatError) {
+                this.error("%s", Lang.tr(chatError.getMessage()));
                 this.toggle();
                 return false;
             }
@@ -797,7 +798,7 @@ public class MacroPlayer extends Module {
                     MacroFile playback = this.macroFile;
                     this.mc.execute(() -> {
                         if (this.isActive() && this.macroFile == playback) {
-                            this.error("Container action arrived outside the client thread, stopping playback.", new Object[0]);
+                            this.error("Container action arrived outside the client thread, stopping playback.");
                             this.toggle();
                         }
                     });
@@ -851,7 +852,7 @@ public class MacroPlayer extends Module {
         try {
             Class.forName("baritone.api.BaritoneAPI");
             return true;
-        } catch (ClassNotFoundException var2) {
+        } catch (ClassNotFoundException ignored) {
             return false;
         }
     }
@@ -862,7 +863,7 @@ public class MacroPlayer extends Module {
                 BlockPos originBlock = BlockPos.ofFloored(this.macroFile.startX, this.macroFile.startY, this.macroFile.startZ);
                 BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(new GoalBlock(originBlock));
                 return true;
-            } catch (Exception var2) {
+            } catch (Exception ignored) {
                 return false;
             }
         } else {
@@ -876,7 +877,7 @@ public class MacroPlayer extends Module {
         } else {
             try {
                 return BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().isPathing();
-            } catch (Exception var2) {
+            } catch (Exception ignored) {
                 return false;
             }
         }
@@ -888,7 +889,7 @@ public class MacroPlayer extends Module {
         } else {
             try {
                 return BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().isActive();
-            } catch (Exception var2) {
+            } catch (Exception ignored) {
                 return false;
             }
         }
@@ -900,7 +901,7 @@ public class MacroPlayer extends Module {
                 IBaritone b = BaritoneAPI.getProvider().getPrimaryBaritone();
                 b.getPathingBehavior().cancelEverything();
                 b.getInputOverrideHandler().clearAllKeys();
-            } catch (Exception var2) {
+            } catch (Exception ignored) {
             }
         }
     }
@@ -928,14 +929,14 @@ public class MacroPlayer extends Module {
                     SlotActionType sat;
                     try {
                         sat = SlotActionType.valueOf(action.actionType);
-                    } catch (NullPointerException | IllegalArgumentException var22) {
-                        this.error("Invalid recorded container input, stopping playback.", new Object[0]);
+                    } catch (NullPointerException | IllegalArgumentException ignored) {
+                        this.error("Invalid recorded container input, stopping playback.");
                         this.toggle();
                         return;
                     }
 
                     if (!MacroPlaybackRules.validSlot(action.slotId, this.mc.player.currentScreenHandler.slots.size())) {
-                        this.error("Recorded slot is outside the current container, stopping playback.", new Object[0]);
+                        this.error("Recorded slot is outside the current container, stopping playback.");
                         this.toggle();
                         return;
                     }
@@ -951,7 +952,7 @@ public class MacroPlayer extends Module {
                     break;
                 case RENAME_ITEM:
                     if (!(this.mc.player.currentScreenHandler instanceof AnvilScreenHandler anvil) || this.mc.getNetworkHandler() == null || !validRename(action.message)) {
-                        this.error("Invalid anvil rename, stopping playback.", new Object[0]);
+                        this.error("Invalid anvil rename, stopping playback.");
                         this.toggle();
                         return;
                     }
@@ -993,7 +994,7 @@ public class MacroPlayer extends Module {
                         PlayerActionC2SPacket.Action dig;
                         try {
                             dig = PlayerActionC2SPacket.Action.valueOf(action.digAction);
-                        } catch (IllegalArgumentException var9) {
+                        } catch (IllegalArgumentException ignored) {
                             dig = PlayerActionC2SPacket.Action.START_DESTROY_BLOCK;
                         }
 
@@ -1071,7 +1072,7 @@ public class MacroPlayer extends Module {
                     Hand hand;
                     try {
                         hand = !attack && action.hand != null ? Hand.valueOf(action.hand) : Hand.MAIN_HAND;
-                    } catch (IllegalArgumentException var23) {
+                    } catch (IllegalArgumentException ignored) {
                         this.stopEntityAction("invalid recorded hand");
                         return;
                     }
@@ -1109,7 +1110,7 @@ public class MacroPlayer extends Module {
                     } else {
                         Vec3d hitx = action.entityHitLocation(closest.getPos(), closest.getHeight());
                         if (action.hasEntityHit
-                            && (!MacroAction.isFinite(hitx) || !box.expand(1.0E-6).contains(hitx) || eye.squaredDistanceTo(hitx) > reach * reach)) {
+                            && (!BepCompat.isFinite(hitx) || !box.expand(1.0E-6).contains(hitx) || eye.squaredDistanceTo(hitx) > reach * reach)) {
                             this.stopEntityAction("recorded hit is outside the current hitbox or reach");
                             return;
                         }
@@ -1144,7 +1145,7 @@ public class MacroPlayer extends Module {
     }
 
     private void stopEntityAction(String reason) {
-        this.warning("Cannot replay entity action at frame %d: %s. Stopping.", new Object[]{this.played[this.currentFrame], Lang.tr(reason)});
+        this.warning("Cannot replay entity action at frame %d: %s. Stopping.", this.played[this.currentFrame], Lang.tr(reason));
         this.toggle();
     }
 

@@ -552,7 +552,7 @@ public final class BepRender {
     }
 
     public interface QuadSink {
-        void quad(double var1, double var3, double var5, double var7, Color var9);
+        void quad(double x, double y, double width, double height, Color color);
 
         default void quad(double x, double y, double width, double height, Color topLeft, Color topRight, Color bottomRight, Color bottomLeft) {
             this.quad(x, y, width, height, topLeft);

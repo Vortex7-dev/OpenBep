@@ -188,16 +188,16 @@ public class Phase extends Module {
     private boolean beginPearlPhase() {
         int slot = PlacementUtils.getEnderPearlSlot();
         if (slot == -1) {
-            this.error("No ender pearl in the inventory.", new Object[0]);
+            this.error("No ender pearl in the inventory.");
             return false;
         } else if (this.mc.player.getCooldowns().isOnCooldown(Items.ENDER_PEARL.getDefaultInstance())) {
-            this.error("Ender pearl still on cooldown.", new Object[0]);
+            this.error("Ender pearl still on cooldown.");
             return false;
         } else {
             boolean inventoryPearl = slot >= 9 && slot < 36;
             boolean deep = inventoryPearl && ((Boolean)this.swapAlternative.get() || DeepSwapManager.getInstance().enabled());
             if (inventoryPearl && !deep) {
-                this.error("The pearl is out of the hotbar - turn on swap-alternative or deep swap.", new Object[0]);
+                this.error("The pearl is out of the hotbar - turn on swap-alternative or deep swap.");
                 return false;
             } else if (!deep || this.mc.player.containerMenu == this.mc.player.inventoryMenu && this.mc.player.containerMenu.getCarried().isEmpty()) {
                 Vec3 pearlTargetVec = new Vec3(
@@ -227,7 +227,7 @@ public class Phase extends Module {
                 this.pearlTicks = 0;
                 return true;
             } else {
-                this.error("Close the open container before phasing.", new Object[0]);
+                this.error("Close the open container before phasing.");
                 return false;
             }
         }
@@ -295,7 +295,7 @@ public class Phase extends Module {
                 this.endPearlPhase();
                 this.toggle();
             } else if (++this.pearlTicks > 8) {
-                this.error(timeoutReason(this.mc.player.isUsingItem(), this.pearlClickBlocked), new Object[0]);
+                this.error(timeoutReason(this.mc.player.isUsingItem(), this.pearlClickBlocked));
                 this.endPearlPhase();
                 this.toggle();
             }
@@ -371,8 +371,7 @@ public class Phase extends Module {
                         return true;
                     } else {
                         this.error(
-                            this.pearlUseSent ? "The pearl was not thrown - it is still on cooldown." : "The pearl use was cancelled before transmission.",
-                            new Object[0]
+                            this.pearlUseSent ? "The pearl was not thrown - it is still on cooldown." : "The pearl use was cancelled before transmission."
                         );
                         this.pearlPreparationFailed = true;
                         return false;
@@ -463,45 +462,17 @@ public class Phase extends Module {
 
     private boolean breakScaffolding(BlockPos pos, Direction face) {
         try {
-            BlockStatePredictionHandler prediction = this.mc.level.getBlockStatePredictionHandler().startPredicting();
-
-            boolean var13;
-            label93: {
-                try {
-                    this.pendingStart = new ServerboundPlayerActionPacket(Action.START_DESTROY_BLOCK, pos, face, prediction.currentSequence());
-                    this.pearlStartSent = false;
-                    this.mc.getConnection().send(this.pendingStart);
-                    if (!this.pearlStartSent) {
-                        var13 = false;
-                        break label93;
-                    }
-
-                    this.mc.gameMode.destroyBlock(pos);
-                    var13 = true;
-                } catch (Throwable var11) {
-                    if (prediction != null) {
-                        try {
-                            prediction.close();
-                        } catch (Throwable var10) {
-                            var11.addSuppressed(var10);
-                        }
-                    }
-
-                    throw var11;
+            try (BlockStatePredictionHandler prediction = this.mc.level.getBlockStatePredictionHandler().startPredicting()) {
+                this.pendingStart = new ServerboundPlayerActionPacket(Action.START_DESTROY_BLOCK, pos, face, prediction.currentSequence());
+                this.pearlStartSent = false;
+                this.mc.getConnection().send(this.pendingStart);
+                if (!this.pearlStartSent) {
+                    return false;
                 }
 
-                if (prediction != null) {
-                    prediction.close();
-                }
-
-                return var13;
+                this.mc.gameMode.destroyBlock(pos);
+                return true;
             }
-
-            if (prediction != null) {
-                prediction.close();
-            }
-
-            return var13;
         } finally {
             this.pendingStart = null;
             MiningManager.get().endPacket(this, pos);
@@ -509,7 +480,7 @@ public class Phase extends Module {
     }
 
     private void failScaffolding() {
-        this.error("Could not break the targeted scaffolding before throwing the pearl.", new Object[0]);
+        this.error("Could not break the targeted scaffolding before throwing the pearl.");
         this.pearlPreparationFailed = true;
     }
 

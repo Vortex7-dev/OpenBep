@@ -175,26 +175,26 @@ public final class GhostFloor {
     private static int nextSequence() {
         BlockStatePredictionHandler prediction = MeteorClient.mc.level.getBlockStatePredictionHandler().startPredicting();
 
-        int var1;
+        int updateSequence;
         try {
-            var1 = prediction.currentSequence();
-        } catch (Throwable var4) {
+            updateSequence = prediction.currentSequence();
+        } catch (Throwable closeError) {
             if (prediction != null) {
                 try {
                     prediction.close();
-                } catch (Throwable var3) {
-                    var4.addSuppressed(var3);
+                } catch (Throwable suppressed) {
+                    closeError.addSuppressed(suppressed);
                 }
             }
 
-            throw var4;
+            throw closeError;
         }
 
         if (prediction != null) {
             prediction.close();
         }
 
-        return var1;
+        return updateSequence;
     }
 
     private GhostFloor.Result block(String why) {

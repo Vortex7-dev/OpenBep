@@ -340,7 +340,7 @@ public class SpearLunge extends Module {
 
     private void dbg(String msg) {
         if (BepSettings.debug()) {
-            this.info("%s", new Object[]{msg});
+            this.info("%s", msg);
         }
     }
 }

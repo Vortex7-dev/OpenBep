@@ -196,13 +196,13 @@ public class KitMaker extends Module {
 
     public void onActivate() {
         if (this.session.closing()) {
-            this.error("The previous container cleanup is still running. Try again in a moment.", new Object[0]);
+            this.error("The previous container cleanup is still running. Try again in a moment.");
             this.toggle();
         } else {
             this.resetAll();
             this.acceptedKitName = (String)this.kitName.get();
             if (!AnvilNamePolicy.valid(this.acceptedKitName)) {
-                this.error("Kit name must contain only vanilla text and at most 50 UTF-16 characters.", new Object[0]);
+                this.error("Kit name must contain only vanilla text and at most 50 UTF-16 characters.");
                 this.toggle();
             } else {
                 this.state = KitMaker.State.IDLE;
@@ -260,7 +260,7 @@ public class KitMaker extends Module {
                 if (this.session.failure() != null) {
                     String failure = this.session.failure();
                     if (!this.session.opening() || !this.session.abandon()) {
-                        this.warning(failure, new Object[0]);
+                        this.warning(failure);
                         this.toggle();
                         return;
                     }
@@ -429,18 +429,18 @@ public class KitMaker extends Module {
 
     private void handleIdle() {
         if (this.kit.isEmpty()) {
-            this.error("No kit preset. Open the module settings, click 'Scan shulker preset', then open a full shulker.", new Object[0]);
+            this.error("No kit preset. Open the module settings, click 'Scan shulker preset', then open a full shulker.");
             this.toggle();
         } else if (!BaritoneHelper.isAvailable()) {
-            this.error("Baritone is required for KitMaker. Disabling.", new Object[0]);
+            this.error("Baritone is required for KitMaker. Disabling.");
             this.toggle();
         } else {
             ChestTrackerDataV2 data = ChestTrackerDataManager.getData();
             if (data == null) {
-                this.error("ChestTracker index unavailable. Disabling.", new Object[0]);
+                this.error("ChestTracker index unavailable. Disabling.");
                 this.toggle();
             } else if (this.countAnyShulkerInv() > 0) {
-                this.error("Remove all shulker boxes from your inventory before starting.", new Object[0]);
+                this.error("Remove all shulker boxes from your inventory before starting.");
                 this.toggle();
             } else {
                 this.buildGatherNeeds();
@@ -461,13 +461,13 @@ public class KitMaker extends Module {
                             if ((Boolean)this.abortOnMissing.get()) {
                                 this.error(
                                     "Can't source %s: have %s, indexed %s, need %s. Aborting (turn off 'abort-on-missing-item' to build partial kits).",
-                                    new Object[]{n.label(), have, indexed, n.count()}
+                                    n.label(), have, indexed, n.count()
                                 );
                                 blocked = true;
                             } else {
                                 this.warning(
                                     "Short on %s: have %s, indexed %s, need %s - will gather what's available.",
-                                    new Object[]{n.label(), have, indexed, n.count()}
+                                    n.label(), have, indexed, n.count()
                                 );
                             }
                         }
@@ -481,9 +481,9 @@ public class KitMaker extends Module {
                     this.kitIndex = 0;
                     this.resetCandidateState();
                     if ((Integer)this.maxKits.get() > 0) {
-                        this.info("KitMaker started. Target: %s kits.", new Object[]{this.maxKits.get()});
+                        this.info("KitMaker started. Target: %s kits.", this.maxKits.get());
                     } else {
-                        this.info("KitMaker started.", new Object[0]);
+                        this.info("KitMaker started.");
                     }
 
                     this.state = KitMaker.State.GATHER_NEXT;
@@ -504,7 +504,7 @@ public class KitMaker extends Module {
             }
 
             if (!haveAny) {
-                this.warning("Nothing gathered for this kit. Stopping.", new Object[0]);
+                this.warning("Nothing gathered for this kit. Stopping.");
                 this.state = KitMaker.State.DONE;
             } else {
                 this.state = KitMaker.State.FETCH_NAV;
@@ -538,13 +538,13 @@ public class KitMaker extends Module {
                 if (this.candidateIdx >= this.candidates.size()) {
                     String label = this.describeEntry();
                     if (!(Boolean)this.abortOnMissing.get()) {
-                        this.warning("Could not find %s - skipping it.", new Object[]{label});
+                        this.warning("Could not find %s - skipping it.", label);
                         this.advanceKitItem();
                     } else if (this.kitsMade > 0) {
-                        this.info("Out of %s - made %s kit(s). Stopping.", new Object[]{label, this.kitsMade});
+                        this.info("Out of %s - made %s kit(s). Stopping.", label, this.kitsMade);
                         this.state = KitMaker.State.DONE;
                     } else {
-                        this.error("Could not find %s in the chest index. Aborting.", new Object[]{label});
+                        this.error("Could not find %s in the chest index. Aborting.", label);
                         this.state = KitMaker.State.DONE;
                     }
                 } else {
@@ -568,7 +568,7 @@ public class KitMaker extends Module {
 
     private void handleGatherTake() {
         if (this.timedOut(this.stuckTimeout())) {
-            this.warning("Stuck pulling %s (inventory full?). Disabling.", new Object[]{this.describeEntry()});
+            this.warning("Stuck pulling %s (inventory full?). Disabling.", this.describeEntry());
             this.toggle();
         } else {
             ScreenHandler h = this.openContainerHandler();
@@ -630,7 +630,7 @@ public class KitMaker extends Module {
         if (this.borrowPlacePos == null) {
             BlockPos spot = this.findNearestPlacePos();
             if (spot == null) {
-                this.warning("No safe spot to set the borrowed shulker down nearby - falling back to the configured place-pos.", new Object[0]);
+                this.warning("No safe spot to set the borrowed shulker down nearby - falling back to the configured place-pos.");
                 this.borrowPlacePos = (BlockPos)this.placePos.get();
             } else {
                 this.borrowPlacePos = spot;
@@ -651,10 +651,10 @@ public class KitMaker extends Module {
         } else {
             FindItemResult shulker = InvUtils.find(this::isFilledShulker);
             if (!shulker.found()) {
-                this.warning("Lost the borrowed shulker before placing it. Disabling.", new Object[0]);
+                this.warning("Lost the borrowed shulker before placing it. Disabling.");
                 this.toggle();
             } else if (++this.placeTries > 8) {
-                this.warning("Could not place the borrowed shulker near %s. Disabling.", new Object[]{this.borrowPlacePos.toShortString()});
+                this.warning("Could not place the borrowed shulker near %s. Disabling.", this.borrowPlacePos.toShortString());
                 this.toggle();
             } else if (!this.ensureHotbar(shulker)) {
                 this.timer = BepSettings.containerClickDelay();
@@ -687,7 +687,7 @@ public class KitMaker extends Module {
 
     private void handleBorrowLoot() {
         if (this.timedOut(this.stuckTimeout())) {
-            this.warning("Stuck looting borrowed shulker. Disabling.", new Object[0]);
+            this.warning("Stuck looting borrowed shulker. Disabling.");
             this.toggle();
         } else {
             ScreenHandler h = this.openContainerHandler();
@@ -741,7 +741,7 @@ public class KitMaker extends Module {
 
             this.mc.player.swingHand(Hand.MAIN_HAND);
             if (this.timedOut(400)) {
-                this.warning("Could not break borrowed shulker. Disabling.", new Object[0]);
+                this.warning("Could not break borrowed shulker. Disabling.");
                 this.toggle();
             }
         }
@@ -758,7 +758,7 @@ public class KitMaker extends Module {
             }
 
             if (this.timedOut(300)) {
-                this.warning("Failed to pick up the borrowed shulker. Disabling.", new Object[0]);
+                this.warning("Failed to pick up the borrowed shulker. Disabling.");
                 this.toggle();
             }
         }
@@ -766,7 +766,7 @@ public class KitMaker extends Module {
 
     private void handleBorrowReturnDeposit() {
         if (this.timedOut(this.stuckTimeout())) {
-            this.warning("Stuck returning borrowed shulker. Disabling.", new Object[0]);
+            this.warning("Stuck returning borrowed shulker. Disabling.");
             this.toggle();
         } else {
             ScreenHandler h = this.openContainerHandler();
@@ -793,7 +793,7 @@ public class KitMaker extends Module {
                     }
 
                     if (!hasRoom) {
-                        this.warning("Source chest full - keeping borrowed shulker in inventory and moving on.", new Object[0]);
+                        this.warning("Source chest full - keeping borrowed shulker in inventory and moving on.");
                         if (this.session.close()) {
                             this.nextCandidate();
                             this.state = KitMaker.State.GATHER_NEXT;
@@ -836,7 +836,7 @@ public class KitMaker extends Module {
 
             this.warning(
                 "No empty shulkers in input chest - gathered items are left in your inventory (re-run once restocked). Made %s kit(s).",
-                new Object[]{this.kitsMade}
+                this.kitsMade
             );
             if (this.session.close()) {
                 this.state = KitMaker.State.DONE;
@@ -851,12 +851,12 @@ public class KitMaker extends Module {
         } else {
             FindItemResult shulker = InvUtils.find(this::isEmptyShulker);
             if (!shulker.found()) {
-                this.warning("No empty shulker in inventory to place. Disabling.", new Object[0]);
+                this.warning("No empty shulker in inventory to place. Disabling.");
                 this.toggle();
             } else if (++this.placeTries > 8) {
                 this.warning(
                     "Could not place a shulker at %s - check the spot is clear with a solid block below. Disabling.",
-                    new Object[]{((BlockPos)this.placePos.get()).toShortString()}
+                    ((BlockPos)this.placePos.get()).toShortString()
                 );
                 this.toggle();
             } else if (!this.ensureHotbar(shulker)) {
@@ -883,7 +883,7 @@ public class KitMaker extends Module {
 
     private void handleFillDeposit() {
         if (this.timedOut(this.stuckTimeout())) {
-            this.warning("Stuck filling shulker. Disabling.", new Object[0]);
+            this.warning("Stuck filling shulker. Disabling.");
             this.toggle();
         } else {
             ScreenHandler h = this.openContainerHandler();
@@ -1000,7 +1000,7 @@ public class KitMaker extends Module {
                 ItemStack cursor = menu.getCursorStack();
                 ItemStack target = menu.getSlot(this.fillTarget).getStack();
                 if (cursor.isEmpty() || !target.isEmpty() && !ItemStack.areItemsAndComponentsEqual(cursor, target)) {
-                    this.warning("Fill cursor no longer matches the destination.", new Object[0]);
+                    this.warning("Fill cursor no longer matches the destination.");
                     this.toggle();
                     return;
                 }
@@ -1014,7 +1014,7 @@ public class KitMaker extends Module {
 
                 int placed = before - menu.getCursorStack().getCount();
                 if (placed <= 0 || placed > this.fillRemaining) {
-                    this.warning("Shulker fill made no progress.", new Object[0]);
+                    this.warning("Shulker fill made no progress.");
                     this.toggle();
                     return;
                 }
@@ -1022,7 +1022,7 @@ public class KitMaker extends Module {
                 this.fillRemaining -= placed;
             } else if (!menu.getCursorStack().isEmpty()) {
                 if (!menu.getSlot(this.fillSource).getStack().isEmpty()) {
-                    this.warning("Fill return slot is occupied.", new Object[0]);
+                    this.warning("Fill return slot is occupied.");
                     this.toggle();
                     return;
                 }
@@ -1037,7 +1037,7 @@ public class KitMaker extends Module {
                 this.fillSource = -1;
             }
         } else {
-            this.warning("Fill slots changed. Inspect the cursor before restarting.", new Object[0]);
+            this.warning("Fill slots changed. Inspect the cursor before restarting.");
             this.toggle();
         }
     }
@@ -1063,7 +1063,7 @@ public class KitMaker extends Module {
 
             this.mc.player.swingHand(Hand.MAIN_HAND);
             if (this.timedOut(400)) {
-                this.warning("Could not break shulker. Disabling.", new Object[0]);
+                this.warning("Could not break shulker. Disabling.");
                 this.toggle();
             }
         }
@@ -1080,7 +1080,7 @@ public class KitMaker extends Module {
             }
 
             if (this.timedOut(300)) {
-                this.warning("Failed to pick up the broken shulker. Disabling.", new Object[0]);
+                this.warning("Failed to pick up the broken shulker. Disabling.");
                 this.toggle();
             }
         }
@@ -1102,7 +1102,7 @@ public class KitMaker extends Module {
 
                     int slot = this.findFilledShulkerSlot(anvil, 3, anvil.slots.size());
                     if (slot == -1) {
-                        this.warning("No filled shulker to rename.", new Object[0]);
+                        this.warning("No filled shulker to rename.");
                         this.toggle();
                         return;
                     }
@@ -1123,7 +1123,7 @@ public class KitMaker extends Module {
                         && !this.acceptedKitName.equals(input.getName().getString())
                         && (this.mc.player.experienceLevel >= 1 || this.mc.player.getAbilities().creativeMode)) {
                         if (!AnvilNamePolicy.valid(this.acceptedKitName)) {
-                            this.warning("Invalid kit name.", new Object[0]);
+                            this.warning("Invalid kit name.");
                             this.toggle();
                             return;
                         }
@@ -1140,7 +1140,7 @@ public class KitMaker extends Module {
                     }
 
                     if (!this.acceptedKitName.isEmpty() && !this.acceptedKitName.equals(input.getName().getString())) {
-                        this.warning("No XP for rename; keeping the original name.", new Object[0]);
+                        this.warning("No XP for rename; keeping the original name.");
                     }
 
                     if (!this.click(anvil, 0, 0, SlotActionType.QUICK_MOVE)) {
@@ -1160,7 +1160,7 @@ public class KitMaker extends Module {
                     }
 
                     if (!canAffordRename(this.mc.player.getAbilities().creativeMode, this.mc.player.experienceLevel, anvil.getLevelCost())) {
-                        this.warning("Rename costs %s levels; keeping the original name.", new Object[]{anvil.getLevelCost()});
+                        this.warning("Rename costs %s levels; keeping the original name.", anvil.getLevelCost());
                         if (!this.click(anvil, 0, 0, SlotActionType.QUICK_MOVE)) {
                             return;
                         }
@@ -1175,7 +1175,7 @@ public class KitMaker extends Module {
                     }
 
                     if (!anvil.getSlot(0).getStack().isEmpty()) {
-                        this.warning("No room for the named shulker.", new Object[0]);
+                        this.warning("No room for the named shulker.");
                         this.toggle();
                         return;
                     }
@@ -1194,7 +1194,7 @@ public class KitMaker extends Module {
                         }
 
                         if (!found) {
-                            this.warning("Named shulker did not reach the inventory.", new Object[0]);
+                            this.warning("Named shulker did not reach the inventory.");
                             this.toggle();
                             return;
                         }
@@ -1212,7 +1212,7 @@ public class KitMaker extends Module {
 
     private void handleOutputDeposit() {
         if (this.timedOut(this.stuckTimeout())) {
-            this.warning("Stuck depositing to output. Disabling.", new Object[0]);
+            this.warning("Stuck depositing to output. Disabling.");
             this.toggle();
         } else {
             ScreenHandler h = this.openContainerHandler();
@@ -1227,7 +1227,7 @@ public class KitMaker extends Module {
                     if (this.session.close()) {
                         this.dbg("Kit deposited to output. (" + this.kitsMade + " total)");
                         if ((Integer)this.maxKits.get() > 0 && this.kitsMade >= (Integer)this.maxKits.get()) {
-                            this.info("Reached target of %s kits.", new Object[]{this.maxKits.get()});
+                            this.info("Reached target of %s kits.", this.maxKits.get());
                             this.state = KitMaker.State.DONE;
                         } else {
                             this.kitIndex = 0;
@@ -1246,7 +1246,7 @@ public class KitMaker extends Module {
                     }
 
                     if (!hasRoom) {
-                        this.warning("Output chest is full. Stopping.", new Object[0]);
+                        this.warning("Output chest is full. Stopping.");
                         if (this.session.close()) {
                             this.state = KitMaker.State.DONE;
                         }
@@ -1260,7 +1260,7 @@ public class KitMaker extends Module {
 
     private void handleDone() {
         this.cancelBaritone();
-        this.info("KitMaker finished. Made %s kit(s).", new Object[]{this.kitsMade});
+        this.info("KitMaker finished. Made %s kit(s).", this.kitsMade);
         this.toggle();
     }
 
@@ -1357,7 +1357,7 @@ public class KitMaker extends Module {
             this.scanArmed = true;
             this.scanTicks = 0;
             MeteorClient.EVENT_BUS.subscribe(this.scanHandler);
-            this.info("Scan armed - open the shulker you want to copy as the kit preset.", new Object[0]);
+            this.info("Scan armed - open the shulker you want to copy as the kit preset.");
         }
     }
 
@@ -1391,11 +1391,11 @@ public class KitMaker extends Module {
                     this.kit.addAll(scanned);
                     this.disarmScan();
                     this.buildWidget();
-                    this.info("Captured kit preset: %s slot(s).", new Object[]{this.kit.size()});
+                    this.info("Captured kit preset: %s slot(s).", this.kit.size());
                 } else if (this.scanTicks > 20) {
                     this.disarmScan();
                     this.buildWidget();
-                    this.warning("That shulker is empty - kit preset unchanged.", new Object[0]);
+                    this.warning("That shulker is empty - kit preset unchanged.");
                 }
             } else {
                 this.scanTicks = 0;
@@ -1635,7 +1635,7 @@ public class KitMaker extends Module {
         if (this.session.menu() != menu || !this.session.click(slot, button, action)) {
             return false;
         } else if (action == SlotActionType.QUICK_MOVE && ItemStack.areEqual(before, menu.getSlot(slot).getStack())) {
-            this.warning("Container transfer made no progress. Free inventory space before restarting.", new Object[0]);
+            this.warning("Container transfer made no progress. Free inventory space before restarting.");
             this.toggle();
             return false;
         } else {
@@ -1845,7 +1845,7 @@ public class KitMaker extends Module {
             return true;
         } else {
             if (this.timedOut(BepSettings.navTimeout())) {
-                this.warning("Could not reach %s. Disabling.", new Object[]{target.toShortString()});
+                this.warning("Could not reach %s. Disabling.", target.toShortString());
                 this.toggle();
             }
 
@@ -1871,13 +1871,13 @@ public class KitMaker extends Module {
             if (b != null && (b.getPathingBehavior().isPathing() || b.getCustomGoalProcess().isActive())) {
                 b.getPathingBehavior().cancelEverything();
             }
-        } catch (Exception var2) {
+        } catch (Exception ignored) {
         }
     }
 
     private void retryOpen(KitMaker.State openState) {
         if (this.openRetries + 1 > 8) {
-            this.warning("Container won't open (block gone?). Stopping.", new Object[0]);
+            this.warning("Container won't open (block gone?). Stopping.");
             this.state = KitMaker.State.DONE;
         } else if (this.closeOpenContainer()) {
             this.openRetries++;
@@ -1896,7 +1896,7 @@ public class KitMaker extends Module {
 
     private void dbg(String msg) {
         if (BepSettings.debug()) {
-            this.info(msg, new Object[0]);
+            this.info(msg);
         }
     }
 

@@ -40,14 +40,14 @@ public class IrcConfig {
                 JsonObject json;
                 try {
                     json = (JsonObject)GSON.fromJson(reader, JsonObject.class);
-                } catch (Throwable var6) {
+                } catch (Throwable jsonError) {
                     try {
                         reader.close();
-                    } catch (Throwable var5) {
-                        var6.addSuppressed(var5);
+                    } catch (Throwable closeError) {
+                        jsonError.addSuppressed(closeError);
                     }
 
-                    throw var6;
+                    throw jsonError;
                 }
 
                 reader.close();
@@ -93,8 +93,8 @@ public class IrcConfig {
 
                 LOG.info("Loaded IRC config (custom server: {})", useCustomServer);
             }
-        } catch (Exception var7) {
-            LOG.error("Failed to load IRC config", var7);
+        } catch (Exception loadError) {
+            LOG.error("Failed to load IRC config", loadError);
         }
     }
 
@@ -118,8 +118,8 @@ public class IrcConfig {
             }
 
             LOG.info("Saved IRC config");
-        } catch (Exception var7) {
-            LOG.error("Failed to save IRC config", var7);
+        } catch (Exception saveError) {
+            LOG.error("Failed to save IRC config", saveError);
         }
     }
 

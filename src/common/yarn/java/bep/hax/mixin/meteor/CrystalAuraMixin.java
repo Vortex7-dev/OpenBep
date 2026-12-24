@@ -3,7 +3,6 @@ package bep.hax.mixin.meteor;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.mixin.meteor.accessor.SettingAccessor;
 import bep.hax.util.ActionInput;
 import bep.hax.util.AttackCooldownTracker;
@@ -131,10 +130,10 @@ public abstract class CrystalAuraMixin extends Module {
     }
 
     @Shadow
-    protected abstract void doBreak(Entity var1);
+    protected abstract void doBreak(Entity target);
 
     @Shadow
-    protected abstract float getBreakDamage(Entity var1, boolean var2);
+    protected abstract float getBreakDamage(Entity crystal, boolean checkAge);
 
     @Inject(
         method = {"<init>"},
@@ -362,7 +361,7 @@ public abstract class CrystalAuraMixin extends Module {
         if (!BepSettings.swapEnabled()) {
             return InvUtils.swap(slot, swapBack);
         } else if (slot >= 0 && slot <= 8) {
-            int selected = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+            int selected = BepCompat.selectedSlot(this.mc.player.getInventory());
             if (selected == slot) {
                 return true;
             } else {
@@ -429,7 +428,7 @@ public abstract class CrystalAuraMixin extends Module {
 
     @Unique
     private boolean bephax$digBlocksHold(int slot) {
-        return ActionInput.digging() && slot != ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+        return ActionInput.digging() && slot != BepCompat.selectedSlot(this.mc.player.getInventory());
     }
 
     @Redirect(
@@ -600,7 +599,7 @@ public abstract class CrystalAuraMixin extends Module {
 
                 this.attacks++;
                 if (BepSettings.debug()) {
-                    this.info("Crystal Aura: broke a blocker crystal at %s.", new Object[]{supportBlock.up().toShortString()});
+                    this.info("Crystal Aura: broke a blocker crystal at %s.", supportBlock.up().toShortString());
                 }
 
                 ci.cancel();
@@ -638,7 +637,7 @@ public abstract class CrystalAuraMixin extends Module {
 
                 this.bephax$refreshHold();
                 if (BepSettings.debug()) {
-                    this.info("Crystal Aura: placed on the look the server already holds at %s.", new Object[]{result.getBlockPos().toShortString()});
+                    this.info("Crystal Aura: placed on the look the server already holds at %s.", result.getBlockPos().toShortString());
                 }
             }
         }

@@ -646,7 +646,7 @@ public final class BounceSolver {
 
     @FunctionalInterface
     public interface PitchFn {
-        float pitch(int var1, double var2);
+        float pitch(int tick, double time);
     }
 
     public static final class Plan {

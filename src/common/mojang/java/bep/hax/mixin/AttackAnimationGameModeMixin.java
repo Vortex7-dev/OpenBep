@@ -22,6 +22,6 @@ public abstract class AttackAnimationGameModeMixin {
         require = 1
     )
     private void bephax$markPredictedAttack(net.minecraft.client.multiplayer.ClientPacketListener connection, Packet<?> packet, Operation<Void> original) {
-        SprintAnimationReset.withLocalAttack(packet, () -> original.call(new Object[]{connection, packet}));
+        SprintAnimationReset.withLocalAttack(packet, () -> original.call(connection, packet));
     }
 }

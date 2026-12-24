@@ -24,6 +24,6 @@ public abstract class UserContentLabelsMixin {
         )}
     )
     private WLabel bephax$verbatim(GuiTheme theme, String text, Operation<WLabel> original) {
-        return Lang.verbatim(() -> (WLabel)original.call(new Object[]{theme, text}));
+        return Lang.verbatim(() -> (WLabel)original.call(theme, text));
     }
 }

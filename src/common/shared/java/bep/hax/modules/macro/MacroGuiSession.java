@@ -90,10 +90,10 @@ final class MacroGuiSession {
     }
 
     interface PlayerInventory {
-        boolean acquire(Object var1);
+        boolean acquire(Object owner);
 
-        void release(Object var1);
+        void release(Object owner);
 
-        boolean reserve(Object var1);
+        boolean reserve(Object owner);
     }
 }

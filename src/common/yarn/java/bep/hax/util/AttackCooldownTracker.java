@@ -113,7 +113,7 @@ public final class AttackCooldownTracker {
     }
 
     static boolean spendsServerCharge(Packet<?> packet) {
-        return isAttack(packet) || packet instanceof HandSwingC2SPacket || packet instanceof PlayerActionC2SPacket action && action.getAction() == Action.STAB;
+        return isAttack(packet) || packet instanceof HandSwingC2SPacket || packet instanceof PlayerActionC2SPacket action && BepCompat.stabAction(action.getAction());
     }
 
     private static boolean isAttack(Packet<?> packet) {
@@ -121,7 +121,7 @@ public final class AttackCooldownTracker {
     }
 
     static boolean resetsCharge(Action action, Direction direction) {
-        return action == Action.STAB || action == Action.ABORT_DESTROY_BLOCK && direction == Direction.DOWN;
+        return BepCompat.stabAction(action) || action == Action.ABORT_DESTROY_BLOCK && direction == Direction.DOWN;
     }
 
     @EventHandler

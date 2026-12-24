@@ -377,7 +377,7 @@ public class FlowESP extends Module {
         }
 
         if (BepSettings.debug()) {
-            this.info("FlowESP active - OW: " + this.overworldCache.size() + ", Nether: " + this.netherCache.size(), new Object[0]);
+            this.info("FlowESP active - OW: " + this.overworldCache.size() + ", Nether: " + this.netherCache.size());
         }
     }
 
@@ -393,7 +393,7 @@ public class FlowESP extends Module {
                 if (!this.saveThread.awaitTermination(2L, TimeUnit.SECONDS)) {
                     this.saveThread.shutdownNow();
                 }
-            } catch (InterruptedException var6) {
+            } catch (InterruptedException ignored) {
                 this.saveThread.shutdownNow();
                 Thread.currentThread().interrupt();
             }
@@ -468,11 +468,11 @@ public class FlowESP extends Module {
                 this.loadFile(this.cacheFile(false), this.overworldCache);
                 this.loadFile(this.cacheFile(true), this.netherCache);
                 if (BepSettings.debug()) {
-                    this.info("Cache loaded", new Object[0]);
+                    this.info("Cache loaded");
                 }
-            } catch (Exception var2) {
+            } catch (Exception loadError) {
                 if (BepSettings.debug()) {
-                    this.error("Load failed: " + var2.getMessage(), new Object[0]);
+                    this.error("Load failed: " + loadError.getMessage());
                 }
             }
         });
@@ -503,7 +503,7 @@ public class FlowESP extends Module {
 
                     scannedSet.add(d.key());
                 }
-            } catch (Exception var22) {
+            } catch (Exception ignored) {
             }
         }
     }
@@ -521,11 +521,11 @@ public class FlowESP extends Module {
             this.saveFile(this.cacheFile(false), this.overworldCache);
             this.saveFile(this.cacheFile(true), this.netherCache);
             if (BepSettings.debug()) {
-                this.info("Cache saved", new Object[0]);
+                this.info("Cache saved");
             }
-        } catch (Exception var2) {
+        } catch (Exception saveError) {
             if (BepSettings.debug()) {
-                this.error("Save failed: " + var2.getMessage(), new Object[0]);
+                this.error("Save failed: " + saveError.getMessage());
             }
         }
     }
@@ -546,7 +546,7 @@ public class FlowESP extends Module {
             for (FlowESP.ChunkData d : data) {
                 oos.writeObject(d);
             }
-        } catch (Exception var18) {
+        } catch (Exception ignored) {
         }
     }
 
@@ -755,7 +755,7 @@ public class FlowESP extends Module {
             }
 
             if (BepSettings.debug() && !remove.isEmpty()) {
-                this.info("Evicted " + remove.size() + " chunks", new Object[0]);
+                this.info("Evicted " + remove.size() + " chunks");
             }
         }
     }

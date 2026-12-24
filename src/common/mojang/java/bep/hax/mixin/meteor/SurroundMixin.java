@@ -155,7 +155,7 @@ public abstract class SurroundMixin extends Module {
     )
     private void bephax$onTickPre(Pre event) {
         if (BepSettings.debug() && this.bephax$looksThisTick > 1) {
-            this.info("Surround: %d looks in one tick.", new Object[]{this.bephax$looksThisTick});
+            this.info("Surround: %d looks in one tick.", this.bephax$looksThisTick);
         }
 
         this.bephax$aimedThisTick = false;
@@ -387,7 +387,7 @@ public abstract class SurroundMixin extends Module {
             } else if (this.bephax$windowBudget() <= 0) {
                 return false;
             } else {
-                BlockState var11 = blockItem.getBlock().defaultBlockState();
+                BlockState blockState = blockItem.getBlock().defaultBlockState();
                 BlockHitResult support = PlacementUtils.getSupportHit(pos, 4.5, blockItem.getBlock());
                 boolean exploit = mode == SurroundPlaceMode.AirPlaceAll || mode == SurroundPlaceMode.AirPlace && support == null;
                 if (exploit) {
@@ -397,7 +397,7 @@ public abstract class SurroundMixin extends Module {
                             return false;
                         }
 
-                        if (AirPlaceExecutor.place(hit, pos, item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, var11)) {
+                        if (AirPlaceExecutor.place(hit, pos, item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, blockState)) {
                             this.bephax$recordPlace();
                             return true;
                         }
@@ -447,7 +447,7 @@ public abstract class SurroundMixin extends Module {
                         return false;
                     } else {
                         InteractionHand hand = item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-                        if (!AirPlaceExecutor.silentPlace(support, pos, var11, hand, (Boolean)this.swing.get())) {
+                        if (!AirPlaceExecutor.silentPlace(support, pos, blockState, hand, (Boolean)this.swing.get())) {
                             return false;
                         } else {
                             this.bephax$recordPlace();

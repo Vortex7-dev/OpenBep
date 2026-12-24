@@ -216,7 +216,7 @@ public class Replenish extends Module {
 
     public void onActivate() {
         if (this.session.closing()) {
-            this.error("The previous refill is still returning its cursor. Try again in a moment.", new Object[0]);
+            this.error("The previous refill is still returning its cursor. Try again in a moment.");
             this.toggle();
         } else {
             this.reset();
@@ -633,14 +633,14 @@ public class Replenish extends Module {
     private boolean click(int slot, int button, ContainerInput action) {
         this.clicking = true;
 
-        boolean var4;
+        boolean clicked;
         try {
-            var4 = this.session.click(slot, button, action);
+            clicked = this.session.click(slot, button, action);
         } finally {
             this.clicking = false;
         }
 
-        return var4;
+        return clicked;
     }
 
     private void completeRefill(Replenish.RefillOperation op) {
@@ -661,7 +661,7 @@ public class Replenish extends Module {
     }
 
     private void stopRefill(String reason, Replenish.RefillOperation op) {
-        this.warning(reason, new Object[0]);
+        this.warning(reason);
         this.releaseOperation(op);
         this.delayTicks = 20;
     }

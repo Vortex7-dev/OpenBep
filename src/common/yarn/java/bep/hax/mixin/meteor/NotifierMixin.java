@@ -1,5 +1,6 @@
 package bep.hax.mixin.meteor;
 
+import bep.hax.util.BepCompat;
 import bep.hax.util.Utils;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -163,7 +164,7 @@ public abstract class NotifierMixin extends Module {
 
         for (Entry entry : packet.getPlayerAdditionEntries()) {
             if (entry.profile() != null) {
-                String name = entry.profile().name();
+                String name = BepCompat.profileName(entry.profile());
                 if (this.greeterNotifications != null && (Boolean)this.greeterNotifications.get()) {
                     String format = this.notificationFormatting == null ? "\u00a7o" : ((Utils.TextFormat)this.notificationFormatting.get()).label;
                     int luckyInt = ThreadLocalRandom.current().nextInt(3);
@@ -222,7 +223,7 @@ public abstract class NotifierMixin extends Module {
             for (UUID id : packet.profileIds()) {
                 PlayerListEntry player = this.mc.getNetworkHandler().getPlayerListEntry(id);
                 if (player != null) {
-                    String name = player.getProfile().name();
+                    String name = BepCompat.profileName(player.getProfile());
                     if (this.greeterNotifications != null && (Boolean)this.greeterNotifications.get()) {
                         String format = this.notificationFormatting == null ? "\u00a7o" : ((Utils.TextFormat)this.notificationFormatting.get()).label;
                         int luckyInt = ThreadLocalRandom.current().nextInt(3);

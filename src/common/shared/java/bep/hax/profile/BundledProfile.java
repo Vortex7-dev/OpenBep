@@ -50,8 +50,8 @@ public class BundledProfile {
 
             try {
                 this.install();
-            } catch (Exception var3) {
-                Bep.LOG.error("Failed to install bundled profile", var3);
+            } catch (Exception installError) {
+                Bep.LOG.error("Failed to install bundled profile", installError);
             }
         }
     }
@@ -108,8 +108,8 @@ public class BundledProfile {
     private static String sha256(byte[] data) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
-        } catch (NoSuchAlgorithmException var2) {
-            throw new IllegalStateException(var2);
+        } catch (NoSuchAlgorithmException algorithmError) {
+            throw new IllegalStateException(algorithmError);
         }
     }
 }

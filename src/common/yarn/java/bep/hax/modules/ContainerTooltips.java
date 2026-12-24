@@ -606,7 +606,7 @@ public class ContainerTooltips extends Module {
                         return chestType == ChestType.LEFT ? pos.offset(facing.rotateYClockwise()) : pos.offset(facing.rotateYCounterclockwise());
                     }
                 }
-            } catch (Exception var5) {
+            } catch (Exception ignored) {
             }
 
             return null;

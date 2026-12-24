@@ -71,9 +71,9 @@ public final class ContainerOpenTracker {
     private synchronized void onSent(Sent event) {
         if (this.context() && event.connection == MeteorClient.mc.getConnection().getConnection()) {
             if (event.packet instanceof ServerboundUseItemOnPacket packet) {
-                BlockPos pos = packet.getHitResult().getBlockPos().immutable();
+                BlockPos pos = BepCompat.hitResult(packet).getBlockPos().immutable();
                 boolean opens = ContainerOpenTracker.State.mayOpen(
-                    packet.getHand() == InteractionHand.MAIN_HAND,
+                    BepCompat.hand(packet) == InteractionHand.MAIN_HAND,
                     InventoryManager.getInstance().getServerInput().shift(),
                     !MeteorClient.mc.player.getMainHandItem().isEmpty() || !MeteorClient.mc.player.getOffhandItem().isEmpty(),
                     blocked(pos)
@@ -146,7 +146,7 @@ public final class ContainerOpenTracker {
     private static MenuType<?> typeOf(AbstractContainerMenu menu) {
         try {
             return menu.getType();
-        } catch (UnsupportedOperationException var2) {
+        } catch (UnsupportedOperationException ignored) {
             return null;
         }
     }

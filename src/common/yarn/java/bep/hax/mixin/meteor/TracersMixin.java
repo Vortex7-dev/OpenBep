@@ -1,5 +1,6 @@
 package bep.hax.mixin.meteor;
 
+import bep.hax.util.BepCompat;
 import bep.hax.util.TracerRenderer;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.renderer.Renderer3D;
@@ -138,7 +139,7 @@ public class TracersMixin {
             return false;
         } else {
             double min = (Double)this.bephax$minDistance.get();
-            return min <= 0.0 ? true : MeteorClient.mc.gameRenderer.getCamera().getCameraPos().squaredDistanceTo(x, y, z) >= min * min;
+            return min <= 0.0 ? true : BepCompat.cameraPos(MeteorClient.mc.gameRenderer.getCamera()).squaredDistanceTo(x, y, z) >= min * min;
         }
     }
 

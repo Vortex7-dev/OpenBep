@@ -293,16 +293,16 @@ public abstract class NoSlowMixin {
 
         try {
             MeteorClient.mc.getConnection().send(new ServerboundUseItemPacket(hand, prediction.currentSequence(), sentYaw, sentPitch));
-        } catch (Throwable var8) {
+        } catch (Throwable failure) {
             if (prediction != null) {
                 try {
                     prediction.close();
-                } catch (Throwable var7) {
-                    var8.addSuppressed(var7);
+                } catch (Throwable closeFailure) {
+                    failure.addSuppressed(closeFailure);
                 }
             }
 
-            throw var8;
+            throw failure;
         }
 
         if (prediction != null) {

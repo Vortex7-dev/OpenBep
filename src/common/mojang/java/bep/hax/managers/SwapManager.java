@@ -262,19 +262,19 @@ public class SwapManager {
         } else if (this.inv.getServerSlot() != slot) {
             this.bouncing = true;
 
-            boolean var4;
+            boolean borrowed;
             try {
                 if (this.inv.setSlotForced(slot)) {
                     this.lentSlot = slot;
                     return this.actAsHeld(slot, action);
                 }
 
-                var4 = false;
+                borrowed = false;
             } finally {
                 this.bouncing = false;
             }
 
-            return var4;
+            return borrowed;
         } else {
             return this.actAsHeld(slot, action);
         }
@@ -328,16 +328,16 @@ public class SwapManager {
             boolean outer = this.actingAsHeld;
             this.actingAsHeld = true;
 
-            boolean var6;
+            boolean held;
             try {
                 inventory.setSelectedSlot(slot);
-                var6 = action.getAsBoolean();
+                held = action.getAsBoolean();
             } finally {
                 inventory.setSelectedSlot(visible);
                 this.actingAsHeld = outer;
             }
 
-            return var6;
+            return held;
         } else {
             return false;
         }
@@ -644,7 +644,7 @@ public class SwapManager {
         int before = this.inv.getServerSlot();
         this.bouncing = true;
 
-        boolean var4;
+        boolean swapped;
         try {
             if (this.inv.setSlotForced(slot)) {
                 if (visible) {
@@ -655,12 +655,12 @@ public class SwapManager {
             }
 
             this.oweReturn(before, false);
-            var4 = false;
+            swapped = false;
         } finally {
             this.bouncing = false;
         }
 
-        return var4;
+        return swapped;
     }
 
     private void oweReturn(int slot, boolean visible) {

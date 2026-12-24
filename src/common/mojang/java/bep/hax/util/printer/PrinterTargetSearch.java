@@ -234,13 +234,13 @@ public final class PrinterTargetSearch {
     }
 
     public interface ColumnSkip {
-        boolean skip(int var1, int var2);
+        boolean skip(int chunkX, int chunkZ);
     }
 
     record Entry(PrinterMaterialCount.Column column, double minSq) {
     }
 
     public interface Filter {
-        boolean buildable(BlockPos var1, BlockState var2, BlockState var3);
+        boolean buildable(BlockPos targetPos, BlockState required, BlockState actual);
     }
 }

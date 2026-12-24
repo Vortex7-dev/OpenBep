@@ -2,14 +2,13 @@ package bep.hax.mixin.meteor;
 
 import bep.hax.modules.ItemSearchBar;
 import bep.hax.util.Lang;
+import bep.hax.util.PeekClose;
 import bep.hax.util.PeekNavigationConfig;
-import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.render.PeekScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -141,14 +140,8 @@ public abstract class PeekScreenMixin extends ShulkerBoxScreen {
     }
 
     public void onClose() {
-        if (PeekNavigationConfig.isEnabled()) {
-            Screen parent = PeekNavigationConfig.popScreen();
-            if (parent != null) {
-                PeekNavigationConfig.setNavigatingBack(true);
-                MeteorClient.mc.gui.setScreen(parent);
-                PeekNavigationConfig.setNavigatingBack(false);
-                return;
-            }
+        if (PeekClose.goBack()) {
+            return;
         }
 
         PeekNavigationConfig.clearStack();

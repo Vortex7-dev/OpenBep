@@ -118,8 +118,8 @@ public final class EmoteManager {
                 } else {
                     LogUtil.warn("Missing bundled emote: " + name, "ProxChat");
                 }
-            } catch (Throwable var12) {
-                LogUtil.warn("Skipping bundled emote " + name + ": " + var12, "ProxChat");
+            } catch (Throwable emoteError) {
+                LogUtil.warn("Skipping bundled emote " + name + ": " + emoteError, "ProxChat");
             }
         }
 
@@ -145,8 +145,8 @@ public final class EmoteManager {
 
                     try {
                         this.loadEmote(Files.readAllBytes(file.toPath()), sanitizeName(stem, "emote"));
-                    } catch (Throwable var9) {
-                        LogUtil.warn("Skipping emote file " + file.getName() + ": " + var9, "ProxChat");
+                    } catch (Throwable fileError) {
+                        LogUtil.warn("Skipping emote file " + file.getName() + ": " + fileError, "ProxChat");
                     }
                 }
             }

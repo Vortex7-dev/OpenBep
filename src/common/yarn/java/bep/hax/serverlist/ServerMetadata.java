@@ -1,5 +1,6 @@
 package bep.hax.serverlist;
 
+import bep.hax.util.BepCompat;
 import java.util.Objects;
 import meteordevelopment.meteorclient.utils.misc.ISerializable;
 import net.minecraft.nbt.NbtCompound;
@@ -19,10 +20,10 @@ public class ServerMetadata implements ISerializable<ServerMetadata> {
     }
 
     public ServerMetadata(NbtCompound tag) {
-        this.serverAddress = tag.getString("serverAddress", "").toLowerCase();
-        this.displayName = tag.contains("displayName") ? tag.getString("displayName", null) : null;
-        this.folderId = tag.contains("folderId") ? tag.getString("folderId", null) : null;
-        this.sortOrder = tag.getInt("sortOrder", 0);
+        this.serverAddress = BepCompat.nbtString(tag, "serverAddress").toLowerCase();
+        this.displayName = tag.contains("displayName") ? BepCompat.nbtStringOrNull(tag, "displayName") : null;
+        this.folderId = tag.contains("folderId") ? BepCompat.nbtStringOrNull(tag, "folderId") : null;
+        this.sortOrder = BepCompat.nbtInt(tag, "sortOrder");
     }
 
     public String getServerAddress() {

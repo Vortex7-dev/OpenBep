@@ -9,6 +9,7 @@ import bep.hax.util.GrimUtils;
 import bep.hax.util.InventoryManager;
 import bep.hax.util.MountPathing;
 import bep.hax.util.ViaProtocolUtil;
+import bep.hax.util.WorldProbe;
 import bep.hax.util.printer.AirPlaceExecutor;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -63,7 +64,6 @@ import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
 import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
 import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
 import net.minecraft.util.Hand;
-import net.minecraft.util.PlayerInput;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -431,9 +431,9 @@ public class MountFly extends Module {
         Entity mount = this.mc.player == null ? null : this.mc.player.getVehicle();
         if (this.bypass.get() == MountFly.Bypass.Riptide) {
             // Tell the rider the moment the rain starts to ease, while there is still time to land.
-            boolean rain = this.rainFallsHere();
+            boolean rain = WorldProbe.rainFallsHere();
             if (this.riptideWasWet && !rain) {
-                this.warning("The rain is easing: land before it stops.", new Object[0]);
+                this.warning("The rain is easing: land before it stops.");
             }
 
             this.riptideWasWet = rain;
@@ -498,7 +498,7 @@ public class MountFly extends Module {
         String event;
         while ((event = this.stackEvents.poll()) != null) {
             if (BepSettings.debug()) {
-                this.info("pig-stack: %s at %.2f b/t (%s)", new Object[]{event, this.stackSpeed, this.stackDesc == null ? "no stack" : this.stackDesc});
+                this.info("pig-stack: %s at %.2f b/t (%s)", event, this.stackSpeed, this.stackDesc == null ? "no stack" : this.stackDesc);
             }
         }
 
@@ -661,20 +661,6 @@ public class MountFly extends Module {
         }
 
         return false;
-    }
-
-    private boolean rainFallsHere() {
-        if (this.mc.player == null || this.mc.world == null) {
-            return false;
-        } else if (this.mc.player.isTouchingWater()) {
-            return true;
-        } else if (!this.mc.world.isRaining()) {
-            return false;
-        } else {
-            // The server only lets rain fall where the biome accepts it and the sky is visible.
-            BlockPos pos = this.mc.player.getBlockPos();
-            return this.mc.world.hasRain(pos);
-        }
     }
 
     private void tickRiptide(Entity mount) {

@@ -4,6 +4,8 @@ import bep.hax.emoji.EmojiData;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -66,30 +68,29 @@ public final class WordFilterText {
     }
 
     private static SignText filtered(SignText text) {
-        Component[] messages = lines(text.getMessages(false));
-        Component[] filtered = lines(text.getMessages(true));
+        List<Component> messages = lines(BepCompat.signMessages(text, false));
+        List<Component> filtered = lines(BepCompat.signMessages(text, true));
         return messages == null && filtered == null
             ? text
-            : new SignText(
-                messages != null ? messages : text.getMessages(false),
-                filtered != null ? filtered : text.getMessages(true),
-                text.getColor(),
-                text.hasGlowingText()
+            : BepCompat.withSignMessages(
+                text,
+                messages != null ? messages : BepCompat.signMessages(text, false),
+                filtered != null ? filtered : BepCompat.signMessages(text, true)
             );
     }
 
-    private static Component[] lines(Component[] lines) {
-        Component[] out = null;
+    private static List<Component> lines(List<Component> lines) {
+        List<Component> out = null;
 
-        for (int i = 0; i < lines.length; i++) {
-            Component line = lines[i];
+        for (int i = 0; i < lines.size(); i++) {
+            Component line = lines.get(i);
             Component mapped = component(WordFilter.Surface.SIGNS, line);
             if (mapped != line) {
                 if (out == null) {
-                    out = (Component[])lines.clone();
+                    out = new ArrayList<>(lines);
                 }
 
-                out[i] = mapped;
+                out.set(i, mapped);
             }
         }
 

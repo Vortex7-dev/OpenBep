@@ -239,7 +239,7 @@ public abstract class AutoTrapMixin extends Module {
                 if (!(stack.getItem() instanceof BlockItem blockItem)) {
                     return false;
                 } else {
-                    BlockState var15 = blockItem.getBlock().getDefaultState();
+                    BlockState placeState = blockItem.getBlock().getDefaultState();
                     double reach = Math.min(4.5, this.mc.player.getBlockInteractionRange());
                     BlockHitResult support = PlacementUtils.getSupportHit(pos, reach, blockItem.getBlock());
                     boolean exploit = mode == SurroundPlaceMode.AirPlaceAll || mode == SurroundPlaceMode.AirPlace && support == null;
@@ -250,7 +250,7 @@ public abstract class AutoTrapMixin extends Module {
                                 return false;
                             }
 
-                            if (!AirPlaceExecutor.place(hit, pos, item.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND, var15)) {
+                            if (!AirPlaceExecutor.place(hit, pos, item.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND, placeState)) {
                                 return false;
                             }
 
@@ -292,7 +292,7 @@ public abstract class AutoTrapMixin extends Module {
                             return false;
                         } else {
                             Hand hand = item.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND;
-                            if (!AirPlaceExecutor.silentPlace(support, pos, var15, hand, true)) {
+                            if (!AirPlaceExecutor.silentPlace(support, pos, placeState, hand, true)) {
                                 return false;
                             } else {
                                 this.bephax$cooldown.put(pos, this.bephax$tick + 6);

@@ -44,11 +44,11 @@ public abstract class AttackAnimationConnectionMixin {
     )
     private void bephax$beforeAcceptedSend(Connection connection, Packet<?> packet, ChannelFutureListener listener, boolean flush, Operation<Void> original) {
         try {
-            original.call(new Object[]{connection, packet, listener, flush});
+            original.call(connection, packet, listener, flush);
             SprintAnimationReset.forwarded(connection, packet);
-        } catch (Error | RuntimeException var7) {
+        } catch (Error | RuntimeException failure) {
             SprintAnimationReset.invalidate();
-            throw var7;
+            throw failure;
         }
     }
 }

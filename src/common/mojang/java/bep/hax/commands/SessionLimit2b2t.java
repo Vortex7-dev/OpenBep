@@ -25,11 +25,11 @@ public class SessionLimit2b2t extends Command {
 
     private void executeSessionLimit() {
         MeteorExecutor.execute(() -> {
-            String response = new ApiHandler().fetchResponse("https://api.2b2t.vc/limits/session-time-limit");
+            String response = new ApiHandler().fetchResponse(ApiHandler.API_2B2T_URL + API_ENDPOINT);
             if (response != null) {
                 try {
                     Gson gson = new Gson();
-                    SessionLimit2b2t.LimitResponse limit = (SessionLimit2b2t.LimitResponse)gson.fromJson(response, SessionLimit2b2t.LimitResponse.class);
+                    LimitResponse limit = gson.fromJson(response, LimitResponse.class);
                     if (limit == null) {
                         ApiHandler.sendResponse(Lang.tr("\u00a77Unable to fetch session limit"));
                         return;
@@ -50,9 +50,9 @@ public class SessionLimit2b2t extends Command {
                     }
 
                     ApiHandler.sendResponse(Lang.f("\u00a73Non-prio kick limit: \u00a7b%s \u00a78(players without priority get kicked)", time));
-                } catch (Exception var8) {
+                } catch (Exception parseError) {
                     ApiHandler.sendErrorResponse();
-                    LogUtil.error("Parse error: " + var8.getMessage(), "SessionLimit2b2t");
+                    LogUtil.error("Parse error: " + parseError.getMessage(), "SessionLimit2b2t");
                 }
             }
         });

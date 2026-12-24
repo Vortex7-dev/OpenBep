@@ -5,6 +5,7 @@ import bep.hax.gui.theme.BepGuiTheme;
 import bep.hax.gui.theme.BepPaint;
 import bep.hax.gui.theme.BepRender;
 import bep.hax.gui.theme.BepWidget;
+import bep.hax.gui.theme.ModuleTally;
 import bep.hax.gui.theme.anim.Touch;
 import bep.hax.gui.theme.layout.TextFit;
 import bep.hax.gui.theme.style.Tones;
@@ -34,9 +35,7 @@ public class WCompactHeader extends WPressable implements BepWidget {
     private String label;
     private String shown;
     private double reserve;
-    private String tally = "";
-    private double tallyWidth;
-    private int counted = -1;
+    private final ModuleTally tally = new ModuleTally();
 
     public WCompactHeader(String text, ItemStack icon, List<Module> modules, boolean open) {
         this.text = text;
@@ -49,31 +48,13 @@ public class WCompactHeader extends WPressable implements BepWidget {
         return this.theme.scale(6.0) + this.theme.textHeight() + this.theme.scale(4.0) + (this.icon != null ? this.theme.scale(20.0) : 0.0);
     }
 
-    private String tally() {
-        int count = 0;
-
-        for (int i = 0; i < this.modules.size(); i++) {
-            if (this.modules.get(i).isActive()) {
-                count++;
-            }
-        }
-
-        if (count != this.counted) {
-            this.counted = count;
-            this.tally = count + "/" + this.modules.size();
-            this.tallyWidth = this.theme.textWidth(this.tally);
-        }
-
-        return this.tally;
-    }
-
     protected void onCalculateSize() {
         BepGuiTheme theme = this.theme();
         double pad = theme.scale(theme.style.geo.rowPad);
         int total = this.modules.size();
         this.label = Lang.ui(this.text);
         this.reserve = theme.textWidth(total + "/" + total);
-        this.counted = -1;
+        this.tally.reset();
         this.width = this.lead() + theme.textWidth(this.label) + theme.scale(4.0) + this.reserve + theme.scale(6.0);
         this.height = pad + theme.textHeight() + pad;
     }
@@ -107,9 +88,9 @@ public class WCompactHeader extends WPressable implements BepWidget {
             renderer.post(this.iconTask);
         }
 
-        String count = this.tally();
+        String count = this.tally.text(this.modules, this.theme::textWidth);
         renderer.text(this.shown, this.x + this.lead(), ty, BepColor.mix(this.ink, t.text, t.title, this.touch.hover), false);
-        renderer.text(count, this.x + this.width - theme.scale(6.0) - this.tallyWidth, ty, t.textDim, false);
+        renderer.text(count, this.x + this.width - theme.scale(6.0) - this.tally.width(), ty, t.textDim, false);
     }
 
     private void drawIcon() {

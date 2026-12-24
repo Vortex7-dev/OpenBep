@@ -27,11 +27,11 @@ public abstract class PromptMixin {
         String translated = Lang.tr(template);
         if (translated != template) {
             try {
-                return (String)original.call(new Object[]{translated, args});
-            } catch (IllegalFormatException var6) {
+                return (String)original.call(translated, args);
+            } catch (IllegalFormatException ignored) {
             }
         }
 
-        return (String)original.call(new Object[]{template, args});
+        return (String)original.call(template, args);
     }
 }

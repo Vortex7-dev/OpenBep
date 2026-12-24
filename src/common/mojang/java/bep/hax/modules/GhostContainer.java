@@ -84,7 +84,7 @@ public class GhostContainer extends Module {
             int syncId = this.mc.player.containerMenu.containerId;
             this.mc.gui.setScreen(null);
             if ((Boolean)this.notify.get()) {
-                this.info("Container left open server-side (syncId (highlight)%d(default)).", new Object[]{syncId});
+                this.info("Container left open server-side (syncId (highlight)%d(default)).", syncId);
             }
         }
     }

@@ -6,6 +6,7 @@ import bep.hax.managers.SwapManager;
 import bep.hax.mixin.meteor.accessor.SettingAccessor;
 import bep.hax.modules.ElytraBounce;
 import bep.hax.util.AttackCooldownTracker;
+import bep.hax.util.BepCompat;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.RotationUtils;
@@ -37,7 +38,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -481,7 +481,7 @@ public abstract class KillAuraMixin extends Module {
         if (stack.has(DataComponents.PIERCING_WEAPON)) {
             return false;
         } else if (this.bephax$shouldShieldBreak()) {
-            return stack.getItem() instanceof AxeItem;
+            return BepCompat.isAxe(stack);
         } else if (((List)this.weapons.get()).contains(Items.DIAMOND_SWORD) && stack.is(ItemTags.SWORDS)) {
             return true;
         } else if (((List)this.weapons.get()).contains(Items.DIAMOND_AXE) && stack.is(ItemTags.AXES)) {

@@ -730,7 +730,7 @@ public abstract class VelocityMixin extends Module {
     @Unique
     private void bephax$skipLog(String message) {
         if ((Boolean)this.bephax$skipDebug.get()) {
-            this.mc.executeIfPossible(() -> this.info(message, new Object[0]));
+            this.mc.executeIfPossible(() -> this.info(message));
         }
     }
 

@@ -64,8 +64,8 @@ public class LivemessageUtil {
             if (!fromPatterns.exists()) {
                 fromPatterns.createNewFile();
             }
-        } catch (IOException var2) {
-            LiveMessage.LOG.error("Failed to initialize Livemessage directories", var2);
+        } catch (IOException initError) {
+            LiveMessage.LOG.error("Failed to initialize Livemessage directories", initError);
         }
     }
 
@@ -89,13 +89,13 @@ public class LivemessageUtil {
                     try {
                         TO_PATTERNS.add(Pattern.compile(line));
                         toPatternCount++;
-                    } catch (Exception var9) {
-                        LiveMessage.LOG.error("Invalid TO pattern on line {}: '{}' - {}", new Object[]{lineNum, line, var9.getMessage()});
+                    } catch (Exception patternError) {
+                        LiveMessage.LOG.error("Invalid TO pattern on line {}: '{}' - {}", lineNum, line, patternError.getMessage());
                     }
                 }
             }
-        } catch (IOException var13) {
-            LiveMessage.LOG.error("Failed to load TO patterns file", var13);
+        } catch (IOException toPatternsError) {
+            LiveMessage.LOG.error("Failed to load TO patterns file", toPatternsError);
         }
 
         int fromPatternCount = 0;
@@ -110,13 +110,13 @@ public class LivemessageUtil {
                     try {
                         FROM_PATTERNS.add(Pattern.compile(line));
                         fromPatternCount++;
-                    } catch (Exception var7) {
-                        LiveMessage.LOG.error("Invalid FROM pattern on line {}: '{}' - {}", new Object[]{lineNum, line, var7.getMessage()});
+                    } catch (Exception patternError) {
+                        LiveMessage.LOG.error("Invalid FROM pattern on line {}: '{}' - {}", lineNum, line, patternError.getMessage());
                     }
                 }
             }
-        } catch (IOException var11) {
-            LiveMessage.LOG.error("Failed to load FROM patterns file", var11);
+        } catch (IOException fromPatternsError) {
+            LiveMessage.LOG.error("Failed to load FROM patterns file", fromPatternsError);
         }
 
         if (toPatternCount > 0 || fromPatternCount > 0) {
@@ -129,22 +129,22 @@ public class LivemessageUtil {
             Gson gson = new Gson();
             JsonReader reader = new JsonReader(new FileReader(SETTINGS_FOLDER.resolve(uuid.toString() + ".json").toFile()));
 
-            LivemessageUtil.ChatSettings var3;
+            LivemessageUtil.ChatSettings settings;
             try {
-                var3 = (LivemessageUtil.ChatSettings)gson.fromJson(reader, LivemessageUtil.ChatSettings.class);
-            } catch (Throwable var6) {
+                settings = (LivemessageUtil.ChatSettings)gson.fromJson(reader, LivemessageUtil.ChatSettings.class);
+            } catch (Throwable readError) {
                 try {
                     reader.close();
-                } catch (Throwable var5) {
-                    var6.addSuppressed(var5);
+                } catch (Throwable closeError) {
+                    readError.addSuppressed(closeError);
                 }
 
-                throw var6;
+                throw readError;
             }
 
             reader.close();
-            return var3;
-        } catch (Exception var7) {
+            return settings;
+        } catch (Exception settingsError) {
             return new LivemessageUtil.ChatSettings();
         }
     }
@@ -153,8 +153,8 @@ public class LivemessageUtil {
         try (Writer writer = new FileWriter(SETTINGS_FOLDER.resolve(uuid.toString() + ".json").toFile())) {
             Gson gson = new GsonBuilder().setPrettyPrinting().create();
             gson.toJson(chatSettings, writer);
-        } catch (IOException var7) {
-            LiveMessage.LOG.error("Failed to save chat settings for UUID: {}", uuid, var7);
+        } catch (IOException saveError) {
+            LiveMessage.LOG.error("Failed to save chat settings for UUID: {}", uuid, saveError);
         }
     }
 

@@ -45,22 +45,22 @@ public class Rectangle extends AreaLoaderMode {
 
                 try {
                     this.pd = (Rectangle.PathingDataRectangle)GSON.fromJson(reader, Rectangle.PathingDataRectangle.class);
-                } catch (Throwable var6) {
+                } catch (Throwable readError) {
                     try {
                         reader.close();
-                    } catch (Throwable var5) {
-                        var6.addSuppressed(var5);
+                    } catch (Throwable closeError) {
+                        readError.addSuppressed(closeError);
                     }
 
-                    throw var6;
+                    throw readError;
                 }
 
                 reader.close();
                 if (this.pd == null || this.pd.initialPos == null || this.pd.targetPos == null || this.pd.currPos == null) {
-                    ChatUtils.error("SAVE FILE APPEARS CORRUPTED: missing required positions.", new Object[0]);
-                    ChatUtils.error("NOT starting fresh to protect your progress. Please fix or clear the save file.", new Object[0]);
-                    ChatUtils.error("Save file location: %s", new Object[]{file.getAbsolutePath()});
-                    ChatUtils.error("Disabling module to prevent data loss.", new Object[0]);
+                    ChatUtils.error("SAVE FILE APPEARS CORRUPTED: missing required positions.");
+                    ChatUtils.error("NOT starting fresh to protect your progress. Please fix or clear the save file.");
+                    ChatUtils.error("Save file location: %s", file.getAbsolutePath());
+                    ChatUtils.error("Disabling module to prevent data loss.");
                     this.pd = null;
                     this.disable();
                     return;
@@ -68,11 +68,11 @@ public class Rectangle extends AreaLoaderMode {
 
                 this.debugInfo("Loaded saved Rectangle successfully. Current position: " + this.pd.currPos.toShortString());
                 this.printRectangleEstimate();
-            } catch (Exception var7) {
-                ChatUtils.error("Failed to load saved Rectangle data: %s", new Object[]{var7.getMessage()});
-                ChatUtils.error("NOT starting fresh to protect your progress. Please check the save file.", new Object[0]);
-                ChatUtils.error("Save file location: %s", new Object[]{file.getAbsolutePath()});
-                Bep.LOG.error("Unexpected failure", var7);
+            } catch (Exception loadError) {
+                ChatUtils.error("Failed to load saved Rectangle data: %s", loadError.getMessage());
+                ChatUtils.error("NOT starting fresh to protect your progress. Please check the save file.");
+                ChatUtils.error("Save file location: %s", file.getAbsolutePath());
+                Bep.LOG.error("Unexpected failure", loadError);
                 this.pd = null;
                 this.disable();
                 return;
@@ -133,7 +133,7 @@ public class Rectangle extends AreaLoaderMode {
         long seconds = totalSeconds % 60L;
         this.debugInfo(
             "Completion will take an estimated %02d hours %02d minutes %02d seconds with boatfly at a speed of %.2f and a gap of %d chunks between paths.",
-            new Object[]{hours, minutes, seconds, speedBPS, this.searchArea.rowGap.get()}
+            hours, minutes, seconds, speedBPS, this.searchArea.rowGap.get()
         );
     }
 
@@ -181,9 +181,8 @@ public class Rectangle extends AreaLoaderMode {
                         if (this.nextWaypointTarget != null) {
                             this.debugInfo(
                                 "Rectangle: New waypoint at X=%d Z=%d (mainPath=%b, yaw=%.1f)",
-                                new Object[]{
-                                    this.nextWaypointTarget.getX(), this.nextWaypointTarget.getZ(), this.pd.mainPath, this.pd.yawDirection
-                                }
+                                                                    this.nextWaypointTarget.getX(), this.nextWaypointTarget.getZ(), this.pd.mainPath, this.pd.yawDirection
+                                
                             );
                             this.setBaritoneGoal(this.nextWaypointTarget);
                         }
@@ -194,7 +193,7 @@ public class Rectangle extends AreaLoaderMode {
                                 if (distToWaypoint < reachDist) {
                                     this.debugInfo(
                                         "Rectangle: Reached waypoint at X=%d Z=%d",
-                                        new Object[]{this.nextWaypointTarget.getX(), this.nextWaypointTarget.getZ()}
+                                        this.nextWaypointTarget.getX(), this.nextWaypointTarget.getZ()
                                     );
                                     if (this.pd.mainPath) {
                                         int rowEndX = this.pd.yawDirection == -90.0F
@@ -209,7 +208,7 @@ public class Rectangle extends AreaLoaderMode {
 
                                             this.pd.yawDirection = this.nextWaypointTarget.getZ() < this.pd.targetPos.getZ() ? 0.0F : 180.0F;
                                             this.pd.mainPath = false;
-                                            this.debugInfo("Rectangle: Reached row end, turning to yaw=%.1f", new Object[]{this.pd.yawDirection});
+                                            this.debugInfo("Rectangle: Reached row end, turning to yaw=%.1f", this.pd.yawDirection);
                                         }
                                     } else {
                                         int targetRowZ = this.pd.lastCompleteRowZ + (this.pd.yawDirection == 0.0F ? blockGap : -blockGap);
@@ -223,7 +222,7 @@ public class Rectangle extends AreaLoaderMode {
                                             this.pd.mainPath = true;
                                             this.debugInfo(
                                                 "Rectangle: Reached next row at Z=%d, turning to yaw=%.1f",
-                                                new Object[]{this.pd.lastCompleteRowZ, this.pd.yawDirection}
+                                                this.pd.lastCompleteRowZ, this.pd.yawDirection
                                             );
                                         }
                                     }
@@ -236,7 +235,7 @@ public class Rectangle extends AreaLoaderMode {
                                     if (this.nextWaypointTarget != null) {
                                         this.debugInfo(
                                             "Rectangle: Next waypoint at X=%d Z=%d",
-                                            new Object[]{this.nextWaypointTarget.getX(), this.nextWaypointTarget.getZ()}
+                                            this.nextWaypointTarget.getX(), this.nextWaypointTarget.getZ()
                                         );
                                         this.setBaritoneGoal(this.nextWaypointTarget);
                                     }

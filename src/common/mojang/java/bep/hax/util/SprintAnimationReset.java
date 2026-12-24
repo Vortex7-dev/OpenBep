@@ -34,7 +34,6 @@ import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.network.syncher.SynchedEntityData.DataValue;
@@ -213,7 +212,7 @@ public final class SprintAnimationReset {
                     this.reportReason = SprintAnimationReset.Reason.REENTRANT;
                     return SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
                 } else {
-                    ServerboundSwingPacket extra = new ServerboundSwingPacket(InteractionHand.MAIN_HAND);
+                    Object extra = BepCompat.swingPacket(InteractionHand.MAIN_HAND);
                     this.reportReason = this.state.begin(outbound, attack, extra, conditions);
                     if (this.reportReason != SprintAnimationReset.Reason.READY) {
                         return SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
@@ -223,21 +222,21 @@ public final class SprintAnimationReset {
                         ClientLevel attackingLevel = this.level;
                         this.sending = attempt;
 
-                        boolean var9;
+                        boolean continued;
                         try {
-                            outbound.send(extra);
+                            BepCompat.sendExtra(outbound, extra);
                             this.sync();
                             boolean sameContext = MeteorClient.mc.player == attackingPlayer
                                 && MeteorClient.mc.level == attackingLevel
                                 && MeteorClient.mc.getConnection() != null
                                 && MeteorClient.mc.getConnection().getConnection() == outbound;
                             this.reportReason = this.state.finishExtra(attempt, sameContext, attackingPlayer::resetOnlyAttackStrengthTicker);
-                            var9 = SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
+                            continued = SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
                         } finally {
                             this.sending = null;
                         }
 
-                        return var9;
+                        return continued;
                     }
                 }
             }
@@ -439,9 +438,14 @@ public final class SprintAnimationReset {
     private static SprintAnimationReset.Token token(Packet<?> packet) {
         if (isAttack(packet)) {
             return SprintAnimationReset.Token.A;
-        } else if (packet instanceof ServerboundSwingPacket swing) {
-            return swing.getHand() == InteractionHand.MAIN_HAND ? SprintAnimationReset.Token.M : SprintAnimationReset.Token.O;
-        } else if (packet instanceof ServerboundMovePlayerPacket) {
+        }
+
+        InteractionHand swingHand = BepCompat.swingHand(packet);
+        if (swingHand != null) {
+            return swingHand == InteractionHand.MAIN_HAND ? SprintAnimationReset.Token.M : SprintAnimationReset.Token.O;
+        }
+
+        if (packet instanceof ServerboundMovePlayerPacket) {
             return SprintAnimationReset.Token.F;
         } else if (packet instanceof ServerboundClientTickEndPacket) {
             return SprintAnimationReset.Token.E;

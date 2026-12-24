@@ -32,7 +32,7 @@ public abstract class AbstractBoatMixin {
         }
 
         if (this.bephax$mountFly == null || !this.bephax$mountFly.driveBoat(boat)) {
-            original.call(new Object[]{boat, type, delta});
+            original.call(boat, type, delta);
         }
     }
 
@@ -45,9 +45,9 @@ public abstract class AbstractBoatMixin {
     )
     private void bephax$mountFlyNoPaddles(AbstractBoatEntity boat, boolean left, boolean right, Operation<Void> original) {
         if (MountFly.stillsPaddles()) {
-            original.call(new Object[]{boat, false, false});
+            original.call(boat, false, false);
         } else {
-            original.call(new Object[]{boat, left, right});
+            original.call(boat, left, right);
         }
     }
 }

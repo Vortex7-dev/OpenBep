@@ -493,26 +493,26 @@ public final class BepPaint {
                     rect(s, x + w - line, y, line, h, t.divider);
             }
         } else {
-            byte var10000;
+            byte cornerCode;
             if (st.geo.tabMargin > 0.0) {
-                var10000 = 15;
+                cornerCode = 15;
             } else {
                 switch (anchor) {
                     case Top:
-                        var10000 = 12;
+                        cornerCode = 12;
                         break;
                     case Bottom:
-                        var10000 = 3;
+                        cornerCode = 3;
                         break;
                     case Left:
-                        var10000 = 10;
+                        cornerCode = 10;
                         break;
                     default:
                         throw new MatchException(null, null);
                 }
             }
 
-            int corners = var10000;
+            int corners = cornerCode;
             popup(s, t, x, y, w, h, radius, line, corners);
         }
     }

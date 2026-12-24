@@ -18,7 +18,6 @@ import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 
@@ -105,7 +104,7 @@ public final class AttackCooldownTracker {
     }
 
     static boolean resetsCharge(Packet<?> packet) {
-        if (isAttack(packet) || packet instanceof ServerboundSwingPacket) {
+        if (isAttack(packet) || BepCompat.isSwingPacket(packet)) {
             return true;
         } else {
             return packet instanceof ServerboundPlayerActionPacket action ? resetsCharge(action.getAction(), action.getDirection()) : false;
@@ -113,7 +112,7 @@ public final class AttackCooldownTracker {
     }
 
     static boolean spendsServerCharge(Packet<?> packet) {
-        return isAttack(packet) || packet instanceof ServerboundSwingPacket || packet instanceof ServerboundPlayerActionPacket action && action.getAction() == Action.STAB;
+        return isAttack(packet) || BepCompat.isSwingPacket(packet) || packet instanceof ServerboundPlayerActionPacket action && action.getAction() == Action.STAB;
     }
 
     private static boolean isAttack(Packet<?> packet) {

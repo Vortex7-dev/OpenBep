@@ -1,9 +1,9 @@
 package bep.hax.modules;
 
-import baritone.api.BaritoneAPI;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.mixin.accessor.FireworkRocketEntityAccessor;
+import bep.hax.util.BaritoneFlight;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.GrimFireworkCharge;
 import bep.hax.util.Lang;
@@ -45,7 +45,6 @@ import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 
 public class RocketBoost extends Module {
-    private static final boolean BARITONE = baritonePresent();
     private static final double GRIM_FIREWORK_LIMIT = 1.7;
     private static final double ANTI_TICK_SKIPPING = 0.05;
     private static final double MAX_PLAUSIBLE_MOVEMENT = 40.0;
@@ -194,15 +193,6 @@ public class RocketBoost extends Module {
     private double appliedSpeed = 0.0;
     private double appliedOffAim = 0.0;
     private boolean syncedToBaritone = false;
-
-    private static boolean baritonePresent() {
-        try {
-            Class.forName("baritone.api.BaritoneAPI");
-            return true;
-        } catch (Throwable var1) {
-            return false;
-        }
-    }
 
     public RocketBoost() {
         super(
@@ -354,7 +344,7 @@ public class RocketBoost extends Module {
 
         boolean wanted = this.rocketWantedTicks > 0;
         if (wanted && --this.rocketWantedTicks == 0) {
-            this.warning("Chest swap: the rocket was not lit - no swap could go out for %d ticks. Light it again.", new Object[]{60});
+            this.warning("Chest swap: the rocket was not lit - no swap could go out for %d ticks. Light it again.", 60);
         }
 
         boolean impulse = this.motionSample != null && this.motionSample.changed(this.mc.player, this.mc.player.getDeltaMovement());
@@ -390,7 +380,7 @@ public class RocketBoost extends Module {
                     TridentFly tridentFly = (TridentFly)modules.get(TridentFly.class);
                     if (tridentFly != null && tridentFly.isActive()) {
                         return true;
-                    } else if (this.baritoneFlying()) {
+                    } else if (BaritoneFlight.isFlying()) {
                         return true;
                     } else {
                         ElytraBounce bounce = (ElytraBounce)modules.get(ElytraBounce.class);
@@ -495,8 +485,7 @@ public class RocketBoost extends Module {
                 if (this.appliedInWindow > 0) {
                     this.info(
                         "(highlight)%.0f(default) km/h / %.0f b/s (%.2f b/t) - boosting %d/%d ticks at %.2f, %.1f deg off aim (yaw budget %.0f, pitch %s), limited by %s%s",
-                        new Object[]{
-                            bpt * 72.0,
+                                                    bpt * 72.0,
                             bpt * 20.0,
                             bpt,
                             this.appliedInWindow,
@@ -507,14 +496,14 @@ public class RocketBoost extends Module {
                             this.pitchAlignment() >= 90.0 ? "free" : String.format("%.0f", this.pitchAlignment()),
                             this.limiter,
                             this.syncedToBaritone ? " - straightened onto Baritone's line" : ""
-                        }
+                        
                     );
                 } else {
-                    this.info("(highlight)%.0f(default) km/h / %.0f b/s (%.2f b/t) - idle: %s", new Object[]{bpt * 72.0, bpt * 20.0, bpt, this.state});
+                    this.info("(highlight)%.0f(default) km/h / %.0f b/s (%.2f b/t) - idle: %s", bpt * 72.0, bpt * 20.0, bpt, this.state);
                 }
 
                 if (this.glideSwap.isEngaged()) {
-                    this.info("chest swap %s | %s", new Object[]{this.glideSwap.stats(), this.glideSwap.telemetry()});
+                    this.info("chest swap %s | %s", this.glideSwap.stats(), this.glideSwap.telemetry());
                 }
 
                 this.debugTicks = 0;
@@ -581,7 +570,7 @@ public class RocketBoost extends Module {
                                 return this.note("vanilla is faster on this heading");
                             } else {
                                 this.state = "boosting";
-                                this.syncedToBaritone = (Boolean)this.baritoneSync.get() && this.baritoneFlying();
+                                this.syncedToBaritone = (Boolean)this.baritoneSync.get() && BaritoneFlight.isFlying();
                                 this.appliedSpeed = velocity.length();
                                 this.appliedOffAim = Math.toDegrees(
                                     Math.acos(Mth.clamp(velocity.dot(look) / Math.max(this.appliedSpeed, 1.0E-9), -1.0, 1.0))
@@ -707,7 +696,7 @@ public class RocketBoost extends Module {
         } else if (this.travellingTicks > 0) {
             return true;
         } else {
-            return this.baritoneSync.get() && this.baritoneFlying()
+            return this.baritoneSync.get() && BaritoneFlight.isFlying()
                 ? true
                 : this.mc.options.keyUp.isDown()
                     || this.mc.options.keyDown.isDown()
@@ -730,28 +719,16 @@ public class RocketBoost extends Module {
         this.travellingTicks = 3;
     }
 
-    private boolean baritoneFlying() {
-        if (!BARITONE) {
-            return false;
-        } else {
-            try {
-                return BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess().isActive();
-            } catch (Throwable var2) {
-                return false;
-            }
-        }
-    }
-
     private double effectiveAlignment() {
         if (this.headingPinnedTicks > 0) {
             return 0.0;
         } else {
-            return this.baritoneSync.get() && this.baritoneFlying() ? 0.0 : (Double)this.alignment.get();
+            return this.baritoneSync.get() && BaritoneFlight.isFlying() ? 0.0 : (Double)this.alignment.get();
         }
     }
 
     private double pitchAlignment() {
-        if ((Boolean)this.baritoneSync.get() && this.baritoneFlying()) {
+        if ((Boolean)this.baritoneSync.get() && BaritoneFlight.isFlying()) {
             return 0.0;
         } else {
             return this.pitchFreeTicks > 0 ? 90.0 : (Double)this.alignment.get();

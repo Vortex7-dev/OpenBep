@@ -17,7 +17,7 @@ public abstract class EntityRendererNametagMixin {
     }
 
     @Shadow
-    protected abstract boolean hasLabel(Entity var1, double var2);
+    protected abstract boolean hasLabel(Entity entity, double distance);
 
     @Redirect(
         method = {"updateRenderState"},

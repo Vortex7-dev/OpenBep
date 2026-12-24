@@ -1,6 +1,6 @@
 package bep.hax.managers;
 
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
+import bep.hax.util.BepCompat;
 import bep.hax.util.InventoryManager;
 import java.util.function.BooleanSupplier;
 import meteordevelopment.meteorclient.MeteorClient;
@@ -98,7 +98,7 @@ public class SwapManager {
                         return false;
                     }
                 } else if (visible) {
-                    ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).setSelectedSlot(slot);
+                    MeteorClient.mc.player.getInventory().setSelectedSlot(slot);
                 }
 
                 if (this.owner == null) {
@@ -262,19 +262,19 @@ public class SwapManager {
         } else if (this.inv.getServerSlot() != slot) {
             this.bouncing = true;
 
-            boolean var4;
+            boolean borrowed;
             try {
                 if (this.inv.setSlotForced(slot)) {
                     this.lentSlot = slot;
                     return this.actAsHeld(slot, action);
                 }
 
-                var4 = false;
+                borrowed = false;
             } finally {
                 this.bouncing = false;
             }
 
-            return var4;
+            return borrowed;
         } else {
             return this.actAsHeld(slot, action);
         }
@@ -323,21 +323,21 @@ public class SwapManager {
 
     public boolean actAsHeld(int slot, BooleanSupplier action) {
         if (MeteorClient.mc.player != null && MeteorClient.mc.isOnThread() && PlayerInventory.isValidHotbarIndex(slot) && this.inv.getServerSlot() == slot) {
-            PlayerInventoryAccessor inventory = (PlayerInventoryAccessor)MeteorClient.mc.player.getInventory();
-            int visible = inventory.getSelectedSlot();
+            PlayerInventory inventory = MeteorClient.mc.player.getInventory();
+            int visible = BepCompat.selectedSlot(inventory);
             boolean outer = this.actingAsHeld;
             this.actingAsHeld = true;
 
-            boolean var6;
+            boolean held;
             try {
                 inventory.setSelectedSlot(slot);
-                var6 = action.getAsBoolean();
+                held = action.getAsBoolean();
             } finally {
                 inventory.setSelectedSlot(visible);
                 this.actingAsHeld = outer;
             }
 
-            return var6;
+            return held;
         } else {
             return false;
         }
@@ -408,7 +408,7 @@ public class SwapManager {
                 && !(event.packet instanceof PlayerInteractBlockC2SPacket)
                 && !(event.packet instanceof ClientCommandC2SPacket)) {
                 if (event.packet instanceof PlayerActionC2SPacket packet
-                    && (packet.getAction() == Action.RELEASE_USE_ITEM || packet.getAction() == Action.STAB)) {
+                    && (packet.getAction() == Action.RELEASE_USE_ITEM || BepCompat.stabAction(packet.getAction()))) {
                     this.actionConflict = true;
                     this.foreignConflict = true;
                 } else if (event.packet instanceof TeleportConfirmC2SPacket) {
@@ -644,23 +644,23 @@ public class SwapManager {
         int before = this.inv.getServerSlot();
         this.bouncing = true;
 
-        boolean var4;
+        boolean swapped;
         try {
             if (this.inv.setSlotForced(slot)) {
                 if (visible) {
-                    ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).setSelectedSlot(slot);
+                    MeteorClient.mc.player.getInventory().setSelectedSlot(slot);
                 }
 
                 return true;
             }
 
             this.oweReturn(before, false);
-            var4 = false;
+            swapped = false;
         } finally {
             this.bouncing = false;
         }
 
-        return var4;
+        return swapped;
     }
 
     private void oweReturn(int slot, boolean visible) {
@@ -700,7 +700,7 @@ public class SwapManager {
     }
 
     private int clientSlot() {
-        return ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot();
+        return BepCompat.selectedSlot(MeteorClient.mc.player.getInventory());
     }
 
     public static final class Priority {

@@ -11,7 +11,7 @@ public class LogUtil {
     }
 
     public static void info(String msg, String module) {
-        Bep.LOG.info("{}{} {}", new Object[]{MsgUtil.getRawPrefix(), MsgUtil.getRawPrefix(module), msg});
+        Bep.LOG.info("{}{} {}", MsgUtil.getRawPrefix(), MsgUtil.getRawPrefix(module), msg);
     }
 
     public static void warn(String msg) {
@@ -19,7 +19,7 @@ public class LogUtil {
     }
 
     public static void warn(String msg, String module) {
-        Bep.LOG.warn("{}{} {}", new Object[]{MsgUtil.getRawPrefix(), MsgUtil.getRawPrefix(module), msg});
+        Bep.LOG.warn("{}{} {}", MsgUtil.getRawPrefix(), MsgUtil.getRawPrefix(module), msg);
     }
 
     public static void error(String msg) {
@@ -27,6 +27,6 @@ public class LogUtil {
     }
 
     public static void error(String msg, String module) {
-        Bep.LOG.error("{}{} {}", new Object[]{MsgUtil.getRawPrefix(), MsgUtil.getRawPrefix(module), msg});
+        Bep.LOG.error("{}{} {}", MsgUtil.getRawPrefix(), MsgUtil.getRawPrefix(module), msg);
     }
 }

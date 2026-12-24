@@ -330,7 +330,7 @@ public class AutoBreed extends Module {
                 this.settleTicks = 0;
                 this.engageTicks = 0;
                 if (BepSettings.debug()) {
-                    this.info("Targeting %s.", new Object[]{this.name(picked)});
+                    this.info("Targeting %s.", this.name(picked));
                 }
             }
         }
@@ -403,7 +403,7 @@ public class AutoBreed extends Module {
                             this.confirmWaited = 0;
                             this.delay = (Integer)this.feedDelay.get();
                             if (BepSettings.debug()) {
-                                this.info("Fed %s with %s.", new Object[]{this.name(mob), food.getName().getString()});
+                                this.info("Fed %s with %s.", this.name(mob), food.getName().getString());
                             }
                         }
                     }
@@ -444,7 +444,7 @@ public class AutoBreed extends Module {
                     default -> 6000L;
                 };
                 if (BepSettings.debug()) {
-                    this.info("%s refused the food (attempt %d).", new Object[]{this.name(mob), entry.failures});
+                    this.info("%s refused the food (attempt %d).", this.name(mob), entry.failures);
                 }
 
                 this.endCycle();
@@ -725,14 +725,13 @@ public class AutoBreed extends Module {
             boolean found = false;
             Mutable pos = new Mutable();
 
-            label42:
             for (int y = 0; y < 3 && !found; y++) {
-                for (int x = -7; x <= 7; x++) {
+                for (int x = -7; x <= 7 && !found; x++) {
                     for (int z = -7; z <= 7; z++) {
                         pos.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
                         if (this.mc.world.getBlockState(pos).isOf(Blocks.BAMBOO)) {
                             found = true;
-                            break label42;
+                            break;
                         }
                     }
                 }
@@ -790,7 +789,7 @@ public class AutoBreed extends Module {
                 entry.loveUntil = this.tick + 600L;
                 entry.failures = 0;
                 if (BepSettings.debug()) {
-                    this.info("%s is in love.", new Object[]{this.name(mob)});
+                    this.info("%s is in love.", this.name(mob));
                 }
             }
         }
@@ -835,7 +834,7 @@ public class AutoBreed extends Module {
                 entry.loveUntil = 0L;
                 entry.readyAt = this.tick + 6000L;
                 if (BepSettings.debug()) {
-                    this.info("%s bred - parked for 5 minutes.", new Object[]{this.name(parents.get(i))});
+                    this.info("%s bred - parked for 5 minutes.", this.name(parents.get(i)));
                 }
             }
         }
@@ -880,7 +879,7 @@ public class AutoBreed extends Module {
             Long last = this.notified.get(key);
             if (last == null || this.tick - last >= 200L) {
                 this.notified.put(key, this.tick);
-                this.warning(message, new Object[0]);
+                this.warning(message);
             }
         }
     }

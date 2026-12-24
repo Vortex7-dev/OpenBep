@@ -248,7 +248,7 @@ public class AreaLoader extends Module {
 
             this.mode().clear();
             if (wasActive) {
-                this.info("Module was disabled. Activate it again to start fresh.", new Object[0]);
+                this.info("Module was disabled. Activate it again to start fresh.");
             }
         };
         WButton clearAll = (WButton)list.add(theme.button("Clear All")).widget();
@@ -260,7 +260,7 @@ public class AreaLoader extends Module {
 
             this.mode().clearAll();
             if (wasActive) {
-                this.info("Module was disabled. Activate it again to start fresh with any mode.", new Object[0]);
+                this.info("Module was disabled. Activate it again to start fresh with any mode.");
             }
         };
         list.add(theme.horizontalSeparator()).expandX();

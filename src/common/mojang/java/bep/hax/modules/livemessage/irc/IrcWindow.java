@@ -4,6 +4,7 @@ import bep.hax.modules.livemessage.LiveMessage;
 import bep.hax.modules.livemessage.gui.GuiUtil;
 import bep.hax.modules.livemessage.gui.LiveWindow;
 import bep.hax.modules.livemessage.gui.LivemessageGui;
+import bep.hax.util.BepCompat;
 import bep.hax.util.Lang;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +18,6 @@ import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
-import org.lwjgl.glfw.GLFW;
 
 public class IrcWindow extends LiveWindow {
     private static IrcWindow instance;
@@ -103,7 +103,7 @@ public class IrcWindow extends LiveWindow {
                     }
                 }
 
-                LiveMessage.LOG.debug("IrcWindow scroll: pos={}, size={}, auto={}", new Object[]{this.chatScrollPosition, this.messages.size(), wasAtBottom});
+                LiveMessage.LOG.debug("IrcWindow scroll: pos={}, size={}, auto={}", this.chatScrollPosition, this.messages.size(), wasAtBottom);
             }
         });
         this.ircClient.setOnUserListUpdate(userList -> {
@@ -358,7 +358,7 @@ public class IrcWindow extends LiveWindow {
     public void mouseWheel(int mWheelState) {
         int userListX = this.w - 120 - 5;
         boolean inUserList = this.lastMouseX > this.x + userListX && this.lastMouseX < this.x + this.w - 5;
-        boolean shift = GLFW.glfwGetKey(this.mc.getWindow().handle(), 340) == 1;
+        boolean shift = BepCompat.isKeyDown(this.mc, 340);
         int scrollAmount = shift ? 10 : 1;
         if (inUserList) {
             int maxUserScroll = this.getMaxUserScroll();
@@ -578,8 +578,8 @@ public class IrcWindow extends LiveWindow {
     }
 
     private void executeModOption(String option, IrcUser user) {
-        String var3 = option.toLowerCase();
-        switch (var3) {
+        String lowerOption = option.toLowerCase();
+        switch (lowerOption) {
             case "kick":
                 this.ircClient.sendCommand("KICK " + this.ircClient.getChannel() + " " + user.getNickname() + " :Kicked");
                 break;

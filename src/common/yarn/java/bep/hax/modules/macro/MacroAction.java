@@ -1,5 +1,6 @@
 package bep.hax.modules.macro;
 
+import bep.hax.util.BepCompat;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
@@ -162,7 +163,7 @@ public class MacroAction {
 
     @Nullable
     static Vec3d entityRayHit(Box box, Vec3d eye, double reach, float yaw, float pitch) {
-        if (!eye.isFinite() || !Double.isFinite(reach) || reach <= 0.0 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) {
+        if (!BepCompat.isFinite(eye) || !Double.isFinite(reach) || reach <= 0.0 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) {
             return null;
         } else if (box.contains(eye)) {
             return eye;

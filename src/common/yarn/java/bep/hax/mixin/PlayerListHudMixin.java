@@ -131,7 +131,7 @@ public class PlayerListHudMixin {
                 alpha = BetterTabConfigHolder.applyFadeAlpha(alpha);
             }
 
-            original.call(new Object[]{context, texture, x, y, size, hasHatLayer, hasJacketLayer, alpha});
+            original.call(context, texture, x, y, size, hasHatLayer, hasJacketLayer, alpha);
         }
     }
 
@@ -147,7 +147,7 @@ public class PlayerListHudMixin {
             color = BetterTabConfigHolder.applyFadeAlpha(color);
         }
 
-        original.call(new Object[]{context, x1, y1, x2, y2, color});
+        original.call(context, x1, y1, x2, y2, color);
     }
 
     @WrapOperation(
@@ -164,9 +164,9 @@ public class PlayerListHudMixin {
 
         if (bephax$customFontActive()) {
             TabFontRenderer.get().submit(text, x, y, color);
-            original.call(new Object[]{context, textRenderer, text, x, y, color & 16777215 | 16777216});
+            original.call(context, textRenderer, text, x, y, color & 16777215 | 16777216);
         } else {
-            original.call(new Object[]{context, textRenderer, text, x, y, color});
+            original.call(context, textRenderer, text, x, y, color);
         }
     }
 
@@ -184,9 +184,9 @@ public class PlayerListHudMixin {
 
         if (bephax$customFontActive()) {
             TabFontRenderer.get().submit(text.asOrderedText(), x, y, color);
-            original.call(new Object[]{context, textRenderer, text, x, y, color & 16777215 | 16777216});
+            original.call(context, textRenderer, text, x, y, color & 16777215 | 16777216);
         } else {
-            original.call(new Object[]{context, textRenderer, text, x, y, color});
+            original.call(context, textRenderer, text, x, y, color);
         }
     }
 
@@ -201,7 +201,7 @@ public class PlayerListHudMixin {
         if (BetterTabConfigHolder.isFadeActive()) {
             context.drawGuiTexture(pipeline, sprite, x, y, width, height, BetterTabConfigHolder.applyFadeAlpha(-1));
         } else {
-            original.call(new Object[]{context, pipeline, sprite, x, y, width, height});
+            original.call(context, pipeline, sprite, x, y, width, height);
         }
     }
 
@@ -217,7 +217,7 @@ public class PlayerListHudMixin {
             color = BetterTabConfigHolder.applyFadeAlpha(color);
         }
 
-        original.call(new Object[]{context, textRenderer, text, x, y, color});
+        original.call(context, textRenderer, text, x, y, color);
     }
 
     @WrapOperation(
@@ -228,7 +228,7 @@ public class PlayerListHudMixin {
         )}
     )
     private int bephax$visitableWidthWithCustomFont(TextRenderer textRenderer, StringVisitable text, Operation<Integer> original) {
-        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : (Integer)original.call(new Object[]{textRenderer, text});
+        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : (Integer)original.call(textRenderer, text);
     }
 
     @WrapOperation(
@@ -239,7 +239,7 @@ public class PlayerListHudMixin {
         )}
     )
     private int bephax$orderedWidthWithCustomFont(TextRenderer textRenderer, OrderedText text, Operation<Integer> original) {
-        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : (Integer)original.call(new Object[]{textRenderer, text});
+        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : (Integer)original.call(textRenderer, text);
     }
 
     @WrapOperation(
@@ -250,7 +250,7 @@ public class PlayerListHudMixin {
         )}
     )
     private int bephax$stringWidthWithCustomFont(TextRenderer textRenderer, String text, Operation<Integer> original) {
-        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : (Integer)original.call(new Object[]{textRenderer, text});
+        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : (Integer)original.call(textRenderer, text);
     }
 
     @ModifyConstant(

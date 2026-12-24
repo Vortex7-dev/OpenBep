@@ -1,6 +1,7 @@
 package bep.hax.modules;
 
 import bep.hax.Bep;
+import bep.hax.util.ScreenHandlerGuard;
 import bep.hax.modules.chesttracker.ChestTrackerModule;
 import bep.hax.modules.chesttracker.TrackedContainer;
 import java.util.ArrayList;
@@ -26,14 +27,6 @@ import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.ItemFrameEntity;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.Generic3x3ContainerScreenHandler;
-import net.minecraft.screen.AbstractFurnaceScreenHandler;
-import net.minecraft.screen.HopperScreenHandler;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.screen.HorseScreenHandler;
-import net.minecraft.screen.ShulkerBoxScreenHandler;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -41,7 +34,6 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.world.ClientWorld;
-import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.registry.Registries;
 import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.ColorSetting;
@@ -321,23 +313,23 @@ public class ItemSearchBar extends Module {
             this.updateMatchingFrames();
             if ((Boolean)this.chestTrackerIntegration.get() && ((Keybind)this.clickToSearchKey.get()).isSet()) {
                 if (this.mc.currentScreen != null && this.mc.currentScreen instanceof HandledScreen<?> screen) {
-                    boolean var7 = ((Keybind)this.clickToSearchKey.get()).isPressed();
+                    boolean keyPressed = ((Keybind)this.clickToSearchKey.get()).isPressed();
                     Slot hoveredSlot = ((HandledScreenAccessor)screen).meteor$getFocusedSlot();
                     ItemStack hoveredStack = hoveredSlot != null && hoveredSlot.hasStack() ? hoveredSlot.getStack() : null;
                     if (hoveredStack != null) {
-                        if (var7 && !this.middleMousePressed) {
+                        if (keyPressed && !this.middleMousePressed) {
                             this.middleMousePressed = true;
                             this.lastHoveredItem = hoveredStack;
-                        } else if (!var7 && this.middleMousePressed && this.lastHoveredItem != null) {
+                        } else if (!keyPressed && this.middleMousePressed && this.lastHoveredItem != null) {
                             this.middleMousePressed = false;
                             String itemName = this.lastHoveredItem.getName().getString();
                             this.updateSearchQuery(itemName);
-                            this.info("Searching for: %s", new Object[]{itemName});
+                            this.info("Searching for: %s", itemName);
                             this.lastHoveredItem = null;
                         }
                     }
 
-                    if (!var7) {
+                    if (!keyPressed) {
                         this.middleMousePressed = false;
                     }
                 } else {
@@ -347,24 +339,6 @@ public class ItemSearchBar extends Module {
         } else {
             this.invalidateCache();
             this.frameLevel = null;
-        }
-    }
-
-    private boolean shouldIgnoreCurrentScreenHandler(ClientPlayerEntity player) {
-        if (this.mc.currentScreen == null) {
-            return true;
-        } else if (player.currentScreenHandler == null) {
-            return true;
-        } else {
-            ScreenHandler handler = player.currentScreenHandler;
-            return handler instanceof PlayerScreenHandler
-                ? !(Boolean)this.ownInventory.get()
-                : !(handler instanceof AbstractFurnaceScreenHandler)
-                    && !(handler instanceof GenericContainerScreenHandler)
-                    && !(handler instanceof Generic3x3ContainerScreenHandler)
-                    && !(handler instanceof ShulkerBoxScreenHandler)
-                    && !(handler instanceof HopperScreenHandler)
-                    && !(handler instanceof HorseScreenHandler);
         }
     }
 
@@ -441,19 +415,19 @@ public class ItemSearchBar extends Module {
                 chestTracker.searchItem(searchItem);
                 if (searchItem != null) {
                     String itemDisplayName = searchItem.getDefaultStack().getName().getString();
-                    this.info("ChestTracker: Searching for \u00a7e%s", new Object[]{itemDisplayName});
+                    this.info("ChestTracker: Searching for \u00a7e%s", itemDisplayName);
                     List<TrackedContainer> results = chestTracker.getSharedData().searchItem(searchItem);
                     if (!results.isEmpty()) {
                         Item finalSearchItem = searchItem;
                         int totalCount = results.stream().mapToInt(c -> c.getItemCount(Registries.ITEM.getId(finalSearchItem).toString())).sum();
-                        this.info("Found \u00a7a%s\u00a7r items in \u00a7e%s\u00a7r containers", new Object[]{totalCount, results.size()});
+                        this.info("Found \u00a7a%s\u00a7r items in \u00a7e%s\u00a7r containers", totalCount, results.size());
                     }
                 } else {
-                    this.info("ChestTracker: No item found matching \"%s\"", new Object[]{query});
+                    this.info("ChestTracker: No item found matching \"%s\"", query);
                 }
             } else {
                 chestTracker.searchItem(null);
-                this.info("ChestTracker search cleared", new Object[0]);
+                this.info("ChestTracker search cleared");
             }
         }
     }
@@ -481,7 +455,7 @@ public class ItemSearchBar extends Module {
     public boolean shouldHighlightSlot(ItemStack stack) {
         if (this.mc.player == null) {
             return false;
-        } else if (!stack.isEmpty() && !this.shouldIgnoreCurrentScreenHandler(this.mc.player)) {
+        } else if (!stack.isEmpty() && !ScreenHandlerGuard.shouldIgnore(this.mc, this.mc.player, (Boolean)this.ownInventory.get())) {
             String query = !this.currentSearchQuery.isEmpty() ? this.currentSearchQuery.trim() : ((String)this.searchQuery.get()).trim();
             if (query.isEmpty()) {
                 return false;

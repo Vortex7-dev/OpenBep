@@ -47,7 +47,7 @@ public final class NewChunkUtils {
             Blocks.CRIMSON_NYLIUM,
             Blocks.WARPED_NYLIUM,
             Blocks.NETHER_GOLD_ORE,
-            Blocks.IRON_CHAIN
+            BepCompat.chain()
         }
     );
     private static final Method BIOME_SCAN = resolveScan("scanNewChunkBiomePalette", "checkNewChunkBiomePalette", WorldChunk.class, boolean.class);
@@ -103,7 +103,7 @@ public final class NewChunkUtils {
                         default -> false;
                     };
                 }
-            } catch (Throwable var5) {
+            } catch (Throwable ignored) {
                 return false;
             }
         } else {
@@ -135,7 +135,7 @@ public final class NewChunkUtils {
                 Method method = PaletteNewChunks.class.getDeclaredMethod(name, parameters);
                 method.setAccessible(true);
                 return method;
-            } catch (Throwable var8) {
+            } catch (Throwable ignored) {
             }
         }
 

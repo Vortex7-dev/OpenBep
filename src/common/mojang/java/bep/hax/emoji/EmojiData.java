@@ -41,7 +41,7 @@ public final class EmojiData {
 
     private static IntSet loadCodepoints() {
         try {
-            IntOpenHashSet var10;
+            IntOpenHashSet codepoints;
             try (InputStream in = EmojiData.class.getResourceAsStream("/assets/bephax/emoji/codepoints.json")) {
                 if (in == null) {
                     Bep.LOG.warn("[Emoji] codepoints.json not found");
@@ -57,19 +57,19 @@ public final class EmojiData {
                     }
                 }
 
-                var10 = set;
+                codepoints = set;
             }
 
-            return var10;
-        } catch (Exception var8) {
-            Bep.LOG.error("[Emoji] failed to load codepoints.json", var8);
+            return codepoints;
+        } catch (Exception codepointError) {
+            Bep.LOG.error("[Emoji] failed to load codepoints.json", codepointError);
             return new IntOpenHashSet();
         }
     }
 
     private static Map<String, String> load() {
         try {
-            Map var3;
+            Map shortcodes;
             try (InputStream in = EmojiData.class.getResourceAsStream("/assets/bephax/emoji/shortcodes.json")) {
                 if (in == null) {
                     Bep.LOG.warn("[Emoji] shortcodes.json not found");
@@ -78,12 +78,12 @@ public final class EmojiData {
 
                 Type type = (new TypeToken<Map<String, String>>() {}).getType();
                 Map<String, String> map = (Map<String, String>)new Gson().fromJson(new InputStreamReader(in, StandardCharsets.UTF_8), type);
-                var3 = map != null ? map : Collections.emptyMap();
+                shortcodes = map != null ? map : Collections.emptyMap();
             }
 
-            return var3;
-        } catch (Exception var6) {
-            Bep.LOG.error("[Emoji] failed to load shortcodes.json", var6);
+            return shortcodes;
+        } catch (Exception shortcodeError) {
+            Bep.LOG.error("[Emoji] failed to load shortcodes.json", shortcodeError);
             return Collections.emptyMap();
         }
     }

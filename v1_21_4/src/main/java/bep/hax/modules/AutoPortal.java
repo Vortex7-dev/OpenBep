@@ -118,10 +118,10 @@ public class AutoPortal extends Module {
             }
 
             if (obsidianCount < 10) {
-                this.error("Not enough obsidian in the hotbar to build the portal (need at least 10)!", new Object[0]);
+                this.error("Not enough obsidian in the hotbar to build the portal (need at least 10)!");
                 this.toggle();
             } else if (this.findFlintAndSteel() == -1) {
-                this.error("No flint and steel in the hotbar to light the portal!", new Object[0]);
+                this.error("No flint and steel in the hotbar to light the portal!");
                 this.toggle();
             } else {
                 this.portalBlocks.clear();
@@ -170,7 +170,7 @@ public class AutoPortal extends Module {
                 }
 
                 if (obsidianCheck >= checkPositions.size()) {
-                    this.error("A portal already exists here!", new Object[0]);
+                    this.error("A portal already exists here!");
                     this.toggle();
                 } else {
                     this.portalBlocks.add(base.offset(right, 1));
@@ -256,7 +256,7 @@ public class AutoPortal extends Module {
                         }
                     }
                 } else {
-                    this.error("Cannot clear portal obstruction at %s.", new Object[]{this.breakingPos.toShortString()});
+                    this.error("Cannot clear portal obstruction at %s.", this.breakingPos.toShortString());
                     this.toggle();
                 }
             } else {
@@ -287,7 +287,7 @@ public class AutoPortal extends Module {
                             this.stuckTicks = 0;
                             this.tryFinishPortal();
                         } else if (++this.stuckTicks >= STUCK_TIMEOUT_TICKS) {
-                            this.error("AutoPortal: no progress for 10 s, giving up.", new Object[0]);
+                            this.error("AutoPortal: no progress for 10 s, giving up.");
                             this.toggle();
                             return;
                         } else {
@@ -297,7 +297,7 @@ public class AutoPortal extends Module {
                                     if (!this.placeCooldown.containsKey(pos)) {
                                         if (!this.mc.world.getBlockState(pos).isReplaceable()) {
                                             if (this.breakAttempts.merge(pos, 1, Integer::sum) > 3) {
-                                                this.error("Portal obstruction at %s keeps returning.", new Object[]{pos.toShortString()});
+                                                this.error("Portal obstruction at %s keeps returning.", pos.toShortString());
                                                 this.toggle();
                                                 return;
                                             }
@@ -386,24 +386,24 @@ public class AutoPortal extends Module {
             }
         }
 
-        this.error("Ran out of obsidian!", new Object[0]);
+        this.error("Ran out of obsidian!");
         this.toggle();
         return false;
     }
 
     private void tryFinishPortal() {
         if (this.isPortalLit()) {
-            this.info("Portal complete. AutoPortal disabled.", new Object[0]);
+            this.info("Portal complete. AutoPortal disabled.");
             this.toggle();
         } else if (this.lightCooldown > 0) {
             this.lightCooldown--;
         } else if (this.lightAttempts >= 10) {
-            this.error("Failed to light the portal (interior may be obstructed).", new Object[0]);
+            this.error("Failed to light the portal (interior may be obstructed).");
             this.toggle();
         } else {
             int slot = this.findFlintAndSteel();
             if (slot == -1) {
-                this.error("No flint and steel in the hotbar to light the portal!", new Object[0]);
+                this.error("No flint and steel in the hotbar to light the portal!");
                 this.toggle();
             } else {
                 BlockHitResult hit = this.findIgnitionHit();

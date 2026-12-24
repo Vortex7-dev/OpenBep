@@ -26,15 +26,15 @@ public class ChestTrackerCommand extends Command {
         builder.then(((LiteralArgumentBuilder)literal("search").then(literal("hand").executes(context -> {
             ChestTrackerModule module = (ChestTrackerModule)Modules.get().get(ChestTrackerModule.class);
             if (module == null || !module.isActive()) {
-                this.error("\u00a7cModule off!", new Object[0]);
+                this.error("\u00a7cModule off!");
                 return 1;
             } else if (mc.player == null) {
-                this.error("\u00a7cNot in-game!", new Object[0]);
+                this.error("\u00a7cNot in-game!");
                 return 1;
             } else {
                 ItemStack held = mc.player.getMainHandStack();
                 if (held.isEmpty()) {
-                    this.error("\u00a7cHand empty!", new Object[0]);
+                    this.error("\u00a7cHand empty!");
                     return 1;
                 } else {
                     this.searchAndDisplay(module, held.getItem());
@@ -47,14 +47,14 @@ public class ChestTrackerCommand extends Command {
                 String itemName = StringArgumentType.getString(context, "item");
                 Item item = this.findItem(itemName);
                 if (item == null) {
-                    this.error("\u00a7cUnknown: %s", new Object[]{itemName});
+                    this.error("\u00a7cUnknown: %s", itemName);
                     return 1;
                 } else {
                     this.searchAndDisplay(module, item);
                     return 1;
                 }
             } else {
-                this.error("\u00a7cModule off!", new Object[0]);
+                this.error("\u00a7cModule off!");
                 return 1;
             }
         })));
@@ -62,20 +62,20 @@ public class ChestTrackerCommand extends Command {
             ChestTrackerModule module = (ChestTrackerModule)Modules.get().get(ChestTrackerModule.class);
             if (module != null && module.isActive()) {
                 module.getSharedData().clearAll();
-                this.info("\u00a7aCleared all", new Object[0]);
+                this.info("\u00a7aCleared all");
                 return 1;
             } else {
-                this.error("\u00a7cModule off!", new Object[0]);
+                this.error("\u00a7cModule off!");
                 return 1;
             }
         }))).then(literal("dimension").executes(context -> {
             ChestTrackerModule module = (ChestTrackerModule)Modules.get().get(ChestTrackerModule.class);
             if (module != null && module.isActive()) {
                 module.getSharedData().clearCurrentDimension();
-                this.info("\u00a7aCleared dimension", new Object[0]);
+                this.info("\u00a7aCleared dimension");
                 return 1;
             } else {
-                this.error("\u00a7cModule off!", new Object[0]);
+                this.error("\u00a7cModule off!");
                 return 1;
             }
         })));
@@ -85,14 +85,14 @@ public class ChestTrackerCommand extends Command {
                 try {
                     String fn = "export_" + new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date()) + ".json";
                     module.getSharedData().exportData(fn);
-                    this.info("\u00a7aExported: \u00a7f%s", new Object[]{fn});
-                } catch (Exception var4) {
-                    this.error("\u00a7cFailed: %s", new Object[]{var4.getMessage()});
+                    this.info("\u00a7aExported: \u00a7f%s", fn);
+                } catch (Exception exportError) {
+                    this.error("\u00a7cFailed: %s", exportError.getMessage());
                 }
 
                 return 1;
             } else {
-                this.error("\u00a7cModule off!", new Object[0]);
+                this.error("\u00a7cModule off!");
                 return 1;
             }
         }));
@@ -105,13 +105,13 @@ public class ChestTrackerCommand extends Command {
                                 ChestTrackerModule module = (ChestTrackerModule)Modules.get().get(ChestTrackerModule.class);
                                 if (module != null && module.isActive()) {
                                     if (mc.player == null) {
-                                        this.error("\u00a7cNot in-game!", new Object[0]);
+                                        this.error("\u00a7cNot in-game!");
                                         return 1;
                                     } else {
                                         int r = IntegerArgumentType.getInteger(context, "radius");
                                         List<TrackedContainer> all = module.getSharedData().getAllContainers();
                                         int found = 0;
-                                        this.info("\u00a7e\u00a7lNearby (<%sm):", new Object[]{r});
+                                        this.info("\u00a7e\u00a7lNearby (<%sm):", r);
 
                                         for (TrackedContainer c : all) {
                                             BlockPos p = c.getPosition();
@@ -122,25 +122,24 @@ public class ChestTrackerCommand extends Command {
                                                 String col = d <= module.getRenderDistance() ? "\u00a7a" : "\u00a77";
                                                 this.info(
                                                     "%s[%d,%d,%d] \u00a7e%.0fm \u00a7b%d\u00a77items%s",
-                                                    new Object[]{
-                                                        col,
+                                                                                                            col,
                                                         p.getX(),
                                                         p.getY(),
                                                         p.getZ(),
                                                         d,
                                                         c.getItems().size(),
                                                         c.isEmpty() ? " \u00a7c\u2717" : ""
-                                                    }
+                                                    
                                                 );
                                                 found++;
                                             }
                                         }
 
-                                        this.info(found > 0 ? "\u00a7a%s found" : "\u00a7cNone found", new Object[]{found});
+                                        this.info(found > 0 ? "\u00a7a%s found" : "\u00a7cNone found", found);
                                         return 1;
                                     }
                                 } else {
-                                    this.error("\u00a7cModule off!", new Object[0]);
+                                    this.error("\u00a7cModule off!");
                                     return 1;
                                 }
                             }
@@ -153,7 +152,7 @@ public class ChestTrackerCommand extends Command {
         List<TrackedContainer> results = module.getSharedData().searchItem(item);
         String name = item.getName().getString();
         if (results.isEmpty()) {
-            this.info("\u00a7cNone found: \u00a7f%s", new Object[]{name});
+            this.info("\u00a7cNone found: \u00a7f%s", name);
         } else {
             String itemId = Registries.ITEM.getId(item).toString();
             int total = 0;
@@ -172,13 +171,13 @@ public class ChestTrackerCommand extends Command {
             }
 
             if (results.size() > 1) {
-                this.info("\u00a7a%,d \u00a7f%s \u00a77in \u00a7e%d \u00a77boxes", new Object[]{total, name, results.size()});
+                this.info("\u00a7a%,d \u00a7f%s \u00a77in \u00a7e%d \u00a77boxes", total, name, results.size());
             } else {
-                this.info("\u00a7a%,d \u00a7f%s \u00a77in \u00a7e%d \u00a77box", new Object[]{total, name, results.size()});
+                this.info("\u00a7a%,d \u00a7f%s \u00a77in \u00a7e%d \u00a77box", total, name, results.size());
             }
 
             if (near < results.size()) {
-                this.info("\u00a77Lit: \u00a7e%d \u00a77Far: \u00a7c%d", new Object[]{near, results.size() - near});
+                this.info("\u00a77Lit: \u00a7e%d \u00a77Far: \u00a7c%d", near, results.size() - near);
             }
 
             module.searchItem(item);

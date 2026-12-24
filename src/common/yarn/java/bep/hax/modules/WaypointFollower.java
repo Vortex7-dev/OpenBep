@@ -159,7 +159,7 @@ public class WaypointFollower extends Module {
                             this.waypointsToFollow.clear();
                             this.currentWaypointIndex = 0;
                             if ((Boolean)this.showChatMessages.get()) {
-                                this.info("Cleared all hunt waypoints", new Object[0]);
+                                this.info("Cleared all hunt waypoints");
                             }
                         }
                     }
@@ -179,7 +179,7 @@ public class WaypointFollower extends Module {
                             if (current != null) {
                                 this.removeCurrentWaypoint(current);
                                 if ((Boolean)this.showChatMessages.get()) {
-                                    this.info("Skipped waypoint. %s remaining.", new Object[]{this.waypointsToFollow.size()});
+                                    this.info("Skipped waypoint. %s remaining.", this.waypointsToFollow.size());
                                 }
                             }
                         }
@@ -201,10 +201,10 @@ public class WaypointFollower extends Module {
                                 this.stopFlightMode();
                                 this.stopBaritone();
                                 if ((Boolean)this.showChatMessages.get()) {
-                                    this.info("Waypoint following paused", new Object[0]);
+                                    this.info("Waypoint following paused");
                                 }
                             } else if ((Boolean)this.showChatMessages.get()) {
-                                this.info("Waypoint following resumed", new Object[0]);
+                                this.info("Waypoint following resumed");
                             }
                         }
                     }
@@ -359,7 +359,7 @@ public class WaypointFollower extends Module {
         this.rocketRequested = false;
         this.isPaused = false;
         if ((Boolean)this.showChatMessages.get() && this.waypointsCompletedThisSession > 0) {
-            this.info("Session completed: %d waypoints, %.1f blocks traveled", new Object[]{this.waypointsCompletedThisSession, this.totalDistanceTraveled});
+            this.info("Session completed: %d waypoints, %.1f blocks traveled", this.waypointsCompletedThisSession, this.totalDistanceTraveled);
         }
     }
 
@@ -373,7 +373,7 @@ public class WaypointFollower extends Module {
                 baritoneInstance.getCommandManager().execute("forcecancel");
                 baritoneInstance.getPathingBehavior().forceCancel();
             }
-        } catch (Exception var2) {
+        } catch (Exception ignored) {
         }
 
         this.currentBaritoneTarget = null;
@@ -461,7 +461,7 @@ public class WaypointFollower extends Module {
                                 if (num > highestNumber) {
                                     highestNumber = num;
                                 }
-                            } catch (NumberFormatException var9) {
+                            } catch (NumberFormatException ignored) {
                             }
                         }
                     }
@@ -469,7 +469,7 @@ public class WaypointFollower extends Module {
                     return highestNumber + 1;
                 }
             }
-        } catch (Exception var10) {
+        } catch (Exception ignored) {
             return this.waypointsToFollow.size();
         }
     }
@@ -496,7 +496,7 @@ public class WaypointFollower extends Module {
                     return count;
                 }
             }
-        } catch (Exception var7) {
+        } catch (Exception ignored) {
             return this.waypointsToFollow.size();
         }
     }
@@ -506,7 +506,7 @@ public class WaypointFollower extends Module {
         if (!this.waypointsToFollow.contains(pos)) {
             this.waypointsToFollow.add(pos);
             if (this.isActive() && (Boolean)this.showChatMessages.get()) {
-                this.info("Added waypoint to tracking list", new Object[0]);
+                this.info("Added waypoint to tracking list");
             }
         }
 
@@ -516,7 +516,7 @@ public class WaypointFollower extends Module {
     private boolean isInNether(World world) {
         try {
             return world.getRegistryKey() == World.NETHER;
-        } catch (Throwable var3) {
+        } catch (Throwable ignored) {
             return false;
         }
     }
@@ -524,7 +524,7 @@ public class WaypointFollower extends Module {
     private boolean isInEnd(World world) {
         try {
             return world.getRegistryKey() == World.END;
-        } catch (Throwable var3) {
+        } catch (Throwable ignored) {
             return false;
         }
     }
@@ -535,7 +535,7 @@ public class WaypointFollower extends Module {
         } else {
             try {
                 return this.mc.world.getRegistryKey().getValue().toString();
-            } catch (Exception var2) {
+            } catch (Exception ignored) {
                 return "unknown";
             }
         }
@@ -550,7 +550,7 @@ public class WaypointFollower extends Module {
                     return current;
                 }
             }
-        } catch (Exception var3) {
+        } catch (Exception ignored) {
         }
 
         return SupportMods.xaeroMinimap.getWaypointWorld();
@@ -563,7 +563,7 @@ public class WaypointFollower extends Module {
             try {
                 XaeroPath path = world.getFullPath();
                 return (path == null ? "?" : path.toString()) + "|" + world.getCurrentWaypointSetId();
-            } catch (Exception var3) {
+            } catch (Exception ignored) {
                 return "";
             }
         }
@@ -587,7 +587,7 @@ public class WaypointFollower extends Module {
             } else {
                 return playerCoord;
             }
-        } catch (Exception var8) {
+        } catch (Exception ignored) {
             return playerCoord;
         }
     }
@@ -602,7 +602,7 @@ public class WaypointFollower extends Module {
             if (dim == World.END) {
                 return 70;
             }
-        } catch (Exception var2) {
+        } catch (Exception ignored) {
         }
 
         return 320;
@@ -623,7 +623,7 @@ public class WaypointFollower extends Module {
             } else {
                 return 1.0;
             }
-        } catch (Exception var7) {
+        } catch (Exception ignored) {
             return 1.0;
         }
     }
@@ -644,16 +644,16 @@ public class WaypointFollower extends Module {
                             minimapSession.getWaypointSession();
                             minimapSession.getWorldManager();
                         }
-                    } catch (Exception var7) {
+                    } catch (Exception ignored) {
                     }
 
                     for (int i = 0; i < 5; i++) {
                         try {
                             SupportMods.xaeroMinimap.requestWaypointsRefresh();
                             Thread.sleep(250L);
-                        } catch (InterruptedException var5) {
+                        } catch (InterruptedException interrupted) {
                             return;
-                        } catch (Exception var6) {
+                        } catch (Exception ignored) {
                         }
                     }
 
@@ -667,7 +667,7 @@ public class WaypointFollower extends Module {
                             if (this.attemptWaypointLoad(attempt + 1, generation, level)) {
                                 return;
                             }
-                        } catch (InterruptedException var8) {
+                        } catch (InterruptedException interrupted) {
                             return;
                         }
                     }
@@ -681,12 +681,12 @@ public class WaypointFollower extends Module {
                                         && this.mc.player != null
                                         && this.mc.world == level
                                         && generation == this.waypointLoadGeneration) {
-                                        this.warning("Waypoints may not have loaded - try opening world map manually", new Object[0]);
+                                        this.warning("Waypoints may not have loaded - try opening world map manually");
                                     }
                                 }
                             );
                     }
-                } catch (Exception var9) {
+                } catch (Exception loadError) {
                     if ((Boolean)this.showChatMessages.get()) {
                         this.mc
                             .execute(
@@ -696,7 +696,7 @@ public class WaypointFollower extends Module {
                                         && this.mc.player != null
                                         && this.mc.world == level
                                         && generation == this.waypointLoadGeneration) {
-                                        this.error("Waypoint loading error: %s", new Object[]{var9.getMessage()});
+                                        this.error("Waypoint loading error: %s", loadError.getMessage());
                                     }
                                 }
                             );
@@ -713,7 +713,7 @@ public class WaypointFollower extends Module {
         try {
             String suffix = waypointName.substring(prefix.length());
             return Integer.parseInt(suffix);
-        } catch (IndexOutOfBoundsException | NumberFormatException var4) {
+        } catch (IndexOutOfBoundsException | NumberFormatException ignored) {
             return Integer.MAX_VALUE;
         }
     }
@@ -734,7 +734,7 @@ public class WaypointFollower extends Module {
                                     && this.mc.world == level
                                     && generation == this.waypointLoadGeneration) {
                                     if ((Boolean)this.showChatMessages.get()) {
-                                        this.error("Waypoint world is null after %s retries", new Object[]{retries});
+                                        this.error("Waypoint world is null after %s retries", retries);
                                     }
 
                                     this.waypointsFullyLoaded = true;
@@ -757,7 +757,7 @@ public class WaypointFollower extends Module {
                                         && this.mc.world == level
                                         && generation == this.waypointLoadGeneration) {
                                         if ((Boolean)this.showChatMessages.get()) {
-                                            this.error("Current waypoint set is null after %s retries", new Object[]{retries});
+                                            this.error("Current waypoint set is null after %s retries", retries);
                                         }
 
                                         this.waypointsFullyLoaded = true;
@@ -811,9 +811,9 @@ public class WaypointFollower extends Module {
                                         int size = this.waypointsToFollow.size();
                                         if (size > 0) {
                                             String source = fromEnd ? " from end" : "";
-                                            this.info("Loaded %s hunt waypoints%s (attempt %s)", new Object[]{size, Lang.tr(source), retries});
+                                            this.info("Loaded %s hunt waypoints%s (attempt %s)", size, Lang.tr(source), retries);
                                         } else {
-                                            this.info("No waypoints with prefix '%s' found", new Object[]{prefix});
+                                            this.info("No waypoints with prefix '%s' found", prefix);
                                         }
                                     }
                                 }
@@ -822,9 +822,9 @@ public class WaypointFollower extends Module {
                     return true;
                 }
             }
-        } catch (Exception var12) {
+        } catch (Exception loadError) {
             if ((Boolean)this.showChatMessages.get() && retries >= 10) {
-                String msg = var12.getMessage();
+                String msg = loadError.getMessage();
                 this.mc
                     .execute(
                         () -> {
@@ -833,7 +833,7 @@ public class WaypointFollower extends Module {
                                 && this.mc.player != null
                                 && this.mc.world == level
                                 && generation == this.waypointLoadGeneration) {
-                                this.error("Failed to load waypoints from Xaero: %s", new Object[]{msg});
+                                this.error("Failed to load waypoints from Xaero: %s", msg);
                             }
                         }
                     );
@@ -848,7 +848,7 @@ public class WaypointFollower extends Module {
             MinimapWorld waypointWorld = this.getWaypointWorld();
             if (waypointWorld == null) {
                 if ((Boolean)this.showChatMessages.get()) {
-                    this.warning("Could not get waypoint world for clearing", new Object[0]);
+                    this.warning("Could not get waypoint world for clearing");
                 }
 
                 return;
@@ -857,7 +857,7 @@ public class WaypointFollower extends Module {
             WaypointSet currentSet = waypointWorld.getCurrentWaypointSet();
             if (currentSet == null) {
                 if ((Boolean)this.showChatMessages.get()) {
-                    this.warning("Could not get waypoint set for clearing", new Object[0]);
+                    this.warning("Could not get waypoint set for clearing");
                 }
 
                 return;
@@ -881,19 +881,19 @@ public class WaypointFollower extends Module {
                 if (minimapSession != null) {
                     minimapSession.getWorldManagerIO().saveWorld(waypointWorld);
                     if ((Boolean)this.showChatMessages.get()) {
-                        this.info("Cleared %s hunt waypoints (saved to disk)", new Object[]{toRemove.size()});
+                        this.info("Cleared %s hunt waypoints (saved to disk)", toRemove.size());
                     }
                 }
-            } catch (Exception var7) {
+            } catch (Exception saveError) {
                 if ((Boolean)this.showChatMessages.get()) {
-                    this.error("Failed to save waypoints to disk: %s", new Object[]{var7.getMessage()});
+                    this.error("Failed to save waypoints to disk: %s", saveError.getMessage());
                 }
             }
 
             SupportMods.xaeroMinimap.requestWaypointsRefresh();
-        } catch (Exception var8) {
+        } catch (Exception clearError) {
             if ((Boolean)this.showChatMessages.get()) {
-                this.error("Failed to clear waypoints: %s", new Object[]{var8.getMessage()});
+                this.error("Failed to clear waypoints: %s", clearError.getMessage());
             }
         }
     }
@@ -903,7 +903,7 @@ public class WaypointFollower extends Module {
             MinimapWorld waypointWorld = this.getWaypointWorld();
             if (waypointWorld == null) {
                 if ((Boolean)this.showChatMessages.get()) {
-                    this.warning("Could not get waypoint world for removal", new Object[0]);
+                    this.warning("Could not get waypoint world for removal");
                 }
 
                 return;
@@ -912,7 +912,7 @@ public class WaypointFollower extends Module {
             WaypointSet currentSet = waypointWorld.getCurrentWaypointSet();
             if (currentSet == null) {
                 if ((Boolean)this.showChatMessages.get()) {
-                    this.warning("Could not get waypoint set for removal", new Object[0]);
+                    this.warning("Could not get waypoint set for removal");
                 }
 
                 return;
@@ -937,17 +937,17 @@ public class WaypointFollower extends Module {
                     if (minimapSession != null) {
                         minimapSession.getWorldManagerIO().saveWorld(waypointWorld);
                     }
-                } catch (Exception var8) {
+                } catch (Exception saveError) {
                     if ((Boolean)this.showChatMessages.get()) {
-                        this.error("Failed to save waypoints to disk: %s", new Object[]{var8.getMessage()});
+                        this.error("Failed to save waypoints to disk: %s", saveError.getMessage());
                     }
                 }
 
                 SupportMods.xaeroMinimap.requestWaypointsRefresh();
             }
-        } catch (Exception var9) {
+        } catch (Exception removeError) {
             if ((Boolean)this.showChatMessages.get()) {
-                this.error("Failed to remove waypoint: %s", new Object[]{var9.getMessage()});
+                this.error("Failed to remove waypoint: %s", removeError.getMessage());
             }
         }
     }
@@ -1010,7 +1010,7 @@ public class WaypointFollower extends Module {
 
                 try {
                     SupportMods.xaeroMinimap.requestWaypointsRefresh();
-                } catch (Exception var4) {
+                } catch (Exception ignored) {
                 }
 
                 int currentCount = this.getTotalHuntWaypointCount();
@@ -1023,9 +1023,9 @@ public class WaypointFollower extends Module {
                     int diff = this.waypointsToFollow.size() - before;
                     if (diff != 0 && (Boolean)this.showChatMessages.get()) {
                         if (diff > 0) {
-                            this.info("Auto-reloaded: %s new waypoints added", new Object[]{diff});
+                            this.info("Auto-reloaded: %s new waypoints added", diff);
                         } else {
-                            this.info("Auto-reloaded: %s waypoints removed", new Object[]{Math.abs(diff)});
+                            this.info("Auto-reloaded: %s waypoints removed", Math.abs(diff));
                         }
                     }
                 }
@@ -1162,7 +1162,7 @@ public class WaypointFollower extends Module {
                     this.isInNether = this.isInNether(this.mc.world);
                     this.isInEnd = this.isInEnd(this.mc.world);
                     if ((Boolean)this.showChatMessages.get()) {
-                        this.info("Dimension changed, reloading waypoints...", new Object[0]);
+                        this.info("Dimension changed, reloading waypoints...");
                     }
 
                     this.stopBaritone();
@@ -1198,7 +1198,7 @@ public class WaypointFollower extends Module {
                         this.stopBaritone();
                         this.rearmStartupFlight();
                         if ((Boolean)this.showChatMessages.get()) {
-                            this.info("Left survival (queue/spectator) - paused until rejoin", new Object[0]);
+                            this.info("Left survival (queue/spectator) - paused until rejoin");
                         }
                     }
 
@@ -1208,7 +1208,7 @@ public class WaypointFollower extends Module {
                         this.rearmStartupFlight();
                         this.lastPlayerPos = BepCompat.pos(this.mc.player);
                         if ((Boolean)this.showChatMessages.get()) {
-                            this.info("Survival detected - resuming waypoint following", new Object[0]);
+                            this.info("Survival detected - resuming waypoint following");
                         }
                     }
 
@@ -1218,7 +1218,7 @@ public class WaypointFollower extends Module {
                         if (!currentWaypointWorldKey.isEmpty() && !currentWaypointWorldKey.equals(this.lastWaypointWorldKey)) {
                             this.lastWaypointWorldKey = currentWaypointWorldKey;
                             if ((Boolean)this.showChatMessages.get()) {
-                                this.info("Waypoint set changed, reloading waypoints...", new Object[0]);
+                                this.info("Waypoint set changed, reloading waypoints...");
                             }
 
                             this.stopBaritone();
@@ -1251,7 +1251,7 @@ public class WaypointFollower extends Module {
                                             if (this.hasElytraEquipped()) {
                                                 this.triggerStartupRecast();
                                             } else if ((Boolean)this.showChatMessages.get()) {
-                                                this.error("No elytra equipped, cannot auto-start flight.", new Object[0]);
+                                                this.error("No elytra equipped, cannot auto-start flight.");
                                             }
 
                                             this.startupRecastTriggered = true;
@@ -1263,7 +1263,7 @@ public class WaypointFollower extends Module {
                                     this.startupRecastTriggered = true;
                                     this.baritoneActivatedAfterStartup = true;
                                     if ((Boolean)this.showChatMessages.get()) {
-                                        this.info("Already flying, starting navigation immediately", new Object[0]);
+                                        this.info("Already flying, starting navigation immediately");
                                     }
                                 }
 
@@ -1273,7 +1273,7 @@ public class WaypointFollower extends Module {
                                         if (this.glidingTicksAfterStartup >= 2) {
                                             this.baritoneActivatedAfterStartup = true;
                                             if ((Boolean)this.showChatMessages.get()) {
-                                                this.info("Flight stabilized, starting navigation", new Object[0]);
+                                                this.info("Flight stabilized, starting navigation");
                                             }
                                         }
                                     }
@@ -1338,11 +1338,11 @@ public class WaypointFollower extends Module {
     private void triggerStartupRecast() {
         if (this.elytraRecast == null) {
             if ((Boolean)this.showChatMessages.get()) {
-                this.error("ElytraRecast module not found for startup.", new Object[0]);
+                this.error("ElytraRecast module not found for startup.");
             }
         } else if (!this.elytraRecast.isActive()) {
             if ((Boolean)this.showChatMessages.get()) {
-                this.info("Starting flight via ElytraRecast...", new Object[0]);
+                this.info("Starting flight via ElytraRecast...");
             }
 
             this.elytraRecast.toggle();
@@ -1362,7 +1362,7 @@ public class WaypointFollower extends Module {
         if (!this.waypointsToFollow.isEmpty()) {
             if (!BaritoneHelper.hasElytraProcess()) {
                 if ((Boolean)this.showChatMessages.get()) {
-                    this.error("Baritone with elytra support required for nether elytra pathfinding", new Object[0]);
+                    this.error("Baritone with elytra support required for nether elytra pathfinding");
                 }
             } else {
                 BlockPos nextWaypoint = this.getNextWaypoint();
@@ -1372,7 +1372,7 @@ public class WaypointFollower extends Module {
                         BaritoneAPI.getSettings().elytraTermsAccepted.value = true;
                         if (!baritoneInstance.getElytraProcess().isLoaded()) {
                             if ((Boolean)this.showChatMessages.get()) {
-                                this.error("Baritone elytra process not loaded - native library missing?", new Object[0]);
+                                this.error("Baritone elytra process not loaded - native library missing?");
                             }
 
                             return;
@@ -1387,12 +1387,12 @@ public class WaypointFollower extends Module {
                             GoalXZ goal = new GoalXZ(goalX, goalZ);
                             baritoneInstance.getElytraProcess().pathTo(goal);
                             if ((Boolean)this.showChatMessages.get()) {
-                                this.info("Set Baritone elytra goal to: %s, %s", new Object[]{goalX, goalZ});
+                                this.info("Set Baritone elytra goal to: %s, %s", goalX, goalZ);
                             }
                         }
-                    } catch (Exception var20) {
+                    } catch (Exception baritoneError) {
                         if ((Boolean)this.showChatMessages.get()) {
-                            this.error("Baritone not available for nether pathfinding: %s", new Object[]{var20.getMessage()});
+                            this.error("Baritone not available for nether pathfinding: %s", baritoneError.getMessage());
                         }
 
                         return;
@@ -1420,11 +1420,11 @@ public class WaypointFollower extends Module {
                                     GoalXZ goal = new GoalXZ(newGoalX, newGoalZ);
                                     baritoneInstancex.getElytraProcess().pathTo(goal);
                                     if ((Boolean)this.showChatMessages.get()) {
-                                        this.info("Set next Baritone elytra goal to: %s, %s", new Object[]{newGoalX, newGoalZ});
+                                        this.info("Set next Baritone elytra goal to: %s, %s", newGoalX, newGoalZ);
                                     }
-                                } catch (Exception var19) {
+                                } catch (Exception goalError) {
                                     if ((Boolean)this.showChatMessages.get()) {
-                                        this.error("Failed to set next Baritone goal: %s", new Object[]{var19.getMessage()});
+                                        this.error("Failed to set next Baritone goal: %s", goalError.getMessage());
                                     }
 
                                     this.currentBaritoneTarget = null;
@@ -1440,13 +1440,13 @@ public class WaypointFollower extends Module {
 
                                 baritoneInstancex.getInputOverrideHandler().clearAllKeys();
                                 if ((Boolean)this.showChatMessages.get()) {
-                                    this.info("All waypoints reached, stopping Baritone", new Object[0]);
+                                    this.info("All waypoints reached, stopping Baritone");
                                 }
 
                                 this.playCompletionSound();
-                            } catch (Exception var18) {
+                            } catch (Exception stopError) {
                                 if ((Boolean)this.showChatMessages.get()) {
-                                    this.error("Failed to stop Baritone: %s", new Object[]{var18.getMessage()});
+                                    this.error("Failed to stop Baritone: %s", stopError.getMessage());
                                 }
                             }
                         }
@@ -1473,7 +1473,7 @@ public class WaypointFollower extends Module {
                     this.removeCurrentWaypoint(nextWaypoint);
                     if (this.waypointsToFollow.isEmpty()) {
                         if ((Boolean)this.showChatMessages.get()) {
-                            this.info("All waypoints reached", new Object[0]);
+                            this.info("All waypoints reached");
                         }
 
                         this.playCompletionSound();
@@ -1517,7 +1517,7 @@ public class WaypointFollower extends Module {
     private void handleRocketFlyPathfinding(BlockPos nextWaypoint) {
         if (this.rocketFly == null) {
             if ((Boolean)this.showChatMessages.get()) {
-                this.error("RocketFly module not found.", new Object[0]);
+                this.error("RocketFly module not found.");
             }
         } else {
             if (!this.rocketFly.isActive()) {
@@ -1526,7 +1526,7 @@ public class WaypointFollower extends Module {
                 }
 
                 if (this.startFlightMode(WaypointFollower.FlightMode.RocketFly) && (Boolean)this.showChatMessages.get()) {
-                    this.info("Started RocketFly for pathfinding", new Object[0]);
+                    this.info("Started RocketFly for pathfinding");
                 }
             }
 
@@ -1538,7 +1538,7 @@ public class WaypointFollower extends Module {
                 if (this.waypointsToFollow.isEmpty()) {
                     this.stopFlightMode();
                     if ((Boolean)this.showChatMessages.get()) {
-                        this.info("All waypoints reached", new Object[0]);
+                        this.info("All waypoints reached");
                     }
 
                     this.playCompletionSound();
@@ -1550,7 +1550,7 @@ public class WaypointFollower extends Module {
     private void handleTridentFlyPathfinding(BlockPos nextWaypoint) {
         if (this.tridentFly == null) {
             if ((Boolean)this.showChatMessages.get()) {
-                this.error("TridentFly module not found.", new Object[0]);
+                this.error("TridentFly module not found.");
             }
         } else {
             if (!this.tridentFly.isActive()) {
@@ -1559,7 +1559,7 @@ public class WaypointFollower extends Module {
                 }
 
                 if (this.startFlightMode(WaypointFollower.FlightMode.TridentFly) && (Boolean)this.showChatMessages.get()) {
-                    this.info("Started TridentFly for pathfinding", new Object[0]);
+                    this.info("Started TridentFly for pathfinding");
                 }
             } else if (this.activeFlightMode != WaypointFollower.FlightMode.TridentFly) {
                 // Already on, started by hand: adopt it and hand it the travel overrides too, but leave
@@ -1577,7 +1577,7 @@ public class WaypointFollower extends Module {
                 if (this.waypointsToFollow.isEmpty()) {
                     this.stopFlightMode();
                     if ((Boolean)this.showChatMessages.get()) {
-                        this.info("All waypoints reached", new Object[0]);
+                        this.info("All waypoints reached");
                     }
 
                     this.playCompletionSound();
@@ -1589,7 +1589,7 @@ public class WaypointFollower extends Module {
     private void handlePitch40Pathfinding(BlockPos nextWaypoint) {
         if (this.pitch40Util == null) {
             if ((Boolean)this.showChatMessages.get()) {
-                this.error("Pitch40 module not found.", new Object[0]);
+                this.error("Pitch40 module not found.");
             }
         } else {
             if (!this.pitch40Util.isActive()) {
@@ -1598,7 +1598,7 @@ public class WaypointFollower extends Module {
                 }
 
                 if (this.startFlightMode(WaypointFollower.FlightMode.Pitch40) && (Boolean)this.showChatMessages.get()) {
-                    this.info("Started Pitch40 for pathfinding", new Object[0]);
+                    this.info("Started Pitch40 for pathfinding");
                 }
             }
 
@@ -1619,7 +1619,7 @@ public class WaypointFollower extends Module {
                 if (this.waypointsToFollow.isEmpty()) {
                     this.stopFlightMode();
                     if ((Boolean)this.showChatMessages.get()) {
-                        this.info("All waypoints reached", new Object[0]);
+                        this.info("All waypoints reached");
                     }
 
                     this.playCompletionSound();
@@ -1636,7 +1636,7 @@ public class WaypointFollower extends Module {
             this.removeCurrentWaypoint(nextWaypoint);
             if (this.waypointsToFollow.isEmpty()) {
                 if ((Boolean)this.showChatMessages.get()) {
-                    this.info("All waypoints reached", new Object[0]);
+                    this.info("All waypoints reached");
                 }
 
                 this.playCompletionSound();
@@ -1662,7 +1662,7 @@ public class WaypointFollower extends Module {
             switch (action) {
                 case AutoLog:
                     if ((Boolean)this.showChatMessages.get()) {
-                        this.info("Out of waypoints, auto-logging.", new Object[0]);
+                        this.info("Out of waypoints, auto-logging.");
                     }
 
                     LogUtil.warn("Out of waypoints, logging out.", "WaypointFollower");
@@ -1680,7 +1680,7 @@ public class WaypointFollower extends Module {
     private void enableModule(Module target, String label) {
         if (target == null) {
             if ((Boolean)this.showChatMessages.get()) {
-                this.error("Out of waypoints, but %s was not found.", new Object[]{label});
+                this.error("Out of waypoints, but %s was not found.", label);
             }
         } else {
             if (!target.isActive()) {
@@ -1688,7 +1688,7 @@ public class WaypointFollower extends Module {
             }
 
             if ((Boolean)this.showChatMessages.get()) {
-                this.info("Out of waypoints, enabled %s.", new Object[]{label});
+                this.info("Out of waypoints, enabled %s.", label);
             }
         }
     }

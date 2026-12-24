@@ -93,7 +93,7 @@ public class MapUtil {
                                 targetWorld = overworld;
                             }
                         }
-                    } catch (Exception var14) {
+                    } catch (Exception ignored) {
                     }
                 }
 
@@ -120,8 +120,8 @@ public class MapUtil {
                         return true;
                     }
                 }
-            } catch (Exception var15) {
-                LogUtil.error("Error while trying to add waypoint to Xaero map! Why - " + var15, "MapUtil");
+            } catch (Exception addError) {
+                LogUtil.error("Error while trying to add waypoint to Xaero map! Why - " + addError, "MapUtil");
                 return false;
             }
         }
@@ -152,7 +152,7 @@ public class MapUtil {
                             if ("overworld".equals(world.getDimId().identifier().getPath())) {
                                 return world;
                             }
-                        } catch (Exception var5) {
+                        } catch (Exception ignored) {
                         }
                     }
 
@@ -174,7 +174,7 @@ public class MapUtil {
                                 targetWorld = overworld;
                             }
                         }
-                    } catch (Exception var21) {
+                    } catch (Exception ignored) {
                     }
                 }
 
@@ -209,8 +209,8 @@ public class MapUtil {
 
                 SupportMods.xaeroMinimap.requestWaypointsRefresh();
                 saveWaypoints(targetWorld);
-            } catch (Exception var22) {
-                LogUtil.error("Error while trying to remove waypoints from Xaero map! Why - " + var22, "MapUtil");
+            } catch (Exception removeError) {
+                LogUtil.error("Error while trying to remove waypoints from Xaero map! Why - " + removeError, "MapUtil");
             }
         }
 
@@ -227,7 +227,7 @@ public class MapUtil {
                                 targetWorld = overworld;
                             }
                         }
-                    } catch (Exception var12) {
+                    } catch (Exception ignored) {
                     }
                 }
 
@@ -260,8 +260,8 @@ public class MapUtil {
                 }
 
                 saveWaypoints(targetWorld);
-            } catch (Exception var13) {
-                LogUtil.error("Error while trying to remove waypoints from Xaero map! Why - " + var13, "MapUtil");
+            } catch (Exception removeError) {
+                LogUtil.error("Error while trying to remove waypoints from Xaero map! Why - " + removeError, "MapUtil");
             }
         }
 
@@ -271,8 +271,8 @@ public class MapUtil {
                 if (world != null && session != null) {
                     session.getWorldManagerIO().saveWorld(world);
                 }
-            } catch (Exception var2) {
-                LogUtil.error("Failed saving minimap waypoints! Why: " + var2, "MapUtil");
+            } catch (Exception saveError) {
+                LogUtil.error("Failed saving minimap waypoints! Why: " + saveError, "MapUtil");
             }
         }
 

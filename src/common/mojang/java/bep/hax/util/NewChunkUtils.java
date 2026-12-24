@@ -103,7 +103,7 @@ public final class NewChunkUtils {
                         default -> false;
                     };
                 }
-            } catch (Throwable var5) {
+            } catch (Throwable ignored) {
                 return false;
             }
         } else {
@@ -135,7 +135,7 @@ public final class NewChunkUtils {
                 Method method = PaletteNewChunks.class.getDeclaredMethod(name, parameters);
                 method.setAccessible(true);
                 return method;
-            } catch (Throwable var8) {
+            } catch (Throwable ignored) {
             }
         }
 

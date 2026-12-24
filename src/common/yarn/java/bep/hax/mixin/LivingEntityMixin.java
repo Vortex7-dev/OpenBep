@@ -85,7 +85,7 @@ public abstract class LivingEntityMixin {
     )
     private float bephax$wrapGlidingPitch(LivingEntity entity, Operation<Float> original) {
         Float pitch = RotationUtils.getInstance().getMovementPitch();
-        return entity == MeteorClient.mc.player && pitch != null ? pitch : (Float)original.call(new Object[]{entity});
+        return entity == MeteorClient.mc.player && pitch != null ? pitch : (Float)original.call(entity);
     }
 
     @WrapOperation(
@@ -98,11 +98,11 @@ public abstract class LivingEntityMixin {
     private Vec3d bephax$rocketBoost(LivingEntity entity, Vec3d oldVelocity, Operation<Vec3d> original) {
         RocketBoost boost = this.getBoost();
         if (boost != null && boost.isActive() && entity == MeteorClient.mc.player) {
-            Vec3d vanilla = (Vec3d)original.call(new Object[]{entity, oldVelocity});
+            Vec3d vanilla = (Vec3d)original.call(entity, oldVelocity);
             Vec3d boosted = boost.glideVelocity(oldVelocity, vanilla);
             return boosted != null ? boosted : vanilla;
         } else {
-            return (Vec3d)original.call(new Object[]{entity, oldVelocity});
+            return (Vec3d)original.call(entity, oldVelocity);
         }
     }
 
@@ -127,6 +127,6 @@ public abstract class LivingEntityMixin {
     )
     private float bephax$wrapSprintJumpYaw(LivingEntity entity, Operation<Float> original) {
         RotationUtils rm = RotationUtils.getInstance();
-        return entity == MeteorClient.mc.player && rm.isRotating() ? rm.getRotationYaw() : (Float)original.call(new Object[]{entity});
+        return entity == MeteorClient.mc.player && rm.isRotating() ? rm.getRotationYaw() : (Float)original.call(entity);
     }
 }

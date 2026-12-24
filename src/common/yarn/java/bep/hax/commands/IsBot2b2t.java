@@ -32,7 +32,7 @@ public class IsBot2b2t extends Command {
                         : suggestionsBuilder.buildFuture()
                 )
                 .executes(ctx -> {
-                    String player = (String)ctx.getArgument("player", String.class);
+                    String player = ctx.getArgument("player", String.class);
                     if (player.equalsIgnoreCase("list")) {
                         this.executeBotsList();
                     } else {
@@ -50,11 +50,11 @@ public class IsBot2b2t extends Command {
 
     private void executeBotsList() {
         MeteorExecutor.execute(() -> {
-            String response = new ApiHandler().fetchResponse("https://api.2b2t.vc/bots/month");
+            String response = new ApiHandler().fetchResponse(ApiHandler.API_2B2T_URL + API_ENDPOINT);
             if (response != null) {
                 try {
                     Gson gson = new Gson();
-                    IsBot2b2t.BotResponse resp = (IsBot2b2t.BotResponse)gson.fromJson(response, IsBot2b2t.BotResponse.class);
+                    BotResponse resp = gson.fromJson(response, BotResponse.class);
                     if (resp == null || resp.players == null || resp.players.isEmpty()) {
                         ApiHandler.sendResponse(Lang.tr("\u00a77No suspected bots in last 30 days"));
                         return;
@@ -64,7 +64,7 @@ public class IsBot2b2t extends Command {
                     sb.append(Lang.f("\u00a7cSuspected Bots \u00a78(%s found)", resp.players.size())).append("\n");
                     int count = 0;
 
-                    for (IsBot2b2t.BotEntry b : resp.players) {
+                    for (BotEntry b : resp.players) {
                         if (count >= 10) {
                             sb.append(Lang.f("\u00a78+%s more", resp.players.size() - 10));
                             break;
@@ -79,9 +79,9 @@ public class IsBot2b2t extends Command {
                     }
 
                     ApiHandler.sendResponse(sb.toString());
-                } catch (Exception var7) {
+                } catch (Exception parseError) {
                     ApiHandler.sendErrorResponse();
-                    LogUtil.error("Parse error: " + var7.getMessage(), "IsBot2b2t");
+                    LogUtil.error("Parse error: " + parseError.getMessage(), "IsBot2b2t");
                 }
             }
         });
@@ -89,19 +89,19 @@ public class IsBot2b2t extends Command {
 
     private void executeIsBot(String playerName) {
         MeteorExecutor.execute(() -> {
-            String response = new ApiHandler().fetchResponse("https://api.2b2t.vc/bots/month");
+            String response = new ApiHandler().fetchResponse(ApiHandler.API_2B2T_URL + API_ENDPOINT);
             if (response != null) {
                 try {
                     Gson gson = new Gson();
-                    IsBot2b2t.BotResponse resp = (IsBot2b2t.BotResponse)gson.fromJson(response, IsBot2b2t.BotResponse.class);
+                    BotResponse resp = gson.fromJson(response, BotResponse.class);
                     if (resp == null || resp.players == null || resp.players.isEmpty()) {
                         ApiHandler.sendResponse(Lang.f("\u00a7a%s \u00a77is \u00a7anot\u00a77 a suspected bot", playerName));
                         return;
                     }
 
-                    IsBot2b2t.BotEntry found = null;
+                    BotEntry found = null;
 
-                    for (IsBot2b2t.BotEntry b : resp.players) {
+                    for (BotEntry b : resp.players) {
                         if (b.playerName != null && b.playerName.equalsIgnoreCase(playerName)) {
                             found = b;
                             break;
@@ -113,9 +113,9 @@ public class IsBot2b2t extends Command {
                     } else {
                         ApiHandler.sendResponse(Lang.f("\u00a7a%s \u00a77is \u00a7anot\u00a77 a suspected bot", playerName), playerName);
                     }
-                } catch (Exception var7) {
+                } catch (Exception parseError) {
                     ApiHandler.sendErrorResponse();
-                    LogUtil.error("Parse error: " + var7.getMessage(), "IsBot2b2t");
+                    LogUtil.error("Parse error: " + parseError.getMessage(), "IsBot2b2t");
                 }
             }
         });
@@ -124,6 +124,6 @@ public class IsBot2b2t extends Command {
     private record BotEntry(String playerName, String uuid) {
     }
 
-    private record BotResponse(List<IsBot2b2t.BotEntry> players) {
+    private record BotResponse(List<BotEntry> players) {
     }
 }

@@ -1,6 +1,7 @@
 package bep.hax.modules;
 
 import bep.hax.Bep;
+import bep.hax.util.BepCompat;
 import bep.hax.util.Lang;
 import bep.hax.util.MapUtil;
 import bep.hax.util.MsgUtil;
@@ -50,7 +51,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.vehicle.boat.ChestBoat;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecartContainer;
 import net.minecraft.world.entity.vehicle.minecart.MinecartHopper;
@@ -1447,10 +1447,8 @@ public class VanityESP extends Module {
                     if (this.isShulkerBox(frame.getItem())) {
                         this.shulkerFrameEntities.add(frame);
                     }
-                } else if (endermen && entity instanceof EnderMan enderman) {
-                    if (enderman.getCarriedBlock() != null) {
-                        this.endermanEntities.add(enderman);
-                    }
+                } else if (endermen && BepCompat.isCarryingEnderman(entity)) {
+                    this.endermanEntities.add(entity);
                 } else if (xpOrbs && entity instanceof ExperienceOrb) {
                     this.xpOrbEntities.add(entity);
                 } else if (items
@@ -1499,7 +1497,7 @@ public class VanityESP extends Module {
             ChunkAccess chunk;
             try {
                 chunk = this.mc.level.getChunk(chunkPos.x(), chunkPos.z());
-            } catch (Exception var13) {
+            } catch (Exception ignored) {
                 return false;
             }
 

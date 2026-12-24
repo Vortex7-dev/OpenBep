@@ -53,8 +53,8 @@ public final class MissingBaritoneNotice {
             }
 
             if (this.chatDelay > 0 && --this.chatDelay == 0) {
-                ChatUtils.errorPrefix("BepHax", "BepHax did not start: Baritone is not installed.", new Object[0]);
-                ChatUtils.errorPrefix("BepHax", installLine(), new Object[0]);
+                ChatUtils.errorPrefix("BepHax", "BepHax did not start: Baritone is not installed.");
+                ChatUtils.errorPrefix("BepHax", installLine());
             }
         }
     }
@@ -62,8 +62,8 @@ public final class MissingBaritoneNotice {
     private void showToast() {
         try {
             MeteorClient.mc.gui.toastManager().addToast(new Builder("BepHax is disabled").text("Baritone is missing").duration(15000L).build());
-        } catch (Throwable var2) {
-            Bep.LOG.warn("Could not show the missing Baritone toast", var2);
+        } catch (Throwable toastError) {
+            Bep.LOG.warn("Could not show the missing Baritone toast", toastError);
         }
     }
 }

@@ -1,6 +1,7 @@
 package bep.hax.modules;
 
 import bep.hax.Bep;
+import bep.hax.util.ScreenHandlerGuard;
 import java.util.WeakHashMap;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
@@ -9,18 +10,9 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import net.minecraft.entity.passive.TropicalFishEntity;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.Generic3x3ContainerScreenHandler;
-import net.minecraft.screen.AbstractFurnaceScreenHandler;
-import net.minecraft.screen.HopperScreenHandler;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.screen.HorseScreenHandler;
-import net.minecraft.screen.ShulkerBoxScreenHandler;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.enchantment.Enchantments;
-import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.component.type.FireworksComponent;
 import net.minecraft.component.type.ItemEnchantmentsComponent;
 import net.minecraft.component.ComponentMap;
@@ -135,24 +127,6 @@ public class LoreLocator extends Module {
         return count;
     }
 
-    private boolean shouldIgnoreCurrentScreenHandler(ClientPlayerEntity player) {
-        if (this.mc.currentScreen == null) {
-            return true;
-        } else if (player.currentScreenHandler == null) {
-            return true;
-        } else {
-            ScreenHandler handler = player.currentScreenHandler;
-            return handler instanceof PlayerScreenHandler
-                ? !(Boolean)this.ownInventory.get()
-                : !(handler instanceof AbstractFurnaceScreenHandler)
-                    && !(handler instanceof GenericContainerScreenHandler)
-                    && !(handler instanceof Generic3x3ContainerScreenHandler)
-                    && !(handler instanceof ShulkerBoxScreenHandler)
-                    && !(handler instanceof HopperScreenHandler)
-                    && !(handler instanceof HorseScreenHandler);
-        }
-    }
-
     private int settingsFlags() {
         return (this.illegalEnchants.get() ? 1 : 0)
             | (this.onlySilkyShears.get() ? 2 : 0)
@@ -194,7 +168,7 @@ public class LoreLocator extends Module {
     public boolean shouldHighlightSlot(ItemStack stack) {
         if (this.mc.player == null) {
             return false;
-        } else if (!stack.isEmpty() && !this.shouldIgnoreCurrentScreenHandler(this.mc.player)) {
+        } else if (!stack.isEmpty() && !ScreenHandlerGuard.shouldIgnore(this.mc, this.mc.player, (Boolean)this.ownInventory.get())) {
             this.refreshCache();
             Boolean cached = this.highlightCache.get(stack);
             if (cached != null) {

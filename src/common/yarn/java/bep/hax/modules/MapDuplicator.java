@@ -20,6 +20,7 @@ import net.minecraft.screen.CraftingScreenHandler;
 import net.minecraft.screen.PlayerScreenHandler;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import bep.hax.util.BepCompat;
 import net.minecraft.network.packet.s2c.play.InventoryS2CPacket;
 import net.minecraft.network.packet.s2c.play.ScreenHandlerSlotUpdateS2CPacket;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
@@ -68,7 +69,7 @@ public class MapDuplicator extends Module {
 
     public void onActivate() {
         if (this.session.closing()) {
-            this.error("The previous cursor cleanup is still running. Try again in a moment.", new Object[0]);
+            this.error("The previous cursor cleanup is still running. Try again in a moment.");
             this.toggle();
         } else {
             this.tickCounter = 0;
@@ -115,7 +116,7 @@ public class MapDuplicator extends Module {
             if (event.packet instanceof ScreenHandlerSlotUpdateS2CPacket packet) {
                 pending.observeSlot(packet.getSyncId(), packet.getSlot(), packet.getRevision());
             } else if (event.packet instanceof InventoryS2CPacket packet) {
-                pending.observeContent(packet.syncId(), packet.revision());
+                pending.observeContent(BepCompat.inventorySyncId(packet), BepCompat.inventoryRevision(packet));
             }
         }
     }
@@ -155,11 +156,11 @@ public class MapDuplicator extends Module {
                     if (this.mapsToDuplicate == 0 || this.emptyMapsAvailable < totalEmptyMapsNeeded) {
                         if ((Boolean)this.showStatus.get()) {
                             if (this.mapsToDuplicate == 0) {
-                                this.info("No maps to duplicate found.", new Object[0]);
+                                this.info("No maps to duplicate found.");
                             } else {
                                 this.error(
                                     "Insufficient empty maps! Need %s (%s stacks \u00d7 %s) but only have %s.",
-                                    new Object[]{totalEmptyMapsNeeded, this.mapsToDuplicate, this.craftingLoops.get(), this.emptyMapsAvailable}
+                                    totalEmptyMapsNeeded, this.mapsToDuplicate, this.craftingLoops.get(), this.emptyMapsAvailable
                                 );
                             }
                         }
@@ -235,7 +236,7 @@ public class MapDuplicator extends Module {
                                 this.emptyMapsAvailable = this.emptyMapsAvailable + stack.getCount();
                             }
                         }
-                    } catch (Exception var5) {
+                    } catch (Exception ignored) {
                     }
                 }
             } else if (handler instanceof CraftingScreenHandler) {
@@ -247,7 +248,7 @@ public class MapDuplicator extends Module {
                                 this.emptyMapsAvailable = this.emptyMapsAvailable + stack.getCount();
                             }
                         }
-                    } catch (Exception var4) {
+                    } catch (Exception ignored) {
                     }
                 }
             }
@@ -258,7 +259,7 @@ public class MapDuplicator extends Module {
             if ((Boolean)this.showStatus.get()) {
                 this.info(
                     "Found %s filled map stacks and %s empty maps. Will duplicate %s stacks %s times each.",
-                    new Object[]{this.mapsToDuplicate, this.emptyMapsAvailable, this.mapsToDuplicate, this.craftingLoops.get()}
+                    this.mapsToDuplicate, this.emptyMapsAvailable, this.mapsToDuplicate, this.craftingLoops.get()
                 );
             }
         }
@@ -267,7 +268,7 @@ public class MapDuplicator extends Module {
     private void startCrafting() {
         if (this.craftingQueue.isEmpty()) {
             if ((Boolean)this.showStatus.get()) {
-                this.error("Cannot start crafting: no maps to duplicate.", new Object[0]);
+                this.error("Cannot start crafting: no maps to duplicate.");
             }
         } else {
             int totalEmptyMapsNeeded = this.mapsToDuplicate * (Integer)this.craftingLoops.get();
@@ -275,7 +276,7 @@ public class MapDuplicator extends Module {
                 if ((Boolean)this.showStatus.get()) {
                     this.error(
                         "Cannot start crafting: insufficient empty maps. Need %s but only have %s.",
-                        new Object[]{totalEmptyMapsNeeded, this.emptyMapsAvailable}
+                        totalEmptyMapsNeeded, this.emptyMapsAvailable
                     );
                 }
             } else {
@@ -286,7 +287,7 @@ public class MapDuplicator extends Module {
                 if ((Boolean)this.showStatus.get()) {
                     this.info(
                         "Starting map duplication process for %s crafting tasks (%s stacks \u00d7 %s loops)...",
-                        new Object[]{this.craftingQueue.size(), this.mapsToDuplicate, this.craftingLoops.get()}
+                        this.craftingQueue.size(), this.mapsToDuplicate, this.craftingLoops.get()
                     );
                 }
             }
@@ -416,7 +417,7 @@ public class MapDuplicator extends Module {
                         ? this.craftingQueue.get(this.currentTaskIndex + 1)
                         : null;
                     if ((nextTask == null || nextTask.mapSlot != currentTask.mapSlot) && (Boolean)this.showStatus.get()) {
-                        this.info("Map stack completed all %s loop(s)!", new Object[]{this.craftingLoops.get()});
+                        this.info("Map stack completed all %s loop(s)!", this.craftingLoops.get());
                     }
 
                     this.currentTaskIndex++;
@@ -555,7 +556,7 @@ public class MapDuplicator extends Module {
         if (this.clearCraftingGrid()) {
             this.isCrafting = false;
             if ((Boolean)this.showStatus.get()) {
-                this.info("Map duplication completed! Duplicated %s maps.", new Object[]{this.currentTaskIndex});
+                this.info("Map duplication completed! Duplicated %s maps.", this.currentTaskIndex);
             }
 
             this.toggle();
@@ -564,7 +565,7 @@ public class MapDuplicator extends Module {
 
     private void abortCrafting(String reason) {
         if ((Boolean)this.showStatus.get()) {
-            this.error(reason, new Object[0]);
+            this.error(reason);
         }
 
         this.toggle();

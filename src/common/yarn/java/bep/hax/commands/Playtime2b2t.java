@@ -29,7 +29,7 @@ public class Playtime2b2t extends Command {
                         : suggestionsBuilder.buildFuture()
                 )
                 .executes(ctx -> {
-                    this.executePlaytime((String)ctx.getArgument("player", String.class));
+                    this.executePlaytime(ctx.getArgument("player", String.class));
                     return 1;
                 })
         );
@@ -42,7 +42,7 @@ public class Playtime2b2t extends Command {
     private void executePlaytime(String playerName) {
         MeteorExecutor.execute(
             () -> {
-                String response = new ApiHandler().fetchResponse("https://api.2b2t.vc/playtime?playerName=" + playerName.trim());
+                String response = new ApiHandler().fetchResponse(ApiHandler.API_2B2T_URL + API_ENDPOINT + playerName.trim());
                 if (response != null) {
                     if (response.equals("204 Undocumented")) {
                         ApiHandler.sendNotFoundResponse(playerName);
@@ -77,9 +77,9 @@ public class Playtime2b2t extends Command {
                             ApiHandler.sendResponse(
                                 Lang.f("\u00a72%s\u00a77: %s \u00a78(%sh total)", playerName, time, String.format("%.0f", totalHours)), playerName
                             );
-                        } catch (Exception var14) {
+                        } catch (Exception parseError) {
                             ApiHandler.sendErrorResponse();
-                            LogUtil.error("Parse error: " + var14.getMessage(), "Playtime2b2t");
+                            LogUtil.error("Parse error: " + parseError.getMessage(), "Playtime2b2t");
                         }
                     }
                 }

@@ -17,11 +17,11 @@ public class SetClear extends Command {
             StashMover module = (StashMover)Modules.get().get(StashMover.class);
             if (module != null) {
                 module.clearAreas();
-                this.info("\u00a7cAll StashMover areas have been cleared", new Object[0]);
+                this.info("\u00a7cAll StashMover areas have been cleared");
                 String prefix = (String)Config.get().prefix.get();
-                this.info("\u00a77Use \u00a7f%ssetinput \u00a77and \u00a7f%ssetoutput \u00a77to select new areas", new Object[]{prefix, prefix});
+                this.info("\u00a77Use \u00a7f%ssetinput \u00a77and \u00a7f%ssetoutput \u00a77to select new areas", prefix, prefix);
             } else {
-                this.error("StashMover module not found!", new Object[0]);
+                this.error("StashMover module not found!");
             }
 
             return 1;

@@ -73,13 +73,13 @@ public final class MountPathing {
 
         try {
             baritone.getElytraProcess().pathTo(goal);
-        } catch (RuntimeException var4) {
+        } catch (RuntimeException pathError) {
             if (!pathing && autoJumpBefore != null) {
                 settings.elytraAutoJump.value = autoJumpBefore;
                 autoJumpBefore = null;
             }
 
-            throw var4;
+            throw pathError;
         }
 
         pathing = true;
@@ -174,9 +174,9 @@ public final class MountPathing {
             Object behavior = behaviorField.get(elytra);
             Object manager = behavior == null ? null : managerField.get(behavior);
             return (List<BetterBlockPos>)((manager == null ? null : pathField.get(manager)) instanceof List<?> list ? list : List.of());
-        } catch (RuntimeException | ReflectiveOperationException var5) {
+        } catch (RuntimeException | ReflectiveOperationException lookupError) {
             pathLookupFailed = true;
-            MeteorClient.LOG.warn("MountFly: this Baritone build exposes no elytra path ({})", var5.toString());
+            MeteorClient.LOG.warn("MountFly: this Baritone build exposes no elytra path ({})", lookupError.toString());
             return List.of();
         }
     }
@@ -260,12 +260,12 @@ public final class MountPathing {
 
                         try {
                             MountPathing.start(this.baritone, goal);
-                        } catch (IllegalArgumentException var8) {
+                        } catch (IllegalArgumentException startError) {
                             if (turnedOn && module.isActive()) {
                                 module.toggle();
                             }
 
-                            this.logDirect(var8.getMessage(), ChatFormatting.RED);
+                            this.logDirect(startError.getMessage(), ChatFormatting.RED);
                             return;
                         }
 

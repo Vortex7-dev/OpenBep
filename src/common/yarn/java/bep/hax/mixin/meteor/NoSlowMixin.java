@@ -1,7 +1,7 @@
 package bep.hax.mixin.meteor;
 
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
+import bep.hax.util.BepCompat;
 import bep.hax.util.InventoryManager;
 import bep.hax.util.NoSlowConfigHolder;
 import bep.hax.util.NoSlowItemPolicy;
@@ -245,7 +245,7 @@ public abstract class NoSlowMixin {
                         && !MeteorClient.mc.options.useKey.isPressed()
                         && !MeteorClient.mc.options.attackKey.isPressed()
                         && MeteorClient.mc.getCameraEntity() == MeteorClient.mc.player) {
-                        if (MeteorClient.mc.player.getCrosshairTarget(1.0F, MeteorClient.mc.player) instanceof BlockHitResult hit
+                        if (BepCompat.crosshairTarget(MeteorClient.mc) instanceof BlockHitResult hit
                             && hit.getType() == Type.BLOCK) {
                             if (MeteorClient.mc.world.getBlockState(hit.getBlockPos()).getBlock() instanceof CobwebBlock) {
                                 if (MeteorClient.mc.player.getBoundingBox().intersects(new Box(hit.getBlockPos()))) {
@@ -285,16 +285,16 @@ public abstract class NoSlowMixin {
 
         try {
             MeteorClient.mc.getNetworkHandler().sendPacket(new PlayerInteractItemC2SPacket(hand, prediction.getSequence(), sentYaw, sentPitch));
-        } catch (Throwable var8) {
+        } catch (Throwable failure) {
             if (prediction != null) {
                 try {
                     prediction.close();
-                } catch (Throwable var7) {
-                    var8.addSuppressed(var7);
+                } catch (Throwable closeFailure) {
+                    failure.addSuppressed(closeFailure);
                 }
             }
 
-            throw var8;
+            throw failure;
         }
 
         if (prediction != null) {
@@ -368,7 +368,7 @@ public abstract class NoSlowMixin {
                             return;
                         }
 
-                        InventoryManager.getInstance().setSlotForced(((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot());
+                        InventoryManager.getInstance().setSlotForced(BepCompat.selectedSlot(MeteorClient.mc.player.getInventory()));
                     }
                 }
             }

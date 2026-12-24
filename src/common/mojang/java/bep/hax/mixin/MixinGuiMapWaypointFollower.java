@@ -99,9 +99,9 @@ public abstract class MixinGuiMapWaypointFollower implements IRightClickableElem
     private void createWaypointFromRightClick(WaypointFollower waypointFollower) {
         try {
             this.createWaypoint(this.rightClickX, this.rightClickZ, this.rightClickCoordinateScale, waypointFollower);
-        } catch (Exception var3) {
+        } catch (Exception createError) {
             if (waypointFollower.shouldShowChatMessages()) {
-                waypointFollower.error("Error creating waypoint: %s", new Object[]{var3.getMessage()});
+                waypointFollower.error("Error creating waypoint: %s", createError.getMessage());
             }
         }
     }
@@ -111,7 +111,7 @@ public abstract class MixinGuiMapWaypointFollower implements IRightClickableElem
             MinimapSession minimapSession = (MinimapSession)BuiltInHudModules.MINIMAP.getCurrentSession();
             if (minimapSession == null) {
                 if (waypointFollower.shouldShowChatMessages()) {
-                    waypointFollower.error("MinimapSession is null", new Object[0]);
+                    waypointFollower.error("MinimapSession is null");
                 }
 
                 return;
@@ -128,7 +128,7 @@ public abstract class MixinGuiMapWaypointFollower implements IRightClickableElem
 
             if (targetMinimapWorld == null) {
                 if (waypointFollower.shouldShowChatMessages()) {
-                    waypointFollower.error("MinimapWorld is null", new Object[0]);
+                    waypointFollower.error("MinimapWorld is null");
                 }
 
                 return;
@@ -144,7 +144,7 @@ public abstract class MixinGuiMapWaypointFollower implements IRightClickableElem
             WaypointSet currentSet = targetMinimapWorld.getCurrentWaypointSet();
             if (currentSet == null) {
                 if (waypointFollower.shouldShowChatMessages()) {
-                    waypointFollower.error("Current waypoint set is null", new Object[0]);
+                    waypointFollower.error("Current waypoint set is null");
                 }
 
                 return;
@@ -154,9 +154,9 @@ public abstract class MixinGuiMapWaypointFollower implements IRightClickableElem
 
             try {
                 minimapSession.getWorldManagerIO().saveWorld(targetMinimapWorld);
-            } catch (Exception var19) {
+            } catch (Exception saveError) {
                 if (waypointFollower.shouldShowChatMessages()) {
-                    waypointFollower.error("Failed to save waypoint: %s", new Object[]{var19.getMessage()});
+                    waypointFollower.error("Failed to save waypoint: %s", saveError.getMessage());
                 }
             }
 
@@ -166,11 +166,11 @@ public abstract class MixinGuiMapWaypointFollower implements IRightClickableElem
             }
 
             if (waypointFollower.shouldShowChatMessages()) {
-                waypointFollower.info("Created waypoint '%s' at %s, %s", new Object[]{waypointName, finalX, finalZ});
+                waypointFollower.info("Created waypoint '%s' at %s, %s", waypointName, finalX, finalZ);
             }
-        } catch (Exception var20) {
+        } catch (Exception createError) {
             if (waypointFollower.shouldShowChatMessages()) {
-                waypointFollower.error("Error creating waypoint: %s", new Object[]{var20.getMessage()});
+                waypointFollower.error("Error creating waypoint: %s", createError.getMessage());
             }
         }
     }

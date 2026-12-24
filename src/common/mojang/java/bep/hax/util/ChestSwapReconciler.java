@@ -140,76 +140,35 @@ public final class ChestSwapReconciler {
                 if (!rotation.prepareItemUse()) {
                     return -1;
                 } else {
-                    try {
-                        BlockStatePredictionHandler prediction = MeteorClient.mc.level.getBlockStatePredictionHandler().startPredicting();
-
-                        byte var22;
-                        label184: {
-                            int var24;
-                            int var14;
-                            label185: {
-                                try {
-                                    int sequence = prediction.currentSequence();
-                                    if (!this.dispatch(new ServerboundUseItemPacket(hand, sequence, rotation.getSentYaw(), rotation.getSentPitch()))) {
-                                        var22 = -1;
-                                        break label184;
-                                    }
-
-                                    this.warning = warning;
-                                    this.player = MeteorClient.mc.player;
-                                    this.world = MeteorClient.mc.level;
-                                    this.connection = MeteorClient.mc.getConnection().getConnection();
-                                    InteractionResult result = stack.use(MeteorClient.mc.level, MeteorClient.mc.player, hand);
-                                    if (result instanceof Success success && success.heldItemTransformedTo() != null) {
-                                        MeteorClient.mc.player.setItemInHand(hand, success.heldItemTransformedTo());
-                                    }
-
-                                    ItemStack afterChest = MeteorClient.mc.player.getItemBySlot(EquipmentSlot.CHEST).copy();
-                                    ItemStack afterHand = MeteorClient.mc.player.getInventory().getItem(slot).copy();
-                                    this.ledger.predict(sequence, TickPacer.clientTick(), slot, beforeChest, beforeHand, afterChest, afterHand);
-                                    if (ItemStack.matches(beforeHand, afterHand) && !ItemStack.matches(beforeChest, afterChest)) {
-                                        this.ledger.noEchoExpected();
-                                    }
-
-                                    this.refusals.addLast(refused);
-                                    if (result.consumesAction() && ItemStack.matches(beforeHand, afterChest)) {
-                                        var24 = sequence;
-                                        break label185;
-                                    }
-
-                                    warning.accept("Chest swap: the item did not equip locally; waiting for the server inventory before retrying.");
-                                    var14 = -1;
-                                } catch (Throwable var20) {
-                                    if (prediction != null) {
-                                        try {
-                                            prediction.close();
-                                        } catch (Throwable var19) {
-                                            var20.addSuppressed(var19);
-                                        }
-                                    }
-
-                                    throw var20;
-                                }
-
-                                if (prediction != null) {
-                                    prediction.close();
-                                }
-
-                                return var14;
-                            }
-
-                            if (prediction != null) {
-                                prediction.close();
-                            }
-
-                            return var24;
+                    try (BlockStatePredictionHandler prediction = MeteorClient.mc.level.getBlockStatePredictionHandler().startPredicting()) {
+                        int sequence = prediction.currentSequence();
+                        if (!this.dispatch(new ServerboundUseItemPacket(hand, sequence, rotation.getSentYaw(), rotation.getSentPitch()))) {
+                            return -1;
                         }
 
-                        if (prediction != null) {
-                            prediction.close();
+                        this.warning = warning;
+                        this.player = MeteorClient.mc.player;
+                        this.world = MeteorClient.mc.level;
+                        this.connection = MeteorClient.mc.getConnection().getConnection();
+                        InteractionResult result = stack.use(MeteorClient.mc.level, MeteorClient.mc.player, hand);
+                        if (result instanceof Success success && success.heldItemTransformedTo() != null) {
+                            MeteorClient.mc.player.setItemInHand(hand, success.heldItemTransformedTo());
                         }
 
-                        return var22;
+                        ItemStack afterChest = MeteorClient.mc.player.getItemBySlot(EquipmentSlot.CHEST).copy();
+                        ItemStack afterHand = MeteorClient.mc.player.getInventory().getItem(slot).copy();
+                        this.ledger.predict(sequence, TickPacer.clientTick(), slot, beforeChest, beforeHand, afterChest, afterHand);
+                        if (ItemStack.matches(beforeHand, afterHand) && !ItemStack.matches(beforeChest, afterChest)) {
+                            this.ledger.noEchoExpected();
+                        }
+
+                        this.refusals.addLast(refused);
+                        if (result.consumesAction() && ItemStack.matches(beforeHand, afterChest)) {
+                            return sequence;
+                        }
+
+                        warning.accept("Chest swap: the item did not equip locally; waiting for the server inventory before retrying.");
+                        return -1;
                     } finally {
                         rotation.finishItemUse();
                     }

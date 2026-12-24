@@ -41,22 +41,22 @@ public class ZigZag extends AreaLoaderMode {
 
                 try {
                     this.pd = (ZigZag.PathingDataZigZag)GSON.fromJson(reader, ZigZag.PathingDataZigZag.class);
-                } catch (Throwable var6) {
+                } catch (Throwable readError) {
                     try {
                         reader.close();
-                    } catch (Throwable var5) {
-                        var6.addSuppressed(var5);
+                    } catch (Throwable closeError) {
+                        readError.addSuppressed(closeError);
                     }
 
-                    throw var6;
+                    throw readError;
                 }
 
                 reader.close();
                 if (this.pd == null || this.pd.initialPos == null || this.pd.currPos == null) {
-                    ChatUtils.error("SAVE FILE APPEARS CORRUPTED: missing required positions.", new Object[0]);
-                    ChatUtils.error("NOT starting fresh to protect your progress. Please fix or clear the save file.", new Object[0]);
-                    ChatUtils.error("Save file location: %s", new Object[]{file.getAbsolutePath()});
-                    ChatUtils.error("Disabling module to prevent data loss.", new Object[0]);
+                    ChatUtils.error("SAVE FILE APPEARS CORRUPTED: missing required positions.");
+                    ChatUtils.error("NOT starting fresh to protect your progress. Please fix or clear the save file.");
+                    ChatUtils.error("Save file location: %s", file.getAbsolutePath());
+                    ChatUtils.error("Disabling module to prevent data loss.");
                     this.pd = null;
                     this.disable();
                     return;
@@ -67,13 +67,13 @@ public class ZigZag extends AreaLoaderMode {
                 }
 
                 ChatUtils.info(
-                    "Loaded saved ZigZag successfully. Current: %s, Legs completed: %s", new Object[]{this.pd.currPos.toShortString(), this.pd.legsCompleted}
+                    "Loaded saved ZigZag successfully. Current: %s, Legs completed: %s", this.pd.currPos.toShortString(), this.pd.legsCompleted
                 );
-            } catch (Exception var7) {
-                ChatUtils.error("Failed to load saved ZigZag path: %s", new Object[]{var7.getMessage()});
-                ChatUtils.error("NOT starting fresh to protect your progress. Please check the save file.", new Object[0]);
-                ChatUtils.error("Save file location: %s", new Object[]{file.getAbsolutePath()});
-                var7.printStackTrace();
+            } catch (Exception loadError) {
+                ChatUtils.error("Failed to load saved ZigZag path: %s", loadError.getMessage());
+                ChatUtils.error("NOT starting fresh to protect your progress. Please check the save file.");
+                ChatUtils.error("Save file location: %s", file.getAbsolutePath());
+                loadError.printStackTrace();
                 this.pd = null;
                 this.disable();
                 return;
@@ -87,7 +87,7 @@ public class ZigZag extends AreaLoaderMode {
             this.goingToStart = false;
             ChatUtils.info(
                 "ZigZag started from origin: %s. Main direction: %.0f, Side direction: %.0f, Leg length: %d",
-                new Object[]{this.pd.initialPos.toShortString(), this.pd.mainYaw, this.pd.sideYaw, this.searchArea.zigzagLegLength.get()}
+                this.pd.initialPos.toShortString(), this.pd.mainYaw, this.pd.sideYaw, this.searchArea.zigzagLegLength.get()
             );
         }
 
@@ -148,13 +148,13 @@ public class ZigZag extends AreaLoaderMode {
             this.pd.onMainLeg = false;
             this.pd.legStartPos = waypoint;
             this.pd.legsCompleted++;
-            this.debugInfo("ZigZag: Finished main leg #%d, turning to side yaw=%.1f", new Object[]{this.pd.legsCompleted, this.pd.sideYaw});
+            this.debugInfo("ZigZag: Finished main leg #%d, turning to side yaw=%.1f", this.pd.legsCompleted, this.pd.sideYaw);
         } else {
             this.pd.goingForward = !this.pd.goingForward;
             this.pd.yawDirection = this.pd.goingForward ? this.pd.mainYaw : normalizeYaw(this.pd.mainYaw + 180.0F);
             this.pd.onMainLeg = true;
             this.pd.legStartPos = waypoint;
-            this.debugInfo("ZigZag: Finished side leg, turning to yaw=%.1f (goingForward=%b)", new Object[]{this.pd.yawDirection, this.pd.goingForward});
+            this.debugInfo("ZigZag: Finished side leg, turning to yaw=%.1f (goingForward=%b)", this.pd.yawDirection, this.pd.goingForward);
         }
 
         this.pd.currPos = waypoint;
@@ -178,9 +178,8 @@ public class ZigZag extends AreaLoaderMode {
                         if (this.nextWaypointTarget != null) {
                             this.debugInfo(
                                 "ZigZag: New waypoint at X=%d Z=%d (onMainLeg=%b, yaw=%.1f)",
-                                new Object[]{
-                                    this.nextWaypointTarget.getX(), this.nextWaypointTarget.getZ(), this.pd.onMainLeg, this.pd.yawDirection
-                                }
+                                                                    this.nextWaypointTarget.getX(), this.nextWaypointTarget.getZ(), this.pd.onMainLeg, this.pd.yawDirection
+                                
                             );
                             this.setBaritoneGoal(this.nextWaypointTarget);
                         }
@@ -190,14 +189,14 @@ public class ZigZag extends AreaLoaderMode {
                                 if (this.horizontalDistanceTo(this.nextWaypointTarget) < reachDist) {
                                     this.debugInfo(
                                         "ZigZag: Reached waypoint at X=%d Z=%d",
-                                        new Object[]{this.nextWaypointTarget.getX(), this.nextWaypointTarget.getZ()}
+                                        this.nextWaypointTarget.getX(), this.nextWaypointTarget.getZ()
                                     );
                                     this.turnAtWaypoint(this.nextWaypointTarget);
                                     this.calculateNextWaypoint(legLength, rowGap);
                                     if (this.nextWaypointTarget != null) {
                                         this.debugInfo(
                                             "ZigZag: Next waypoint at X=%d Z=%d",
-                                            new Object[]{this.nextWaypointTarget.getX(), this.nextWaypointTarget.getZ()}
+                                            this.nextWaypointTarget.getX(), this.nextWaypointTarget.getZ()
                                         );
                                         this.setBaritoneGoal(this.nextWaypointTarget);
                                     }

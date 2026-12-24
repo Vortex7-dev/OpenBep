@@ -5,7 +5,6 @@ import bep.hax.config.BepSystem;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
-import meteordevelopment.meteorclient.utils.render.MeteorToast.Builder;
 import meteordevelopment.orbit.EventHandler;
 
 public final class VelocityModeNotice {
@@ -50,13 +49,11 @@ public final class VelocityModeNotice {
                 if (this.chatDelay > 0 && --this.chatDelay == 0) {
                     ChatUtils.warningPrefix(
                         "BepHax",
-                        "Velocity's GRIM and GRIM_V3 modes were removed - yours is now on GRIM_SKIP, the only mode the server forgives.",
-                        new Object[0]
+                        "Velocity's GRIM and GRIM_V3 modes were removed - yours is now on GRIM_SKIP, the only mode the server forgives."
                     );
                     ChatUtils.warningPrefix(
                         "BepHax",
-                        "It takes knockback in full outside its exemption: read the mode's description in Velocity > Advanced Modes before you fight on it.",
-                        new Object[0]
+                        "It takes knockback in full outside its exemption: read the mode's description in Velocity > Advanced Modes before you fight on it."
                     );
                     this.said = true;
                     MeteorClient.EVENT_BUS.unsubscribe(this);
@@ -70,9 +67,9 @@ public final class VelocityModeNotice {
         try {
             MeteorClient.mc
                 .getToastManager()
-                .add(new Builder(Lang.tr("Velocity mode changed")).text(Lang.tr("GRIM_V3 is gone, now GRIM_SKIP")).duration(15000L).build());
-        } catch (Throwable var2) {
-            Bep.LOG.warn("Could not show the Velocity mode toast", var2);
+                .add(BepCompat.toast(Lang.tr("Velocity mode changed"), Lang.tr("GRIM_V3 is gone, now GRIM_SKIP"), 15000L));
+        } catch (Throwable error) {
+            Bep.LOG.warn("Could not show the Velocity mode toast", error);
         }
     }
 }

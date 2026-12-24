@@ -274,7 +274,7 @@ public class ChestSwapGlide {
                     this.owner
                         .warning(
                             "Chest swap: %s ticks twice per client tick (its handlers are subscribed twice) - ignoring the second call.",
-                            new Object[]{this.owner.name}
+                            this.owner.name
                         );
                 }
             } else {
@@ -324,7 +324,7 @@ public class ChestSwapGlide {
                             this.owner
                                 .info(
                                     "Chest swap: a rocket burnt out with %s - bursting at the first legal tick so Grim gets its pong.",
-                                    new Object[]{this.holdActive ? "a clear held" : "its clear still on the way"}
+                                    this.holdActive ? "a clear held" : "its clear still on the way"
                                 );
                         }
                     }
@@ -400,14 +400,14 @@ public class ChestSwapGlide {
     private void plateFetched(int slot) {
         this.pairSlot = slot;
         if (BepSettings.debug()) {
-            this.owner.info("Chest swap: chestplate moved into hotbar slot %d.", new Object[]{slot + 1});
+            this.owner.info("Chest swap: chestplate moved into hotbar slot %d.", slot + 1);
         }
     }
 
     private void noteOnce(String message) {
         if (!message.equals(this.flightNote)) {
             this.flightNote = message;
-            this.owner.warning(message, new Object[0]);
+            this.owner.warning(message);
         }
     }
 
@@ -548,7 +548,7 @@ public class ChestSwapGlide {
             this.attachedFireworks.clear();
             return false;
         } else {
-            boolean var10;
+            boolean scanHadRockets;
             try {
                 MeteorClient.mc
                     .level
@@ -570,7 +570,7 @@ public class ChestSwapGlide {
                     this.attachedFireworks.add(rocket.getId());
                 }
 
-                var10 = gone;
+                scanHadRockets = gone;
             } finally {
                 boolean oversized = this.attachedFireworkScan.size() > 64;
                 this.attachedFireworkScan.clear();
@@ -579,7 +579,7 @@ public class ChestSwapGlide {
                 }
             }
 
-            return var10;
+            return scanHadRockets;
         }
     }
 
@@ -662,8 +662,7 @@ public class ChestSwapGlide {
                 this.owner
                     .warning(
                         "Server teleport #%d (%s): %.1f blocks behind the client (dx %.1f, dy %.1f, dz %.1f), velocity %s | %s | swap: %s | last ticks (gap ms/moves): %s | ping gap max %d ms",
-                        new Object[]{
-                            packet.id(),
+                                                    packet.id(),
                             grim ? "Grim setback" : "vanilla: moved too quickly or wrongly",
                             back.length(),
                             back.x,
@@ -674,7 +673,7 @@ public class ChestSwapGlide {
                             this.swapState(),
                             this.recentTicks(),
                             this.maxPingGapMs
-                        }
+                        
                     );
             }
         }
@@ -765,14 +764,14 @@ public class ChestSwapGlide {
         String why = this.swapOut.restartReason();
         if (why == null) {
             if (!this.stallNoted && BepSettings.debug()) {
-                this.owner.info("Chest swap: no clear back %d ticks after a swap-out the server has not acknowledged - waiting for it.", new Object[]{waited});
+                this.owner.info("Chest swap: no clear back %d ticks after a swap-out the server has not acknowledged - waiting for it.", waited);
             }
 
             this.stallNoted = true;
         } else if (this.burst(chest, pair, true)) {
             this.burstNow = false;
             if (BepSettings.debug()) {
-                this.owner.warning("Chest swap: no clear back %d ticks after a swap-out (%s), restarting the glide anyway.", new Object[]{waited, why});
+                this.owner.warning("Chest swap: no clear back %d ticks after a swap-out (%s), restarting the glide anyway.", waited, why);
             }
         }
     }
@@ -891,7 +890,7 @@ public class ChestSwapGlide {
                         int batchPair = used;
                         swaps.glideBurst(true);
 
-                        boolean var15;
+                        boolean batchedOk;
                         try {
                             flushHeldPongs();
                             swaps.syncSelection();
@@ -912,12 +911,12 @@ public class ChestSwapGlide {
                                 return false;
                             }
 
-                            var15 = true;
+                            batchedOk = true;
                         } finally {
                             swaps.glideBurst(false);
                         }
 
-                        return var15;
+                        return batchedOk;
                     }
                 } else {
                     if (conflictWait) {
@@ -964,7 +963,7 @@ public class ChestSwapGlide {
             this.bursts++;
             this.rocketBurstDue = false;
             if (BepSettings.debug() && held > this.intervalTicks.getAsInt()) {
-                this.owner.info("Chest swap: held the clear %d ticks before the burst.", new Object[]{held});
+                this.owner.info("Chest swap: held the clear %d ticks before the burst.", held);
             }
 
             this.outTick = -1;
@@ -979,7 +978,7 @@ public class ChestSwapGlide {
     private void release(String why) {
         this.released++;
         if (BepSettings.debug()) {
-            this.owner.warning("Chest swap: let a glide clear go - %s.", new Object[]{why});
+            this.owner.warning("Chest swap: let a glide clear go - %s.", why);
         }
 
         this.holdActive = false;
@@ -1010,15 +1009,14 @@ public class ChestSwapGlide {
                     this.owner
                         .warning(
                             "Chest swap: the elytra lost %d durability (%d/%d left) - %d ticks after the last burst, %s.",
-                            new Object[]{
-                                damage - this.lastDamage,
+                                                            damage - this.lastDamage,
                                 elytra.getMaxDamage() - damage,
                                 elytra.getMaxDamage(),
                                 this.preTick - this.burstTick,
                                 this.outTick >= 0
                                     ? "a swap-out unanswered for " + (this.preTick - this.outTick) + " ticks"
                                     : (this.holdActive ? "a clear held " + this.holdTicks + " ticks" : "no swap in flight")
-                            }
+                            
                         );
                 }
             }
@@ -1044,7 +1042,7 @@ public class ChestSwapGlide {
             if (!clear && !this.finishing) {
                 this.groundHandBacks++;
                 if (BepSettings.debug()) {
-                    this.owner.info("Chest swap: ground within the server's reach (%.1f blocks of air needed) - handing the glide back.", new Object[]{need});
+                    this.owner.info("Chest swap: ground within the server's reach (%.1f blocks of air needed) - handing the glide back.", need);
                 }
             }
 
@@ -1059,7 +1057,7 @@ public class ChestSwapGlide {
                     this.groundNoted = true;
                     if (BepSettings.debug()) {
                         this.owner
-                            .info("Chest swap: %.1f blocks of air below needed before the first swap - gliding on the elytra until then.", new Object[]{need});
+                            .info("Chest swap: %.1f blocks of air below needed before the first swap - gliding on the elytra until then.", need);
                     }
                 }
 
@@ -1076,7 +1074,7 @@ public class ChestSwapGlide {
     private void problem(String message) {
         if (!message.equals(this.lastProblem)) {
             this.lastProblem = message;
-            this.owner.warning(message, new Object[0]);
+            this.owner.warning(message);
         }
     }
 
@@ -1204,7 +1202,7 @@ public class ChestSwapGlide {
 
         flushHeldPongs();
         if (this.exposeHeldClear() && BepSettings.debug()) {
-            this.owner.info("Chest swap: a teleport let the held clear through - restarting the glide.", new Object[0]);
+            this.owner.info("Chest swap: a teleport let the held clear through - restarting the glide.");
         }
     }
 
@@ -1230,7 +1228,7 @@ public class ChestSwapGlide {
                 swap.exposed = true;
                 swap.exposedTicks = 0;
                 if (BepSettings.debug()) {
-                    swap.owner.info("Chest swap: the server's clear arrived behind its own pong - restarting the glide.", new Object[0]);
+                    swap.owner.info("Chest swap: the server's clear arrived behind its own pong - restarting the glide.");
                 }
             }
 
@@ -1336,14 +1334,14 @@ public class ChestSwapGlide {
     public static boolean rawJumpDown() {
         readingRawJump = true;
 
-        boolean var0;
+        boolean pressed;
         try {
-            var0 = MeteorClient.mc.options.keyJump.isDown();
+            pressed = MeteorClient.mc.options.keyJump.isDown();
         } finally {
             readingRawJump = false;
         }
 
-        return var0;
+        return pressed;
     }
 
     public void onPacketReceive(Receive event) {
@@ -1385,7 +1383,7 @@ public class ChestSwapGlide {
     }
 
     private boolean sendSwap(InteractionHand hand, boolean out) {
-        int sequence = ChestSwapReconciler.get().swap(hand, message -> this.owner.warning(message, new Object[0]), () -> {
+        int sequence = ChestSwapReconciler.get().swap(hand, message -> this.owner.warning(message), () -> {
             this.refused++;
             if (out) {
                 this.outTick = -1;
@@ -1421,15 +1419,15 @@ public class ChestSwapGlide {
         SwapManager swaps = SwapManager.getInstance();
         swaps.glideBurst(true);
 
-        boolean var4;
+        boolean usedPair;
         try {
             swaps.syncSelection();
-            var4 = this.usePair(pair, out);
+            usedPair = this.usePair(pair, out);
         } finally {
             swaps.glideBurst(false);
         }
 
-        return var4;
+        return usedPair;
     }
 
     private static boolean pairInHand(int pair) {

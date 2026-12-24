@@ -60,47 +60,47 @@ public class SpiralCircle extends AreaLoaderMode {
 
                 try {
                     this.pd = (SpiralCircle.PathingDataSpiralCircle)GSON.fromJson(reader, SpiralCircle.PathingDataSpiralCircle.class);
-                } catch (Throwable var8) {
+                } catch (Throwable readError) {
                     try {
                         reader.close();
-                    } catch (Throwable var7) {
-                        var8.addSuppressed(var7);
+                    } catch (Throwable closeError) {
+                        readError.addSuppressed(closeError);
                     }
 
-                    throw var8;
+                    throw readError;
                 }
 
                 reader.close();
-                boolean var10 = false;
+                boolean corrupted = false;
                 String corruptionReason = "";
                 if (this.pd == null) {
-                    var10 = true;
+                    corrupted = true;
                     corruptionReason = "pd is null";
                 } else if (this.pd.spiralOrigin == null && this.pd.initialPos == null) {
-                    var10 = true;
+                    corrupted = true;
                     corruptionReason = "both spiralOrigin and initialPos are null";
                 } else if (this.pd.currPos == null) {
-                    var10 = true;
+                    corrupted = true;
                     corruptionReason = "currPos is null";
                 } else if (!Double.isNaN(this.pd.theta) && !Double.isNaN(this.pd.legStartTheta) && !(this.pd.theta < 0.0) && !(this.pd.legStartTheta < 0.0)) {
                     BlockPos origin = this.pd.spiralOrigin != null ? this.pd.spiralOrigin : this.pd.initialPos;
                     if (this.pd.legStartTheta == 0.0 && this.pd.theta == 0.0) {
                         double distFromOrigin = Math.sqrt(this.pd.currPos.getSquaredDistance(origin));
                         if (distFromOrigin > 1000.0) {
-                            var10 = true;
+                            corrupted = true;
                             corruptionReason = String.format("theta is 0 but currPos is %.0f blocks from origin - save may have been reset", distFromOrigin);
                         }
                     }
                 } else {
-                    var10 = true;
+                    corrupted = true;
                     corruptionReason = "theta values are invalid (theta=" + this.pd.theta + ", legStartTheta=" + this.pd.legStartTheta + ")";
                 }
 
-                if (var10) {
-                    ChatUtils.error("SAVE FILE APPEARS CORRUPTED: %s", new Object[]{corruptionReason});
-                    ChatUtils.error("NOT starting fresh to protect your progress. Please fix the save file manually.", new Object[0]);
-                    ChatUtils.error("Save file location: %s", new Object[]{file.getAbsolutePath()});
-                    ChatUtils.error("Disabling module to prevent data loss.", new Object[0]);
+                if (corrupted) {
+                    ChatUtils.error("SAVE FILE APPEARS CORRUPTED: %s", corruptionReason);
+                    ChatUtils.error("NOT starting fresh to protect your progress. Please fix the save file manually.");
+                    ChatUtils.error("Save file location: %s", file.getAbsolutePath());
+                    ChatUtils.error("Disabling module to prevent data loss.");
                     this.pd = null;
                     this.disable();
                     return;
@@ -120,13 +120,13 @@ public class SpiralCircle extends AreaLoaderMode {
                 );
                 this.debugInfo(
                     "Circle spiral state: theta=%.3f rad (%.1f loops), radius=%.0f",
-                    new Object[]{this.pd.theta, this.pd.theta / (Math.PI * 2), radiusPerRadian(this.blockGap()) * this.pd.theta}
+                    this.pd.theta, this.pd.theta / (Math.PI * 2), radiusPerRadian(this.blockGap()) * this.pd.theta
                 );
-            } catch (Exception var9) {
-                ChatUtils.error("Failed to load saved path: %s", new Object[]{var9.getMessage()});
-                ChatUtils.error("NOT starting fresh to protect your progress. Please check the save file.", new Object[0]);
-                ChatUtils.error("Save file location: %s", new Object[]{file.getAbsolutePath()});
-                Bep.LOG.error("Unexpected failure", var9);
+            } catch (Exception loadError) {
+                ChatUtils.error("Failed to load saved path: %s", loadError.getMessage());
+                ChatUtils.error("NOT starting fresh to protect your progress. Please check the save file.");
+                ChatUtils.error("Save file location: %s", file.getAbsolutePath());
+                Bep.LOG.error("Unexpected failure", loadError);
                 this.pd = null;
                 this.disable();
                 return;
@@ -162,13 +162,12 @@ public class SpiralCircle extends AreaLoaderMode {
                     this.pd.currPos = this.legStartPoint;
                     this.debugInfo(
                         "Circle spiral: waypoint reached, now heading to X=%d Z=%d (theta=%.3f, %.2f loops, radius=%.0f)",
-                        new Object[]{
-                            this.nextWaypoint.getX(),
+                                                    this.nextWaypoint.getX(),
                             this.nextWaypoint.getZ(),
                             this.pd.theta,
                             this.pd.theta / (Math.PI * 2),
                             radiusPerRadian(blockGap) * this.pd.theta
-                        }
+                        
                     );
                     long now = System.currentTimeMillis();
                     if (now - this.lastWaypointSaveTime >= 3000L) {
@@ -183,7 +182,7 @@ public class SpiralCircle extends AreaLoaderMode {
                 if (offTrackDistance > ((Integer)this.searchArea.spiralMaxOffTrackDistance.get()).intValue()) {
                     this.debugInfo(
                         "Off-track by %.0f blocks! Expected near X=%d Z=%d. Saving state and initiating recovery...",
-                        new Object[]{offTrackDistance, expectedPos.getX(), expectedPos.getZ()}
+                        offTrackDistance, expectedPos.getX(), expectedPos.getZ()
                     );
                     this.startRecovery(expectedPos);
                 } else {
@@ -228,9 +227,8 @@ public class SpiralCircle extends AreaLoaderMode {
                         this.setBaritoneGoal(this.nextWaypoint);
                         this.debugInfo(
                             "Circle spiral: reached waypoint, next target X=%d Z=%d (theta=%.3f, radius=%.0f) (saved)",
-                            new Object[]{
-                                this.nextWaypoint.getX(), this.nextWaypoint.getZ(), this.pd.theta, radiusPerRadian(blockGap) * this.pd.theta
-                            }
+                                                            this.nextWaypoint.getX(), this.nextWaypoint.getZ(), this.pd.theta, radiusPerRadian(blockGap) * this.pd.theta
+                            
                         );
                     } else if (this.needsNewGoal()) {
                         this.debugInfo("Circle spiral: Baritone needs new goal, resetting to waypoint target");
@@ -409,29 +407,29 @@ public class SpiralCircle extends AreaLoaderMode {
 
     public boolean validateManualCoordinates(int originX, int originZ, int targetX, int targetZ, int blockGap, boolean apply) {
         if (blockGap <= 0) {
-            ChatUtils.error("Path gap must be greater than zero.", new Object[0]);
+            ChatUtils.error("Path gap must be greater than zero.");
             return false;
         } else {
             double theta = thetaForPosition(originX, originZ, targetX, targetZ, blockGap);
             double offPath = distanceFromPath(originX, originZ, targetX, targetZ, blockGap, theta);
             BlockPos projected = spiralPoint(originX, originZ, theta, blockGap, 64);
             this.debugInfo("Circle spiral position:");
-            this.debugInfo("  Origin: (%d, %d)", new Object[]{originX, originZ});
+            this.debugInfo("  Origin: (%d, %d)", originX, originZ);
             this.debugInfo(
-                "  Loop %.2f (theta=%.3f rad), expected radius %.0f blocks", new Object[]{theta / (Math.PI * 2), theta, radiusPerRadian(blockGap) * theta}
+                "  Loop %.2f (theta=%.3f rad), expected radius %.0f blocks", theta / (Math.PI * 2), theta, radiusPerRadian(blockGap) * theta
             );
-            this.debugInfo("  Heading there: %s", new Object[]{this.getDirectionName(theta)});
-            this.debugInfo("  Distance from path: %.0f blocks", new Object[]{offPath});
+            this.debugInfo("  Heading there: %s", this.getDirectionName(theta));
+            this.debugInfo("  Distance from path: %.0f blocks", offPath);
             if (offPath > blockGap / 2.0) {
-                this.debugInfo("  Projected position onto path: (%d, %d)", new Object[]{projected.getX(), projected.getZ()});
+                this.debugInfo("  Projected position onto path: (%d, %d)", projected.getX(), projected.getZ());
             }
 
             if (apply) {
                 if (offPath > blockGap * 2.0) {
                     ChatUtils.error(
-                        "Position is too far from the circle spiral path (%.0f blocks). Max tolerance: %d blocks.", new Object[]{offPath, blockGap * 2}
+                        "Position is too far from the circle spiral path (%.0f blocks). Max tolerance: %d blocks.", offPath, blockGap * 2
                     );
-                    ChatUtils.error("Make sure you entered the correct origin coordinates where the spiral started.", new Object[0]);
+                    ChatUtils.error("Make sure you entered the correct origin coordinates where the spiral started.");
                     return false;
                 } else {
                     int resumeX = offPath < 50.0 ? targetX : projected.getX();
@@ -443,9 +441,9 @@ public class SpiralCircle extends AreaLoaderMode {
                         return false;
                     } else {
                         this.debugInfo("SAVED circle spiral recovery state:");
-                        this.debugInfo("  Origin: (%d, %d)", new Object[]{originX, originZ});
-                        this.debugInfo("  Resume from: (%d, %d)", new Object[]{resumeX, resumeZ});
-                        this.debugInfo("  Resuming at loop %.2f heading %s", new Object[]{theta / (Math.PI * 2), this.getDirectionName(theta)});
+                        this.debugInfo("  Origin: (%d, %d)", originX, originZ);
+                        this.debugInfo("  Resume from: (%d, %d)", resumeX, resumeZ);
+                        this.debugInfo("  Resuming at loop %.2f heading %s", theta / (Math.PI * 2), this.getDirectionName(theta));
                         this.debugInfo("Enable the module to resume the circle spiral.");
                         return true;
                     }
@@ -458,22 +456,22 @@ public class SpiralCircle extends AreaLoaderMode {
 
     public int[] snapToNearestCorner(int originX, int originZ, int targetX, int targetZ, int blockGap) {
         if (blockGap <= 0) {
-            ChatUtils.error("Path gap must be greater than zero.", new Object[0]);
+            ChatUtils.error("Path gap must be greater than zero.");
             return null;
         } else {
             double theta = thetaForPosition(originX, originZ, targetX, targetZ, blockGap);
             BlockPos projected = spiralPoint(originX, originZ, theta, blockGap, 64);
             double offPath = distanceFromPath(originX, originZ, targetX, targetZ, blockGap, theta);
-            this.debugInfo("Snapped to loop %.2f at position (%d, %d)", new Object[]{theta / (Math.PI * 2), projected.getX(), projected.getZ()});
-            this.debugInfo("  Was %.0f blocks off the circle spiral path", new Object[]{offPath});
-            this.debugInfo("  Heading there: %s", new Object[]{this.getDirectionName(theta)});
+            this.debugInfo("Snapped to loop %.2f at position (%d, %d)", theta / (Math.PI * 2), projected.getX(), projected.getZ());
+            this.debugInfo("  Was %.0f blocks off the circle spiral path", offPath);
+            this.debugInfo("  Heading there: %s", this.getDirectionName(theta));
             return new int[]{projected.getX(), projected.getZ()};
         }
     }
 
     public int[] snapToNextCorner(int originX, int originZ, int targetX, int targetZ, int blockGap) {
         if (blockGap <= 0) {
-            ChatUtils.error("Path gap must be greater than zero.", new Object[0]);
+            ChatUtils.error("Path gap must be greater than zero.");
             return null;
         } else {
             double theta = nextQuarterTurn(thetaForPosition(originX, originZ, targetX, targetZ, blockGap));
@@ -481,7 +479,7 @@ public class SpiralCircle extends AreaLoaderMode {
             this.debugInfo("=== SNAP TO NEXT QUARTER TURN ===");
             this.debugInfo(
                 "Next quarter turn at loop %.2f: (%d, %d), heading %s",
-                new Object[]{theta / (Math.PI * 2), corner.getX(), corner.getZ(), this.getDirectionName(theta)}
+                theta / (Math.PI * 2), corner.getX(), corner.getZ(), this.getDirectionName(theta)
             );
             return new int[]{corner.getX(), corner.getZ()};
         }
@@ -489,7 +487,7 @@ public class SpiralCircle extends AreaLoaderMode {
 
     public boolean applyFromNextCorner(int originX, int originZ, int targetX, int targetZ, int blockGap) {
         if (blockGap <= 0) {
-            ChatUtils.error("Path gap must be greater than zero.", new Object[0]);
+            ChatUtils.error("Path gap must be greater than zero.");
             return false;
         } else {
             double theta = nextQuarterTurn(thetaForPosition(originX, originZ, targetX, targetZ, blockGap));
@@ -499,8 +497,8 @@ public class SpiralCircle extends AreaLoaderMode {
                 return false;
             } else {
                 this.debugInfo("=== SAVED ===");
-                this.debugInfo("Go to (%d, %d) and enable the module.", new Object[]{corner.getX(), corner.getZ()});
-                this.debugInfo("It will resume at loop %.2f heading %s", new Object[]{theta / (Math.PI * 2), this.getDirectionName(theta)});
+                this.debugInfo("Go to (%d, %d) and enable the module.", corner.getX(), corner.getZ());
+                this.debugInfo("It will resume at loop %.2f heading %s", theta / (Math.PI * 2), this.getDirectionName(theta));
                 return true;
             }
         }

@@ -12,7 +12,7 @@ public interface PlayerInventoryAccessor {
     int getSelectedSlot();
 
     @Accessor("selected")
-    void setSelectedSlot(int var1);
+    void setSelectedSlot(int slot);
 
     @Accessor("items")
     NonNullList<ItemStack> getMain();

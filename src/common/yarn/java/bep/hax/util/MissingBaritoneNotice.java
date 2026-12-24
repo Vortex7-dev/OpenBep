@@ -4,7 +4,6 @@ import bep.hax.Bep;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
-import meteordevelopment.meteorclient.utils.render.MeteorToast.Builder;
 import meteordevelopment.orbit.EventHandler;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -53,17 +52,17 @@ public final class MissingBaritoneNotice {
             }
 
             if (this.chatDelay > 0 && --this.chatDelay == 0) {
-                ChatUtils.errorPrefix("BepHax", "BepHax did not start: Baritone is not installed.", new Object[0]);
-                ChatUtils.errorPrefix("BepHax", installLine(), new Object[0]);
+                ChatUtils.errorPrefix("BepHax", "BepHax did not start: Baritone is not installed.");
+                ChatUtils.errorPrefix("BepHax", installLine());
             }
         }
     }
 
     private void showToast() {
         try {
-            MeteorClient.mc.getToastManager().add(new Builder("BepHax is disabled").text("Baritone is missing").duration(15000L).build());
-        } catch (Throwable var2) {
-            Bep.LOG.warn("Could not show the missing Baritone toast", var2);
+            MeteorClient.mc.getToastManager().add(BepCompat.toast("BepHax is disabled", "Baritone is missing", 15000L));
+        } catch (Throwable toastError) {
+            Bep.LOG.warn("Could not show the missing Baritone toast", toastError);
         }
     }
 }

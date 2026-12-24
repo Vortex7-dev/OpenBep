@@ -5,6 +5,7 @@ import bep.hax.config.BepSettings;
 import bep.hax.util.GrimContactGeometry;
 import bep.hax.util.Lang;
 import bep.hax.util.ViaProtocolUtil;
+import bep.hax.util.WorldProbe;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicBoolean;
 import meteordevelopment.meteorclient.events.entity.player.PlayerMoveEvent;
@@ -184,7 +185,7 @@ public class GrimEntityBoost extends Module {
                 && !this.mc.player.getAbilities().flying
                 && (protocol < 0 || protocol >= 107)) {
                 if (this.mode.get() == GrimEntityBoost.Mode.OffsetErase) {
-                    this.hardGrace = this.nearHardEntity() ? HARD_GRACE_TICKS : Math.max(0, this.hardGrace - 1);
+                    this.hardGrace = WorldProbe.nearHardEntity(entity -> entity instanceof AbstractBoat || entity instanceof Shulker || entity instanceof HappyGhast) ? HARD_GRACE_TICKS : Math.max(0, this.hardGrace - 1);
                     this.boostPending = this.hardGrace > 0;
                 } else {
                     this.live = this.countPushable();
@@ -207,7 +208,7 @@ public class GrimEntityBoost extends Module {
                 double bpt = this.mc.player.getDeltaMovement().horizontalDistance();
                 this.info(
                     "(highlight)%d(default) entities | %+.3f/axis on %d/%d ticks | %.2f b/t / %.0f m/s",
-                    new Object[]{this.count, this.spent, this.appliedTicks, this.debugTicks, bpt, bpt * 20.0}
+                    this.count, this.spent, this.appliedTicks, this.debugTicks, bpt, bpt * 20.0
                 );
                 this.debugTicks = 0;
                 this.appliedTicks = 0;
@@ -333,21 +334,6 @@ public class GrimEntityBoost extends Module {
         } else {
             return 0;
         }
-    }
-
-    private boolean nearHardEntity() {
-        AABB box = this.mc.player.getBoundingBox().inflate(1.0);
-
-        for (Entity entity : this.mc.level.entitiesForRendering()) {
-            if (entity != this.mc.player
-                && entity != this.mc.player.getVehicle()
-                && (entity instanceof AbstractBoat || entity instanceof Shulker || entity instanceof HappyGhast)
-                && GrimContactGeometry.hardIntersection(box, entity.getBoundingBox())) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private boolean isPushable(Entity entity) {

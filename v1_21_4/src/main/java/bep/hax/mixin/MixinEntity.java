@@ -88,10 +88,10 @@ public abstract class MixinEntity {
     )
     private float bephax$velocityYaw(Entity entity, Operation<Float> original) {
         if ((Object)this != MeteorClient.mc.player) {
-            return (Float)original.call(new Object[]{entity});
+            return (Float)original.call(entity);
         } else {
             Float yaw = RotationUtils.getInstance().getMoveYaw();
-            return yaw == null ? (Float)original.call(new Object[]{entity}) : yaw;
+            return yaw == null ? (Float)original.call(entity) : yaw;
         }
     }
 
@@ -114,10 +114,10 @@ public abstract class MixinEntity {
     )
     private float bephax$rotationVectorYaw(Entity entity, Operation<Float> original) {
         if ((Object)this != MeteorClient.mc.player) {
-            return (Float)original.call(new Object[]{entity});
+            return (Float)original.call(entity);
         } else {
             Float yaw = RotationUtils.getInstance().getMovementYaw();
-            return yaw == null ? (Float)original.call(new Object[]{entity}) : yaw;
+            return yaw == null ? (Float)original.call(entity) : yaw;
         }
     }
 
@@ -130,10 +130,10 @@ public abstract class MixinEntity {
     )
     private float bephax$rotationVectorPitch(Entity entity, Operation<Float> original) {
         if ((Object)this != MeteorClient.mc.player) {
-            return (Float)original.call(new Object[]{entity});
+            return (Float)original.call(entity);
         } else {
             Float pitch = RotationUtils.getInstance().getMovementPitch();
-            return pitch == null ? (Float)original.call(new Object[]{entity}) : pitch;
+            return pitch == null ? (Float)original.call(entity) : pitch;
         }
     }
 
@@ -146,10 +146,10 @@ public abstract class MixinEntity {
     )
     private float bephax$rotationVecYaw(Entity entity, float tickDelta, Operation<Float> original) {
         if ((Object)this != MeteorClient.mc.player) {
-            return (Float)original.call(new Object[]{entity, tickDelta});
+            return (Float)original.call(entity, tickDelta);
         } else {
             Float yaw = RotationUtils.getInstance().getMovementYaw();
-            return yaw == null ? (Float)original.call(new Object[]{entity, tickDelta}) : yaw;
+            return yaw == null ? (Float)original.call(entity, tickDelta) : yaw;
         }
     }
 
@@ -162,10 +162,10 @@ public abstract class MixinEntity {
     )
     private float bephax$rotationVecPitch(Entity entity, float tickDelta, Operation<Float> original) {
         if ((Object)this != MeteorClient.mc.player) {
-            return (Float)original.call(new Object[]{entity, tickDelta});
+            return (Float)original.call(entity, tickDelta);
         } else {
             Float pitch = RotationUtils.getInstance().getMovementPitch();
-            return pitch == null ? (Float)original.call(new Object[]{entity, tickDelta}) : pitch;
+            return pitch == null ? (Float)original.call(entity, tickDelta) : pitch;
         }
     }
 }

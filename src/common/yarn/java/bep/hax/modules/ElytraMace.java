@@ -433,7 +433,7 @@ public class ElytraMace extends Module {
             && (this.phase == ElytraMace.Phase.DROP || this.phase == ElytraMace.Phase.ESCAPE)
             && !ChestSwapGlide.gliderWorn()) {
             if (this.putGliderBack()) {
-                this.info("Elytra back on - press jump to glide.", new Object[0]);
+                this.info("Elytra back on - press jump to glide.");
             } else if (this.gliderRestore == null) {
                 this.gliderRestore = new ElytraMace.DeferredGliderRestore();
             }
@@ -564,7 +564,7 @@ public class ElytraMace extends Module {
                         this.clearSeen = true;
                         this.measureClear(this.tick - this.clickTick);
                         if (BepSettings.debug()) {
-                            this.info("Glide cleared %d ticks after the click.", new Object[]{this.tick - this.clickTick});
+                            this.info("Glide cleared %d ticks after the click.", this.tick - this.clickTick);
                         }
                     }
 
@@ -616,11 +616,10 @@ public class ElytraMace extends Module {
                 if (BepSettings.debug()) {
                     this.info(
                         "Diving on %s, %.0f blocks below%s.",
-                        new Object[]{
-                            picked.getName().getString(),
+                                                    picked.getName().getString(),
                             this.mc.player.getY() - picked.getY(),
                             ChestSwapGlide.engaged() != null ? ", the chest swap handing the glide back first" : ""
-                        }
+                        
                     );
                 }
             }
@@ -948,7 +947,7 @@ public class ElytraMace extends Module {
     private void elytraFetched(int slot) {
         this.elytraSlot = slot;
         if (BepSettings.debug()) {
-            this.info("Elytra moved into hotbar slot %d for the auto-equip.", new Object[]{slot + 1});
+            this.info("Elytra moved into hotbar slot %d for the auto-equip.", slot + 1);
         }
     }
 
@@ -1083,7 +1082,7 @@ public class ElytraMace extends Module {
         if (this.mc.player != null && this.mc.world != null && this.mc.player.isAlive()) {
             int slot = this.pairSlotNow();
             if (slot >= 0 && this.clickChestSwap(slot)) {
-                this.info("Chestplate back on - elytra stowed.", new Object[0]);
+                this.info("Chestplate back on - elytra stowed.");
                 this.autoEquipped = false;
                 this.elytraSlot = -1;
             }
@@ -1155,7 +1154,7 @@ public class ElytraMace extends Module {
                                 if (BepSettings.debug()) {
                                     this.info(
                                         "Chestplate on: hit planned in %d ticks, %.2f inside the reach, %d-tick window.",
-                                        new Object[]{now.firstInReach(), depth, now.window()}
+                                        now.firstInReach(), depth, now.window()
                                     );
                                 }
 
@@ -1423,22 +1422,20 @@ public class ElytraMace extends Module {
                             double damage = (attack * (0.2 + 0.8 * strength * strength) + MaceSmash.bonusDamage(serverFall)) * (crit ? 1.5 : 1.0);
                             this.info(
                                 "Smash on (highlight)%s(default): %.1f blocks of fall, ~%.0f damage before armour%s.",
-                                new Object[]{
-                                    name,
+                                                                    name,
                                     serverFall,
                                     damage,
                                     Lang.tr(crit ? ", crit" : (strength <= 0.9 ? " (no crit: the held item's charge was short)" : " (no crit: sprinting)"))
-                                }
+                                
                             );
                             if (BepSettings.debug()) {
                                 this.info(
                                     "Hit %d ticks (%.0f ms) after the click, %s, last look %s.",
-                                    new Object[]{
-                                        this.tick - this.clickTick,
+                                                                            this.tick - this.clickTick,
                                         this.millisSinceClick(),
                                         this.clearSeen ? "falling" : "still gliding",
                                         lastLookOn ? "on the target" : "off it (last tick of the pass)"
-                                    }
+                                    
                                 );
                             }
 
@@ -1475,7 +1472,7 @@ public class ElytraMace extends Module {
 
     private boolean withheld(String why) {
         if (BepSettings.debug() && !why.equals(this.lastWithheld)) {
-            this.info("Hit withheld: %s.", new Object[]{why});
+            this.info("Hit withheld: %s.", why);
         }
 
         this.lastWithheld = why;
@@ -1498,7 +1495,7 @@ public class ElytraMace extends Module {
         String name = this.target != null ? this.target.getName().getString() : Lang.tr("the target");
         this.info(
             "Dive on (highlight)%s(default) called off: %s%s.",
-            new Object[]{name, Lang.tr(why), this.lastWithheld != null ? Lang.f(" (last hit check: %s)", Lang.tr(this.lastWithheld)) : ""}
+            name, Lang.tr(why), this.lastWithheld != null ? Lang.f(" (last hit check: %s)", Lang.tr(this.lastWithheld)) : ""
         );
         this.chainMisses++;
         SwapManager.getInstance().releaseNow(this);
@@ -1587,7 +1584,7 @@ public class ElytraMace extends Module {
                 this.lastRocketTick = this.tick;
                 this.noRocketsNoted = false;
             } else if (used != -2 && !this.noRocketsNoted) {
-                this.warning("No firework rockets for the escape.", new Object[0]);
+                this.warning("No firework rockets for the escape.");
                 this.noRocketsNoted = true;
             }
         }
@@ -1598,7 +1595,7 @@ public class ElytraMace extends Module {
         if ((Boolean)this.repeat.get() && live && this.chainMisses < 2) {
             if (this.serverGlides(swapBusy)) {
                 if (BepSettings.debug()) {
-                    this.info("Escape over: %s - turning back on %s.", new Object[]{why, this.target.getName().getString()});
+                    this.info("Escape over: %s - turning back on %s.", why, this.target.getName().getString());
                 }
 
                 this.dropped = false;
@@ -1615,7 +1612,7 @@ public class ElytraMace extends Module {
         if ((Boolean)this.repeat.get() && live && this.chainMisses >= 2) {
             this.info(
                 "Repeat on (highlight)%s(default) stopped: %d dives in a row without a hit.",
-                new Object[]{this.target.getName().getString(), this.chainMisses}
+                this.target.getName().getString(), this.chainMisses
             );
         }
 
@@ -1631,7 +1628,7 @@ public class ElytraMace extends Module {
         } else if (!(Boolean)this.repeat.get()) {
             this.finish("repeat turned off");
         } else if (this.phaseTicks > 200) {
-            this.info("Repeat on (highlight)%s(default) stopped: no pass onto it in %d seconds.", new Object[]{this.target.getName().getString(), 10});
+            this.info("Repeat on (highlight)%s(default) stopped: no pass onto it in %d seconds.", this.target.getName().getString(), 10);
             this.finish("no pass onto the target");
         } else {
             SwapManager swaps = SwapManager.getInstance();
@@ -1666,7 +1663,7 @@ public class ElytraMace extends Module {
                     if (BepSettings.debug()) {
                         this.info(
                             "Diving on %s again (hit %d so far), %.0f blocks below.",
-                            new Object[]{this.target.getName().getString(), this.chainHits, this.mc.player.getY() - this.target.getY()}
+                            this.target.getName().getString(), this.chainHits, this.mc.player.getY() - this.target.getY()
                         );
                     }
 
@@ -1730,13 +1727,13 @@ public class ElytraMace extends Module {
 
     private void finish(String why) {
         if (BepSettings.debug() && (this.phase == ElytraMace.Phase.ESCAPE || this.phase == ElytraMace.Phase.RETURN)) {
-            this.info("Escape over: %s.", new Object[]{why});
+            this.info("Escape over: %s.", why);
         }
 
         if (this.target != null && this.chainHits > 0 && this.target.isDead()) {
             this.info(
                 "(highlight)%s(default) is down after %d smash%s.",
-                new Object[]{this.target.getName().getString(), this.chainHits, this.chainHits == 1 ? "" : "es"}
+                this.target.getName().getString(), this.chainHits, this.chainHits == 1 ? "" : "es"
             );
         }
 
@@ -1837,7 +1834,7 @@ public class ElytraMace extends Module {
         this.pairSlot = slot;
         this.lastProblem = null;
         if (BepSettings.debug()) {
-            this.info("Chestplate moved into hotbar slot %d for the dives.", new Object[]{slot + 1});
+            this.info("Chestplate moved into hotbar slot %d for the dives.", slot + 1);
         }
     }
 
@@ -2109,8 +2106,7 @@ public class ElytraMace extends Module {
                     if (ElytraMace.this.gliderRestore != this || !ChestSwapGlide.gliderWorn() && !ElytraMace.this.putGliderBack()) {
                         if (++this.ticks >= 200) {
                             ElytraMace.this.warning(
-                                "ElytraMace: the elytra could not be put back in 10 s (no glider in the pair slot, off hand or hotbar, or no click allowed) - equip it by hand.",
-                                new Object[0]
+                                "ElytraMace: the elytra could not be put back in 10 s (no glider in the pair slot, off hand or hotbar, or no click allowed) - equip it by hand."
                             );
                             this.stop();
                         }

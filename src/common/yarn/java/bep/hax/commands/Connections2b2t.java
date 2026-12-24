@@ -4,13 +4,12 @@ import bep.hax.util.BepCompat;
 import bep.hax.util.Lang;
 import bep.hax.util.LogUtil;
 import bep.hax.util.commands.ApiHandler;
+import bep.hax.util.commands.ApiTimeFormat;
 import com.google.gson.Gson;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
-import java.time.Instant;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
@@ -34,11 +33,11 @@ public class Connections2b2t extends Command {
                             : suggestionsBuilder.buildFuture()
                     )
                     .executes(ctx -> {
-                        this.executeConnections((String)ctx.getArgument("player", String.class), 0);
+                        this.executeConnections(ctx.getArgument("player", String.class), 0);
                         return 1;
                     }))
                 .then(argument("page", IntegerArgumentType.integer(1)).executes(ctx -> {
-                    this.executeConnections((String)ctx.getArgument("player", String.class), (Integer)ctx.getArgument("page", Integer.class) - 1);
+                    this.executeConnections(ctx.getArgument("player", String.class), ctx.getArgument("page", Integer.class) - 1);
                     return 1;
                 }))
         );
@@ -52,16 +51,14 @@ public class Connections2b2t extends Command {
         MeteorExecutor.execute(
             () -> {
                 String response = new ApiHandler()
-                    .fetchResponse("https://api.2b2t.vc/connections?playerName=" + playerName.trim() + "&pageSize=8&page=" + (page + 1));
+                    .fetchResponse(ApiHandler.API_2B2T_URL + API_ENDPOINT + playerName.trim() + "&pageSize=8&page=" + (page + 1));
                 if (response != null) {
                     if (response.equals("204 Undocumented")) {
                         ApiHandler.sendNotFoundResponse(playerName);
                     } else {
                         try {
                             Gson gson = new Gson();
-                            Connections2b2t.ConnectionsResponse resp = (Connections2b2t.ConnectionsResponse)gson.fromJson(
-                                response, Connections2b2t.ConnectionsResponse.class
-                            );
+                            ConnectionsResponse resp = gson.fromJson(response, ConnectionsResponse.class);
                             if (resp == null || resp.connections == null || resp.connections.isEmpty()) {
                                 ApiHandler.sendResponse(
                                     Lang.f("\u00a7d%s \u00a77has no connections", playerName) + (page > 0 ? Lang.f(" on page %s", page + 1) : "")
@@ -73,8 +70,8 @@ public class Connections2b2t extends Command {
                             StringBuilder sb = new StringBuilder();
                             sb.append(Lang.f("\u00a7d%s\u00a77's Activity \u00a78(Page %s/%s)", playerName, page + 1, resp.pageCount)).append("\n");
 
-                            for (Connections2b2t.ConnEntry c : resp.connections) {
-                                String time = this.formatTime(c.time, fmt);
+                            for (ConnEntry c : resp.connections) {
+                                String time = ApiTimeFormat.formatTime(c.time, fmt);
                                 boolean isJoin = c.connection != null && c.connection.equalsIgnoreCase("JOIN");
                                 String action = isJoin ? Lang.tr("\u00a7aJoin") : Lang.tr("\u00a7cLeft");
                                 sb.append("\u00a78[").append(time).append("] ").append(action).append(" \u00a78| ");
@@ -90,9 +87,9 @@ public class Connections2b2t extends Command {
                             }
 
                             ApiHandler.sendResponse(result, playerName);
-                        } catch (Exception var13) {
+                        } catch (Exception parseError) {
                             ApiHandler.sendErrorResponse();
-                            LogUtil.error("Parse error: " + var13.getMessage(), "Connections2b2t");
+                            LogUtil.error("Parse error: " + parseError.getMessage(), "Connections2b2t");
                         }
                     }
                 }
@@ -100,21 +97,9 @@ public class Connections2b2t extends Command {
         );
     }
 
-    private String formatTime(String iso, DateTimeFormatter fmt) {
-        if (iso == null) {
-            return "??:??";
-        } else {
-            try {
-                return Instant.parse(iso).atZone(ZoneId.systemDefault()).format(fmt);
-            } catch (Exception var4) {
-                return "??:??";
-            }
-        }
-    }
-
     private record ConnEntry(String time, String connection) {
     }
 
-    private record ConnectionsResponse(List<Connections2b2t.ConnEntry> connections, int total, int pageCount) {
+    private record ConnectionsResponse(List<ConnEntry> connections, int total, int pageCount) {
     }
 }

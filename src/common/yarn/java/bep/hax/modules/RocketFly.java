@@ -158,7 +158,7 @@ public class RocketFly extends Module {
         }
 
         if (this.mc.player == null || !this.mc.player.isGliding()) {
-            this.info("You must be flying before enabling RocketFly.", new Object[0]);
+            this.info("You must be flying before enabling RocketFly.");
         }
     }
 
@@ -251,7 +251,7 @@ public class RocketFly extends Module {
                         double yDiffFromLock = currentY - this.yTarget;
                         if (Math.abs(yDiffFromLock) > 10.0) {
                             this.yTarget = currentY;
-                            this.info("Y-lock reset due to altitude deviation.", new Object[0]);
+                            this.info("Y-lock reset due to altitude deviation.");
                         }
                     }
 
@@ -286,7 +286,7 @@ public class RocketFly extends Module {
                             if (!this.groundStuckWarned) {
                                 this.warning(
                                     "Tried the jump for %s ticks without getting off the ground (a ceiling, a vehicle or a block you are stuck in) - waiting before the next try.",
-                                    new Object[]{40}
+                                    40
                                 );
                                 this.groundStuckWarned = true;
                             }
@@ -451,7 +451,7 @@ public class RocketFly extends Module {
             if (!this.mc.player.isGliding()) {
                 this.rocket.clearPending();
             } else if (this.rocket.tick(this.attachedRockets) == RocketLaunchTracker.Observation.UNCONFIRMED && BepSettings.debug()) {
-                this.warning("Rocket attachment not observed after %d ticks; no longer waiting on it.", new Object[]{40});
+                this.warning("Rocket attachment not observed after %d ticks; no longer waiting on it.", 40);
             }
 
             RotationUtils rotations = RotationUtils.getInstance();
@@ -480,7 +480,7 @@ public class RocketFly extends Module {
             int used = Utils.firework(this.mc, false);
             if (used == -2) {
                 if (++this.clickBlockedTicks == 40) {
-                    this.warning("Rocket use is waiting for a clean inventory or held-item tick.", new Object[0]);
+                    this.warning("Rocket use is waiting for a clean inventory or held-item tick.");
                 }
             } else if (used >= 0) {
                 this.clickBlockedTicks = 0;

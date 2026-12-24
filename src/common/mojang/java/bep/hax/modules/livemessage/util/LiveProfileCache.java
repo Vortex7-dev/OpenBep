@@ -52,8 +52,8 @@ public class LiveProfileCache {
                     return profile.id();
                 }
             }
-        } catch (Exception var5) {
-            LiveMessage.LOG.error("Failed to get UUID from tab list for username: {}", username, var5);
+        } catch (Exception tabError) {
+            LiveMessage.LOG.error("Failed to get UUID from tab list for username: {}", username, tabError);
         }
 
         return null;
@@ -70,8 +70,8 @@ public class LiveProfileCache {
             if (entry != null) {
                 return entry.getProfile().name();
             }
-        } catch (Exception var3) {
-            LiveMessage.LOG.error("Failed to get username from tab list for UUID: {}", uuid, var3);
+        } catch (Exception tabError) {
+            LiveMessage.LOG.error("Failed to get username from tab list for UUID: {}", uuid, tabError);
         }
 
         return null;
@@ -96,7 +96,7 @@ public class LiveProfileCache {
             } else {
                 UUID offlineUuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + liveProfile.username.toLowerCase(Locale.ROOT)).getBytes());
                 if (!uuid.equals(offlineUuid) && cachedProfiles.containsKey(offlineUuid)) {
-                    LiveMessage.LOG.info("Merging offline UUID {} with real UUID {} for player {}", new Object[]{offlineUuid, uuid, liveProfile.username});
+                    LiveMessage.LOG.info("Merging offline UUID {} with real UUID {} for player {}", offlineUuid, uuid, liveProfile.username);
                     mergeMessageHistories(offlineUuid, uuid);
                     int offlineIndex = LivemessageGui.recentChats.indexOf(offlineUuid);
                     if (offlineIndex >= 0) {
@@ -148,14 +148,14 @@ public class LiveProfileCache {
                     while ((line = reader.readLine()) != null) {
                         offlineMessages.add(line);
                     }
-                } catch (Throwable var11) {
+                } catch (Throwable failure) {
                     try {
                         reader.close();
-                    } catch (Throwable var9) {
-                        var11.addSuppressed(var9);
+                    } catch (Throwable suppressed) {
+                        failure.addSuppressed(suppressed);
                     }
 
-                    throw var11;
+                    throw failure;
                 }
 
                 reader.close();
@@ -174,8 +174,8 @@ public class LiveProfileCache {
                 if (offlineSettings.exists()) {
                     offlineSettings.delete();
                 }
-            } catch (Exception var12) {
-                LiveMessage.LOG.error("Failed to merge message histories", var12);
+            } catch (Exception mergeError) {
+                LiveMessage.LOG.error("Failed to merge message histories", mergeError);
             }
         }
     }
@@ -203,7 +203,7 @@ public class LiveProfileCache {
                                     LiveMessage.LOG.info("Found saved UUID for offline player: {} -> {}", username, savedUuid);
                                     break;
                                 }
-                            } catch (Exception var11) {
+                            } catch (Exception ignored) {
                             }
                         }
                     }
@@ -223,7 +223,7 @@ public class LiveProfileCache {
                                     LiveMessage.LOG.info("Found UUID from message history for offline player: {} -> {}", username, savedUuid);
                                     break;
                                 }
-                            } catch (Exception var10) {
+                            } catch (Exception ignored) {
                             }
                         }
                     }

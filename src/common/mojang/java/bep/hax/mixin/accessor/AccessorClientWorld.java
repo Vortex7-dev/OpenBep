@@ -9,5 +9,5 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin({ClientLevel.class})
 public interface AccessorClientWorld {
     @Invoker("playSound")
-    void hookPlaySound(double var1, double var3, double var5, SoundEvent var7, SoundSource var8, float var9, float var10, boolean var11, long var12);
+    void hookPlaySound(double x, double y, double z, SoundEvent sound, SoundSource category, float volume, float pitch, boolean force, long seed);
 }

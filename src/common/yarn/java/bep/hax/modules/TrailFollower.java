@@ -424,13 +424,13 @@ public class TrailFollower extends Module {
                 RegistryKey<World> currentDimension = this.mc.world.getRegistryKey();
                 if ((Boolean)this.oppositeDimension.get()) {
                     if (currentDimension.equals(World.END)) {
-                        this.info("There is no opposite dimension to the end. Disabling TrailFollower", new Object[0]);
+                        this.info("There is no opposite dimension to the end. Disabling TrailFollower");
                         this.toggle();
                         return;
                     }
 
                     if (currentDimension.equals(World.NETHER)) {
-                        this.info("Following overworld trails from the nether is not supported yet, sorry. Disabling TrailFollower", new Object[0]);
+                        this.info("Following overworld trails from the nether is not supported yet, sorry. Disabling TrailFollower");
                         this.toggle();
                         return;
                     }
@@ -440,14 +440,14 @@ public class TrailFollower extends Module {
                     this.followMode = (TrailFollower.FollowMode)this.flightMethod.get();
                 } else if (!currentDimension.equals(World.NETHER)) {
                     this.followMode = TrailFollower.FollowMode.YAWLOCK;
-                    this.info("You are in the overworld or end, basic yaw mode will be used.", new Object[0]);
+                    this.info("You are in the overworld or end, basic yaw mode will be used.");
                 } else {
                     try {
                         Class.forName("baritone.api.BaritoneAPI");
                         this.followMode = TrailFollower.FollowMode.BARITONE;
-                        this.info("You are in the nether, baritone mode will be used.", new Object[0]);
-                    } catch (ClassNotFoundException var3) {
-                        this.info("Baritone is required to trail follow in the nether. Disabling TrailFollower", new Object[0]);
+                        this.info("You are in the nether, baritone mode will be used.");
+                    } catch (ClassNotFoundException ignored) {
+                        this.info("Baritone is required to trail follow in the nether. Disabling TrailFollower");
                         this.toggle();
                         return;
                     }
@@ -461,8 +461,7 @@ public class TrailFollower extends Module {
                         Pitch40 pitch40 = (Pitch40)Modules.get().get(Pitch40.class);
                         if ((Boolean)this.pitch40Firework.get() && pitch40.rockets.get() == Pitch40.Rockets.Off) {
                             this.info(
-                                "Pitch40 rockets set to Keep - a rocket on the next climb whenever a top comes up short holds the corridor through the trail's turns; see height-tolerance under Pitch40.",
-                                new Object[0]
+                                "Pitch40 rockets set to Keep - a rocket on the next climb whenever a top comes up short holds the corridor through the trail's turns; see height-tolerance under Pitch40."
                             );
                             this.oldRockets = (Pitch40.Rockets)pitch40.rockets.get();
                             pitch40.rockets.set(Pitch40.Rockets.Keep);
@@ -529,12 +528,12 @@ public class TrailFollower extends Module {
         this.oldChunksModule = (OldChunks)ModuleManager.getModule(OldChunks.class);
         if (this.paletteModule != null && !this.paletteModule.isEnabled()) {
             this.paletteModule.setEnabled(true);
-            this.info("Enabled XaeroPlus NewChunks, trail detection needs its chunk highlights.", new Object[0]);
+            this.info("Enabled XaeroPlus NewChunks, trail detection needs its chunk highlights.");
         }
 
         if ((Boolean)this.only112.get() && this.oldChunksModule != null && !this.oldChunksModule.isEnabled()) {
             this.oldChunksModule.setEnabled(true);
-            this.info("Enabled XaeroPlus OldChunks, follow-only-1.12 needs its chunk highlights.", new Object[0]);
+            this.info("Enabled XaeroPlus OldChunks, follow-only-1.12 needs its chunk highlights.");
         }
     }
 
@@ -589,7 +588,7 @@ public class TrailFollower extends Module {
             if (BaritoneHelper.hasElytraProcess() && baritoneInstance.getElytraProcess().isActive()) {
                 baritoneInstance.getPathingBehavior().forceCancel();
             }
-        } catch (Exception var2) {
+        } catch (Exception ignored) {
         }
     }
 
@@ -766,14 +765,14 @@ public class TrailFollower extends Module {
             } else {
                 if ((Boolean)this.autoElytra.get() && !this.warnedElytraUnavailable) {
                     this.warnedElytraUnavailable = true;
-                    this.info("Baritone elytra process unavailable, using ground pathing.", new Object[0]);
+                    this.info("Baritone elytra process unavailable, using ground pathing.");
                 }
 
                 baritoneInstance.getCustomGoalProcess().setGoalAndPath(new GoalXZ(x, z));
             }
-        } catch (Exception var5) {
+        } catch (Exception error) {
             if (BepSettings.debug()) {
-                this.info("Failed to set baritone goal: " + var5.getMessage(), new Object[0]);
+                this.info("Failed to set baritone goal: " + error.getMessage());
             }
         }
     }
@@ -909,7 +908,7 @@ public class TrailFollower extends Module {
                     synchronized (this.paletteModule) {
                         isNew = (Boolean)scan.invoke(this.paletteModule, dimension, loaded);
                     }
-                } catch (Exception var15) {
+                } catch (Exception ignored) {
                     return 0;
                 }
             }
@@ -1418,7 +1417,7 @@ public class TrailFollower extends Module {
                 Method method = PaletteNewChunks.class.getDeclaredMethod("isNewChunk", RegistryKey.class, WorldChunk.class);
                 method.setAccessible(true);
                 return method;
-            } catch (Throwable var1) {
+            } catch (Throwable ignored) {
                 return null;
             }
         }

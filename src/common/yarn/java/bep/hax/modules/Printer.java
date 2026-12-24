@@ -311,7 +311,7 @@ public class Printer extends Module {
 
     public void onActivate() {
         if (!LITEMATICA) {
-            this.error("Litematica is not installed - the Printer needs Litematica + malilib.", new Object[0]);
+            this.error("Litematica is not installed - the Printer needs Litematica + malilib.");
             this.toggle();
         } else {
             this.reset();
@@ -368,7 +368,7 @@ public class Printer extends Module {
             if (!msg.equals(this.lastDebugMsg) || this.tick - this.lastDebugTick >= 20L) {
                 this.lastDebugMsg = msg;
                 this.lastDebugTick = this.tick;
-                this.info("(highlight)[debug](default) " + msg, new Object[0]);
+                this.info("(highlight)[debug](default) " + msg);
             }
         }
     }
@@ -414,7 +414,7 @@ public class Printer extends Module {
                         this.sawWork = false;
                         String msg = "no placement for 10s despite pending work - printer state reset";
                         if (this.consecutiveResets++ == 0) {
-                            this.info(msg, new Object[0]);
+                            this.info(msg);
                         } else {
                             this.debug(msg);
                         }
@@ -658,7 +658,7 @@ public class Printer extends Module {
                                 this.walkSearchGap = 100;
                                 if (this.tick - this.lastWalkIdleLogTick >= 600L) {
                                     this.lastWalkIdleLogTick = this.tick;
-                                    this.info("Nothing left to build that you have the material for.", new Object[0]);
+                                    this.info("Nothing left to build that you have the material for.");
                                 }
                             }
                         }
@@ -755,7 +755,7 @@ public class Printer extends Module {
             String msg = "Auto-walk skips " + this.walkTarget.toShortString() + ": " + reason;
             if (this.tick - this.lastWalkWarnTick >= 200L) {
                 this.lastWalkWarnTick = this.tick;
-                this.warning(msg, new Object[0]);
+                this.warning(msg);
             } else {
                 this.debug(msg);
             }
@@ -1184,7 +1184,7 @@ public class Printer extends Module {
         if (required != null && !required.isEmpty()) {
             if (this.tick - this.lastMissingWarnTick >= 100L) {
                 if (!this.hasItem(required)) {
-                    this.info("Missing material: %s", new Object[]{required.getName().getString()});
+                    this.info("Missing material: %s", required.getName().getString());
                     this.lastMissingWarnTick = this.tick;
                 }
             }

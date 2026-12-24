@@ -218,7 +218,7 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
         )}
     )
     private boolean bephax$vetoFallFlyingStart(ClientPlayerEntity player, Operation<Boolean> original) {
-        return ElytraBounce.vetoesFallFlyingStart() ? false : (Boolean)original.call(new Object[]{player});
+        return ElytraBounce.vetoesFallFlyingStart() ? false : (Boolean)original.call(player);
     }
 
     @WrapOperation(
@@ -229,7 +229,7 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
         )}
     )
     private JumpingMount bephax$mountFlyNoRidingJump(ClientPlayerEntity player, Operation<JumpingMount> original) {
-        return MountFly.drivesMount() ? null : (JumpingMount)original.call(new Object[]{player});
+        return MountFly.drivesMount() ? null : (JumpingMount)original.call(player);
     }
 
     @ModifyExpressionValue(
@@ -279,7 +279,7 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
         )}
     )
     private boolean bephax$blockIllegalSprint(Input clientInput, Operation<Boolean> original) {
-        return RotationUtils.getInstance().isSprintBlocked() ? false : (Boolean)original.call(new Object[]{clientInput});
+        return RotationUtils.getInstance().isSprintBlocked() ? false : (Boolean)original.call(clientInput);
     }
 
     // 1.21.4 decides both sprint transitions on the item-use and slow-down flags instead of the

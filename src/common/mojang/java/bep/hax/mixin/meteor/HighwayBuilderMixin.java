@@ -138,7 +138,7 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
                 sliderMaxF.setAccessible(true);
                 maxF.setInt(is, 8);
                 sliderMaxF.setInt(is, 8);
-            } catch (ReflectiveOperationException var4) {
+            } catch (ReflectiveOperationException ignored) {
             }
         }
     }
@@ -173,7 +173,7 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
             this.bephax$pause();
             ci.cancel();
         } else if (!MeteorClient.mc.player.isAlive() && !this.suspended && this.dir != null) {
-            ((Module)(Object)this).warning("You died, disabling.", new Object[0]);
+            ((Module)(Object)this).warning("You died, disabling.");
             ((Module)(Object)this).toggle();
             ci.cancel();
         } else {

@@ -1,7 +1,7 @@
 package bep.hax.managers;
 
 import net.minecraft.item.ItemStack;
-import net.minecraft.component.DataComponentTypes;
+import bep.hax.util.BepCompat;
 
 final class HeldItemIdentity {
     private HeldItemIdentity() {
@@ -9,7 +9,7 @@ final class HeldItemIdentity {
 
     static boolean matches(ItemStack acquired, ItemStack current) {
         return !acquired.isEmpty() && !current.isEmpty()
-            ? ItemStack.shouldSkipHandAnimationOnSwap(acquired.copyWithCount(1), current.copyWithCount(1), component -> component == DataComponentTypes.DAMAGE)
+            ? BepCompat.skipsHandAnimation(acquired, current)
             : acquired.isEmpty() && current.isEmpty();
     }
 }

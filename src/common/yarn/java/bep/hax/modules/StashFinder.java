@@ -919,7 +919,7 @@ public class StashFinder extends Module {
                                 .withHoverEvent(new ShowText(Text.literal(Lang.tr("Click to copy"))))
                                 .withClickEvent(new RunnableClickEvent(() -> {
                                     this.mc.keyboard.setClipboard(stash.anchorX + " " + stash.anchorY + " " + stash.anchorZ);
-                                    this.info("Copied coordinates.", new Object[0]);
+                                    this.info("Copied coordinates.");
                                 }))
                         )
                 );
@@ -1434,12 +1434,12 @@ public class StashFinder extends Module {
                     for (StashChunk chunk : this.loadFuture.get()) {
                         byPos.put(chunk, chunk);
                     }
-                } catch (InterruptedException var5) {
+                } catch (InterruptedException ignored) {
                     Thread.currentThread().interrupt();
                     this.loadFuture = null;
                     return;
-                } catch (ExecutionException var6) {
-                    MeteorClient.LOG.error("Error loading stash list", var6);
+                } catch (ExecutionException error) {
+                    MeteorClient.LOG.error("Error loading stash list", error);
                     this.loadFuture = null;
                     return;
                 }
@@ -1462,7 +1462,7 @@ public class StashFinder extends Module {
             return new ArrayList<>();
         } else {
             try {
-                List var9;
+                List result;
                 try (FileReader reader = new FileReader(file)) {
                     List<StashChunk> list = (List<StashChunk>)GSON.fromJson(reader, (new TypeToken<List<StashChunk>>() {}).getType());
                     if (list == null) {
@@ -1482,12 +1482,12 @@ public class StashFinder extends Module {
                         }
                     }
 
-                    var9 = list;
+                    result = list;
                 }
 
-                return var9;
-            } catch (Exception var8) {
-                MeteorClient.LOG.error("Error reading stash list", var8);
+                return result;
+            } catch (Exception error) {
+                MeteorClient.LOG.error("Error reading stash list", error);
                 return new ArrayList<>();
             }
         }
@@ -1504,11 +1504,11 @@ public class StashFinder extends Module {
 
             try {
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (IOException var8) {
+            } catch (IOException ignored) {
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
-        } catch (Exception var10) {
-            MeteorClient.LOG.error("Error saving stash list", var10);
+        } catch (Exception error) {
+            MeteorClient.LOG.error("Error saving stash list", error);
         }
     }
 
@@ -1620,9 +1620,9 @@ public class StashFinder extends Module {
                     }
                 }
 
-                this.info("Exported (highlight)%d(default) stashes to %s", new Object[]{clusters.size(), file.getName()});
-            } catch (IOException var10) {
-                this.error("Could not write the CSV: %s", new Object[]{var10.getMessage()});
+                this.info("Exported (highlight)%d(default) stashes to %s", clusters.size(), file.getName());
+            } catch (IOException error) {
+                this.error("Could not write the CSV: %s", error.getMessage());
             }
         }
     }
@@ -1826,10 +1826,10 @@ public class StashFinder extends Module {
                         StashFinder.this.mc.keyboard.setClipboard(this.stash.anchorX + " " + this.stash.anchorY + " " + this.stash.anchorZ);
                         if (!(Boolean)StashFinder.this.noCoordChat.get() && !(Boolean)BepConfig.streamerMode.get()) {
                             StashFinder.this.info(
-                                "Copied coordinates: (highlight)%d %d %d", new Object[]{this.stash.anchorX, this.stash.anchorY, this.stash.anchorZ}
+                                "Copied coordinates: (highlight)%d %d %d", this.stash.anchorX, this.stash.anchorY, this.stash.anchorZ
                             );
                         } else {
-                            StashFinder.this.info("Copied coordinates to clipboard.", new Object[0]);
+                            StashFinder.this.info("Copied coordinates to clipboard.");
                         }
                     }
                 };
@@ -1969,9 +1969,9 @@ public class StashFinder extends Module {
                 if (StashFinder.this.isCurrentView(this.view)) {
                     StashFinder.this.mc.keyboard.setClipboard(stash.anchorX + " " + stash.anchorY + " " + stash.anchorZ);
                     if (!(Boolean)StashFinder.this.noCoordChat.get() && !(Boolean)BepConfig.streamerMode.get()) {
-                        StashFinder.this.info("Copied coordinates: (highlight)%d %d %d", new Object[]{stash.anchorX, stash.anchorY, stash.anchorZ});
+                        StashFinder.this.info("Copied coordinates: (highlight)%d %d %d", stash.anchorX, stash.anchorY, stash.anchorZ);
                     } else {
-                        StashFinder.this.info("Copied coordinates to clipboard.", new Object[0]);
+                        StashFinder.this.info("Copied coordinates to clipboard.");
                     }
                 }
             };

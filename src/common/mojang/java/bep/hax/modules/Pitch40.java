@@ -590,7 +590,7 @@ public class Pitch40 extends Module {
                 this.enableRecast();
             }
         } else {
-            this.error("ElytraFly not available.", new Object[0]);
+            this.error("ElytraFly not available.");
             this.toggle();
         }
     }
@@ -658,7 +658,7 @@ public class Pitch40 extends Module {
                         boolean elytraRecastRecovering = this.elytraRecast != null && this.elytraRecast.isActive() && this.elytraRecast.isRecovering();
                         ResourceKey<Level> currentDimension = this.mc.level.dimension();
                         if (this.lastDimension != null && !this.lastDimension.equals(currentDimension)) {
-                            this.info("Dimension changed! Syncing bounds to ElytraFly.", new Object[0]);
+                            this.info("Dimension changed! Syncing bounds to ElytraFly.");
                             this.lastDimension = currentDimension;
                             this.glideSwap.reset();
                             this.userDisabledElytraFly = false;
@@ -715,7 +715,7 @@ public class Pitch40 extends Module {
                                             )
                                          {
                                             if (!this.waitingNoticeShown) {
-                                                this.info("Waiting until back above Pitch40 bounds to re-enable ElytraFly.", new Object[0]);
+                                                this.info("Waiting until back above Pitch40 bounds to re-enable ElytraFly.");
                                                 this.waitingNoticeShown = true;
                                             }
 
@@ -955,7 +955,7 @@ public class Pitch40 extends Module {
         if (shortApex && BepSettings.debug()) {
             this.info(
                 "Top of the climb at Y %.0f, %.0f short of the upper bounds: a rocket on the next climb.",
-                new Object[]{this.cycle.peakY, (Double)this.pitch40UpperBounds.get() - this.cycle.peakY}
+                this.cycle.peakY, (Double)this.pitch40UpperBounds.get() - this.cycle.peakY
             );
         }
     }
@@ -989,7 +989,7 @@ public class Pitch40 extends Module {
 
     private void trackRocket() {
         if (this.rocket.tick(this.attachedRockets) == RocketLaunchTracker.Observation.UNCONFIRMED && BepSettings.debug()) {
-            this.warning("Rocket attachment not observed after %d ticks; firing again.", new Object[]{40});
+            this.warning("Rocket attachment not observed after %d ticks; firing again.", 40);
         }
     }
 
@@ -1057,8 +1057,7 @@ public class Pitch40 extends Module {
                                     if (used == -2) {
                                         if (++this.clickBlockedTicks >= 40 && !this.inputBlockedNoticeShown) {
                                             this.warning(
-                                                "No rocket could be lit for 2 seconds: one still on its way from the inventory waits on an open container, an item on the cursor or another inventory action, or another module holds the hotbar.",
-                                                new Object[0]
+                                                "No rocket could be lit for 2 seconds: one still on its way from the inventory waits on an open container, an item on the cursor or another inventory action, or another module holds the hotbar."
                                             );
                                             this.inputBlockedNoticeShown = true;
                                         }
@@ -1067,7 +1066,7 @@ public class Pitch40 extends Module {
                                         if (used < 0) {
                                             this.launchRetryDelay = 20;
                                             if (!this.noRocketsNoticeShown) {
-                                                this.warning("No firework rockets available.", new Object[0]);
+                                                this.warning("No firework rockets available.");
                                                 this.noRocketsNoticeShown = true;
                                             }
                                         } else {
@@ -1081,15 +1080,14 @@ public class Pitch40 extends Module {
                                             if (BepSettings.debug()) {
                                                 this.info(
                                                     "Rocket request %d %s at Y %.0f, pitch %.0f, (highlight)%.0f b/s(default), %.0f blocks since the last one%s.",
-                                                    new Object[]{
-                                                        this.rocket.attempts(),
+                                                                                                            this.rocket.attempts(),
                                                         emergency ? "under the floor" : (this.cycle.rocketForBoost ? "for the boost" : "to hold the corridor"),
                                                         playerY,
                                                         this.mc.player.getXRot(),
                                                         this.getSpeedBPS(),
                                                         this.blocksSinceRocket,
                                                         this.riding() ? ", RocketBoost riding it" : ""
-                                                    }
+                                                    
                                                 );
                                             }
 
@@ -1132,8 +1130,7 @@ public class Pitch40 extends Module {
             Vec3 velocity = this.mc.player.getDeltaMovement();
             this.info(
                 "%.1f b/s | %.1f b/s vertical | Y %.0f | pitch %.0f | %d rocket requests, %.0f blocks since%s%s | %s, %d catch-up ticks paced",
-                new Object[]{
-                    velocity.horizontalDistance() * 20.0,
+                                    velocity.horizontalDistance() * 20.0,
                     velocity.y * 20.0,
                     this.mc.player.getY(),
                     this.mc.player.getXRot(),
@@ -1143,7 +1140,7 @@ public class Pitch40 extends Module {
                     this.chestSwap.get() && this.glideSwap.isEngaged() ? " | chest swap " + this.glideSwap.stats() : "",
                     this.glideSwap.telemetry(),
                     TickPacer.takeDeferred()
-                }
+                
             );
         }
     }

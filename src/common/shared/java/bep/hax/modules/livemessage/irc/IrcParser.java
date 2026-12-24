@@ -168,7 +168,7 @@ public class IrcParser {
                     try {
                         Instant instant = Instant.parse(timeTag);
                         return instant.toEpochMilli();
-                    } catch (DateTimeParseException var3) {
+                    } catch (DateTimeParseException ignored) {
                         return -1L;
                     }
                 }

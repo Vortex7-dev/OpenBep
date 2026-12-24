@@ -119,10 +119,10 @@ public abstract class NametagsMixin extends Module {
                 renderer.setAlpha(1.0);
                 double x = widthHalf - renderer.getWidth(this.bephax$emojiSuffix, false);
                 renderer.render(this.bephax$emojiSuffix, x, y, bephax$WHITE, false);
-            } catch (Throwable var12) {
+            } catch (Throwable error) {
                 if (!bephax$emojiErrorLogged) {
                     bephax$emojiErrorLogged = true;
-                    Bep.LOG.error("[Nametags] Emoji suffix render failed", var12);
+                    Bep.LOG.error("[Nametags] Emoji suffix render failed", error);
                 }
             }
         }

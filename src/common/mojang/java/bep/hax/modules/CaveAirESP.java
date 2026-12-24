@@ -287,7 +287,7 @@ public class CaveAirESP extends Module {
             return t;
         });
         if (BepSettings.debug()) {
-            this.info("CaveAirESP activated", new Object[0]);
+            this.info("CaveAirESP activated");
         }
     }
 
@@ -530,7 +530,7 @@ public class CaveAirESP extends Module {
                 }
 
                 chunk = level.getChunk(cx, cz);
-            } catch (Exception var28) {
+            } catch (Exception ignored) {
                 return;
             }
 
@@ -618,7 +618,7 @@ public class CaveAirESP extends Module {
 
                                 if (BepSettings.debug()) {
                                     this.info(
-                                        "Portal detected at " + cluster.bounds.minX + ", " + cluster.bounds.minY + ", " + cluster.bounds.minZ, new Object[0]
+                                        "Portal detected at " + cluster.bounds.minX + ", " + cluster.bounds.minY + ", " + cluster.bounds.minZ
                                     );
                                 }
                             }
@@ -626,7 +626,7 @@ public class CaveAirESP extends Module {
 
                         if (BepSettings.debug()) {
                             this.info(
-                                "Chunk " + cx + "," + cz + ": " + clusters.size() + " portals, " + allAirInCavePositions.size() + " air blocks", new Object[0]
+                                "Chunk " + cx + "," + cz + ": " + clusters.size() + " portals, " + allAirInCavePositions.size() + " air blocks"
                             );
                         }
                     }
@@ -982,7 +982,7 @@ public class CaveAirESP extends Module {
         } else {
             try {
                 return this.mc.level.getBlockState(pos);
-            } catch (Exception var3) {
+            } catch (Exception ignored) {
                 return null;
             }
         }
@@ -1029,7 +1029,7 @@ public class CaveAirESP extends Module {
             long stale = System.currentTimeMillis() - 60000L;
             this.lastScanMs.long2LongEntrySet().removeIf(e -> e.getLongValue() < stale);
             if (BepSettings.debug() && removed > 0) {
-                this.info("Evicted " + removed + " distant chunks", new Object[0]);
+                this.info("Evicted " + removed + " distant chunks");
             }
         }
     }
@@ -1135,7 +1135,7 @@ public class CaveAirESP extends Module {
                 } else {
                     try {
                         return CaveAirESP.this.mc.level.getChunkSource().hasChunk(cx, cz);
-                    } catch (Exception var5) {
+                    } catch (Exception ignored) {
                         return false;
                     }
                 }

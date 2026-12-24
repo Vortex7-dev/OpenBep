@@ -189,17 +189,17 @@ public class ChatFontRenderer {
                             this.renderEntry(renderer, entryx, entryx.x * guiScale + xOff, entryx.y * guiScale + yOff, alphaMul);
                         }
                     }
-                } catch (Throwable var45) {
+                } catch (Throwable renderError) {
                     if (!this.renderErrorLogged) {
                         this.renderErrorLogged = true;
-                        Bep.LOG.error("[BetterChat] Custom font chat render failed", var45);
+                        Bep.LOG.error("[BetterChat] Custom font chat render failed", renderError);
                     }
                 } finally {
                     try {
                         if (renderer.isBuilding()) {
                             renderer.end();
                         }
-                    } catch (Throwable var44) {
+                    } catch (Throwable ignored) {
                     }
 
                     this.queue.clear();

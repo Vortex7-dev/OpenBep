@@ -1,6 +1,7 @@
 package bep.hax.modules;
 
 import bep.hax.Bep;
+import bep.hax.util.BepCompat;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
 import meteordevelopment.meteorclient.settings.Setting;
@@ -125,7 +126,7 @@ public class YawLock extends Module {
     }
 
     public Module fromTag(NbtCompound tag) {
-        this.lockedYaw = tag.getFloat("lockedYaw", Float.NaN);
+        this.lockedYaw = BepCompat.nbtFloat(tag, "lockedYaw");
         return super.fromTag(tag);
     }
 }

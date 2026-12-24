@@ -23,7 +23,7 @@ public class WordCount2b2t extends Command {
 
     public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.then(argument("word", StringArgumentType.word()).executes(ctx -> {
-            this.executeWordCount((String)ctx.getArgument("word", String.class));
+            this.executeWordCount(ctx.getArgument("word", String.class));
             return 1;
         }));
         builder.executes(ctx -> {
@@ -40,14 +40,14 @@ public class WordCount2b2t extends Command {
                 ApiHandler.sendResponse(Lang.tr("\u00a7cWord must be at most 30 characters"));
             } else {
                 String encoded = URLEncoder.encode(word, StandardCharsets.UTF_8);
-                String response = new ApiHandler().fetchResponse("https://api.2b2t.vc/chats/word-count?word=" + encoded);
+                String response = new ApiHandler().fetchResponse(ApiHandler.API_2B2T_URL + API_ENDPOINT + encoded);
                 if (response != null) {
                     if (response.equals("204 Undocumented")) {
                         ApiHandler.sendResponse(Lang.f("\u00a75'%s' \u00a77never said in chat", word));
                     } else {
                         try {
                             Gson gson = new Gson();
-                            WordCount2b2t.CountResponse count = (WordCount2b2t.CountResponse)gson.fromJson(response, WordCount2b2t.CountResponse.class);
+                            CountResponse count = gson.fromJson(response, CountResponse.class);
                             if (count == null) {
                                 ApiHandler.sendResponse(Lang.tr("\u00a77Unable to fetch word count"));
                                 return;
@@ -55,9 +55,9 @@ public class WordCount2b2t extends Command {
 
                             NumberFormat nf = NumberFormat.getNumberInstance(Locale.US);
                             ApiHandler.sendResponse(Lang.f("\u00a75'%s' \u00a77said \u00a7d%s\u00a77 times", word, nf.format(count.count)));
-                        } catch (Exception var6) {
+                        } catch (Exception parseError) {
                             ApiHandler.sendErrorResponse();
-                            LogUtil.error("Parse error: " + var6.getMessage(), "WordCount2b2t");
+                            LogUtil.error("Parse error: " + parseError.getMessage(), "WordCount2b2t");
                         }
                     }
                 }

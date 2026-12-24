@@ -6,9 +6,9 @@ import bep.hax.util.prox.emote.EmotePose;
 public interface EmotePoseAccess {
     EmotePose bephax$getEmotePose();
 
-    void bephax$setEmotePose(EmotePose var1);
+    void bephax$setEmotePose(EmotePose pose);
 
     EmoteInstance bephax$getEmoteInstance();
 
-    void bephax$setEmoteInstance(EmoteInstance var1);
+    void bephax$setEmoteInstance(EmoteInstance instance);
 }

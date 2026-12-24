@@ -7,6 +7,7 @@ import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.mixin.meteor.accessor.SettingAccessor;
 import bep.hax.util.ActionInput;
 import bep.hax.util.AttackCooldownTracker;
+import bep.hax.util.BepCompat;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
@@ -23,7 +24,6 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.combat.CrystalAura;
 import meteordevelopment.meteorclient.systems.modules.combat.CrystalAura.AutoSwitchMode;
 import meteordevelopment.meteorclient.systems.modules.combat.CrystalAura.PauseMode;
-import meteordevelopment.meteorclient.systems.modules.combat.CrystalAura.SwingMode;
 import meteordevelopment.meteorclient.systems.modules.combat.CrystalAura.YawStepMode;
 import meteordevelopment.meteorclient.utils.entity.DamageUtils;
 import meteordevelopment.meteorclient.utils.player.FindItemResult;
@@ -32,7 +32,6 @@ import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -80,7 +79,7 @@ public abstract class CrystalAuraMixin extends Module {
     private Setting<Integer> attackFrequency;
     @Shadow
     @Final
-    public Setting<SwingMode> swingMode;
+    public Setting<?> swingMode;
     @Shadow
     @Final
     public Setting<PauseMode> pauseOnUse;
@@ -129,10 +128,10 @@ public abstract class CrystalAuraMixin extends Module {
     }
 
     @Shadow
-    protected abstract void doBreak(Entity var1);
+    protected abstract void doBreak(Entity target);
 
     @Shadow
-    protected abstract float getBreakDamage(Entity var1, boolean var2);
+    protected abstract float getBreakDamage(Entity crystal, boolean checkAge);
 
     @Inject(
         method = {"<init>"},
@@ -155,7 +154,7 @@ public abstract class CrystalAuraMixin extends Module {
                             .defaultValue(true))
                     .build()
         );
-        bephax$overrideDefault(this.swingMode, SwingMode.Client);
+        bephax$overrideDefault(this.swingMode, BepCompat.clientSwingMode());
         bephax$overrideDefault(this.noBowSwitch, false);
         bephax$overrideDefault(this.pauseOnUse, PauseMode.Both);
         ((SettingAccessor)this.rotate).setVisible(() -> !BepSettings.grimRotations());
@@ -538,10 +537,10 @@ public abstract class CrystalAuraMixin extends Module {
                 if (!SwapManager.getInstance().isAttackBlockedTick()) {
                     if (VanillaCrystalAttack.attack(crystal)) {
                         this.bephax$breakDispatched = true;
-                        if (((SwingMode)this.swingMode.get()).client()) {
-                            this.mc.player.swing(InteractionHand.MAIN_HAND);
+                        if (BepCompat.swingModeClient(this.swingMode.get())) {
+                            BepCompat.swing(this.mc.player, InteractionHand.MAIN_HAND);
                         } else {
-                            this.mc.getConnection().send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+                            BepCompat.swingPacket(this.mc.player, this.mc.getConnection(), InteractionHand.MAIN_HAND);
                         }
 
                         this.attacks++;
@@ -590,15 +589,15 @@ public abstract class CrystalAuraMixin extends Module {
             BlockPos support = supportBlock != null ? supportBlock : result.getBlockPos();
             Entity blocker = this.bephax$blocker(support);
             if (blocker != null && VanillaCrystalAttack.canTarget(blocker) && VanillaCrystalAttack.attack(blocker)) {
-                if (((SwingMode)this.swingMode.get()).client()) {
-                    this.mc.player.swing(InteractionHand.MAIN_HAND);
+                if (BepCompat.swingModeClient(this.swingMode.get())) {
+                    BepCompat.swing(this.mc.player, InteractionHand.MAIN_HAND);
                 } else {
-                    this.mc.getConnection().send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+                    BepCompat.swingPacket(this.mc.player, this.mc.getConnection(), InteractionHand.MAIN_HAND);
                 }
 
                 this.attacks++;
                 if (BepSettings.debug()) {
-                    this.info("Crystal Aura: broke a blocker crystal at %s.", new Object[]{support.above().toShortString()});
+                    this.info("Crystal Aura: broke a blocker crystal at %s.", support.above().toShortString());
                 }
 
                 ci.cancel();
@@ -636,7 +635,7 @@ public abstract class CrystalAuraMixin extends Module {
 
                 this.bephax$refreshHold();
                 if (BepSettings.debug()) {
-                    this.info("Crystal Aura: placed on the look the server already holds at %s.", new Object[]{result.getBlockPos().toShortString()});
+                    this.info("Crystal Aura: placed on the look the server already holds at %s.", result.getBlockPos().toShortString());
                 }
             }
         }

@@ -32,13 +32,13 @@ public abstract class ChatUtilsMixin {
         if (translated != template) {
             try {
                 return (String)original.call(
-                    new Object[]{translated, "Toggled (highlight)%s(default) %s(default).".equals(template) ? bephax$toggledState(args) : args}
+                    translated, "Toggled (highlight)%s(default) %s(default).".equals(template) ? bephax$toggledState(args) : args
                 );
-            } catch (IllegalFormatException var5) {
+            } catch (IllegalFormatException ignored) {
             }
         }
 
-        return (String)original.call(new Object[]{template, args});
+        return (String)original.call(template, args);
     }
 
     @Unique

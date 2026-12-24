@@ -114,12 +114,12 @@ public class EnemyManager extends System<EnemyManager> implements Iterable<Enemy
     public EnemyManager fromTag(NbtCompound tag) {
         this.enemies.clear();
 
-        for (NbtElement itemTag : tag.getListOrEmpty("enemies")) {
+        for (NbtElement itemTag : BepCompat.nbtListOrEmpty(tag, "enemies")) {
             NbtCompound enemyTag = (NbtCompound)itemTag;
             if (enemyTag.contains("name")) {
-                String name = enemyTag.getString("name", "");
+                String name = BepCompat.nbtString(enemyTag, "name");
                 if (this.get(name) == null) {
-                    String uuid = enemyTag.getString("id", "");
+                    String uuid = BepCompat.nbtString(enemyTag, "id");
                     Enemy enemy = !uuid.isBlank() ? new Enemy(name, UndashedUuid.fromStringLenient(uuid)) : new Enemy(name);
                     this.enemies.add(enemy);
                 }

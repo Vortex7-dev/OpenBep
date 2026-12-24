@@ -78,7 +78,7 @@ public class StashSorterSelectionHandler {
 
                     if (MeteorClient.mc.options.keyInventory.consumeClick()) {
                         module.cancelSelection();
-                        ChatUtils.info("Area selection cancelled", new Object[0]);
+                        ChatUtils.info("Area selection cancelled");
                     }
                 }
             }

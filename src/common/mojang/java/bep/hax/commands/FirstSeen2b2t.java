@@ -35,7 +35,7 @@ public class FirstSeen2b2t extends Command {
                         : suggestionsBuilder.buildFuture()
                 )
                 .executes(ctx -> {
-                    this.executeFirstSeen((String)ctx.getArgument("player", String.class));
+                    this.executeFirstSeen(ctx.getArgument("player", String.class));
                     return 1;
                 })
         );
@@ -47,7 +47,7 @@ public class FirstSeen2b2t extends Command {
 
     private void executeFirstSeen(String playerName) {
         MeteorExecutor.execute(() -> {
-            String response = new ApiHandler().fetchResponse("https://api.2b2t.vc/seen?playerName=" + playerName.trim());
+            String response = new ApiHandler().fetchResponse(ApiHandler.API_2B2T_URL + API_ENDPOINT + playerName.trim());
             if (response != null) {
                 if (!response.equals("204 Undocumented") && !response.contains("\"firstSeen\":null")) {
                     try {
@@ -64,9 +64,9 @@ public class FirstSeen2b2t extends Command {
                         String dateStr = zonedTime.format(fmt);
                         String timeAgo = this.formatTimeAgo(instant);
                         ApiHandler.sendResponse(Lang.f("\u00a79%s \u00a77first joined \u00a7b%s \u00a78(%s ago)", playerName, dateStr, timeAgo), playerName);
-                    } catch (Exception var10) {
+                    } catch (Exception parseError) {
                         ApiHandler.sendErrorResponse();
-                        LogUtil.error("Parse error: " + var10.getMessage(), "FirstSeen2b2t");
+                        LogUtil.error("Parse error: " + parseError.getMessage(), "FirstSeen2b2t");
                     }
                 } else {
                     ApiHandler.sendResponse(Lang.f("\u00a79%s \u00a77has never joined 2b2t", playerName));

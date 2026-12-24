@@ -2,6 +2,7 @@ package bep.hax.modules;
 
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
+import bep.hax.util.BepCompat;
 import bep.hax.util.Lang;
 import bep.hax.util.LogUtil;
 import bep.hax.util.MsgUtil;
@@ -476,10 +477,10 @@ public class VisualRangeNotifier extends Module {
         if ((Boolean)this.crystalPop.get()) {
             long now = this.mc.level.getGameTime();
             this.pendingPops.removeIf(pending -> pending.expiresAt() < now);
-            IntListIterator var4 = packet.getEntityIds().iterator();
+            IntListIterator entityIds = BepCompat.entityIds(packet).iterator();
 
-            while (var4.hasNext()) {
-                int id = (Integer)var4.next();
+            while (entityIds.hasNext()) {
+                int id = (Integer)entityIds.next();
                 Entity entity = this.mc.level.getEntity(id);
                 if (entity instanceof EndCrystal) {
                     this.pendingPops.add(new VisualRangeNotifier.PendingPop(entity.position(), now + 20L));

@@ -3,7 +3,7 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
+import bep.hax.util.BepCompat;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.ChestSwapReconciler;
 import bep.hax.util.InventoryManager;
@@ -215,7 +215,7 @@ public class Replenish extends Module {
 
     public void onActivate() {
         if (this.session.closing()) {
-            this.error("The previous refill is still returning its cursor. Try again in a moment.", new Object[0]);
+            this.error("The previous refill is still returning its cursor. Try again in a moment.");
             this.toggle();
         } else {
             this.reset();
@@ -248,10 +248,10 @@ public class Replenish extends Module {
     private void onSent(Sent event) {
         if (!this.clicking && this.mc.player != null) {
             if (event.packet instanceof ClickSlotC2SPacket packet) {
-                if (packet.syncId() != 0) {
+                if (BepCompat.clickSyncId(packet) != 0) {
                     this.hotbarItems.clear();
                 } else {
-                    this.forget(touchedHotbarSlots(packet.slot(), packet.button(), packet.actionType(), packet.modifiedStacks().keySet()));
+                    this.forget(touchedHotbarSlots(BepCompat.clickSlot(packet), BepCompat.clickButton(packet), BepCompat.clickActionType(packet), BepCompat.clickModifiedSlots(packet)));
                 }
             } else if (event.packet instanceof PlayerActionC2SPacket packetx) {
                 switch (packetx.getAction()) {
@@ -293,7 +293,7 @@ public class Replenish extends Module {
 
     private int heldSlot() {
         int server = InventoryManager.getInstance().getServerSlot();
-        return PlayerInventory.isValidHotbarIndex(server) ? server : ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+        return PlayerInventory.isValidHotbarIndex(server) ? server : BepCompat.selectedSlot(this.mc.player.getInventory());
     }
 
     @EventHandler
@@ -632,14 +632,14 @@ public class Replenish extends Module {
     private boolean click(int slot, int button, SlotActionType action) {
         this.clicking = true;
 
-        boolean var4;
+        boolean clicked;
         try {
-            var4 = this.session.click(slot, button, action);
+            clicked = this.session.click(slot, button, action);
         } finally {
             this.clicking = false;
         }
 
-        return var4;
+        return clicked;
     }
 
     private void completeRefill(Replenish.RefillOperation op) {
@@ -654,7 +654,7 @@ public class Replenish extends Module {
     }
 
     private void stopRefill(String reason, Replenish.RefillOperation op) {
-        this.warning(reason, new Object[0]);
+        this.warning(reason);
         this.releaseOperation(op);
         this.delayTicks = 20;
     }

@@ -14,7 +14,7 @@ public final class RealmsBlock {
     }
 
     public static RealmsServiceException refusal() {
-        return new RealmsServiceException(new CustomError(403, Component.translatable("mco.errorMessage.realmsService.connectivity", new Object[]{"BepHax block-realms"})));
+        return new RealmsServiceException(new CustomError(403, Component.translatable("mco.errorMessage.realmsService.connectivity", "BepHax block-realms")));
     }
 
     public static void report(String request) {
