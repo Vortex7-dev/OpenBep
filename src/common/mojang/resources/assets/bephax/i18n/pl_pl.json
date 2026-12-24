@@ -8484,5 +8484,9 @@
   "Ticks between two glide-start attempts. Keep it above 1: ElytraFrequency flags two starts in the same or consecutive ticks.": "Ticków między próbami startu. Trzymaj powyżej 1: ElytraFrequency zgłasza dwa starty w tym samym ticku lub w dwóch kolejnych.",
   "Drive the glide from the pitch Grim predicts, with the rocket aligned to the sent aim. Off leaves every steering path in this module exactly as it was.": "Prowadź lot ślizgowy z pitcha, który przewiduje Grim, z rakietą wyrównaną do wysłanego celowania. Wyłączone zostawia każdą ścieżkę sterowania w tym module dokładnie jak wcześniej.",
   "hard collision | %+.2f/tick": "twarda kolizja | %+.2f/tick",
-  "no hard collision": "brak twardej kolizji"
+  "no hard collision": "brak twardej kolizji",
+  "Hold jump in the air with a spear enchanted with Lunge: on a full charge the spear's own stab goes out and the server works the dash out from the look it holds. Optional hotbar swap and level look; the count resets when you touch the ground.": "Przytrzymaj skok w powietrzu z lancą z zaklęciem Lunge: przy pełnym naładowaniu wychodzi własne pchnięcie lancy, a serwer wylicza dash z kierunku patrzenia, który trzyma. Opcjonalna podmiana slotu i poziomy wzrok; licznik resetuje się po dotknięciu ziemi.",
+  "Lunges to spend per airborne trip. Each one costs four points of food exhaustion per enchantment level.": "Liczba lunges na jeden pobyt w powietrzu. Każdy kosztuje cztery punkty zmęczenia głodu na poziom zaklęcia.",
+  "Reach the Lunge spear wherever it sits in the hotbar, stab with the spear in the server's hand, then hand the slot back to your selection.": "Sięga po lancę Lunge z dowolnego miejsca na pasku, wyprowadza pchnięcie lancą w ręce serwera, a potem zwraca slot twojemu wyborowi.",
+  "Put a level look on the wire for the stab and give the camera back the tick after. The dash keeps its heading but loses nothing to the pitch: flat is the whole impulse.": "Wysyła do sieci poziome spojrzenie na potrzeby pchnięcia i oddaje kamerę w następnym ticku. Doskok zachowuje kierunek, ale nic nie traci na pochyleniu: poziomo to cały impuls."
 }

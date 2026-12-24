@@ -9,8 +9,9 @@ Not affiliated with the upstream project; please do not report issues with this 
 ## Feel free to make some pull requests in order to improve it, they are all welcome!!
 
 Version **1.6.1**, built for six Minecraft targets from one branch: **1.21.11**, **1.21.8**, **1.21.5**,
-**1.21.4**, **26.2** and **26.3**. It registers **76 modules** (53 Bephax, 23 BepHunt), **23 commands**,
-**10 HUD elements** and **163 mixin entries** on the 1.21.x targets, 148 on the 26.x ones.
+**1.21.4**, **26.2** and **26.3**. It registers **76 modules** (53 Bephax, 23 BepHunt; 75 on 1.21.4, 1.21.5
+and 1.21.8), **23 commands**, **10 HUD elements** and **163 mixin entries** on the 1.21.x targets, 148 on the
+26.x ones.
 
 ## Installation
 
@@ -45,7 +46,8 @@ Fabric Loader `0.20.1` is the version the build compiles against; the mod does n
 
 ## Modules (76)
 
-The 1.21.x targets register all 76. The 26.x targets register 72: `coord-hider`, `farm-lag`,
+The 1.21.11 target registers all 76. 1.21.4, 1.21.5 and 1.21.8 register 75: `spear-lunge` needs the spear
+and its Lunge enchantment, which arrived in 1.21.11. The 26.x targets register 72: `coord-hider`, `farm-lag`,
 `grim-ghost-jump` and `logout-goal` are not on that track.
 
 ### Bephax — 53
@@ -83,6 +85,7 @@ The 1.21.x targets register all 76. The 26.x targets register 72: `coord-hider`,
 | `grim-shulker-launch` | `GrimShulkerLaunch` | Adds motion using local estimates of Grim's shulker collision uncertainty. |
 | `grim-glide` | `GrimGlide` | Holds a gliding flight at the pitch Grim predicts, with the rocket aligned to the sent aim. Optional durability-free chest swap. |
 | `trident-fly` | `TridentFly` | Rocketless elytra flight with a Riptide trident, open air, any height. In rain only the trident is needed; with no rain the fake block and water are sent for the anticheat, and a 1.21.1 or older connection (or dry-weather) flies on the trident alone. Needs a Riptide trident, a spyglass, shield or enchanted golden apple, any full block and, when it has to fake water, a water bucket. Turn on chest-swap for no wear. |
+| `spear-lunge` | `SpearLunge` | Hold jump in the air with a Lunge spear: on a full charge the spear's own stab goes out and the server works the dash out from the look it holds. Swaps the spear in from the hotbar and puts a level look on the wire for the stab tick. 1.21.11 and 26.x only. |
 | `mount-fly` | `MountFly` | Flies the mob or boat you ride: WASD steer, jump climbs, sprint descends. Bypass modes cover the flight: NaN steering through ViaFabricPlus, a pig stack in a boat, a fake ice road laid under a boat, or Riptide dashes pushed by ice pads on a horse. |
 | `stripper` | `Stripper` | Strips and breaks logs after you place the first one |
 | `auto-craft` | `AutoCraft` | Advanced crafting automation with configurable buttons. Loop mode crafts until materials run out. |

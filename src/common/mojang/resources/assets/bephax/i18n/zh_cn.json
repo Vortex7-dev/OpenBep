@@ -8529,5 +8529,9 @@
   "Ticks between two glide-start attempts. Keep it above 1: ElytraFrequency flags two starts in the same or consecutive ticks.": "两次滑翔开始尝试之间的 tick 数。请保持大于 1：ElytraFrequency 会标记同一 tick 或连续两个 tick 内的两次开始。",
   "Drive the glide from the pitch Grim predicts, with the rocket aligned to the sent aim. Off leaves every steering path in this module exactly as it was.": "按 Grim 预测的俯仰角驱动滑翔，火箭按发送的视角对齐。关闭时，本模块的所有操纵路径与之前完全一致。",
   "hard collision | %+.2f/tick": "硬碰撞 | %+.2f/tick",
-  "no hard collision": "无硬碰撞"
+  "no hard collision": "无硬碰撞",
+  "Hold jump in the air with a spear enchanted with Lunge: on a full charge the spear's own stab goes out and the server works the dash out from the look it holds. Optional hotbar swap and level look; the count resets when you touch the ground.": "带着附有 Lunge 的长矛在空中按住跳跃：蓄力充满时会发出长矛自身的突刺，服务器根据其持有的视角计算冲刺。可选快捷栏切换与水平视角；计数在落地时重置。",
+  "Lunges to spend per airborne trip. Each one costs four points of food exhaustion per enchantment level.": "每次腾空期间使用的突刺次数。每次按附魔等级消耗四点饥饿消耗。",
+  "Reach the Lunge spear wherever it sits in the hotbar, stab with the spear in the server's hand, then hand the slot back to your selection.": "无论 Lunge 长矛在快捷栏的哪个位置都能取出，用服务器手中的长矛发出突刺，然后把槽位归还给你当前的选择。",
+  "Put a level look on the wire for the stab and give the camera back the tick after. The dash keeps its heading but loses nothing to the pitch: flat is the whole impulse.": "为突刺把水平的视线发到网络上，下一个 tick 把镜头还给玩家。冲刺保持方向，但不会因俯仰损失任何东西：水平就是全部冲量。"
 }

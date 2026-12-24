@@ -8446,5 +8446,9 @@
   "Ticks between two glide-start attempts. Keep it above 1: ElytraFrequency flags two starts in the same or consecutive ticks.": "Ticks entre duas tentativas de início. Mantenha acima de 1: o ElytraFrequency marca dois inícios no mesmo tick ou em ticks consecutivos.",
   "Drive the glide from the pitch Grim predicts, with the rocket aligned to the sent aim. Off leaves every steering path in this module exactly as it was.": "Conduz o planeio a partir do pitch que o Grim prediz, com o foguete alinhado à mira enviada. Desligado deixa cada caminho de pilotagem deste módulo exatamente como estava.",
   "hard collision | %+.2f/tick": "colisão dura | %+.2f/tick",
-  "no hard collision": "sem colisão dura"
+  "no hard collision": "sem colisão dura",
+  "Hold jump in the air with a spear enchanted with Lunge: on a full charge the spear's own stab goes out and the server works the dash out from the look it holds. Optional hotbar swap and level look; the count resets when you touch the ground.": "Segure o pulo no ar com uma lança encantada com Lunge: com a carga cheia, a própria estocada da lança é enviada e o servidor calcula o avanço a partir da mira que ele tem. Troca de hotbar e olhar nivelado opcionais; a contagem reinicia ao tocar o chão.",
+  "Lunges to spend per airborne trip. Each one costs four points of food exhaustion per enchantment level.": "Quantidade de lunges por estadia no ar. Cada uma custa quatro pontos de exaustão de comida por nível de encantamento.",
+  "Reach the Lunge spear wherever it sits in the hotbar, stab with the spear in the server's hand, then hand the slot back to your selection.": "Alcança a lança Lunge em qualquer lugar da hotbar, ataca com a lança na mão do servidor e devolve o espaço à sua seleção.",
+  "Put a level look on the wire for the stab and give the camera back the tick after. The dash keeps its heading but loses nothing to the pitch: flat is the whole impulse.": "Coloca um olhar nivelado na rede para a estocada e devolve a câmera no tick seguinte. O avanço mantém o rumo mas não perde nada para o pitch: na horizontal está todo o impulso."
 }

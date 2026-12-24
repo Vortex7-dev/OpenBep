@@ -8524,5 +8524,9 @@
   "Ticks between two glide-start attempts. Keep it above 1: ElytraFrequency flags two starts in the same or consecutive ticks.": "Тиків між спробами старту. Тримайте більше 1: ElytraFrequency позначає два старти в одному тику або в двох поспіль.",
   "Drive the glide from the pitch Grim predicts, with the rocket aligned to the sent aim. Off leaves every steering path in this module exactly as it was.": "Керувати планеруванням за pitch, який передбачає Grim, з ракетою, вирівняною за надісланим прицілом. Вимкнено — усі шляхи керування в цьому модулі лишаються як були.",
   "hard collision | %+.2f/tick": "жорстке зіткнення | %+.2f/tick",
-  "no hard collision": "немає жорсткого зіткнення"
+  "no hard collision": "немає жорсткого зіткнення",
+  "Hold jump in the air with a spear enchanted with Lunge: on a full charge the spear's own stab goes out and the server works the dash out from the look it holds. Optional hotbar swap and level look; the count resets when you touch the ground.": "Тримайте стрибок у повітрі зі списом із зачаруванням Lunge: за повного заряду надсилається власний укол списа, а сервер обчислює ривок за напрямком погляду, який у нього є. Необов'язкова зміна слота й рівний погляд; лічильник скидається при дотику до землі.",
+  "Lunges to spend per airborne trip. Each one costs four points of food exhaustion per enchantment level.": "Скільки ривків витрачати за один політ. Кожен коштує чотири одиниці виснаження ситості за рівень чарів.",
+  "Reach the Lunge spear wherever it sits in the hotbar, stab with the spear in the server's hand, then hand the slot back to your selection.": "Дістає спис Lunge з будь-якого місця панелі, завдає укол списом у руці сервера, а потім повертає слот вашому вибору.",
+  "Put a level look on the wire for the stab and give the camera back the tick after. The dash keeps its heading but loses nothing to the pitch: flat is the whole impulse.": "Виставляє в мережу рівний погляд для удару й повертає камеру наступного тику. Ривок зберігає напрям і нічого не втрачає на нахилі: рівно — це весь імпульс."
 }

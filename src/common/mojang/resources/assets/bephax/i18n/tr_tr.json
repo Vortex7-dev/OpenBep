@@ -8496,5 +8496,9 @@
   "Ticks between two glide-start attempts. Keep it above 1: ElytraFrequency flags two starts in the same or consecutive ticks.": "İki başlatma denemesi arasındaki tick. 1'in üzerinde tut: ElytraFrequency aynı tickte ya da ardışık iki tickte iki başlatmayı işaretler.",
   "Drive the glide from the pitch Grim predicts, with the rocket aligned to the sent aim. Off leaves every steering path in this module exactly as it was.": "Süzülmeyi Grim'in öngördüğü pitch'ten sürer, roketi gönderilen nişana hizalar. Kapalıyken bu modüldeki her yönlendirme yolu tamamen eskisi gibi kalır.",
   "hard collision | %+.2f/tick": "sert çarpışma | %+.2f/tick",
-  "no hard collision": "sert çarpışma yok"
+  "no hard collision": "sert çarpışma yok",
+  "Hold jump in the air with a spear enchanted with Lunge: on a full charge the spear's own stab goes out and the server works the dash out from the look it holds. Optional hotbar swap and level look; the count resets when you touch the ground.": "Lunge büyülü bir mızrakla havada zıplamayı basılı tutun: şarj doluyken mızrağın kendi saplaması gider ve sunucu dash'i elindeki bakış yönünden hesaplar. İsteğe bağlı hotbar değişimi ve düz bakış; sayı yere dokununca sıfırlanır.",
+  "Lunges to spend per airborne trip. Each one costs four points of food exhaustion per enchantment level.": "Havada geçirilen her seferde harcanacak atılım sayısı. Her biri büyü seviyesi başına dört açlık yorgunluğu puanı harcar.",
+  "Reach the Lunge spear wherever it sits in the hotbar, stab with the spear in the server's hand, then hand the slot back to your selection.": "Lunge mızrağını hotbar'ın neresinde olursa olsun alır, saplamayı sunucunun elindeki mızrakla gönderir, sonra slotu seçiminize geri verir.",
+  "Put a level look on the wire for the stab and give the camera back the tick after. The dash keeps its heading but loses nothing to the pitch: flat is the whole impulse.": "Saplama için ağa düz bir bakış koyar ve kamerayı bir sonraki tickte geri verir. Atılım yönünü korur ama eğimden hiçbir şey kaybetmez: düz olmak, itkinin tamamıdır."
 }
