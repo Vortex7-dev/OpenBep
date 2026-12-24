@@ -263,6 +263,13 @@ public class GrimGlide extends Module {
 
         ControlFly control = (ControlFly)Modules.get().get(ControlFly.class);
         if (control != null && control.isActive()) {
+            // ControlFly drives tick() itself while the player is gliding; on any other tick the swap is ours to release.
+            if (this.mc.interactionManager == null
+                || !this.mc.player.isAlive()
+                || this.mc.player.hasVehicle()
+                || !this.mc.player.isGliding()) {
+                this.glideSwap.tick(false);
+            }
             return;
         }
 
@@ -277,8 +284,11 @@ public class GrimGlide extends Module {
             this.tickStartGlide();
             if (!this.mc.player.hasVehicle() && this.mc.player.isGliding()) {
                 this.tick(this.observeRockets());
+                return;
             }
         }
+
+        this.glideSwap.tick(false);
     }
 
     @EventHandler(priority = -200)
@@ -325,12 +335,14 @@ public class GrimGlide extends Module {
         if (!this.grimCanHold()) {
             this.releaseAim();
             this.resetFlight();
+            this.glideSwap.tick(false);
             return false;
         }
 
         RotationUtils aim = RotationUtils.getInstance();
         if (!aim.isOwner(null) && !aim.isOwner(this)) {
             this.blocked("aim owner");
+            this.glideSwap.tick(false);
             return false;
         }
 

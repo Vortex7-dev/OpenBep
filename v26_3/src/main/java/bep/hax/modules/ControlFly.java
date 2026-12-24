@@ -1205,7 +1205,7 @@ public class ControlFly extends Module {
     }
 
     boolean mutesElytraSound() {
-        return (Boolean)this.muteElytraSound.get();
+        return this.isActive() && (Boolean)this.muteElytraSound.get();
     }
 
     public GrimGlide grimGlide() {

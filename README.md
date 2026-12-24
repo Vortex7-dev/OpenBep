@@ -43,12 +43,12 @@ The Minecraft, Meteor and Baritone versions below are the 1.21.11 values; every 
 
 Fabric Loader `0.20.1` is the version the build compiles against; the mod does not pin a loader version.
 
-## Modules (75)
+## Modules (76)
 
-The 1.21.x targets register all 75. The 26.x targets register 71: `coord-hider`, `farm-lag`,
+The 1.21.x targets register all 76. The 26.x targets register 72: `coord-hider`, `farm-lag`,
 `grim-ghost-jump` and `logout-goal` are not on that track.
 
-### Bephax — 52
+### Bephax — 53
 
 | Module ID | Class | Description |
 |-----------|-------|-------------|

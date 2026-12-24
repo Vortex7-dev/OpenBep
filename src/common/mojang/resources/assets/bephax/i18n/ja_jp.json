@@ -3129,6 +3129,7 @@
 "IRC: (red)Disconnected(default). Use (highlight).irc connect(default) to connect.": "IRC: (red)未接続(default)。接続するには(highlight).irc connect(default)を使用してください。",
 "IRC: (yellow)Connecting...": "IRC: (yellow)接続中…",
   "Hide the elytra between rockets through the chest swap instead of wearing it out: the worn elytra is swapped for a chestplate and handed back by the same silent machinery ControlFly uses, on the interval set in the BepHax tab. Off glides on elytra durability.": "ロケットの合間にチェスト入れ替えでエリトラを隠し、耐久を消耗させません。装備中のエリトラをチェストプレートと交換し、ControlFly と同じ無音の処理で BepHax タブで設定した間隔で戻します。オフの場合はエリトラの耐久を消費して滑空します。",
+  "Holds a gliding flight at the pitch Grim predicts, with the rocket aligned to the sent aim.": "Grim が予測するピッチで滑空飛行を維持し、ロケットを送信した照準に合わせます。",
   "Ice Hops": "アイスホップ",
   "IceRoad": "アイスロード",
   "IceRoad mode: Fast places one air block per tick at a higher speed, Quiet lays a continuous road. Fast is the default; 'packet-limit' paces Quiet only.": "IceRoadモード：Fastは1ティックにエアブロックを1つ置いて高速に進み、Quietは連続した道を敷きます。Fastが既定で、'packet-limit'はQuietだけを制限します。",

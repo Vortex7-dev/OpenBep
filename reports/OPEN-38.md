@@ -32,9 +32,10 @@ this.glideSwap.tick((Boolean)this.grimSwap.get() && !this.mc.player.isOnGround()
 - Même machinerie que `ControlFly` : `new ChestSwapGlide(this, BepSettings::chestSwapInterval, this::flightContext)` (`GrimGlide.java:200`), donc le même intervalle (`chest-swap-interval`, onglet BepHax) et les mêmes paquets silencieux.
 - Le départ sans élytre **défère** au swap : `this.glideSwap.isEngaged()` figure dans la garde de `tickStartGlide()` (`GrimGlide.java:544`), on ne démarre jamais une glisse pendant que le swap cache l'élytre.
 - `ChestSwapGlide` s'auto-arbitre sur un singleton (`instance = this` à l'engagement, `instance = null` à la restitution, `ChestSwapGlide.java:688` / `:833`) : deux instances ne peuvent pas s'engager en même temps. C'est ce qui rend inoffensif le fait que `ControlFly` et `GrimGlide` en possèdent chacun une — mais **ce n'est pas vérifié en jeu** (§7).
-- Côté affichage, le son d'armure passe par `ControlFly.mutesElytraSound()` (lecture de `mute-elytra-sound`, `ControlFly.java:1214`) : couplage assumé, aucun réglage ajouté, et le module ne coupe rien quand `ControlFly` est éteint.
+- Le swap est **relâché** dès que le module ne tient plus la glisse : `glideSwap.tick(false)` est appelé quand la glisse s'arrête (joueur mort, véhicule, plus de vol plané), quand `grimCanHold()` devient faux, quand un autre module tient la visée, et quand `ControlFly` conduit hors condition de vol (`GrimGlide.onTick` / `tick`).
+- Côté affichage, le son d'armure passe par `ControlFly.mutesElytraSound()`, qui exige `ControlFly.isActive()` et lit `mute-elytra-sound` (`ControlFly.java:1207`) : couplage assumé, aucun réglage ajouté, et le module ne coupe rien quand `ControlFly` est éteint.
 
-i18n : **une** clé ajoutée, la description de `swap`, dans les **20** catalogues (10 par arbre), en ajout seul (§6).
+i18n : **deux** clés ajoutées, la description du module et celle de `swap`, dans les **20** catalogues (10 par arbre), en ajout seul (§6).
 
 ## 3. Ce que le serveur voit, tick par tick
 
@@ -146,12 +147,23 @@ Volontairement **non** fusionnés, et pourquoi :
 | `v1_21_4` | `:v1_21_4:compileJava` | ✅ |
 | `v1_21_5` | `:v1_21_5:compileJava` | ✅ |
 | `v1_21_8` | `:v1_21_8:compileJava` | ✅ |
-| `v1_21_11` | `:v1_21_11:compileJava` | ❌ **déjà cassée sur `HEAD`** : 200 erreurs `package net.minecraft.* does not exist`, identiques avec et sans cette PR (mesure de référence faite en remisant les changements) ; `v1_21_11/build/classes` n'a jamais contenu une seule classe dans cet espace de travail |
+| `v1_21_11` | `:v1_21_11:compileJava` | ✅ |
 
-**i18n** : 20 catalogues, `+1` clé chacun, `0` clé retirée, `0` clé de moins de 2 caractères, `0` valeur vide ajoutée (les 53 `ja_jp` et 34 `zh_cn` déjà courtes sont inchangées).
+Les six cibles compilent, `v1_21_11` compris : la CI GitHub (`Build`) est verte sur la tête de la PR, et les six cibles ont été recompilées en local (JDK 25) sur la branche fusionnée avec `main`.
+
+**i18n** : 20 catalogues, `+2` clés chacun (description du module et description de `swap`), `0` clé retirée, `0` clé de moins de 2 caractères, `0` valeur vide ajoutée (les 53 `ja_jp` et 34 `zh_cn` déjà courtes sont inchangées).
 
 **Réserve explicite** : aucun client ni serveur n'a été lancé. Trois points ne sont donc **pas** prouvés en jeu et sont à vérifier au premier vol :
 
 1. **L'arbitrage des deux `ChestSwapGlide`** (`ControlFly` + `GrimGlide`) quand les deux modules sont allumés : le singleton doit éviter l'engagement simultané, mais personne ne l'a observé.
 2. **Le couplage du son** : `GrimGlide` coupe les sons d'armure via le réglage `mute-elytra-sound` de `ControlFly`, donc il ne coupe rien quand `ControlFly` est éteint.
 3. **Le mode réellement autonome** (module seul, `ControlFly` off) : la rotation est émise par `GrimGlide` lui-même, donc elle change de propriétaire dans `RotationUtils` ; aucune autre boucle ne doit la révoquer.
+
+## 8. Mises à jour après la revue
+
+- **Fusion de `main`** : la branche est mise à jour sur `main` par un commit de fusion. Le conflit `modify/delete` sur `v1_21_4`, `v1_21_5` et `v1_21_8` `ControlFly.java` est résolu en acceptant leur suppression, déjà faite par #30 ; le seam `BepCompat` couvre ces cibles. Les copies restantes sont `src/common/yarn`, `src/common/mojang` et `v26_3`.
+- **Swap libéré** : `GrimGlide` appelle `glideSwap.tick(false)` dès qu'il ne tient plus la glisse (fin de glisse, mort, véhicule, `grimCanHold()` faux, visée prise par un autre module, ou `ControlFly` actif hors condition de vol).
+- **Son** : `ControlFly.mutesElytraSound()` exige maintenant `ControlFly.isActive()` ; `GrimGlide` seul ne coupe plus les sons d'armure.
+- **i18n** : description du module ajoutée aux 20 catalogues (traduite dans les 10 langues), en plus de celle de `swap`.
+- **README** : compteurs remis à jour (76 modules, 72 sur 26.x, 53 Bephax).
+- **`v1_21_11`** : la ligne « déjà cassée » était fausse ; la cible compile (CI verte et compilation locale des six cibles sur la branche fusionnée).

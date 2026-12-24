@@ -3106,6 +3106,7 @@
 "IRC: (red)Disconnected(default). Use (highlight).irc connect(default) to connect.": "IRC: (red)Desconectado(default). Use (highlight).irc connect(default) para conectar.",
 "IRC: (yellow)Connecting...": "IRC: (yellow)Conectando...",
   "Hide the elytra between rockets through the chest swap instead of wearing it out: the worn elytra is swapped for a chestplate and handed back by the same silent machinery ControlFly uses, on the interval set in the BepHax tab. Off glides on elytra durability.": "Esconde as élytras entre foguetes pela troca de peitoral em vez de desgastá-las: a élytra equipada é trocada por um peitoral e devolvida pelo mesmo mecanismo silencioso do ControlFly, no intervalo definido na aba BepHax. Desligado: o voo gasta a durabilidade da élytra.",
+  "Holds a gliding flight at the pitch Grim predicts, with the rocket aligned to the sent aim.": "Mantém um planeio no pitch que o Grim prediz, com o foguete alinhado à mira enviada.",
   "Ice Hops": "Saltos no gelo",
   "IceRoad": "Estrada de gelo",
   "IceRoad mode: Fast places one air block per tick at a higher speed, Quiet lays a continuous road. Fast is the default; 'packet-limit' paces Quiet only.": "Modo IceRoad: Fast coloca um bloco no ar por tick em velocidade maior, Quiet coloca uma estrada contínua. Fast é o padrão; 'packet-limit' só regula o Quiet.",

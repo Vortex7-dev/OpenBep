@@ -3131,6 +3131,7 @@
 "IRC: (red)Disconnected(default). Use (highlight).irc connect(default) to connect.": "IRC: (red)Bağlantı yok(default). Bağlanmak için (highlight).irc connect(default) kullan.",
 "IRC: (yellow)Connecting...": "IRC: (yellow)Bağlanılıyor...",
   "Hide the elytra between rockets through the chest swap instead of wearing it out: the worn elytra is swapped for a chestplate and handed back by the same silent machinery ControlFly uses, on the interval set in the BepHax tab. Off glides on elytra durability.": "Roketler arasında elytrayı yıpratmak yerine göğüslük değişimiyle saklar: takılı elytra bir göğüslükle değiştirilir ve ControlFly'daki aynı sessiz mekanizmayla, BepHax sekmesinde ayarlanan aralıkla geri verilir. Kapalı: uçuş elytra dayanıklılığını tüketir.",
+  "Holds a gliding flight at the pitch Grim predicts, with the rocket aligned to the sent aim.": "Grim'in öngördüğü pitch'te süzülme uçuşunu sürdürür, roketi gönderilen nişana hizalar.",
   "Ice Hops": "Buz üzerinde sıçrama",
   "IceRoad": "Buz yolu",
   "IceRoad mode: Fast places one air block per tick at a higher speed, Quiet lays a continuous road. Fast is the default; 'packet-limit' paces Quiet only.": "IceRoad modu: Fast daha yüksek hızda tick başına bir hava bloğu koyar, Quiet kesintisiz yol döşer. Fast artık varsayılan; 'packet-limit' yalnızca Quiet'i sınırlar.",
