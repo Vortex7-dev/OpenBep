@@ -68,7 +68,7 @@ public class ChatHudMixin {
         } catch (Exception ignored) {
         }
 
-        if (LiveMessage.INSTANCE.isActive()) {
+        if (LiveMessage.INSTANCE != null && LiveMessage.INSTANCE.isActive()) {
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc.player != null) {
                 String messageText = message.getString();
@@ -109,6 +109,10 @@ public class ChatHudMixin {
         at = {@At("TAIL")}
     )
     private void bephax$animateVisibleMessage(Text message, MessageSignatureData signature, MessageIndicator indicator, CallbackInfo ci) {
-        ChatFontRenderer.get().onMessageReceived();
+        try {
+            ChatFontRenderer.get().onMessageReceived();
+        } catch (RuntimeException ignored) {
+            // Baritone logs during client startup, before Meteor's event bus can register listeners.
+        }
     }
 }
