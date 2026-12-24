@@ -169,7 +169,7 @@ Les six cibles compilent, `v1_21_11` compris : la CI GitHub (`Build`) était ver
 - **Son** : `ControlFly.mutesElytraSound()` exige maintenant `ControlFly.isActive()` ; `GrimGlide` seul ne coupe plus les sons d'armure.
 - **i18n** : description du module ajoutée aux 20 catalogues (traduite dans les 10 langues), en plus de celle de `swap`.
 - **Predicate partagé** : `ControlFly.drivesGrimGlide()` (yarn, mojang, `v26_3`) porte la condition exacte qui appelle `grim.tick(...)` ; `GrimGlide` s'en sert pour savoir s'il doit libérer son swap. Les deux côtés ne peuvent plus diverger.
-- **README** : compteurs remis à jour (76 modules, 72 sur 26.x, 53 Bephax) et ligne `grim-glide` déplacée du tableau BepHunt vers le tableau Bephax, sa vraie catégorie (`Bep.CATEGORY`) : 53 lignes / 23 lignes.
+- **README** : ligne `grim-glide` déplacée du tableau BepHunt vers le tableau Bephax, sa vraie catégorie (`Bep.CATEGORY`). Après fusion de `main` (#31, `SpearLunge`), compteurs remis à jour : 77 modules (54 lignes Bephax / 23 lignes BepHunt), 76 sur 1.21.4, 1.21.5 et 1.21.8, 73 sur 26.x.
 - **Références de lignes** : remises sur la tête actuelle (`GrimGlide.java` et `ControlFly.java`, arbre yarn).
 - **Grim `e3201a0`** : `tickStartGlide()` exige un appui neuf sur saut (dernier paquet d'entrée avec `jump = false`, touche tenue, pas d'override à `FALSE`) pour passer `ElytraInput` (non expérimental), et garde en plus le spectateur, les écrans ouverts et la Lévitation (`LevitationElytra`, expérimental). Description du réglage réécrite dans les 20 catalogues.
 - **`v1_21_11`** : la ligne « déjà cassée » était fausse ; la cible compile (CI verte et compilation locale des six cibles sur la branche fusionnée).

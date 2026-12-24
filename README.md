@@ -9,7 +9,7 @@ Not affiliated with the upstream project; please do not report issues with this 
 ## Feel free to make some pull requests in order to improve it, they are all welcome!!
 
 Version **1.6.1**, built for six Minecraft targets from one branch: **1.21.11**, **1.21.8**, **1.21.5**,
-**1.21.4**, **26.2** and **26.3**. It registers **76 modules** (53 Bephax, 23 BepHunt; 75 on 1.21.4, 1.21.5
+**1.21.4**, **26.2** and **26.3**. It registers **77 modules** (54 Bephax, 23 BepHunt; 76 on 1.21.4, 1.21.5
 and 1.21.8), **23 commands**, **10 HUD elements** and **163 mixin entries** on the 1.21.x targets, 148 on the
 26.x ones.
 
@@ -44,13 +44,13 @@ The Minecraft, Meteor and Baritone versions below are the 1.21.11 values; every 
 
 Fabric Loader `0.20.1` is the version the build compiles against; the mod does not pin a loader version.
 
-## Modules (76)
+## Modules (77)
 
-The 1.21.11 target registers all 76. 1.21.4, 1.21.5 and 1.21.8 register 75: `spear-lunge` needs the spear
-and its Lunge enchantment, which arrived in 1.21.11. The 26.x targets register 72: `coord-hider`, `farm-lag`,
+The 1.21.11 target registers all 77. 1.21.4, 1.21.5 and 1.21.8 register 76: `spear-lunge` needs the spear
+and its Lunge enchantment, which arrived in 1.21.11. The 26.x targets register 73: `coord-hider`, `farm-lag`,
 `grim-ghost-jump` and `logout-goal` are not on that track.
 
-### Bephax — 53
+### Bephax — 54
 
 | Module ID | Class | Description |
 |-----------|-------|-------------|

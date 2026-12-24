@@ -42,10 +42,10 @@ Le tir est abandonné si `sentPitch` (le pitch que le serveur détient : le pitc
 
 `SpearLunge` est un module autonome, sans état partagé avec `TridentFly`. Il est enregistré dans `Bep.java` :
 
-- **yarn** (`Bep.java:231-232`) : `if (SpearCompat.available()) Modules.get().add(new SpearLunge());` → **76 modules sur 1.21.11**, 75 sur 1.21.4, 1.21.5 et 1.21.8 (la lance et son enchantement n'existent pas avant 1.21.11) ;
-- **mojang** (`Bep.java:225`) : enregistrement inconditionnel → **72 modules sur 26.x** (76 moins les quatre modules absents du track : `coord-hider`, `farm-lag`, `grim-ghost-jump`, `logout-goal`).
+- **yarn** (`Bep.java:233-235`) : `if (SpearCompat.available()) Modules.get().add(new SpearLunge());` → **76 modules sur 1.21.11** sur la seule branche de #31, 75 sur 1.21.4, 1.21.5 et 1.21.8 (la lance et son enchantement n'existent pas avant 1.21.11) ;
+- **mojang** (`Bep.java:227`) : enregistrement inconditionnel → **72 modules sur 26.x** sur la seule branche de #31 (76 moins les quatre modules absents du track : `coord-hider`, `farm-lag`, `grim-ghost-jump`, `logout-goal`).
 
-Le README est à jour : `## Modules (76)`, `### Bephax — 53`, ligne `spear-lunge` dans le tableau Bephax, et le paragraphe d'en-tête donne les trois chiffres (76 / 75 / 72).
+Le README est à jour pour la branche de #31 : `## Modules (76)`, `### Bephax — 53`, ligne `spear-lunge` dans le tableau Bephax, et le paragraphe d'en-tête donne les trois chiffres (76 / 75 / 72). Après la fusion de #32 (`GrimGlide`), l'arbre passe à **77 modules** (`## Modules (77)`, `### Bephax — 54`), 76 sur 1.21.4, 1.21.5 et 1.21.8, 73 sur 26.x ; les numéros de lignes ci-dessus sont ceux de l'arbre fusionné.
 
 | Réglage | Défaut | Ce qu'il décide |
 |---|---|---|
