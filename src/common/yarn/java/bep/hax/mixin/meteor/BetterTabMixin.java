@@ -1,5 +1,6 @@
 package bep.hax.mixin.meteor;
 
+import bep.hax.util.BepCompat;
 import bep.hax.util.BetterTabConfigHolder;
 import bep.hax.util.DektoOwner;
 import bep.hax.util.EnemyColorManager;
@@ -138,11 +139,11 @@ public class BetterTabMixin {
     )
     private void injectEnemyColor(PlayerListEntry playerListEntry, CallbackInfoReturnable<Text> cir) {
         if (playerListEntry != null && playerListEntry.getProfile() != null) {
-            String suffix = NametagEmoji.suffixFor(playerListEntry.getProfile().id());
-            if (DektoOwner.is(playerListEntry.getProfile().id())) {
+            String suffix = NametagEmoji.suffixFor(BepCompat.profileId(playerListEntry.getProfile()));
+            if (DektoOwner.is(BepCompat.profileId(playerListEntry.getProfile()))) {
                 cir.setReturnValue(((Text)cir.getReturnValue()).copy().append(suffix));
             } else {
-                String playerName = playerListEntry.getProfile().name();
+                String playerName = BepCompat.profileName(playerListEntry.getProfile());
                 Setting<SettingColor> enemyColor = EnemyColorManager.getEnemyColorSetting();
                 if (EnemyManager.get().isEnemy(playerName) && enemyColor != null) {
                     int color = ((SettingColor)enemyColor.get()).getPacked();

@@ -3,6 +3,7 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
+import bep.hax.util.BepCompat;
 import bep.hax.util.PingTracker;
 import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
@@ -363,7 +364,7 @@ public class PistonPush extends Module {
                                     this.sequence.sent(this.tick);
                                     this.lastPlaceTick = this.tick;
                                     if (this.sequence.stage() == PistonPushSequence.Stage.AwaitPush) {
-                                        this.start = this.target.getEntityPos();
+                                        this.start = BepCompat.pos(this.target);
                                         this.plan = this.plan.from(this.target.getBoundingBox());
                                     }
 
@@ -406,7 +407,7 @@ public class PistonPush extends Module {
                 if (candidate != null) {
                     this.target = player;
                     this.plan = candidate;
-                    this.start = player.getEntityPos();
+                    this.start = BepCompat.pos(player);
                     boolean placed = PistonPushSequence.matchesPiston(this.mc.world.getBlockState(this.plan.piston()), this.plan.direction());
                     this.sequence = new PistonPushSequence(this.plan.piston(), this.plan.power(), this.plan.direction(), placed, this.tick);
                     if (BepSettings.debug()) {
@@ -455,7 +456,7 @@ public class PistonPush extends Module {
 
     private boolean targetExited() {
         double required = Math.max(0.005, this.plan.distance() - Math.min(0.12, this.plan.distance() * 0.25));
-        return PistonPushPlanner.progress(this.start, this.target.getEntityPos(), this.plan.direction()) >= required
+        return PistonPushPlanner.progress(this.start, BepCompat.pos(this.target), this.plan.direction()) >= required
             && this.target.getBoundingBox().intersects(this.plan.destination().expand(0.15))
             && !this.phased(this.target);
     }
@@ -857,7 +858,7 @@ public class PistonPush extends Module {
                 }
             }
 
-            return score - PistonPush.this.mc.player.getEntityPos().distanceTo(destination.getCenter()) * 0.15;
+            return score - BepCompat.pos(PistonPush.this.mc.player).distanceTo(destination.getCenter()) * 0.15;
         }
 
         @Override

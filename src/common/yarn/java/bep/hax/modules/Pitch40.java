@@ -3,6 +3,7 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.mixin.accessor.FireworkRocketEntityAccessor;
+import bep.hax.util.BepCompat;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.FlightPathClearance;
 import bep.hax.util.Lang;
@@ -773,7 +774,7 @@ public class Pitch40 extends Module {
     }
 
     private boolean steerEconomy() {
-        Vec3d position = this.mc.player.getEntityPos();
+        Vec3d position = BepCompat.pos(this.mc.player);
         Vec3d velocity = this.economyPosition == null ? null : position.subtract(this.economyPosition);
         this.economyPosition = position;
         if (velocity != null && !(velocity.length() > 40.0)) {
@@ -937,7 +938,7 @@ public class Pitch40 extends Module {
     }
 
     private void trackGlideCycle() {
-        Vec3d position = this.mc.player.getEntityPos();
+        Vec3d position = BepCompat.pos(this.mc.player);
         if (this.lastGlidePosition != null) {
             this.blocksSinceRocket = this.blocksSinceRocket + position.subtract(this.lastGlidePosition).horizontalLength();
         }

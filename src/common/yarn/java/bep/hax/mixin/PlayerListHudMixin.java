@@ -1,5 +1,6 @@
 package bep.hax.mixin;
 
+import bep.hax.util.BepCompat;
 import bep.hax.util.BetterTabConfigHolder;
 import bep.hax.util.EnemyManager;
 import bep.hax.util.TabFontRenderer;
@@ -71,7 +72,7 @@ public class PlayerListHudMixin {
             boolean showOnlyFriends = BetterTabConfigHolder.shouldShowOnlyFriends();
             return (Collection<PlayerListEntry>)(!hideEnemies && !showOnlyFriends ? entries : entries.stream().filter(entry -> {
                 if (entry != null && entry.getProfile() != null) {
-                    String name = entry.getProfile().name();
+                    String name = BepCompat.profileName(entry.getProfile());
                     if (showOnlyFriends) {
                         return Friends.get().get(entry) != null;
                     } else {

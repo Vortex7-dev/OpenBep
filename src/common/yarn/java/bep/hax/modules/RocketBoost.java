@@ -4,6 +4,7 @@ import baritone.api.BaritoneAPI;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.mixin.accessor.FireworkRocketEntityAccessor;
+import bep.hax.util.BepCompat;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.GrimFireworkCharge;
 import bep.hax.util.Lang;
@@ -219,7 +220,7 @@ public class RocketBoost extends Module {
         this.rocketWantedTicks = 0;
         this.trackedPlayer = this.mc.player;
         this.trackedWorld = this.mc.world;
-        this.prevPos = this.mc.player == null ? null : this.mc.player.getEntityPos();
+        this.prevPos = this.mc.player == null ? null : BepCompat.pos(this.mc.player);
         this.lastGlidePos = null;
         this.repositioned = false;
         this.motionSample = this.mc.player == null ? null : new RocketBoost.MotionSample(this.mc.player, this.mc.player.getVelocity());
@@ -475,7 +476,7 @@ public class RocketBoost extends Module {
     private void onTickPost(Post event) {
         if (this.mc.player != null && this.mc.world != null) {
             this.motionSample = new RocketBoost.MotionSample(this.mc.player, this.mc.player.getVelocity());
-            Vec3d pos = this.mc.player.getEntityPos();
+            Vec3d pos = BepCompat.pos(this.mc.player);
             if (this.lastGlidePos != null
                 && (
                     this.repositioned
@@ -531,7 +532,7 @@ public class RocketBoost extends Module {
 
     public Vec3d glideVelocity(Vec3d oldVelocity, Vec3d vanilla) {
         if (this.mc.player != null && this.mc.world != null) {
-            Vec3d pos = this.mc.player.getEntityPos();
+            Vec3d pos = BepCompat.pos(this.mc.player);
             Vec3d previous = this.lastGlidePos;
             boolean calibrating = this.lastGlidePos == null;
             Vec3d start = calibrating ? oldVelocity : pos.subtract(this.lastGlidePos);
