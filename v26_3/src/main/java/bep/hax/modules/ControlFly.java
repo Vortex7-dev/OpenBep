@@ -4,9 +4,13 @@ import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.mixin.accessor.FireworkRocketEntityAccessor;
+import bep.hax.util.AttachedFirework;
+import bep.hax.util.ChestPieces;
 import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.ChestSwapReconciler;
+import bep.hax.util.GlideOwnership;
 import bep.hax.util.InputJumpOverride;
+import bep.hax.util.InputKeys;
 import bep.hax.util.FlightPathClearance;
 import bep.hax.util.GrimFireworkCharge;
 import bep.hax.util.Lang;
@@ -17,7 +21,9 @@ import bep.hax.util.RotationUtils;
 import bep.hax.util.TickPacer;
 import bep.hax.util.TravelForecast;
 import bep.hax.util.Utils;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.DoubleSupplier;
@@ -45,11 +51,9 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot;
-import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
@@ -67,7 +71,6 @@ public class ControlFly extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
     private final SettingGroup sgFirework = this.settings.createGroup("Firework");
     private final SettingGroup sgChestSwap = this.settings.createGroup("Chest Swap");
-    private final SettingGroup sgGrim = this.settings.createGroup("Grim Glide");
     private final Setting<Boolean> autoFirework = this.sgGeneral
         .add(
             ((Builder)((Builder)((Builder)new Builder().name("auto-firework")).description("Automatically use fireworks to maintain flight."))
@@ -348,184 +351,10 @@ public class ControlFly extends Module {
                     .defaultValue(true))
                 .build()
         );
-    private final Setting<Boolean> grimGlide = this.sgGrim
-        .add(
-            ((Builder)((Builder)((Builder)new Builder().name("grim-glide"))
-                        .description(
-                            "Drive the glide from the pitch Grim predicts, with the rocket aligned to the sent aim. Off leaves every steering path in this module exactly as it was."
-                        ))
-                    .defaultValue(false))
-                .build()
-        );
-    private final Setting<Double> grimCruisePitch = this.sgGrim
-        .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
-                            .name("grim-cruise-pitch"))
-                        .description(
-                            "Pitch held while cruising. Grim's elytra prediction glides almost level around -1, which is the angle the server computes the flight from."
-                        ))
-                    .defaultValue(-1.0)
-                    .range(-90.0, 90.0)
-                    .sliderRange(-20.0, 20.0)
-                    .visible(this.grimGlide::get))
-                .build()
-        );
-    private final Setting<Double> grimClimbPitch = this.sgGrim
-        .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
-                            .name("grim-climb-pitch"))
-                        .description("Pitch while jump is held. With no movement key the heading is reversed so the climb stays vertical."))
-                    .defaultValue(-45.0)
-                    .range(-90.0, 0.0)
-                    .sliderRange(-90.0, -10.0)
-                    .visible(this.grimGlide::get))
-                .build()
-        );
-    private final Setting<Double> grimDescendPitch = this.sgGrim
-        .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
-                            .name("grim-descend-pitch"))
-                        .description("Pitch while sneak is held."))
-                    .defaultValue(45.0)
-                    .range(0.0, 90.0)
-                    .sliderRange(10.0, 90.0)
-                    .visible(this.grimGlide::get))
-                .build()
-        );
-    private final Setting<Boolean> grimFollowCamera = this.sgGrim
-        .add(
-            ((Builder)((Builder)((Builder)new Builder().name("grim-follow-camera"))
-                        .description(
-                            "Take the flight heading from your camera every tick. Off locks the heading to the one held when the module was turned on."
-                        ))
-                    .defaultValue(true)
-                    .visible(this.grimGlide::get))
-                .build()
-        );
-    private final Setting<Double> grimJitter = this.sgGrim
-        .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
-                            .name("grim-jitter"))
-                        .description(
-                            "Alternating degrees added to the sent yaw so no two looks on the wire are identical. Keep it small: the server predicts with the value it receives."
-                        ))
-                    .defaultValue(1.0)
-                    .range(0.0, 3.0)
-                    .sliderRange(0.0, 3.0)
-                    .visible(this.grimGlide::get))
-                .build()
-        );
-    private final Setting<Double> grimTurnSpeed = this.sgGrim
-        .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
-                            .name("grim-turn-speed"))
-                        .description("Degrees per tick the aim is allowed to move when it is re-requested."))
-                    .defaultValue(45.0)
-                    .range(5.0, 180.0)
-                    .sliderRange(10.0, 90.0)
-                    .visible(this.grimGlide::get))
-                .build()
-        );
-    private final Setting<Boolean> grimAutoRocket = this.sgGrim
-        .add(
-            ((Builder)((Builder)((Builder)new Builder().name("grim-auto-rocket"))
-                        .description("Light a firework before the attached one burns out, so the boost never lapses."))
-                    .defaultValue(true)
-                    .visible(this.grimGlide::get))
-                .build()
-        );
-    private final Setting<Integer> grimRocketLead = this.sgGrim
-        .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
-                            .name("grim-rocket-lead"))
-                        .description("Ticks before the attached rocket's earliest expiry to light the next one."))
-                    .defaultValue(2)
-                    .range(0, 20)
-                    .sliderRange(0, 10)
-                    .visible(() -> (Boolean)this.grimGlide.get() && (Boolean)this.grimAutoRocket.get()))
-                .build()
-        );
-    private final Setting<Double> grimTargetSpeed = this.sgGrim
-        .add(
-            ((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)((meteordevelopment.meteorclient.settings.DoubleSetting.Builder)new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
-                            .name("grim-target-speed"))
-                        .description(
-                            "Horizontal speed the pitch servo holds, in blocks per tick. 1.2 is about 24 m/s and is what a -1 glide settles at."
-                        ))
-                    .defaultValue(1.2)
-                    .range(0.2, 2.0)
-                    .sliderRange(0.4, 1.8)
-                    .visible(this.grimGlide::get))
-                .build()
-        );
-    private final Setting<Boolean> grimSpeedServo = this.sgGrim
-        .add(
-            ((Builder)((Builder)((Builder)new Builder().name("grim-speed-servo"))
-                        .description(
-                            "Steepen the pitch when faster than the target. Suspended while a rocket burns, because a burning rocket sets the speed, not the pitch."
-                        ))
-                    .defaultValue(true)
-                    .visible(this.grimGlide::get))
-                .build()
-        );
-    private final Setting<Integer> grimSetbackPause = this.sgGrim
-        .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
-                            .name("grim-setback-pause"))
-                        .description(
-                            "Ticks to stop steering for after the server moves you, so the module does not keep flying into a setback. 0 disables."
-                        ))
-                    .defaultValue(20)
-                    .range(0, 100)
-                    .sliderRange(0, 60)
-                    .visible(this.grimGlide::get))
-                .build()
-        );
-    private final Setting<Boolean> grimSprintJump = this.sgGrim
-        .add(
-            ((Builder)((Builder)((Builder)new Builder().name("grim-sprint-jump"))
-                        .description(
-                            "Hold the jump key on a ground tick so vanilla relaunches the glide and the impulse Grim allows by default is carried back into it. Yields to ElytraBounce."
-                        ))
-                    .defaultValue(false)
-                    .visible(this.grimGlide::get))
-                .build()
-        );
-    private final Setting<Boolean> grimStartWithoutElytra = this.sgGrim
-        .add(
-            ((Builder)((Builder)((Builder)new Builder().name("grim-start-without-elytra"))
-                        .description(
-                            "Send the glide start yourself while the chest slot holds no elytra. Grim's own elytra checks are off by default, so only the server's validation of the start can refuse it: this is the whole risk, and nothing here can make the server accept it."
-                        ))
-                    .defaultValue(false)
-                    .visible(this.grimGlide::get))
-                .build()
-        );
-    private final Setting<Integer> grimStartInterval = this.sgGrim
-        .add(
-            ((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)((meteordevelopment.meteorclient.settings.IntSetting.Builder)new meteordevelopment.meteorclient.settings.IntSetting.Builder()
-                            .name("grim-start-interval"))
-                        .description("Ticks between two glide-start attempts. Keep it above 1: ElytraFrequency flags two starts in the same or consecutive ticks."))
-                    .defaultValue(10)
-                    .range(2, 40)
-                    .sliderRange(2, 20)
-                    .visible(() -> (Boolean)this.grimGlide.get() && (Boolean)this.grimStartWithoutElytra.get()))
-                .build()
-        );
-    private static final double GRIM_SERVO_SLOPE = 12.5;
-    private static final double GRIM_SERVO_FLOOR = -30.0;
-    private float grimLockedYaw;
-    private boolean grimYawArmed;
-    private boolean grimJitterNegative;
-    private float grimSentPitch;
-    private int grimSetbackTicks;
-    private int grimRocketCooldown;
-    private boolean grimJumpForced;
-    private int grimAirborneTicks;
-    private int grimStartCooldown;
     private final ChestSwapGlide glideSwap = new ChestSwapGlide(this, BepSettings::chestSwapInterval, this::flightContext);
+    private final List<FireworkRocketEntity> attachedScan = new ArrayList<>();
+    private GrimGlide grimModule;
     private int debugTicks = 0;
-    private ElytraBounce elytraBounce;
     private boolean flipFlop = false;
     private double nextFireworkDelay = 1.5;
     private long lastFireworkNanos;
@@ -716,16 +545,9 @@ public class ControlFly extends Module {
     }
 
     private void resetGrim() {
-        this.grimYawArmed = false;
-        this.grimJitterNegative = false;
-        this.grimSentPitch = 0.0F;
-        this.grimSetbackTicks = 0;
-        this.grimRocketCooldown = 0;
-        this.grimAirborneTicks = 0;
-        this.grimStartCooldown = 0;
-        if (this.grimJumpForced) {
-            this.grimJumpForced = false;
-            InputJumpOverride.clear();
+        GrimGlide grim = this.grimGlide();
+        if (grim != null) {
+            grim.resetFlight();
         }
     }
     private void releaseSteeringOutputs() {
@@ -780,11 +602,7 @@ public class ControlFly extends Module {
     }
 
     private boolean bounceOwnsGlide() {
-        if (this.elytraBounce == null) {
-            this.elytraBounce = (ElytraBounce)Modules.get().get(ElytraBounce.class);
-        }
-
-        return this.elytraBounce != null && this.elytraBounce.isActive() && this.elytraBounce.enabled() && this.elytraBounce.shouldAutoJump();
+        return GlideOwnership.bounceOwnsGlide();
     }
 
     private void enableBoost() {
@@ -831,6 +649,7 @@ public class ControlFly extends Module {
                     this.ticksSinceFirework = 100;
                 }
 
+                GrimGlide grim = this.grimGlide();
                 if (this.fallChestCooldown > 0) {
                     this.fallChestCooldown--;
                 }
@@ -838,7 +657,9 @@ public class ControlFly extends Module {
                 if (this.mc.player.isAlive()) {
                     this.tickFallChestplate();
                     this.tickTakeoffJump();
-                    this.grimTickStartGlide();
+                    if (grim != null) {
+                        grim.tickStartGlide();
+                    }
 
                     if (!this.mc.player.isFallFlying()) {
                         this.tryAutoTakeoff();
@@ -853,7 +674,7 @@ public class ControlFly extends Module {
 
                     this.refreshRocketObservation();
                     TickPacer.arm();
-                    if ((Boolean)this.grimGlide.get() && this.tickGrimGlide()) {
+                    if (grim != null && this.drivesGrimGlide() && grim.tick(this.attachedRocketIds)) {
                         this.debugLine();
                         return;
                     }
@@ -1207,9 +1028,6 @@ public class ControlFly extends Module {
     private void onPacketReceive(Receive event) {
         this.glideSwap.onPacketReceive(event);
         if (event.packet instanceof ClientboundPlayerPositionPacket) {
-            if (this.grimSetbackTicks <= 0 && (Integer)this.grimSetbackPause.get() > 0) {
-                this.grimSetbackTicks = (Integer)this.grimSetbackPause.get();
-            }
             if (this.frozen) {
                 this.passMovePackets.incrementAndGet();
                 this.reanchor = true;
@@ -1241,15 +1059,12 @@ public class ControlFly extends Module {
         Set<Integer> attached = new HashSet<>();
         int remaining = -1;
 
-        for (Entity entity : this.mc.level.entitiesForRendering()) {
-            if (entity instanceof FireworkRocketEntity rocket
-                && rocket.isAlive()
-                && ((FireworkRocketEntityAccessor)rocket).getAttachedToEntity() == this.mc.player) {
-                attached.add(rocket.getId());
-                Fireworks fireworks = (Fireworks)rocket.getItem().get(DataComponents.FIREWORKS);
-                int life = ((FireworkRocketEntityAccessor)rocket).getLife();
-                remaining = Math.max(remaining, this.leanRefire.get() ? RocketBoost.earliestDeath(fireworks, life) : flownEarliestDeath(fireworks, life));
-            }
+        AttachedFirework.collect(this.mc.level, this.mc.player, this.attachedScan);
+        for (FireworkRocketEntity rocket : this.attachedScan) {
+            attached.add(rocket.getId());
+            Fireworks fireworks = (Fireworks)rocket.getItem().get(DataComponents.FIREWORKS);
+            int life = ((FireworkRocketEntityAccessor)rocket).getLife();
+            remaining = Math.max(remaining, this.leanRefire.get() ? RocketBoost.earliestDeath(fireworks, life) : flownEarliestDeath(fireworks, life));
         }
 
         this.attachedRocketIds = attached.isEmpty() ? Set.of() : Set.copyOf(attached);
@@ -1271,9 +1086,9 @@ public class ControlFly extends Module {
         priority = -200
     )
     private void onTickPost(Post event) {
-        if (this.grimJumpForced) {
-            this.grimJumpForced = false;
-            InputJumpOverride.clear();
+        GrimGlide grim = this.grimGlide();
+        if (grim != null) {
+            grim.endJumpOverride();
         }
         this.postMotion = this.mc.player == null ? null : new RocketBoost.MotionSample(this.mc.player, this.mc.player.getDeltaMovement());
         if (this.mc.player != null && this.mc.player.isFallFlying() && this.idleHovering) {
@@ -1366,8 +1181,50 @@ public class ControlFly extends Module {
     }
 
     private boolean diveOwnsFlight() {
-        ElytraMace mace = (ElytraMace)Modules.get().get(ElytraMace.class);
-        return mace != null && mace.isActive() && mace.isFlying();
+        return GlideOwnership.diveOwnsFlight();
+    }
+
+    /** GrimGlide holds the aim this tick: stand every steering output of this module down, as the group did. */
+    void glideYielded() {
+        this.controlBlocked = null;
+        this.clearGuarded();
+        this.idleHovering = false;
+        this.clearPark();
+        this.porpoising = false;
+        this.porpoiseFlipTicks = this.porpoiseLegTicks = this.windowGraceTicks = 0;
+        this.economyHoldRocket = false;
+        this.glideSwap.tick(false);
+    }
+
+    void glideBlocked(String reason) {
+        this.controlBlocked = reason;
+    }
+
+    boolean lightFireworkForGrim() {
+        return this.handleFirework(Utils.prepareFirework(this.mc));
+    }
+
+    boolean mutesElytraSound() {
+        return this.isActive() && (Boolean)this.muteElytraSound.get();
+    }
+
+    /** True when this module's tick drives GrimGlide on this tick. */
+    boolean drivesGrimGlide() {
+        return this.isActive()
+            && this.mc.player != null
+            && this.mc.level != null
+            && this.mc.gameMode != null
+            && this.mc.player.isAlive()
+            && !this.mc.player.isPassenger()
+            && this.mc.player.isFallFlying();
+    }
+
+    public GrimGlide grimGlide() {
+        if (this.grimModule == null) {
+            this.grimModule = (GrimGlide)Modules.get().get(GrimGlide.class);
+        }
+
+        return this.grimModule;
     }
 
     private boolean impulseApplied() {
@@ -1387,21 +1244,25 @@ public class ControlFly extends Module {
         }
     }
 
-    private void handleFirework(int rocket) {
-        if (rocket >= 0) {
-            ItemStack held = rocket == 40 ? this.mc.player.getOffhandItem() : this.mc.player.getInventory().getItem(rocket);
-            Fireworks component = (Fireworks)held.get(DataComponents.FIREWORKS);
-            if (!Utils.usePreparedFirework(rocket, this::lightRocket)) {
-                this.fireworkRetryTicks = 5;
-            } else {
-                this.rocketLaunch.begin(this.attachedRocketIds);
-                this.nextFireworkDelay = timedFireworkDelay(
-                    component, (Boolean)this.durationScaling.get(), (Double)this.fireworkDelay.get(), (Double)this.safetyMargin.get()
-                );
-                this.lastFireworkNanos = System.nanoTime();
-                this.ticksSinceFirework = 0;
-            }
+    private boolean handleFirework(int rocket) {
+        if (rocket < 0) {
+            return false;
         }
+
+        ItemStack held = rocket == 40 ? this.mc.player.getOffhandItem() : this.mc.player.getInventory().getItem(rocket);
+        Fireworks component = (Fireworks)held.get(DataComponents.FIREWORKS);
+        if (!Utils.usePreparedFirework(rocket, this::lightRocket)) {
+            this.fireworkRetryTicks = 5;
+            return false;
+        }
+
+        this.rocketLaunch.begin(this.attachedRocketIds);
+        this.nextFireworkDelay = timedFireworkDelay(
+            component, (Boolean)this.durationScaling.get(), (Double)this.fireworkDelay.get(), (Double)this.safetyMargin.get()
+        );
+        this.lastFireworkNanos = System.nanoTime();
+        this.ticksSinceFirework = 0;
+        return true;
     }
 
     private boolean lightRocket(InteractionHand hand) {
@@ -1455,7 +1316,7 @@ public class ControlFly extends Module {
         boolean jumpHeld = false;
         boolean sneakHeld = false;
         if (!((Freecam)Modules.get().get(Freecam.class)).isActive()) {
-            vec = this.movementKeys(yaw);
+            vec = InputKeys.movement(yaw);
             jumpHeld = ChestSwapGlide.rawJumpDown();
             sneakHeld = this.mc.options.keyShift.isDown();
         }
@@ -1566,210 +1427,6 @@ public class ControlFly extends Module {
         }
     }
 
-    /**
-     * The sustained glide held at the pitch the server predicts, from {@code reports/OPEN-32.md}: the aim is the
-     * only thing this mode decides, and it is requested through the synchronised form of the rotation, which is
-     * the one that survives a glide and the one the flight physics is computed from. The rocket needs no separate
-     * alignment: vanilla pushes along the look angle, which is the value that goes on the wire.
-     */
-    private boolean tickGrimGlide() {
-        if (!this.grimCanHold()) {
-            this.clearOwnAim();
-            this.resetGrim();
-            return false;
-        }
-
-        RotationUtils aim = RotationUtils.getInstance();
-        if (!aim.isOwner(null) && !aim.isOwner(this)) {
-            this.controlBlocked = "aim owner";
-            return false;
-        }
-
-        this.controlBlocked = null;
-        this.clearGuarded();
-        this.idleHovering = false;
-        this.clearPark();
-        this.porpoising = false;
-        this.porpoiseFlipTicks = this.porpoiseLegTicks = this.windowGraceTicks = 0;
-        this.economyHoldRocket = false;
-        this.glideSwap.tick(false);
-        RocketBoost driven = (RocketBoost)Modules.get().get(RocketBoost.class);
-        if (driven != null && driven.isActive()) {
-            driven.declarePitchFree();
-        }
-
-        if (this.grimSetbackTicks > 0) {
-            this.grimSetbackTicks--;
-            this.clearOwnAim();
-            return true;
-        }
-
-        if ((Boolean)this.grimFollowCamera.get()) {
-            this.grimLockedYaw = this.mc.player.getYRot();
-            this.grimYawArmed = true;
-        } else if (!this.grimYawArmed) {
-            this.grimLockedYaw = this.mc.player.getYRot();
-            this.grimYawArmed = true;
-        }
-
-        float yaw = this.grimLockedYaw;
-        boolean jumpHeld = ChestSwapGlide.rawJumpDown();
-        boolean sneakHeld = this.mc.options.keyShift.isDown();
-        boolean moving = this.movementKeys(this.mc.player.getYRot()).lengthSqr() >= 1.0E-4;
-        if (jumpHeld && !moving) {
-            yaw = Mth.wrapDegrees(yaw + 180.0F);
-        }
-
-        float pitch = this.grimServoed((float)this.grimBasePitch(jumpHeld, sneakHeld));
-        if ((Double)this.grimJitter.get() > 0.0) {
-            yaw += (this.grimJitterNegative ? -1.0F : 1.0F) * (float)(double)this.grimJitter.get();
-            this.grimJitterNegative = !this.grimJitterNegative;
-        }
-
-        if (!RotationUtils.getInstance().setRotationFull(this, 0, yaw, pitch, (Double)this.grimTurnSpeed.get())) {
-            return false;
-        }
-
-        this.grimSentPitch = pitch;
-        this.grimTickRocket();
-        this.grimTickSprintJump();
-        return true;
-    }
-
-    private boolean grimCanHold() {
-        if (this.mc.player == null || this.mc.level == null) {
-            return false;
-        } else if (!this.mc.player.isFallFlying()
-            || !this.mc.player.isAlive()
-            || this.mc.player.isPassenger()
-            || this.mc.player.isSpectator()
-            || this.diveOwnsFlight()
-            || this.bounceOwnsGlide()) {
-            return false;
-        } else {
-            ElytraRecast recast = (ElytraRecast)Modules.get().get(ElytraRecast.class);
-            return recast == null || !recast.isActive() || !recast.isRecovering();
-        }
-    }
-
-    private double grimBasePitch(boolean jumpHeld, boolean sneakHeld) {
-        if (sneakHeld) {
-            return (Double)this.grimDescendPitch.get();
-        } else {
-            return jumpHeld ? (Double)this.grimClimbPitch.get() : (Double)this.grimCruisePitch.get();
-        }
-    }
-
-    /**
-     * Steepens the pitch while the player is faster than the target. Between -1 and -10 degrees the terminal
-     * horizontal speed falls from 1.23 to 0.50 blocks per tick (prediction table of {@code reports/OPEN-32.md}),
-     * so 12.5 degrees per block per tick. Suspended while a rocket burns: a burning rocket sets the speed.
-     */
-    private float grimServoed(float pitch) {
-        if (!(Boolean)this.grimSpeedServo.get() || this.grimAttachedRocket() != null) {
-            return pitch;
-        }
-
-        double speed = this.grimHorizontalSpeed();
-        double target = (Double)this.grimTargetSpeed.get();
-        if (speed <= target) {
-            return pitch;
-        }
-
-        return (float)Mth.clamp(pitch - (speed - target) * GRIM_SERVO_SLOPE, GRIM_SERVO_FLOOR, pitch);
-    }
-
-    private double grimHorizontalSpeed() {
-        Vec3 velocity = this.mc.player.getDeltaMovement();
-        return Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
-    }
-
-    private void grimTickRocket() {
-        if (this.grimRocketCooldown > 0) {
-            this.grimRocketCooldown--;
-            return;
-        }
-
-        if (!(Boolean)this.grimAutoRocket.get()
-            || this.rocketLaunch.pending()
-            || this.mc.player.isUsingItem()
-            || this.grimRocketRemaining() > (Integer)this.grimRocketLead.get()) {
-            return;
-        }
-
-        this.grimRocketCooldown = 1;
-        this.handleFirework(Utils.prepareFirework(this.mc));
-    }
-
-    private int grimRocketRemaining() {
-        FireworkRocketEntity attached = this.grimAttachedRocket();
-        return attached == null ? 0 : RocketBoost.earliestDeath(attached);
-    }
-
-    private FireworkRocketEntity grimAttachedRocket() {
-        if (this.mc.player == null || this.mc.level == null) {
-            return null;
-        }
-
-        for (Entity entity : this.mc.level.entitiesForRendering()) {
-            if (entity instanceof FireworkRocketEntity rocket
-                && rocket.isAlive()
-                && ((FireworkRocketEntityAccessor)rocket).getAttachedToEntity() == this.mc.player) {
-                return rocket;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * A ground tick while gliding is the only moment the sprint-jump impulse exists. Grim only patches it when
-     * {@code exploit.allow-sprint-jumping-when-using-elytra} is false; with the default the impulse stays and the
-     * 0.99 glide friction carries it.
-     */
-    private void grimTickSprintJump() {
-        if ((Boolean)this.grimSprintJump.get()
-            && !this.grimJumpForced
-            && InputJumpOverride.get() == null
-            && this.mc.player.onGround()) {
-            InputJumpOverride.set(Boolean.TRUE);
-            this.grimJumpForced = true;
-        }
-    }
-
-    /**
-     * The elytra-start variant, kept apart from the flight because the server risk is not the same one: a glide
-     * started without an elytra is only unchecked because Grim ships {@code experimental-checks: false}, and
-     * whether the server itself refuses the start is outside this client's control. The send is throttled above
-     * the ElytraFrequency window and never issued while an elytra is worn, so it cannot double a vanilla start.
-     */
-    private void grimTickStartGlide() {
-        if (!(Boolean)this.grimGlide.get()
-            || !(Boolean)this.grimStartWithoutElytra.get()
-            || this.mc.player.isFallFlying()
-            || this.mc.player.onGround()
-            || this.mc.player.isInWater()
-            || this.mc.player.isPassenger()
-            || this.mc.player.getInventory().getItem(38).is(Items.ELYTRA)) {
-            this.grimAirborneTicks = 0;
-            this.grimStartCooldown = 0;
-            return;
-        }
-
-        if (this.grimStartCooldown > 0) {
-            this.grimStartCooldown--;
-            return;
-        }
-
-        if (++this.grimAirborneTicks < 2 || this.mc.getConnection() == null) {
-            return;
-        }
-
-        this.grimStartCooldown = (Integer)this.grimStartInterval.get();
-        this.mc.getConnection().send(
-            new ServerboundPlayerCommandPacket(this.mc.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING)
-        );
-    }
     // Yaw that opposes the current horizontal drift, so the glide's own 10%-per-tick
     // convergence pulls the player to a stop. Steering is fully predicted by the
     // server (it sees the look we send), unlike writing the velocity, which Grim
@@ -1876,8 +1533,7 @@ public class ControlFly extends Module {
     }
 
     private boolean usableElytra() {
-        ItemStack chest = this.mc.player.getItemBySlot(EquipmentSlot.CHEST);
-        return chest.is(Items.ELYTRA) && (!chest.isDamageableItem() || chest.getDamageValue() < chest.getMaxDamage() - 1);
+        return ChestPieces.usableGlider(this.mc.player.getItemBySlot(EquipmentSlot.CHEST));
     }
 
     private boolean hasCollisionBelow() {
@@ -2358,30 +2014,9 @@ public class ControlFly extends Module {
         return this.mc.player.getOffhandItem().is(Items.FIREWORK_ROCKET) || this.findFireworkHotbar() != -1 || this.hasFireworkInInventory();
     }
 
-    private Vec3 movementKeys(float yaw) {
-        Vec3 vec = Vec3.ZERO;
-        if (this.mc.options.keyUp.isDown()) {
-            vec = vec.add(Vec3.directionFromRotation(0.0F, yaw));
-        }
-
-        if (this.mc.options.keyDown.isDown()) {
-            vec = vec.add(Vec3.directionFromRotation(0.0F, yaw + 180.0F));
-        }
-
-        if (this.mc.options.keyLeft.isDown()) {
-            vec = vec.add(Vec3.directionFromRotation(0.0F, yaw - 90.0F));
-        }
-
-        if (this.mc.options.keyRight.isDown()) {
-            vec = vec.add(Vec3.directionFromRotation(0.0F, yaw + 90.0F));
-        }
-
-        return vec;
-    }
-
     private boolean noMovementInput() {
         return ((Freecam)Modules.get().get(Freecam.class)).isActive()
-            || this.movementKeys(this.mc.player.getYRot()).lengthSqr() < 1.0E-4
+            || InputKeys.movement(this.mc.player.getYRot()).lengthSqr() < 1.0E-4
                 && !ChestSwapGlide.rawJumpDown()
                 && !this.mc.options.keyShift.isDown();
     }
@@ -2434,8 +2069,10 @@ public class ControlFly extends Module {
     }
 
     private String flightState() {
-        if ((Boolean)this.grimGlide.get() && this.mc.player != null && this.mc.player.isFallFlying()) {
-            return String.format("grim glide at pitch %.0f", this.grimSentPitch);
+        GrimGlide grim = this.grimGlide();
+        String grimState = grim == null ? null : grim.state();
+        if (grimState != null) {
+            return grimState;
         }
         if (!this.idleHovering || this.hoverMode.get() != ControlFly.HoverMode.FREEZE) {
             return this.idleHovering ? "flip-flop hover" : "flying";
