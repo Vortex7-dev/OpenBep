@@ -1,5 +1,6 @@
 package bep.hax.modules;
 
+import bep.hax.util.BepCompat;
 import net.minecraft.core.BlockPos;
 import bep.hax.Bep;
 import bep.hax.util.Lang;
@@ -529,7 +530,7 @@ public class Proximity extends Module {
                                 this.cooldownTicks = (Integer)this.patCooldown.get();
                                 this.startPatAnimation(living);
                                 if ((Boolean)this.swingHand.get()) {
-                                    this.mc.player.swing(InteractionHand.MAIN_HAND);
+                                    BepCompat.swing(this.mc.player, InteractionHand.MAIN_HAND);
                                 }
                             }
                         }

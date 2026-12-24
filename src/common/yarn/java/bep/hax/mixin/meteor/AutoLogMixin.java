@@ -3,6 +3,7 @@ package bep.hax.mixin.meteor;
 import bep.hax.config.BepConfig;
 import bep.hax.mixin.accessor.DisconnectS2CPacketAccessor;
 import bep.hax.util.AutoLogTrigger;
+import bep.hax.util.BepCompat;
 import bep.hax.util.Lang;
 import bep.hax.util.LogUtil;
 import bep.hax.util.Utils;
@@ -981,7 +982,7 @@ public abstract class AutoLogMixin extends Module {
                             && this.bephaxCrystal == null
                             && entity instanceof EndCrystalEntity crystal
                             && dist <= 12.0
-                            && DamageUtils.crystalDamage(this.mc.player, crystal.getEntityPos()) > 0.0F) {
+                            && DamageUtils.crystalDamage(this.mc.player, BepCompat.pos(crystal)) > 0.0F) {
                             Entity triggerer = this.bephaxFindCrystalTriggerer(crystal);
                             boolean needsTriggerer = (Boolean)this.playerNearCrystal.get() || (Boolean)this.projectileNearCrystal.get();
                             if (!needsTriggerer || triggerer != null) {

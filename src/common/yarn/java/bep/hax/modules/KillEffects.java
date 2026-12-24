@@ -1,6 +1,7 @@
 package bep.hax.modules;
 
 import bep.hax.Bep;
+import bep.hax.util.BepCompat;
 import bep.hax.util.LogUtil;
 import java.util.List;
 import java.util.Set;
@@ -170,7 +171,7 @@ public class KillEffects extends Module {
     }
 
     private void triggerKillEffect(Entity entity) {
-        Vec3d pos = entity.getEntityPos();
+        Vec3d pos = BepCompat.pos(entity);
         switch ((KillEffects.EffectType)this.effectType.get()) {
             case ENTITY:
                 this.spawnEntityEffect(pos);
@@ -211,19 +212,18 @@ public class KillEffects extends Module {
                     double offsetY = random.nextDouble() * 2.0;
                     double offsetZ = (random.nextDouble() - 0.5) * 4.0;
                     if (particleType instanceof ParticleEffect particleEffect) {
-                        this.mc
-                            .world
-                            .addParticle(
-                                particleEffect,
-                                false,
-                                false,
-                                pos.x + offsetX,
-                                pos.y + offsetY,
-                                pos.z + offsetZ,
-                                (random.nextDouble() - 0.5) * 0.5,
-                                random.nextDouble() * 0.5,
-                                (random.nextDouble() - 0.5) * 0.5
-                            );
+                        BepCompat.particle(
+                            this.mc.world,
+                            particleEffect,
+                            false,
+                            false,
+                            pos.x + offsetX,
+                            pos.y + offsetY,
+                            pos.z + offsetZ,
+                            (random.nextDouble() - 0.5) * 0.5,
+                            random.nextDouble() * 0.5,
+                            (random.nextDouble() - 0.5) * 0.5
+                        );
                     }
                 }
             }

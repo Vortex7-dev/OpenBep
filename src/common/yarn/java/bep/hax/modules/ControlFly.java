@@ -3,6 +3,7 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
+import bep.hax.util.BepCompat;
 import bep.hax.util.PingTracker;
 import bep.hax.mixin.accessor.FireworkRocketEntityAccessor;
 import bep.hax.util.AttachedFirework;
@@ -720,7 +721,7 @@ public class ControlFly extends Module {
                                 this.controlBlocked = null;
                                 this.guardedDecided = this.guardedRocketAllowed = false;
                                 if ((Boolean)this.guardedTravel.get()) {
-                                    Vec3d position = this.mc.player.getEntityPos();
+                                    Vec3d position = BepCompat.pos(this.mc.player);
                                     this.guardedVelocity = this.guardedPosition == null ? null : position.subtract(this.guardedPosition);
                                     this.guardedPosition = position;
                                 } else {
@@ -765,7 +766,7 @@ public class ControlFly extends Module {
 
                                     if (this.reanchor) {
                                         this.reanchor = false;
-                                        this.wirePos = this.mc.player.getEntityPos();
+                                        this.wirePos = BepCompat.pos(this.mc.player);
                                         this.pendingStep = null;
                                         this.ticksSinceSetback = 0;
                                         if (this.fireworkAttached() && ++this.recentSetbacks >= 3) {
@@ -1646,7 +1647,7 @@ public class ControlFly extends Module {
             }
 
             this.economyHoldRocket = false;
-            Vec3d pos = this.mc.player.getEntityPos();
+            Vec3d pos = BepCompat.pos(this.mc.player);
             boolean sampled = this.porpoiseLastPos != null;
             Vec3d start = sampled ? pos.subtract(this.porpoiseLastPos) : this.mc.player.getVelocity();
             this.porpoiseLastPos = pos;

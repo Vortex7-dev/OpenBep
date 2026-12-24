@@ -183,9 +183,11 @@ public class RotationUtils {
         if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
             if (this.wireFreshTicks > 0) {
                 this.wireFreshTicks--;
-                // One mouse dot, not a fixed 0.01: Grim's AimProcessor derives the player's sensitivity from the
-                // deltas it samples (AimProcessor.java:40-53), and a look off that grid is not one a mouse can make.
-                this.wireNudge = this.wireNudge > 0.0F ? -this.quantum : this.quantum;
+                // A fixed 0.01 again, not one mouse dot (quantum = f^3 * 8 * 0.15, so ~0.15 degrees at 50%
+                // sensitivity and ~0.61 at 100%): RocketBoost derives its boost vector from getSentYaw(), so that
+                // nudge changed the look it sent every tick and it took a setback on every tick on 1.21.11. Back to
+                // the fixed nudge until that is solved some other way.
+                this.wireNudge = this.wireNudge > 0.0F ? -WIRE_NUDGE : WIRE_NUDGE;
             } else {
                 this.wireNudge = 0.0F;
             }

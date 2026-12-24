@@ -7,6 +7,7 @@ import bep.hax.Bep;
 import bep.hax.config.BepConfig;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
+import bep.hax.util.BepCompat;
 import bep.hax.util.ChatSenderParser;
 import bep.hax.util.InventoryManager;
 import bep.hax.util.GrimUtils;
@@ -743,7 +744,7 @@ public class PearlLoader extends Module {
 
             for (PlayerEntity px : this.mc.world.getPlayers()) {
                 if (px != this.mc.player) {
-                    double d = px.getEntityPos().squaredDistanceTo(this.mc.player.getEntityPos());
+                    double d = BepCompat.pos(px).squaredDistanceTo(BepCompat.pos(this.mc.player));
                     if (d < bestSq) {
                         bestSq = d;
                         nearest = px;
@@ -957,7 +958,7 @@ public class PearlLoader extends Module {
                             if (this.isStandable(checkPos)
                                 && !(this.interactReachFrom(checkPos, trapPos) > 4.25)
                                 && (!cover || !(this.interactReachFrom(checkPos, cPos) > 4.25))) {
-                                double dist = this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(checkPos));
+                                double dist = BepCompat.pos(this.mc.player).distanceTo(Vec3d.ofCenter(checkPos));
                                 if (dist < bestReachDist) {
                                     bestReachDist = dist;
                                     bestReach = checkPos;
@@ -1014,7 +1015,7 @@ public class PearlLoader extends Module {
     }
 
     private double getDistanceToTarget(BlockPos target) {
-        return this.mc.player != null && target != null ? this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(target)) : Double.MAX_VALUE;
+        return this.mc.player != null && target != null ? BepCompat.pos(this.mc.player).distanceTo(Vec3d.ofCenter(target)) : Double.MAX_VALUE;
     }
 
     private void startPathing(BlockPos target) {

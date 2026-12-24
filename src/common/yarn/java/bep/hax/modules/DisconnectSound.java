@@ -2,6 +2,7 @@ package bep.hax.modules;
 
 import bep.hax.Bep;
 import bep.hax.events.DisconnectedScreenEvent;
+import bep.hax.util.BepCompat;
 import java.util.List;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.gui.GuiTheme;
@@ -56,7 +57,7 @@ public class DisconnectSound extends Module {
             this.mc
                 .getSoundManager()
                 .play(
-                    PositionedSoundInstance.ui(
+                    BepCompat.ui(
                         (SoundEvent)((List)this.sound.get()).getFirst(),
                         ((Double)this.soundPitch.get()).floatValue(),
                         ((Double)this.soundVolume.get()).floatValue()

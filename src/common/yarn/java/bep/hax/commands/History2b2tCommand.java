@@ -1,5 +1,6 @@
 package bep.hax.commands;
 
+import bep.hax.util.BepCompat;
 import bep.hax.util.Lang;
 import bep.hax.util.LogUtil;
 import bep.hax.util.commands.ApiHandler;
@@ -62,7 +63,7 @@ abstract class History2b2tCommand<E extends History2b2tCommand.Entry> extends Co
             ((RequiredArgumentBuilder)argument("player", StringArgumentType.word())
                     .suggests(
                         (ctx, suggestionsBuilder) -> mc.getNetworkHandler() != null
-                            ? CommandSource.suggestMatching(mc.getNetworkHandler().getPlayerList().stream().map(entry -> entry.getProfile().name()), suggestionsBuilder)
+                            ? CommandSource.suggestMatching(mc.getNetworkHandler().getPlayerList().stream().map(entry -> BepCompat.profileName(entry.getProfile())), suggestionsBuilder)
                             : suggestionsBuilder.buildFuture()
                     )
                     .executes(ctx -> {

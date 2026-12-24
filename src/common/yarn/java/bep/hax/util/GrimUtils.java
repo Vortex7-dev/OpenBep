@@ -42,7 +42,7 @@ public final class GrimUtils {
     }
 
     public static double closestEyeDistanceSqTo(PlayerEntity player, Box box) {
-        Vec3d base = player.getEntityPos();
+        Vec3d base = BepCompat.pos(player);
         double best = Double.MAX_VALUE;
 
         for (double h : getPossibleEyeHeights(player)) {
@@ -69,7 +69,7 @@ public final class GrimUtils {
         } else {
             RotationUtils rotations = RotationUtils.getInstance();
             return rayHitsBox(
-                MeteorClient.mc.player.getEntityPos(),
+                BepCompat.pos(MeteorClient.mc.player),
                 getPossibleEyeHeights(MeteorClient.mc.player),
                 rotations.getServerYaw(),
                 rotations.getServerPitch(),

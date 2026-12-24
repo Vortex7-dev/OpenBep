@@ -1,5 +1,6 @@
 package bep.hax.util.prox.emote;
 
+import bep.hax.util.BepCompat;
 import bep.hax.util.LogUtil;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -66,7 +67,7 @@ public final class EmoteEffectsRunner {
             }
 
             EmotePose pose = instance.sample(0.0F);
-            Vec3d origin = player.getEntityPos();
+            Vec3d origin = BepCompat.pos(player);
             float bodyYaw = player.bodyYaw;
             float tick = instance.ticks();
             if (fx.prop() != null && dropped == null && fx.dropTick() >= 0.0F && tick >= fx.dropTick()) {

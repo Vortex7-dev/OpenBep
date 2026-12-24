@@ -2,6 +2,7 @@ package bep.hax.modules;
 
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
+import bep.hax.util.BepCompat;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
@@ -776,7 +777,7 @@ public class FlowESP extends Module {
             }
 
             FlowESP.LRUCache<Long, FlowESP.ChunkData> cache = this.getCache();
-            Vec3d pp = this.mc.player.getEntityPos();
+            Vec3d pp = BepCompat.pos(this.mc.player);
             int rdist = (Integer)this.renderDistance.get();
             int rdistSq = rdist * rdist;
             this.frameGradient = (Boolean)this.gradientMode.get();

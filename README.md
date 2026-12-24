@@ -5,6 +5,9 @@
 Unofficial fork of the BepHax Meteor addon, released under the **GNU General Public License v3.0**.
 Not affiliated with the upstream project; please do not report issues with this fork upstream.
 
+**This is absolutely vibecoded, but who cares bc Bephax is also vibecoded 😂**
+## Feel free to make some pull requests in order to improve it, they are all welcome!!
+
 Version **1.6.1**, built for six Minecraft targets from one branch: **1.21.11**, **1.21.8**, **1.21.5**,
 **1.21.4**, **26.2** and **26.3**. It registers **76 modules** (53 Bephax, 23 BepHunt), **23 commands**,
 **10 HUD elements** and **163 mixin entries** on the 1.21.x targets, 148 on the 26.x ones.
