@@ -94,6 +94,7 @@ import bep.hax.modules.RocketFly;
 import bep.hax.modules.RotationDetector;
 import bep.hax.modules.ShulkerOverviewModule;
 import bep.hax.modules.SignRender;
+import bep.hax.modules.SpearLunge;
 import bep.hax.modules.StashFinder;
 import bep.hax.modules.StashMover;
 import bep.hax.modules.StashMoverSelectionHandler;
@@ -127,6 +128,7 @@ import bep.hax.util.Lang;
 import bep.hax.util.MissingBaritoneNotice;
 import bep.hax.util.MountPathing;
 import bep.hax.util.ShutdownWatchdog;
+import bep.hax.util.SpearCompat;
 import bep.hax.util.prox.EmoteManager;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.addons.GithubRepo;
@@ -226,6 +228,9 @@ public class Bep extends MeteorAddon {
             Modules.get().add(new GrimEntityBoost());
             Modules.get().add(new GrimShulkerLaunch());
             Modules.get().add(new TridentFly());
+            if (SpearCompat.available()) {
+                Modules.get().add(new SpearLunge());
+            }
             Modules.get().add(new MountFly());
             Modules.get().add(new TrailFollower());
             Modules.get().add(new Stripper());

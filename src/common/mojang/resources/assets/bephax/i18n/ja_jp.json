@@ -8516,5 +8516,9 @@
   "Ticks between two glide-start attempts. Keep it above 1: ElytraFrequency flags two starts in the same or consecutive ticks.": "2 回の開始試行の間の tick 数。1 より大きく保ってください。ElytraFrequency は同じ tick か連続する 2 tick での開始を検出します。",
   "Drive the glide from the pitch Grim predicts, with the rocket aligned to the sent aim. Off leaves every steering path in this module exactly as it was.": "Grim が予測するピッチで滑空を操り、ロケットを送信した照準に合わせます。オフではこのモジュールの操縦経路はすべて従来どおりです。",
   "hard collision | %+.2f/tick": "ハードコリジョン | %+.2f/tick",
-  "no hard collision": "ハードコリジョンなし"
+  "no hard collision": "ハードコリジョンなし",
+  "Hold jump in the air with a spear enchanted with Lunge: on a full charge the spear's own stab goes out and the server works the dash out from the look it holds. Optional hotbar swap and level look; the count resets when you touch the ground.": "Lunge エンチャント付きの槍を持って空中でジャンプを押し続けます：チャージが満タンになると槍自身の突きが出て、サーバーが保持している注視方向からダッシュを計算します。ホットバー入れ替えと水平な視点は任意；カウンターは着地でリセットされます。",
+  "Lunges to spend per airborne trip. Each one costs four points of food exhaustion per enchantment level.": "空中にいる間に使う突進の回数。1回ごとにエンチャントレベルあたり満腹度4ポイント分の消耗を消費します。",
+  "Reach the Lunge spear wherever it sits in the hotbar, stab with the spear in the server's hand, then hand the slot back to your selection.": "Lunge の槍がホットバーのどこにあっても取り出し、サーバーの手にある槍で突きを放ち、その後スロットを現在の選択に戻します。",
+  "Put a level look on the wire for the stab and give the camera back the tick after. The dash keeps its heading but loses nothing to the pitch: flat is the whole impulse.": "突きのために水平な視線をネットワークに流し、次のtickでカメラを返します。ダッシュは向きを保ちつつ、ピッチで何も失いません。水平がインパルスのすべてです。"
 }

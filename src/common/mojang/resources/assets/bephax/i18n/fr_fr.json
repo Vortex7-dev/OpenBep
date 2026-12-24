@@ -8389,5 +8389,9 @@
   "Ticks between two glide-start attempts. Keep it above 1: ElytraFrequency flags two starts in the same or consecutive ticks.": "Ticks entre deux tentatives de départ. Garde-le au-dessus de 1 : ElytraFrequency signale deux départs dans le même tick ou deux ticks consécutifs.",
   "Drive the glide from the pitch Grim predicts, with the rocket aligned to the sent aim. Off leaves every steering path in this module exactly as it was.": "Pilote le vol depuis le pitch que Grim prédit, avec la roquette alignée sur la visée envoyée. Désactivé laisse chaque chemin de pilotage de ce module exactement comme avant.",
   "hard collision | %+.2f/tick": "collision dure | %+.2f/tick",
-  "no hard collision": "aucune collision dure"
+  "no hard collision": "aucune collision dure",
+  "Hold jump in the air with a spear enchanted with Lunge: on a full charge the spear's own stab goes out and the server works the dash out from the look it holds. Optional hotbar swap and level look; the count resets when you touch the ground.": "Maintiens saut en l'air avec une lance enchantée Lunge : à charge pleine, le propre coup de lance part et le serveur calcule le dash à partir du regard qu'il détient. Échange de barre et regard à plat en option ; le compteur revient à zéro au contact du sol.",
+  "Lunges to spend per airborne trip. Each one costs four points of food exhaustion per enchantment level.": "Nombre de lunges à dépenser par séjour en l'air. Chacune coûte quatre points d'épuisement de nourriture par niveau d'enchantement.",
+  "Reach the Lunge spear wherever it sits in the hotbar, stab with the spear in the server's hand, then hand the slot back to your selection.": "Va chercher la lance Lunge où qu'elle soit dans la barre, frappe avec la lance dans la main du serveur, puis rend l'emplacement à ta sélection.",
+  "Put a level look on the wire for the stab and give the camera back the tick after. The dash keeps its heading but loses nothing to the pitch: flat is the whole impulse.": "Met un regard à plat sur le réseau pour le stab et rend la caméra au tick suivant. Le dash garde son cap mais ne perd rien au pitch : à plat, c'est toute l'impulsion."
 }
