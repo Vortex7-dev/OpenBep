@@ -7,6 +7,7 @@ import bep.hax.util.ChestSwapGlide;
 import bep.hax.util.GlideOwnership;
 import bep.hax.util.InputJumpOverride;
 import bep.hax.util.InputKeys;
+import bep.hax.util.InventoryManager;
 import bep.hax.util.RocketLaunchTracker;
 import bep.hax.util.RotationUtils;
 import bep.hax.util.Utils;
@@ -31,6 +32,7 @@ import meteordevelopment.orbit.EventHandler;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -182,7 +184,7 @@ public class GrimGlide extends Module {
         new BoolSetting.Builder()
             .name("grim-start-without-elytra")
             .description(
-                "Send the glide start yourself while the chest slot holds no elytra. Grim's own elytra checks are off by default, so only the server's validation of the start can refuse it: this is the whole risk, and nothing here can make the server accept it."
+                "Send the glide start yourself while the chest slot holds no elytra. Each start takes a fresh jump press in the air: the jump release is already on the wire and the press follows the start, so Grim's ElytraInput check reads the vanilla order. Grim's experimental elytra checks stay off by default; the server can still refuse the start itself."
             )
             .defaultValue(false)
             .build()
@@ -540,10 +542,14 @@ public class GrimGlide extends Module {
 
     /**
      * The elytra-start variant, kept apart from the flight because the server risk is not the same one: a glide
-     * started without an elytra is only unchecked because Grim ships {@code experimental-checks: false}, and
-     * whether the server itself refuses the start is outside this client's control. The send is throttled above
-     * the ElytraFrequency window and never issued while an elytra is worn or a chest swap holds the slot, so it
-     * cannot double a vanilla start and cannot fight the swap for the elytra.
+     * started without an elytra passes Grim's default elytra checks only if it looks like a real start, and
+     * whether the server itself accepts the start is outside this client's control. Each start therefore takes
+     * a fresh jump press in the air: the last input packet sent must have jump up (Grim's ElytraInput rejects a
+     * start while it knows jump held), and this tick's own input packet then carries the press after our start,
+     * before the movement packet, the order a real elytra start has on the wire. The send is throttled above
+     * the ElytraFrequency window and never issued while an elytra is worn, a chest swap holds the slot, a screen
+     * is open, or the player is levitating (Grim's experimental LevitationElytra), so it cannot double a vanilla
+     * start and cannot fight the swap for the elytra.
      */
     public void tickStartGlide() {
         if (!this.isActive()
@@ -552,6 +558,9 @@ public class GrimGlide extends Module {
             || this.mc.player.onGround()
             || this.mc.player.isInWater()
             || this.mc.player.isPassenger()
+            || this.mc.player.isSpectator()
+            || this.mc.player.hasEffect(MobEffects.LEVITATION)
+            || this.mc.gui.screen() != null
             || this.glideSwap.isEngaged()
             || this.mc.player.getInventory().getItem(38).is(Items.ELYTRA)) {
             this.grimAirborneTicks = 0;
@@ -565,6 +574,14 @@ public class GrimGlide extends Module {
         }
 
         if (++this.grimAirborneTicks < 2 || this.mc.getConnection() == null) {
+            return;
+        }
+
+        // The release must already be on the wire and the press must still go out later this tick, or
+        // ElytraInput reads [no release] at the start or [no jump] at the next update packet.
+        if (InventoryManager.getInstance().getServerInput().jump()
+            || !ChestSwapGlide.rawJumpDown()
+            || Boolean.FALSE.equals(InputJumpOverride.get())) {
             return;
         }
 
