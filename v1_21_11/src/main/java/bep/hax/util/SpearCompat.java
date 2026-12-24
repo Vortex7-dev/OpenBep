@@ -1,6 +1,5 @@
 package bep.hax.util;
 
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import it.unimi.dsi.fastutil.objects.Object2IntMap.Entry;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -44,10 +43,6 @@ public final class SpearCompat {
         return 0;
     }
 
-    public static int selectedSlot(ClientPlayerEntity player) {
-        return ((PlayerInventoryAccessor)player.getInventory()).getSelectedSlot();
-    }
-
     /** Vanilla's own charge gate for the spear in hand: PlayerEntity.isBelowMinimumAttackCharge(stack, 0). */
     public static boolean ready(ClientPlayerEntity player, ItemStack stack) {
         return !player.isBelowMinimumAttackCharge(stack, 0);
@@ -78,7 +73,7 @@ public final class SpearCompat {
     /**
      * The stab and its side effects in the order vanilla sends them: the STAB action, the attack bookkeeping
      * and enchantment effects, the spear's sound, then the main-hand swing. syncSelectedSlot is left out:
-     * SpearLunge tracks the slot on the wire itself, and a swap it sent is already on the wire.
+     * SpearLunge holds the server slot from InventoryManager, and a swap it made is already on the wire.
      */
     public static void stab(ClientPlayerEntity player, ItemStack stack) {
         ClientPlayNetworkHandler connection = player.networkHandler;

@@ -2,9 +2,10 @@ package bep.hax.modules;
 
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
+import bep.hax.managers.SwapManager;
+import bep.hax.util.InventoryManager;
 import bep.hax.util.RotationUtils;
 import bep.hax.util.SpearCompat;
-import meteordevelopment.meteorclient.events.packets.PacketEvent.Send;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Sent;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
@@ -14,10 +15,8 @@ import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
-import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
@@ -28,10 +27,11 @@ import net.minecraft.world.item.ItemStack;
  * look on the wire for the stab's tick, sends the stab at Post (after this tick's move), then hands the
  * hotbar slot back.
  * <p>
- * The slot the server holds is learned from every {@code ServerboundSetCarriedItemPacket} that goes out
- * (vanilla, other modules and this one), so a hotbar key pressed at any point cancels a pending swap instead
- * of letting a stab go out with an item the server no longer has in hand. 26.x also gates the lunge on food:
- * creative or a food level of 7 or more, checked here so a stab never goes out when the server would drop it.
+ * The held slot is never guessed: the server slot comes from InventoryManager (kept in step with every slot
+ * packet, the join and the server's own slot packets) and a swap goes through SwapManager, which reserves the
+ * slot, refuses to act while an item is in use or a higher-priority owner holds it, and gives the slot back
+ * to the player's current selection once the stab is out. 26.x also gates the lunge on food: creative or a
+ * food level of 7 or more, checked here so a stab never goes out when the server would drop it.
  */
 public class SpearLunge extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -48,7 +48,7 @@ public class SpearLunge extends Module {
     private final Setting<Boolean> swap = this.sgGeneral.add(
         new BoolSetting.Builder()
             .name("swap")
-            .description("Reach the Lunge spear wherever it sits in the hotbar and hand the slot back once the stab is out. The stab goes out on the last tick the old item's charge still counts, the way a hotbar key and a click land together.")
+            .description("Reach the Lunge spear wherever it sits in the hotbar, stab with the spear in the server's hand, then hand the slot back to your selection.")
             .defaultValue(true)
             .build()
     );
@@ -74,14 +74,7 @@ public class SpearLunge extends Module {
     private int lastStabTick = -100;
     private boolean firing;
     private boolean lookClaimed;
-    private boolean restoreAfterStab;
-    /** Last hotbar slot seen on the wire: what the server holds in its hand. */
-    private int wireSlot = -1;
-    /** Slot our temporary swap replaced, or -1 when no swap of ours owns the wire slot. */
-    private int swapFrom = -1;
-    /** True only while this module sends its own slot packet, so the packet listener can tell it apart. */
-    private boolean selfSlotPacket;
-    /** Pitch of the last rotation-carrying move packet, or NaN before one goes out. */
+    /** Pitch of the last look the server holds: the camera pitch at activation, then every rotation packet seen. */
     private float sentPitch = Float.NaN;
 
     public SpearLunge() {
@@ -99,19 +92,13 @@ public class SpearLunge extends Module {
         this.lastStabTick = -100;
         this.firing = false;
         this.lookClaimed = false;
-        this.restoreAfterStab = false;
-        this.swapFrom = -1;
-        this.selfSlotPacket = false;
-        this.sentPitch = Float.NaN;
-        // The client and server start in step; every slot packet that goes out from here on corrects this.
-        this.wireSlot = this.mc.player == null ? -1 : this.localSlot();
+        this.sentPitch = this.mc.player == null ? Float.NaN : this.mc.player.getXRot();
     }
 
     @Override
     public void onDeactivate() {
         this.standDown();
         this.uses = 0;
-        this.wireSlot = -1;
     }
 
     @EventHandler
@@ -121,11 +108,6 @@ public class SpearLunge extends Module {
         }
 
         this.ticks++;
-        if (this.restoreAfterStab) {
-            this.restoreAfterStab = false;
-            this.restoreSlot();
-        }
-
         if (!this.wanted()) {
             this.standDown();
             return;
@@ -161,23 +143,6 @@ public class SpearLunge extends Module {
         }
     }
 
-    @EventHandler(priority = -200)
-    private void onPacketSend(Send event) {
-        if (event.isCancelled() || !(event.packet instanceof ServerboundSetCarriedItemPacket packet)) {
-            return;
-        }
-
-        int slot = packet.getSlot();
-        if (this.selfSlotPacket) {
-            this.wireSlot = slot;
-            return;
-        }
-
-        // A slot packet from vanilla (hotbar key, slot resync) or another module: that choice owns the slot.
-        this.wireSlot = slot;
-        this.swapFrom = -1;
-    }
-
     @EventHandler
     private void onSent(Sent event) {
         if (this.mc.player != null && this.mc.level != null && event.packet instanceof ServerboundMovePlayerPacket packet && packet.hasRotation()) {
@@ -200,45 +165,53 @@ public class SpearLunge extends Module {
             && !player.isPassenger()
             && !player.isInWater()
             && !player.isInLava()
-            && (player.isCreative() || player.getFoodData().getFoodLevel() >= MIN_FOOD)
-            && this.synced();
-    }
-
-    /** Our swap is on the wire, or the wire holds the same slot as the player's own selection. */
-    private boolean synced() {
-        return this.swapFrom >= 0 || this.wireSlot == this.localSlot();
+            && (player.isCreative() || player.getFoodData().getFoodLevel() >= MIN_FOOD);
     }
 
     /**
      * The Lunge spear in the server's hand and charged enough for the stab the server would take. When the
-     * spear is only in the hotbar the swap goes out here, in the same tick as the stab, so the server reads
-     * the spear in its hand and the charge the player already holds: a slot change resets no attack ticker.
+     * spear is only in the hotbar the swap goes through SwapManager here, in the same tick as the stab, so
+     * the server reads the spear in its hand and the charge the player already holds: a slot change resets
+     * no attack ticker. Without the swap, a selection vanilla has not sent yet is synced first.
      */
     private boolean spearReady() {
         LocalPlayer player = this.mc.player;
-        int slot = this.wireSlot;
+        SwapManager swaps = SwapManager.getInstance();
+        int slot = swaps.getServerSlot();
+        if (!this.validSlot(slot)) {
+            return false;
+        }
+
         ItemStack current = player.getInventory().getItem(slot);
         if (SpearCompat.lungeLevel(current) > 0) {
             return SpearCompat.ready(player, current);
         }
 
-        if (!(Boolean)this.swap.get() || this.swapFrom >= 0) {
+        if (swaps.isHolding(this)) {
             return false;
         }
 
-        int spear = this.lungeSpearSlot();
-        if (spear < 0) {
-            return false;
+        if ((Boolean)this.swap.get()) {
+            int spear = this.lungeSpearSlot();
+            if (spear < 0 || spear == slot) {
+                return false;
+            }
+
+            ItemStack stack = player.getInventory().getItem(spear);
+            if (!SpearCompat.chargedForSwap(player, stack)) {
+                return false;
+            }
+
+            return swaps.hold(this, spear, SwapManager.Priority.STRIKE, 1) && swaps.getServerSlot() == spear;
         }
 
-        ItemStack stack = player.getInventory().getItem(spear);
-        if (!SpearCompat.chargedForSwap(player, stack)) {
-            return false;
+        // No swap: the spear must be the item the player actually holds. Vanilla sends no slot packet for a
+        // hotbar key until the next action, so bring the server's hand up to the local selection first.
+        if (InventoryManager.getInstance().isDesynced() && SpearCompat.lungeLevel(player.getMainHandItem()) > 0) {
+            swaps.syncSelection();
         }
 
-        this.swapFrom = slot;
-        this.sendSlot(spear);
-        return true;
+        return false;
     }
 
     private boolean claimLook() {
@@ -252,7 +225,8 @@ public class SpearLunge extends Module {
     }
 
     private boolean wireLevel() {
-        return !(Boolean)this.levelPitch.get() || !Float.isNaN(this.sentPitch) && Math.abs(this.sentPitch) <= WIRE_PITCH;
+        return !(Boolean)this.levelPitch.get()
+            || !Float.isNaN(this.sentPitch) && Math.abs(this.sentPitch) <= WIRE_PITCH;
     }
 
     private void dropLook() {
@@ -269,16 +243,23 @@ public class SpearLunge extends Module {
             return;
         }
 
-        // Read the server's hand again: a slot packet sent since Pre has the last word on what is held.
-        int slot = this.wireSlot;
+        // The server's hand is the one that stabs: read its slot again, a swap or another owner may have moved it.
+        int slot = SwapManager.getInstance().getServerSlot();
+        if (!this.validSlot(slot)) {
+            this.standDown();
+            return;
+        }
+
         ItemStack spear = player.getInventory().getItem(slot);
         if (SpearCompat.lungeLevel(spear) <= 0) {
             this.standDown();
             return;
         }
 
-        boolean swappedIn = slot != this.localSlot();
-        if (swappedIn ? !SpearCompat.chargedForSwap(player, spear) : !SpearCompat.ready(player, spear)) {
+        // The local attack-speed attribute belongs to the item in the local hand: with a Lunge spear there the
+        // vanilla gate is exact, otherwise the charge is judged against the spear's own attack speed.
+        boolean spearInHand = SpearCompat.lungeLevel(player.getMainHandItem()) > 0;
+        if (spearInHand ? !SpearCompat.ready(player, spear) : !SpearCompat.chargedForSwap(player, spear)) {
             this.standDown();
             return;
         }
@@ -286,47 +267,15 @@ public class SpearLunge extends Module {
         SpearCompat.stab(player, spear);
         this.uses++;
         this.lastStabTick = this.ticks;
-        this.restoreAfterStab = this.swapFrom >= 0;
         this.dropLook();
         this.dbg(String.format("spear-lunge: stab, level %d, slot %d", SpearCompat.lungeLevel(spear), slot));
     }
 
-    private void sendSlot(int slot) {
-        ClientPacketListener connection = this.mc.getConnection();
-        if (connection == null) {
-            return;
-        }
-
-        this.selfSlotPacket = true;
-        try {
-            connection.send(new ServerboundSetCarriedItemPacket(slot));
-        } finally {
-            this.selfSlotPacket = false;
-        }
-
-        this.wireSlot = slot;
-    }
-
-    /** Hands the slot back to where it was before our swap, unless the player has moved the slot since. */
-    private void restoreSlot() {
-        int from = this.swapFrom;
-        this.swapFrom = -1;
-        if (from < 0 || this.wireSlot == from) {
-            return;
-        }
-
-        if (this.localSlot() != from) {
-            return;
-        }
-
-        this.sendSlot(from);
-    }
-
     private void standDown() {
         this.firing = false;
-        this.restoreAfterStab = false;
         this.dropLook();
-        this.restoreSlot();
+        // Gives a slot this module borrowed back to the player's current selection, as soon as the tick allows.
+        SwapManager.getInstance().releaseNow(this);
         if (this.mc.player == null || this.mc.player.onGround()) {
             this.uses = 0;
         }
@@ -347,8 +296,8 @@ public class SpearLunge extends Module {
         return best;
     }
 
-    private int localSlot() {
-        return SpearCompat.selectedSlot(this.mc.player);
+    private boolean validSlot(int slot) {
+        return this.mc.player != null && slot >= 0 && slot < Inventory.getSelectionSize();
     }
 
     private void dbg(String msg) {

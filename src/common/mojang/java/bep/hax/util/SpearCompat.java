@@ -1,6 +1,5 @@
 package bep.hax.util;
 
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
@@ -9,17 +8,16 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
-import net.minecraft.world.item.component.PiercingWeapon;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 
 /**
- * 26.2 implementation of the Lunge spear seam. The 26.3 target shadows this file for its swing change.
+ * 26.x implementation of the Lunge spear seam. The part that differs between 26.2 and 26.3 (the swing and
+ * the sound at the end of the stab) lives in SpearStabTail, which the 26.3 target shadows.
  */
 public final class SpearCompat {
     private SpearCompat() {
@@ -41,10 +39,6 @@ public final class SpearCompat {
         }
 
         return 0;
-    }
-
-    public static int selectedSlot(LocalPlayer player) {
-        return ((PlayerInventoryAccessor)player.getInventory()).getSelectedSlot();
     }
 
     /** Vanilla's own charge gate for the spear in hand: Player.cannotAttackWithItem(stack, 0). */
@@ -76,9 +70,8 @@ public final class SpearCompat {
 
     /**
      * The stab and its side effects in the order vanilla sends them: the STAB action, the attack bookkeeping,
-     * the spear's sound, then the main-hand swing (which also sends the swing packet on 26.2).
-     * ensureHasSentCarriedItem is left out: SpearLunge tracks the slot on the wire itself, and a swap it
-     * sent is already on the wire.
+     * then SpearStabTail (the swing and the spear's sound). ensureHasSentCarriedItem is left out:
+     * SpearLunge holds the server slot from InventoryManager, and a swap it made is already on the wire.
      */
     public static void stab(LocalPlayer player, ItemStack stack) {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
@@ -89,11 +82,6 @@ public final class SpearCompat {
         connection.send(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.STAB, BlockPos.ZERO, Direction.DOWN));
         player.onAttack();
         player.postPiercingAttack();
-        PiercingWeapon weapon = stack.get(DataComponents.PIERCING_WEAPON);
-        if (weapon != null) {
-            weapon.makeSound(player);
-        }
-
-        player.swing(InteractionHand.MAIN_HAND);
+        SpearStabTail.finish(player, stack);
     }
 }
