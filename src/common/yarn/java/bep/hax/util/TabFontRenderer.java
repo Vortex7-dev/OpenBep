@@ -127,17 +127,17 @@ public class TabFontRenderer {
                     for (TabFontRenderer.Entry entry : this.queue) {
                         this.renderEntry(renderer, entry, entry.x * guiScale, entry.y * guiScale);
                     }
-                } catch (Throwable var17) {
+                } catch (Throwable renderError) {
                     if (!this.renderErrorLogged) {
                         this.renderErrorLogged = true;
-                        Bep.LOG.error("[BetterTab] Custom font tab render failed", var17);
+                        Bep.LOG.error("[BetterTab] Custom font tab render failed", renderError);
                     }
                 } finally {
                     try {
                         if (renderer.isBuilding()) {
                             renderer.end();
                         }
-                    } catch (Throwable var16) {
+                    } catch (Throwable ignored) {
                     }
 
                     this.queue.clear();

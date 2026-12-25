@@ -684,7 +684,7 @@ public class ElytraBounce extends Module {
             if (this.enabled() && (Boolean)this.bounce.get()) {
                 TickPacer.arm();
                 if (BepSettings.debug() && this.preTick % 400 == 0) {
-                    this.info(this.stats(), new Object[0]);
+                    this.info(this.stats());
                 }
             }
 
@@ -812,7 +812,7 @@ public class ElytraBounce extends Module {
                         if (this.portalTrap != null) {
                             currDistance += this.mc.player.getEntityPos().distanceTo(this.portalTrap.toCenterPos());
                             this.portalTrap = null;
-                            this.info("Pathing around portal.", new Object[0]);
+                            this.info("Pathing around portal.");
                         }
 
                         do {
@@ -1034,7 +1034,7 @@ public class ElytraBounce extends Module {
             this.minedAny = false;
             this.preMinePitch = this.cameraPitch;
             if (BepSettings.debug()) {
-                this.info("Mine mode: digging the highway line.", new Object[0]);
+                this.info("Mine mode: digging the highway line.");
             }
         }
 
@@ -1066,7 +1066,7 @@ public class ElytraBounce extends Module {
 
             if (++this.mineTicks > 200) {
                 this.warning(
-                    "Mine mode: the block at %s did not break in %d ticks - handing the obstacle to Baritone.", new Object[]{target.toShortString(), 200}
+                    "Mine mode: the block at %s did not break in %d ticks - handing the obstacle to Baritone.", target.toShortString(), 200
                 );
                 return ElytraBounce.MineStep.FAILED;
             } else {
@@ -1076,7 +1076,7 @@ public class ElytraBounce extends Module {
                     BepMine mine = (BepMine)Modules.get().get(BepMine.class);
                     this.info(
                         "Mine mode: %s still stands after %d ticks - input: %s; BepMine: %s.",
-                        new Object[]{target.toShortString(), this.mineTicks, input.lastVerdict(this), mine == null ? "absent" : mine.describeJob(target)}
+                        target.toShortString(), this.mineTicks, input.lastVerdict(this), mine == null ? "absent" : mine.describeJob(target)
                     );
                 }
 
@@ -1159,7 +1159,7 @@ public class ElytraBounce extends Module {
                     );
                 this.mc.player.setPitch(this.preMinePitch);
                 if (BepSettings.debug()) {
-                    this.info("Mine mode: the highway line is clear, bouncing on.", new Object[0]);
+                    this.info("Mine mode: the highway line is clear, bouncing on.");
                 }
             }
         }
@@ -1218,9 +1218,7 @@ public class ElytraBounce extends Module {
                 if (ms >= 400L) {
                     this.info(
                         "Chestplate mode: a glide ran %d ticks / %d ms from the deploy (the server damages at ~950 ms of its own ticks), cleared by %s.",
-                        new Object[]{
-                            this.preTick - this.glideStartTick, ms, cause < 0 ? "nothing pending" : (cause == this.pendingLandingTick ? "a landing" : "a swap")
-                        }
+                        this.preTick - this.glideStartTick, ms, cause < 0 ? "nothing pending" : (cause == this.pendingLandingTick ? "a landing" : "a swap")
                     );
                 }
             }
@@ -1321,7 +1319,7 @@ public class ElytraBounce extends Module {
                     int lower = MathHelper.floor(y + 2.0 * vy);
                     if (this.ghostCatchSafe(y, vy, lower)) {
                         if (BepSettings.debug()) {
-                            this.info("ghost: floor %d lost at y=%.2f vy=%.2f - new floor %d", new Object[]{this.ghostFloorY, y, vy, lower});
+                            this.info("ghost: floor %d lost at y=%.2f vy=%.2f - new floor %d", this.ghostFloorY, y, vy, lower);
                         }
 
                         this.ghostFloorY = lower;
@@ -1334,17 +1332,15 @@ public class ElytraBounce extends Module {
                 if (BepSettings.debug() && h < -0.6 && vy < 0.0 && this.preTick % 4 == 0) {
                     this.info(
                         "ghost: SINKING y=%.2f floor=%d vy=%.2f fall=%.1f onGround=%b air=%d yaw=%.0f sentPitch=%.0f inGrim=%b",
-                        new Object[]{
-                            y,
-                            this.ghostFloorY,
-                            vy,
-                            this.ghostFall,
-                            ground,
-                            this.airTicks,
-                            this.mc.player.getYaw(),
-                            RotationUtils.getInstance().getSentPitch(),
-                            this.grimCells.contains(cell.asLong())
-                        }
+                        y,
+                        this.ghostFloorY,
+                        vy,
+                        this.ghostFall,
+                        ground,
+                        this.airTicks,
+                        this.mc.player.getYaw(),
+                        RotationUtils.getInstance().getSentPitch(),
+                        this.grimCells.contains(cell.asLong())
                     );
                 }
 
@@ -1357,7 +1353,7 @@ public class ElytraBounce extends Module {
                         this.ghostFallNoted = true;
                         this.info(
                             "ghost: not catching - vy=%.2f after %.1f blocks of fall, a landing here is fall damage (y=%.2f floor=%d)",
-                            new Object[]{vy, this.ghostFall, y, this.ghostFloorY}
+                            vy, this.ghostFall, y, this.ghostFloorY
                         );
                     }
 
@@ -1379,28 +1375,26 @@ public class ElytraBounce extends Module {
                             if (BepSettings.debug()) {
                                 this.info(
                                     "ghost: drop #%d %s (total %d, y=%.2f floor=%d vy=%.2f yaw=%.0f, %d pkt/s%s)",
-                                    new Object[]{
-                                        ++this.ghostHops,
-                                        floor.lastBurstInfo(),
-                                        this.grimCells.size(),
-                                        y,
-                                        this.ghostFloorY,
-                                        vy,
-                                        this.mc.player.getYaw(),
-                                        Arrays.stream(this.ghostPktRing).sum(),
-                                        this.deployEdge ? ", DEPLOY TICK" : ""
-                                    }
+                                    ++this.ghostHops,
+                                    floor.lastBurstInfo(),
+                                    this.grimCells.size(),
+                                    y,
+                                    this.ghostFloorY,
+                                    vy,
+                                    this.mc.player.getYaw(),
+                                    Arrays.stream(this.ghostPktRing).sum(),
+                                    this.deployEdge ? ", DEPLOY TICK" : ""
                                 );
                             }
                         } else if (BepSettings.debug()) {
                             this.info(
                                 "ghost: MISS %s - %s, look on the wire pitch %.0f, y=%.2f floor=%d vy=%.2f%s",
-                                new Object[]{cell.toShortString(), switch (result) {
+                                cell.toShortString(), switch (result) {
                                     case AIM_PENDING -> "the look was not down yet";
                                     case NO_BLOCK -> "no full block in the hotbar";
                                     case NO_BUDGET -> "Grim's copy of the stack is spent (budget " + floor.budget() + ")";
                                     default -> floor.blockedWhy();
-                                }, RotationUtils.getInstance().getServerPitch(), y, this.ghostFloorY, vy, this.deployEdge ? ", DEPLOY TICK" : ""}
+                                }, RotationUtils.getInstance().getServerPitch(), y, this.ghostFloorY, vy, this.deployEdge ? ", DEPLOY TICK" : ""
                             );
                         }
                     } else {
@@ -1425,12 +1419,12 @@ public class ElytraBounce extends Module {
             if (BepSettings.debug()) {
                 if (reason == null) {
                     this.info(
-                        "ghost: live (floor %d, y=%.2f, %d cells)", new Object[]{this.ghostFloorY, this.mc.player.getY(), this.grimCells.size()}
+                        "ghost: live (floor %d, y=%.2f, %d cells)", this.ghostFloorY, this.mc.player.getY(), this.grimCells.size()
                     );
                 } else {
                     this.info(
                         "ghost: standing down - %s (floor %d, y=%.2f, %d cells)",
-                        new Object[]{reason, this.ghostFloorY, this.mc.player.getY(), this.grimCells.size()}
+                        reason, this.ghostFloorY, this.mc.player.getY(), this.grimCells.size()
                     );
                 }
             }
@@ -1468,14 +1462,12 @@ public class ElytraBounce extends Module {
             if (BepSettings.debug()) {
                 this.info(
                     "ghost: REFUSED %s seq %d - %s (%d this activation)",
-                    new Object[]{
-                        r.cell().toShortString(),
-                        r.sequence(),
-                        this.mc.world.getBlockState(r.cell()).isAir()
-                            ? "Grim cancelled the placement"
-                            : "the server placed it: a real block is there now",
-                        this.ghostRefused
-                    }
+                    r.cell().toShortString(),
+                    r.sequence(),
+                    this.mc.world.getBlockState(r.cell()).isAir()
+                    ? "Grim cancelled the placement"
+                    : "the server placed it: a real block is there now",
+                    this.ghostRefused
                 );
             }
         }
@@ -1522,11 +1514,9 @@ public class ElytraBounce extends Module {
                     if (BepSettings.debug() && this.holdTicks > 1) {
                         this.info(
                             "Held a glide clear %d tick(s)%s (clear delay ~%d ticks).",
-                            new Object[]{
-                                this.holdTicks - 1,
-                                free ? "" : (this.exposed ? " and let it go, Grim already had it" : " and let it go unplaced"),
-                                this.persistMedian()
-                            }
+                            this.holdTicks - 1,
+                            free ? "" : (this.exposed ? " and let it go, Grim already had it" : " and let it go unplaced"),
+                            this.persistMedian()
                         );
                     }
 
@@ -1635,20 +1625,18 @@ public class ElytraBounce extends Module {
             String worn = isGlider(this.mc.player.getEquippedStack(EquipmentSlot.CHEST)) ? "elytra worn" : "chest armour worn";
             this.warning(
                 "Server teleport #%d (%s): %.1f blocks behind the client (dx %.1f, dy %.1f, dz %.1f), velocity %s | %d ticks in the air, %d since the deploy, %s, %s, %s.",
-                new Object[]{
-                    packet.teleportId(),
-                    grim ? "Grim setback" : "vanilla: moved too quickly or wrongly",
-                    back.length(),
-                    back.x,
-                    back.y,
-                    back.z,
-                    velocity,
-                    this.airTicks,
-                    this.preTick - this.glideStartTick,
-                    hold,
-                    worn,
-                    this.enabled() ? "bouncing" : (this.mining ? "mining the line" : (this.paused ? "obstacle passing" : "not bouncing"))
-                }
+                packet.teleportId(),
+                grim ? "Grim setback" : "vanilla: moved too quickly or wrongly",
+                back.length(),
+                back.x,
+                back.y,
+                back.z,
+                velocity,
+                this.airTicks,
+                this.preTick - this.glideStartTick,
+                hold,
+                worn,
+                this.enabled() ? "bouncing" : (this.mining ? "mining the line" : (this.paused ? "obstacle passing" : "not bouncing"))
             );
         }
     }
@@ -1676,7 +1664,7 @@ public class ElytraBounce extends Module {
                 efly.exposed = true;
                 efly.exposures++;
                 if (BepSettings.debug()) {
-                    efly.info("The server's glide clear arrived behind its own pong - applying it at the tick head.", new Object[0]);
+                    efly.info("The server's glide clear arrived behind its own pong - applying it at the tick head.");
                 }
             }
 
@@ -1741,11 +1729,11 @@ public class ElytraBounce extends Module {
                                         this.failAutoPitch(request);
                                     }
                                 });
-                            } catch (RuntimeException var4) {
+                            } catch (RuntimeException ignored) {
                                 this.mc.execute(() -> this.failAutoPitch(request));
                             }
                         });
-                    } catch (RuntimeException var3) {
+                    } catch (RuntimeException ignored) {
                         this.failAutoPitch(request);
                     }
                 }
@@ -1848,7 +1836,7 @@ public class ElytraBounce extends Module {
                 this.solveCooldown = 20;
                 this.pitchStatus = "solve retry";
                 if (BepSettings.debug()) {
-                    this.warning("Auto-pitch solve failed; retrying after 20 supported ticks.", new Object[0]);
+                    this.warning("Auto-pitch solve failed; retrying after 20 supported ticks.");
                 }
             }
         }
@@ -2073,7 +2061,7 @@ public class ElytraBounce extends Module {
                 }
 
                 if (!problem.message().equals(this.holdReason)) {
-                    this.warning(problem.message(), new Object[0]);
+                    this.warning(problem.message());
                 }
 
                 this.holding = true;
@@ -2082,7 +2070,7 @@ public class ElytraBounce extends Module {
                 this.holding = true;
             } else {
                 if (this.holding && this.holdReason != null) {
-                    this.info("Chestplate mode resumed.", new Object[0]);
+                    this.info("Chestplate mode resumed.");
                 }
 
                 this.holding = false;
@@ -2168,7 +2156,7 @@ public class ElytraBounce extends Module {
                     this.lastRepointTick = this.preTick;
                     ((PlayerInventoryAccessor)inventory).setSelectedSlot(slot);
                     if (BepSettings.debug()) {
-                        this.info("Chestplate mode: hotbar slot %d re-selected for the %s.", new Object[]{slot + 1, gliderOn ? "chest piece" : "elytra"});
+                        this.info("Chestplate mode: hotbar slot %d re-selected for the %s.", slot + 1, gliderOn ? "chest piece" : "elytra");
                     }
 
                     return true;
@@ -2258,7 +2246,7 @@ public class ElytraBounce extends Module {
     }
 
     private boolean sendSwap(Hand hand, boolean out) {
-        int sequence = ChestSwapReconciler.get().swap(hand, message -> this.warning(message, new Object[0]), () -> this.swapsRefused++);
+        int sequence = ChestSwapReconciler.get().swap(hand, message -> this.warning(message), () -> this.swapsRefused++);
         if (sequence < 0) {
             return false;
         } else {
@@ -2282,11 +2270,11 @@ public class ElytraBounce extends Module {
                         new ElytraBounce.Deferred(1, false, this::equipChestAfterStop);
                     } else {
                         if (!this.sendSwap(hand, true)) {
-                            this.warning("Chestplate mode: the final equipment swap could not run; leaving the current chest item equipped.", new Object[0]);
+                            this.warning("Chestplate mode: the final equipment swap could not run; leaving the current chest item equipped.");
                         }
                     }
                 } else {
-                    this.warning("Chestplate mode: no removable chestplate pair is available for the final swap; leaving the elytra equipped.", new Object[0]);
+                    this.warning("Chestplate mode: no removable chestplate pair is available for the final swap; leaving the elytra equipped.");
                 }
             }
         }
@@ -2309,7 +2297,7 @@ public class ElytraBounce extends Module {
                 this.lastResyncTick = this.preTick;
                 this.resyncTick = this.preTick;
                 if (BepSettings.debug()) {
-                    this.info("Chestplate mode: " + why + " - asking the server for the inventory.", new Object[0]);
+                    this.info("Chestplate mode: " + why + " - asking the server for the inventory.");
                 }
 
                 new ElytraBounce.Deferred(
@@ -2375,7 +2363,7 @@ public class ElytraBounce extends Module {
         ChestSwap swap = (ChestSwap)Modules.get().get(ChestSwap.class);
         ItemStack chest = this.mc.player.getEquippedStack(EquipmentSlot.CHEST);
         if (ChestSwapReconciler.binding(chest)) {
-            this.warning("Chestplate mode: the worn chest piece has Curse of Binding and cannot be swapped.", new Object[0]);
+            this.warning("Chestplate mode: the worn chest piece has Curse of Binding and cannot be swapped.");
         } else {
             Setting<?> setting = swap.settings.get("chestplate");
             if (setting != null && setting.get() instanceof Chestplate preference) {
@@ -2392,12 +2380,12 @@ public class ElytraBounce extends Module {
                     isGlider(chest), worn != null && worn.slot().getIndex() == EquipmentSlot.CHEST.getIndex(), preference, pieces
                 );
                 if (pick >= 0 && ChestSwapReconciler.binding(items.get(pick))) {
-                    this.warning("Chestplate mode: ChestSwap would equip a piece with Curse of Binding; leaving the chest slot as it is.", new Object[0]);
+                    this.warning("Chestplate mode: ChestSwap would equip a piece with Curse of Binding; leaving the chest slot as it is.");
                 } else {
                     swap.swap();
                 }
             } else {
-                this.warning("Chestplate mode: cannot determine ChestSwap's selected chestplate; leaving the chest slot as it is.", new Object[0]);
+                this.warning("Chestplate mode: cannot determine ChestSwap's selected chestplate; leaving the chest slot as it is.");
             }
         }
     }

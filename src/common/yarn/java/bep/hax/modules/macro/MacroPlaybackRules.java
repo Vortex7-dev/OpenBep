@@ -1,5 +1,6 @@
 package bep.hax.modules.macro;
 
+import bep.hax.util.BepCompat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -186,10 +187,10 @@ final class MacroPlaybackRules {
         return switch (action.type) {
             case CLICK_SLOT -> {
                 if (packet instanceof ClickSlotC2SPacket click
-                    && click.syncId() == containerId
-                    && click.slot() == action.slotId
-                    && click.button() == action.button
-                    && click.actionType().name().equals(action.actionType)) {
+                    && BepCompat.clickSyncId(click) == containerId
+                    && BepCompat.clickSlot(click) == action.slotId
+                    && BepCompat.clickButton(click) == action.button
+                    && BepCompat.clickActionType(click).name().equals(action.actionType)) {
                     yield true;
                 }
 

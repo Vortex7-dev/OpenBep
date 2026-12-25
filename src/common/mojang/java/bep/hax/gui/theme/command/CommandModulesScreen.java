@@ -186,22 +186,22 @@ public class CommandModulesScreen extends BepModulesScreen {
     }
 
     private List<Module> pool() {
-        String var1 = this.chip;
+        String chipName = this.chip;
 
-        return switch (var1) {
+        return switch (chipName) {
             case "all" -> ModuleIndex.all();
             case "favorites" -> ModuleIndex.favorites();
             case "active" -> ModuleIndex.active();
             default -> {
-                Iterator var3 = ModuleIndex.categories().iterator();
+                Iterator categoryIterator = ModuleIndex.categories().iterator();
 
                 Category category;
                 do {
-                    if (!var3.hasNext()) {
+                    if (!categoryIterator.hasNext()) {
                         throw new IllegalStateException("no chip for " + this.chip);
                     }
 
-                    category = (Category)var3.next();
+                    category = (Category)categoryIterator.next();
                 } while (!category.name.equals(this.chip));
 
                 yield ModuleIndex.modules(category);

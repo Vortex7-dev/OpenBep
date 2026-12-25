@@ -179,7 +179,7 @@ public class AutoRespond extends Module {
             AutoRespond.ChatMessage parsedMessage = this.parseMessage(messageText);
             if (parsedMessage == null) {
                 if ((Boolean)this.logTriggers.get()) {
-                    this.info("Failed to parse message: %s", new Object[]{messageText});
+                    this.info("Failed to parse message: %s", messageText);
                 }
             } else if (!(Boolean)this.ignoreServerMessages.get() || parsedMessage.playerName != null) {
                 if ((Boolean)this.respondToSelf.get() || !parsedMessage.isFromSelf) {
@@ -191,7 +191,7 @@ public class AutoRespond extends Module {
                                 if ((Boolean)this.logTriggers.get()) {
                                     this.info(
                                         "Trigger detected but on cooldown (%d seconds remaining)",
-                                        new Object[]{(cooldownMs - (currentTime - this.lastResponseTime)) / 1000L}
+                                        (cooldownMs - (currentTime - this.lastResponseTime)) / 1000L
                                     );
                                 }
                             } else {
@@ -202,8 +202,8 @@ public class AutoRespond extends Module {
                                     try {
                                         selectedResponse = ChatText.normalize(selectedResponse);
                                         ChatText.response(selectedResponse, target);
-                                    } catch (IllegalArgumentException var12) {
-                                        this.warning("Cannot send response: %s", new Object[]{Lang.tr(var12.getMessage())});
+                                    } catch (IllegalArgumentException sendError) {
+                                        this.warning("Cannot send response: %s", Lang.tr(sendError.getMessage()));
                                         return;
                                     }
 
@@ -218,11 +218,11 @@ public class AutoRespond extends Module {
                                     this.lastResponseTime = currentTime;
                                     if ((Boolean)this.logTriggers.get()) {
                                         String targetInfo = this.pendingTargetPlayer != null ? Lang.f(" to %s", this.pendingTargetPlayer) : "";
-                                        this.info("Trigger detected! Responding%s in %dms", new Object[]{targetInfo, delayMs});
+                                        this.info("Trigger detected! Responding%s in %dms", targetInfo, delayMs);
                                     }
                                 } else {
                                     if ((Boolean)this.logTriggers.get()) {
-                                        this.info("No valid response available", new Object[0]);
+                                        this.info("No valid response available");
                                     }
                                 }
                             }
@@ -238,7 +238,7 @@ public class AutoRespond extends Module {
         if (this.pendingReady()) {
             String restriction = this.chat.restriction(this.pendingTargetPlayer != null || this.pendingResponse.startsWith("/"));
             if (restriction != null) {
-                this.warning("Cannot send response: %s", new Object[]{Lang.tr(restriction)});
+                this.warning("Cannot send response: %s", Lang.tr(restriction));
                 this.clearPending();
             } else {
                 this.chat.request(this);
@@ -250,13 +250,13 @@ public class AutoRespond extends Module {
     private void onPostTick(Post event) {
         if (this.pendingReady()) {
             if (this.chat.expired(this)) {
-                this.warning("Response could not be sent in time.", new Object[0]);
+                this.warning("Response could not be sent in time.");
                 this.clearPending();
             } else if (this.chat.ready(this)) {
                 try {
                     this.sendResponse(this.pendingResponse, this.pendingTargetPlayer);
-                } catch (IllegalStateException | IllegalArgumentException var6) {
-                    this.warning("Cannot send response: %s", new Object[]{Lang.tr(var6.getMessage())});
+                } catch (IllegalStateException | IllegalArgumentException sendError) {
+                    this.warning("Cannot send response: %s", Lang.tr(sendError.getMessage()));
                 } finally {
                     this.clearPending();
                 }
@@ -364,7 +364,7 @@ public class AutoRespond extends Module {
         String finalMessage = ChatText.response(message, targetPlayer);
         this.chat.send(this, finalMessage);
         if ((Boolean)this.logTriggers.get()) {
-            this.info("Sent response: %s", new Object[]{finalMessage});
+            this.info("Sent response: %s", finalMessage);
         }
     }
 

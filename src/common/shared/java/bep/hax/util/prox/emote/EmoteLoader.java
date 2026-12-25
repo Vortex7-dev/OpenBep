@@ -94,7 +94,7 @@ public final class EmoteLoader {
                     if (root.has("uuid") && root.get("uuid").isJsonPrimitive()) {
                         try {
                             uuid = UUID.fromString(root.get("uuid").getAsString());
-                        } catch (IllegalArgumentException var19) {
+                        } catch (IllegalArgumentException ignored) {
                         }
                     }
 

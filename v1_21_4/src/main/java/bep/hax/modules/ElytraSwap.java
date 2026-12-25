@@ -279,7 +279,7 @@ public class ElytraSwap extends Module {
                         ItemStack newChest = this.mc.player.getEquippedStack(EquipmentSlot.CHEST);
                         if (newChest.isOf(Items.ELYTRA)) {
                             int newDurability = newChest.getMaxDamage() - newChest.getDamage();
-                            this.info("Swapped to elytra with %s durability", new Object[]{newDurability});
+                            this.info("Swapped to elytra with %s durability", newDurability);
                         }
                     }
 
@@ -361,10 +361,10 @@ public class ElytraSwap extends Module {
                 if (!swap.isActionConflictTick() && swap.hold(this, slot, 35, true, 2)) {
                     this.equipmentTakenOff = this.mc.player.getEquippedStack(EquipmentSlot.CHEST).copy();
 
-                    boolean var4;
+                    boolean swapApplied;
                     try {
-                        var4 = swap.actAsHeld(slot, () -> {
-                            if (equipment.swap(Hand.MAIN_HAND, message -> this.warning(message, new Object[0])) < 0) {
+                        swapApplied = swap.actAsHeld(slot, () -> {
+                            if (equipment.swap(Hand.MAIN_HAND, message -> this.warning(message)) < 0) {
                                 return false;
                             } else {
                                 DeepSwapManager.getInstance().equipmentUsed(this, this.equipmentTakenOff);
@@ -376,7 +376,7 @@ public class ElytraSwap extends Module {
                         swap.scheduleRelease(this, 1);
                     }
 
-                    return var4;
+                    return swapApplied;
                 } else {
                     return false;
                 }
@@ -442,7 +442,7 @@ public class ElytraSwap extends Module {
     }
 
     private void cancelSwap(String reason) {
-        this.warning(reason, new Object[0]);
+        this.warning(reason);
         this.resetSwapState();
     }
 
@@ -470,7 +470,7 @@ public class ElytraSwap extends Module {
                         this.protectionActive = true;
                         this.protectionTimer = (Integer)this.hitProtectionDuration.get();
                         if ((Boolean)this.notifySwap.get()) {
-                            this.info("Swapping to chestplate for protection!", new Object[0]);
+                            this.info("Swapping to chestplate for protection!");
                         }
                     }
                 } else if (this.protectionActive) {
@@ -498,7 +498,7 @@ public class ElytraSwap extends Module {
                                 this.chestplateSwapStage = 1;
                                 this.stageTimer = 0;
                                 if ((Boolean)this.notifySwap.get()) {
-                                    this.info("Protection period ended, swapping back to elytra.", new Object[0]);
+                                    this.info("Protection period ended, swapping back to elytra.");
                                 }
                             } else {
                                 this.protectionActive = false;

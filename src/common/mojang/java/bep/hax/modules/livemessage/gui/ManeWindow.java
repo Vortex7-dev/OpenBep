@@ -4,6 +4,7 @@ import bep.hax.modules.livemessage.LiveMessage;
 import bep.hax.modules.livemessage.irc.IrcWindow;
 import bep.hax.modules.livemessage.util.LiveProfileCache;
 import bep.hax.modules.livemessage.util.LivemessageUtil;
+import bep.hax.util.BepCompat;
 import bep.hax.util.EnemyManager;
 import bep.hax.util.Lang;
 import com.google.gson.Gson;
@@ -34,7 +35,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
-import org.lwjgl.glfw.GLFW;
 
 public class ManeWindow extends LiveWindow {
     LiveProfileCache.LiveProfile liveProfile;
@@ -102,14 +102,14 @@ public class ManeWindow extends LiveWindow {
                 JsonObject json;
                 try {
                     json = (JsonObject)gson.fromJson(reader, JsonObject.class);
-                } catch (Throwable var8) {
+                } catch (Throwable readError) {
                     try {
                         reader.close();
-                    } catch (Throwable var7) {
-                        var8.addSuppressed(var7);
+                    } catch (Throwable closeError) {
+                        readError.addSuppressed(closeError);
                     }
 
-                    throw var8;
+                    throw readError;
                 }
 
                 reader.close();
@@ -118,7 +118,7 @@ public class ManeWindow extends LiveWindow {
                     this.primaryColor = mainWindowColor != 0 ? mainWindowColor : GuiUtil.getWindowColor(this.mc.player.getUUID());
                 }
             }
-        } catch (Exception var9) {
+        } catch (Exception ignored) {
         }
     }
 
@@ -131,8 +131,8 @@ public class ManeWindow extends LiveWindow {
             FileWriter writer = new FileWriter(settingsFile);
             gson.toJson(json, writer);
             writer.close();
-        } catch (Exception var5) {
-            LiveMessage.LOG.error("Failed to save main window color", var5);
+        } catch (Exception saveError) {
+            LiveMessage.LOG.error("Failed to save main window color", saveError);
         }
     }
 
@@ -284,7 +284,7 @@ public class ManeWindow extends LiveWindow {
     public void mouseWheel(int mWheelState) {
         int maxVisibleLines = (this.h - (this.buddyListY + 13 + 15)) / 12;
         int maxScroll = Math.max(0, buddyListEntries.size() - maxVisibleLines);
-        boolean shift = GLFW.glfwGetKey(this.mc.getWindow().handle(), 340) == 1;
+        boolean shift = BepCompat.isKeyDown(this.mc, 340);
         int scrollAmount = shift ? 5 : 1;
         if (mWheelState < 0) {
             listScrollPosition = Math.min(maxScroll, listScrollPosition + scrollAmount);
@@ -316,7 +316,7 @@ public class ManeWindow extends LiveWindow {
 
         for (LiveWindow.LiveButton btn : this.liveButtons) {
             if (btn.isMouseOver()) {
-                LiveMessage.LOG.info("ManeWindow button {} clicked at ({}, {}) - btn pos: ({}, {})", new Object[]{btn.id, mouseX, mouseY, btn.gx(), btn.by});
+                LiveMessage.LOG.info("ManeWindow button {} clicked at ({}, {}) - btn pos: ({}, {})", btn.id, mouseX, mouseY, btn.gx(), btn.by);
                 btn.action.run();
                 buttonClicked = true;
                 break;
@@ -364,7 +364,7 @@ public class ManeWindow extends LiveWindow {
         try {
             String searchText = searchField.getValue().trim().toLowerCase(Locale.ROOT);
             return searchText.isEmpty() ? false : !username.toLowerCase(Locale.ROOT).contains(searchText);
-        } catch (Exception var2) {
+        } catch (Exception ignored) {
             return false;
         }
     }

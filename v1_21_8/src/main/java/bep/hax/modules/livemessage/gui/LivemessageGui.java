@@ -58,7 +58,7 @@ public class LivemessageGui extends Screen {
                 if (file.isFile() && file.getName().length() == 42 && file.getName().endsWith(".jsonl")) {
                     try {
                         chats.add(UUID.fromString(file.getName().substring(0, 36)));
-                    } catch (IllegalArgumentException var7) {
+                    } catch (IllegalArgumentException ignored) {
                     }
                 }
             }
@@ -262,8 +262,8 @@ public class LivemessageGui extends Screen {
                     );
                     bw.newLine();
                     bw.close();
-                } catch (Exception var10) {
-                    LiveMessage.LOG.error("Failed to write message to history file for UUID: {}", uuid, var10);
+                } catch (Exception writeError) {
+                    LiveMessage.LOG.error("Failed to write message to history file for UUID: {}", uuid, writeError);
                 }
 
                 if (!chats.contains(uuid)) {

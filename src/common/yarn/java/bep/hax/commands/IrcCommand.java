@@ -21,14 +21,14 @@ public class IrcCommand extends Command {
         builder.then(literal("connect").executes(ctx -> {
             IrcWindow window = IrcWindow.getInstance();
             if (window == null) {
-                this.error("IRC window not open. Open LiveMessage GUI first.", new Object[0]);
+                this.error("IRC window not open. Open LiveMessage GUI first.");
                 return 1;
             } else if (window.getIrcClient().isConnected()) {
-                this.warning("Already connected to IRC.", new Object[0]);
+                this.warning("Already connected to IRC.");
                 return 1;
             } else {
                 window.connectToIrc();
-                this.info("Connecting to IRC...", new Object[0]);
+                this.info("Connecting to IRC...");
                 return 1;
             }
         }));
@@ -36,10 +36,10 @@ public class IrcCommand extends Command {
             IrcWindow window = IrcWindow.getInstance();
             if (window != null && window.getIrcClient().isConnected()) {
                 window.disconnect();
-                this.info("Disconnected from IRC.", new Object[0]);
+                this.info("Disconnected from IRC.");
                 return 1;
             } else {
-                this.error("Not connected to IRC.", new Object[0]);
+                this.error("Not connected to IRC.");
                 return 1;
             }
         }));
@@ -50,7 +50,7 @@ public class IrcCommand extends Command {
                 window.getIrcClient().sendMessage(message);
                 return 1;
             } else {
-                this.error("Not connected to IRC.", new Object[0]);
+                this.error("Not connected to IRC.");
                 return 1;
             }
         })));
@@ -61,7 +61,7 @@ public class IrcCommand extends Command {
             } else {
                 String user = StringArgumentType.getString(ctx, "user");
                 client.kick(user, "Kicked by moderator");
-                this.info("Kicked (highlight)%s", new Object[]{user});
+                this.info("Kicked (highlight)%s", user);
                 return 1;
             }
         })).then(argument("reason", StringArgumentType.greedyString()).executes(ctx -> {
@@ -72,7 +72,7 @@ public class IrcCommand extends Command {
                 String user = StringArgumentType.getString(ctx, "user");
                 String reason = StringArgumentType.getString(ctx, "reason");
                 client.kick(user, reason);
-                this.info("Kicked (highlight)%s(default): %s", new Object[]{user, reason});
+                this.info("Kicked (highlight)%s(default): %s", user, reason);
                 return 1;
             }
         }))));
@@ -83,7 +83,7 @@ public class IrcCommand extends Command {
             } else {
                 String user = StringArgumentType.getString(ctx, "user");
                 client.ban(user);
-                this.info("Banned (highlight)%s", new Object[]{user});
+                this.info("Banned (highlight)%s", user);
                 return 1;
             }
         })));
@@ -94,7 +94,7 @@ public class IrcCommand extends Command {
             } else {
                 String user = StringArgumentType.getString(ctx, "user");
                 client.unban(user);
-                this.info("Unbanned (highlight)%s", new Object[]{user});
+                this.info("Unbanned (highlight)%s", user);
                 return 1;
             }
         })));
@@ -105,7 +105,7 @@ public class IrcCommand extends Command {
             } else {
                 String user = StringArgumentType.getString(ctx, "user");
                 client.mod(user);
-                this.info("Promoted (highlight)%s(default) to moderator", new Object[]{user});
+                this.info("Promoted (highlight)%s(default) to moderator", user);
                 return 1;
             }
         })));
@@ -116,7 +116,7 @@ public class IrcCommand extends Command {
             } else {
                 String user = StringArgumentType.getString(ctx, "user");
                 client.demod(user);
-                this.info("Demoted (highlight)%s(default) from moderator", new Object[]{user});
+                this.info("Demoted (highlight)%s(default) from moderator", user);
                 return 1;
             }
         })));
@@ -126,7 +126,7 @@ public class IrcCommand extends Command {
                 return 1;
             } else {
                 client.clearChat();
-                this.info("Chat cleared.", new Object[0]);
+                this.info("Chat cleared.");
                 return 1;
             }
         }));
@@ -135,7 +135,7 @@ public class IrcCommand extends Command {
             if (window != null && window.getIrcClient().isAuthenticated()) {
                 List<IrcUser> users = window.getIrcClient().getUserList().getSortedUsers();
                 if (users.isEmpty()) {
-                    this.info("No users in channel.", new Object[0]);
+                    this.info("No users in channel.");
                 } else {
                     StringBuilder sb = new StringBuilder();
 
@@ -147,12 +147,12 @@ public class IrcCommand extends Command {
                         sb.append(users.get(i).getDisplayName());
                     }
 
-                    this.info("Users (%s): %s", new Object[]{users.size(), sb.toString()});
+                    this.info("Users (%s): %s", users.size(), sb.toString());
                 }
 
                 return 1;
             } else {
-                this.error("Not connected to IRC.", new Object[0]);
+                this.error("Not connected to IRC.");
                 return 1;
             }
         }));
@@ -161,10 +161,10 @@ public class IrcCommand extends Command {
                                             "config"
                                         )
                                         .then(literal("official").executes(ctx -> {
-                                            this.info("Official server uses your BepHax credentials.", new Object[0]);
-                                            this.info("Make sure you're logged in to BepHax to use the official IRC.", new Object[0]);
+                                            this.info("Official server uses your BepHax credentials.");
+                                            this.info("Make sure you're logged in to BepHax to use the official IRC.");
                                             IrcConfig.resetToOfficial();
-                                            this.info("Configured for official BepHax IRC server.", new Object[0]);
+                                            this.info("Configured for official BepHax IRC server.");
                                             return 1;
                                         })))
                                     .then(
@@ -178,7 +178,7 @@ public class IrcCommand extends Command {
                                                                 String channel = StringArgumentType.getString(ctx, "channel");
                                                                 String url = StringArgumentType.getString(ctx, "url").trim();
                                                                 IrcConfig.configureCustom(url, channel, nick, "", "");
-                                                                this.info("Configured for custom IRC server: %s %s as %s", new Object[]{url, channel, nick});
+                                                                this.info("Configured for custom IRC server: %s %s as %s", url, channel, nick);
                                                                 return 1;
                                                             }))
                                                     )
@@ -188,33 +188,33 @@ public class IrcCommand extends Command {
                                     String url = StringArgumentType.getString(ctx, "url").trim();
                                     IrcConfig.setServerUrl(url);
                                     IrcConfig.setUseCustomServer(true);
-                                    this.info("Set IRC server URL: %s", new Object[]{url});
+                                    this.info("Set IRC server URL: %s", url);
                                     return 1;
                                 }))))
                             .then(literal("channel").then(argument("channel", StringArgumentType.word()).executes(ctx -> {
                                 String channel = StringArgumentType.getString(ctx, "channel");
                                 IrcConfig.setChannel(channel);
-                                this.info("Set IRC channel: %s", new Object[]{IrcConfig.getChannel()});
+                                this.info("Set IRC channel: %s", IrcConfig.getChannel());
                                 return 1;
                             }))))
                         .then(literal("nick").then(argument("nick", StringArgumentType.word()).executes(ctx -> {
                             String nick = StringArgumentType.getString(ctx, "nick");
                             IrcConfig.setNickname(nick);
-                            this.info("Set IRC nickname: %s", new Object[]{nick});
+                            this.info("Set IRC nickname: %s", nick);
                             return 1;
                         }))))
                     .then(literal("password").then(argument("password", StringArgumentType.greedyString()).executes(ctx -> {
                         String password = StringArgumentType.getString(ctx, "password").trim();
                         IrcConfig.setServerPassword(password);
-                        this.info("Set server password.", new Object[0]);
+                        this.info("Set server password.");
                         return 1;
                     }))))
                 .then(literal("show").executes(ctx -> {
-                    this.info("IRC Configuration:", new Object[0]);
-                    this.info("  Server: %s", new Object[]{IrcConfig.isOfficialServer() ? Lang.tr("Official (bep.dek.to)") : IrcConfig.getServerUrl()});
-                    this.info("  Channel: %s", new Object[]{IrcConfig.getChannel()});
-                    this.info("  Nickname: %s", new Object[]{IrcConfig.getNickname()});
-                    this.info("  Custom server: %s", new Object[]{IrcConfig.isCustomServer() ? Lang.tr("Yes") : Lang.tr("No")});
+                    this.info("IRC Configuration:");
+                    this.info("  Server: %s", IrcConfig.isOfficialServer() ? Lang.tr("Official (bep.dek.to)") : IrcConfig.getServerUrl());
+                    this.info("  Channel: %s", IrcConfig.getChannel());
+                    this.info("  Nickname: %s", IrcConfig.getNickname());
+                    this.info("  Custom server: %s", IrcConfig.isCustomServer() ? Lang.tr("Yes") : Lang.tr("No"));
                     return 1;
                 }))
         );
@@ -222,16 +222,16 @@ public class IrcCommand extends Command {
             ctx -> {
                 IrcWindow window = IrcWindow.getInstance();
                 if (window == null) {
-                    this.info("IRC: (gray)Not initialized(default). Open LiveMessage GUI to use IRC.", new Object[0]);
+                    this.info("IRC: (gray)Not initialized(default). Open LiveMessage GUI to use IRC.");
                 } else if (!window.getIrcClient().isConnected()) {
-                    this.info("IRC: (red)Disconnected(default). Use (highlight).irc connect(default) to connect.", new Object[0]);
+                    this.info("IRC: (red)Disconnected(default). Use (highlight).irc connect(default) to connect.");
                 } else if (!window.getIrcClient().isAuthenticated()) {
-                    this.info("IRC: (yellow)Connecting...", new Object[0]);
+                    this.info("IRC: (yellow)Connecting...");
                 } else {
                     IrcClient client = window.getIrcClient();
                     this.info(
                         "IRC: (green)Connected(default) to %s as %s (%d users)",
-                        new Object[]{client.getChannel(), client.getNickname(), client.getUserList().size()}
+                        client.getChannel(), client.getNickname(), client.getUserList().size()
                     );
                 }
 
@@ -245,7 +245,7 @@ public class IrcCommand extends Command {
         if (window != null && window.getIrcClient().isAuthenticated()) {
             return window.getIrcClient();
         } else {
-            this.error("Not connected to IRC.", new Object[0]);
+            this.error("Not connected to IRC.");
             return null;
         }
     }

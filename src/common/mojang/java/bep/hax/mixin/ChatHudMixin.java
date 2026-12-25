@@ -52,7 +52,7 @@ public class ChatHudMixin {
         )}
     )
     private List<FormattedCharSequence> bephax$filterDisplayedWords(GuiMessage message, Font font, int width, Operation<List<FormattedCharSequence>> original) {
-        return (List<FormattedCharSequence>)original.call(new Object[]{WordFilterText.chat(message), font, width});
+        return (List<FormattedCharSequence>)original.call(WordFilterText.chat(message), font, width);
     }
 
     @Inject(
@@ -66,10 +66,10 @@ public class ChatHudMixin {
             if (bephaxPearlLoader != null) {
                 bephaxPearlLoader.tryTriggerFromChat(message.getString());
             }
-        } catch (Exception var13) {
+        } catch (Exception ignored) {
         }
 
-        if (LiveMessage.INSTANCE.isActive()) {
+        if (LiveMessage.INSTANCE != null && LiveMessage.INSTANCE.isActive()) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null) {
                 String messageText = message.getString();
@@ -110,6 +110,10 @@ public class ChatHudMixin {
         at = {@At("TAIL")}
     )
     private void bephax$animateVisibleMessage(Component message, MessageSignature signature, GuiMessageSource source, GuiMessageTag indicator, CallbackInfo ci) {
-        ChatFontRenderer.get().onMessageReceived();
+        try {
+            ChatFontRenderer.get().onMessageReceived();
+        } catch (RuntimeException ignored) {
+            // Baritone logs during client startup, before Meteor's event bus can register listeners.
+        }
     }
 }

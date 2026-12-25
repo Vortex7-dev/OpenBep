@@ -142,13 +142,13 @@ public abstract class HighwayBuilderStateMixin {
                 int[] entry = bephax$pendingAirPlace.get(placePos);
                 int attempts = entry == null ? 0 : entry[1];
                 if (attempts >= 3) {
-                    return (Boolean)original.call(new Object[]{pos, hand, slot, rotate, priority, swing, checkEntities, swapBack});
+                    return (Boolean)original.call(pos, hand, slot, rotate, priority, swing, checkEntities, swapBack);
                 } else if (entry != null && now - entry[0] < 10) {
                     return false;
                 } else {
                     BlockHitResult hit = PlacementUtils.getAirPlaceHit(placePos, 4.5);
                     if (hit == null) {
-                        return (Boolean)original.call(new Object[]{pos, hand, slot, rotate, priority, swing, checkEntities, swapBack});
+                        return (Boolean)original.call(pos, hand, slot, rotate, priority, swing, checkEntities, swapBack);
                     } else {
                         if (rotate) {
                             float[] rotations = RotationUtils.getRotationsTo(MeteorClient.mc.player.getEyePos(), hit.getPos());
@@ -175,7 +175,7 @@ public abstract class HighwayBuilderStateMixin {
                 }
             }
         } else {
-            return (Boolean)original.call(new Object[]{pos, hand, slot, rotate, priority, swing, checkEntities, swapBack});
+            return (Boolean)original.call(pos, hand, slot, rotate, priority, swing, checkEntities, swapBack);
         }
     }
 }

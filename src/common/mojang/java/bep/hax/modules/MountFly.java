@@ -493,7 +493,7 @@ public class MountFly extends Module {
         String event;
         while ((event = this.stackEvents.poll()) != null) {
             if (BepSettings.debug()) {
-                this.info("pig-stack: %s at %.2f b/t (%s)", new Object[]{event, this.stackSpeed, this.stackDesc == null ? "no stack" : this.stackDesc});
+                this.info("pig-stack: %s at %.2f b/t (%s)", event, this.stackSpeed, this.stackDesc == null ? "no stack" : this.stackDesc);
             }
         }
 
@@ -678,7 +678,7 @@ public class MountFly extends Module {
             || ViaProtocolUtil.atMost(ViaProtocolUtil.PROTOCOL_1_21_1) && this.hasWaterBucket();
         // Tell the rider the moment the rain starts to ease, while there is still time to land.
         if (this.riptideWasWet && !wet) {
-            this.warning("The rain is easing: land before it stops.", new Object[0]);
+            this.warning("The rain is easing: land before it stops.");
         }
 
         this.riptideWasWet = wet;

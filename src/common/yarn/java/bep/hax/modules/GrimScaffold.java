@@ -546,15 +546,15 @@ public class GrimScaffold extends Module {
     private FindItemResult findBlock(BlockPos target) {
         Predicate<ItemStack> isScaffoldBlock = itemStack -> {
             if (itemStack.getItem() instanceof BlockItem blockItem) {
-                Block var5 = blockItem.getBlock();
-                if (this.blocksFilter.get() == GrimScaffold.ListMode.Blacklist && ((List)this.blocks.get()).contains(var5)) {
+                Block block = blockItem.getBlock();
+                if (this.blocksFilter.get() == GrimScaffold.ListMode.Blacklist && ((List)this.blocks.get()).contains(block)) {
                     return false;
-                } else if (this.blocksFilter.get() == GrimScaffold.ListMode.Whitelist && !((List)this.blocks.get()).contains(var5)) {
+                } else if (this.blocksFilter.get() == GrimScaffold.ListMode.Whitelist && !((List)this.blocks.get()).contains(block)) {
                     return false;
                 } else {
-                    return !Block.isShapeFullCube(var5.getDefaultState().getCollisionShape(this.mc.world, target))
+                    return !Block.isShapeFullCube(block.getDefaultState().getCollisionShape(this.mc.world, target))
                         ? false
-                        : !(var5 instanceof FallingBlock) || !FallingBlock.canFallThrough(this.mc.world.getBlockState(target.down()));
+                        : !(block instanceof FallingBlock) || !FallingBlock.canFallThrough(this.mc.world.getBlockState(target.down()));
                 }
             } else {
                 return false;

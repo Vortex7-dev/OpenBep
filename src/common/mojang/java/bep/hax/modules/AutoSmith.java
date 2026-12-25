@@ -416,8 +416,8 @@ public class AutoSmith extends Module {
         if (this.mc.player == null) {
             return false;
         } else if (this.mc.player.containerMenu instanceof SmithingMenu ss) {
-            for (int var5 = 0; var5 < this.getInvSize() + 4; var5++) {
-                ItemStack stack = ss.getSlot(var5).getItem();
+            for (int slot = 0; slot < this.getInvSize() + 4; slot++) {
+                ItemStack stack = ss.getSlot(slot).getItem();
                 if (stack.getItem() == needed) {
                     return true;
                 }
@@ -773,7 +773,7 @@ public class AutoSmith extends Module {
     }
 
     private void abortSmithing(String reason) {
-        this.warning(reason, new Object[0]);
+        this.warning(reason);
         this.session.release();
         this.notified = true;
     }

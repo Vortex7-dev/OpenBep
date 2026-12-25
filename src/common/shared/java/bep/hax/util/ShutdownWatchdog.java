@@ -26,7 +26,7 @@ public final class ShutdownWatchdog {
     private static void watch() {
         try {
             Thread.sleep(60000L);
-        } catch (InterruptedException var5) {
+        } catch (InterruptedException ignored) {
             return;
         }
 
@@ -37,8 +37,8 @@ public final class ShutdownWatchdog {
         try {
             Files.createDirectories(out.getParent());
             Files.writeString(out, dump, StandardCharsets.UTF_8);
-        } catch (IOException var4) {
-            where = "stderr only (" + var4 + ")";
+        } catch (IOException ioError) {
+            where = "stderr only (" + ioError + ")";
         }
 
         Bep.LOG.error("Shutdown still running after {} s; thread dump in {}; halting the JVM", 60L, where);

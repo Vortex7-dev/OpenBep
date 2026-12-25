@@ -85,7 +85,7 @@ public class StashMoverSelectionHandler {
 
                     if (MeteorClient.mc.options.inventoryKey.wasPressed()) {
                         module.cancelSelection();
-                        ChatUtils.info("\u00a7cSelection cancelled", new Object[0]);
+                        ChatUtils.info("\u00a7cSelection cancelled");
                         return;
                     }
                 }

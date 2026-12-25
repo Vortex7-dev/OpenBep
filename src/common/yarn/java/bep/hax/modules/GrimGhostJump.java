@@ -96,7 +96,7 @@ public class GrimGhostJump extends Module {
         GhostFloor floor = GhostFloor.getInstance();
         this.trackFall();
         if (this.fall > (Double)this.maxFall.get()) {
-            this.warning("Ghost jump: stopped after a fall of %.1f blocks.", new Object[]{this.fall});
+            this.warning("Ghost jump: stopped after a fall of %.1f blocks.", this.fall);
             this.toggle();
             return;
         }
@@ -152,7 +152,7 @@ public class GrimGhostJump extends Module {
 
                 this.jump(cell);
             } else if (BepSettings.debug()) {
-                this.info("Ghost jump: miss %s - %s.", new Object[]{cell.toShortString(), this.reason(result, floor)});
+                this.info("Ghost jump: miss %s - %s.", cell.toShortString(), this.reason(result, floor));
             }
         } else {
             this.note("aiming down");
@@ -176,7 +176,7 @@ public class GrimGhostJump extends Module {
         this.cooldown = JUMP_COOLDOWN_TICKS;
         this.jumps++;
         if (BepSettings.debug()) {
-            this.info("Ghost jump: #%d jumped on a ghost block at %s.", new Object[]{this.jumps, cell.toShortString()});
+            this.info("Ghost jump: #%d jumped on a ghost block at %s.", this.jumps, cell.toShortString());
         }
     }
 
@@ -206,9 +206,9 @@ public class GrimGhostJump extends Module {
 
         this.idle = why;
         if (why == null) {
-            this.info("Ghost jump: live (y=%.2f, vy=%.2f, %d cells).", new Object[]{this.mc.player.getY(), this.mc.player.getVelocity().y, this.cells.size()});
+            this.info("Ghost jump: live (y=%.2f, vy=%.2f, %d cells).", this.mc.player.getY(), this.mc.player.getVelocity().y, this.cells.size());
         } else {
-            this.info("Ghost jump: %s (y=%.2f, vy=%.2f, %d cells).", new Object[]{why, this.mc.player.getY(), this.mc.player.getVelocity().y, this.cells.size()});
+            this.info("Ghost jump: %s (y=%.2f, vy=%.2f, %d cells).", why, this.mc.player.getY(), this.mc.player.getVelocity().y, this.cells.size());
         }
     }
 

@@ -52,45 +52,45 @@ public class Spiral extends AreaLoaderMode {
 
                 try {
                     this.pd = (Spiral.PathingDataSpiral)GSON.fromJson(reader, Spiral.PathingDataSpiral.class);
-                } catch (Throwable var9) {
+                } catch (Throwable parseError) {
                     try {
                         reader.close();
-                    } catch (Throwable var8) {
-                        var9.addSuppressed(var8);
+                    } catch (Throwable closeError) {
+                        parseError.addSuppressed(closeError);
                     }
 
-                    throw var9;
+                    throw parseError;
                 }
 
                 reader.close();
-                boolean var11 = false;
+                boolean corrupted = false;
                 String corruptionReason = "";
                 if (this.pd == null) {
-                    var11 = true;
+                    corrupted = true;
                     corruptionReason = "pd is null";
                 } else if (this.pd.spiralOrigin == null && this.pd.initialPos == null) {
-                    var11 = true;
+                    corrupted = true;
                     corruptionReason = "both spiralOrigin and initialPos are null";
                 } else if (this.pd.currPos == null) {
-                    var11 = true;
+                    corrupted = true;
                     corruptionReason = "currPos is null";
                 } else if (this.pd.spiralOrigin != null && this.pd.spiralWidth == 0 && this.pd.spiralHeight == 0) {
                     BlockPos origin = this.pd.spiralOrigin;
                     BlockPos curr = this.pd.currPos;
                     double distFromOrigin = Math.sqrt(curr.getSquaredDistance(origin));
                     if (distFromOrigin > 1000.0) {
-                        var11 = true;
+                        corrupted = true;
                         corruptionReason = String.format(
                             "spiralWidth/Height are 0 but currPos is %.0f blocks from origin - save may have been reset", distFromOrigin
                         );
                     }
                 }
 
-                if (var11) {
-                    ChatUtils.error("SAVE FILE APPEARS CORRUPTED: %s", new Object[]{corruptionReason});
-                    ChatUtils.error("NOT starting fresh to protect your progress. Please fix the save file manually.", new Object[0]);
-                    ChatUtils.error("Save file location: %s", new Object[]{file.getAbsolutePath()});
-                    ChatUtils.error("Disabling module to prevent data loss.", new Object[0]);
+                if (corrupted) {
+                    ChatUtils.error("SAVE FILE APPEARS CORRUPTED: %s", corruptionReason);
+                    ChatUtils.error("NOT starting fresh to protect your progress. Please fix the save file manually.");
+                    ChatUtils.error("Save file location: %s", file.getAbsolutePath());
+                    ChatUtils.error("Disabling module to prevent data loss.");
                     this.pd = null;
                     this.disable();
                     return;
@@ -106,13 +106,13 @@ public class Spiral extends AreaLoaderMode {
                 );
                 this.debugInfo(
                     "Spiral state: width=%d, height=%d, yaw=%.1f, mainPath=%b",
-                    new Object[]{this.pd.spiralWidth, this.pd.spiralHeight, this.pd.yawDirection, this.pd.mainPath}
+                    this.pd.spiralWidth, this.pd.spiralHeight, this.pd.yawDirection, this.pd.mainPath
                 );
-            } catch (Exception var10) {
-                ChatUtils.error("Failed to load saved path: %s", new Object[]{var10.getMessage()});
-                ChatUtils.error("NOT starting fresh to protect your progress. Please check the save file.", new Object[0]);
-                ChatUtils.error("Save file location: %s", new Object[]{file.getAbsolutePath()});
-                Bep.LOG.error("Unexpected failure", var10);
+            } catch (Exception loadError) {
+                ChatUtils.error("Failed to load saved path: %s", loadError.getMessage());
+                ChatUtils.error("NOT starting fresh to protect your progress. Please check the save file.");
+                ChatUtils.error("Save file location: %s", file.getAbsolutePath());
+                Bep.LOG.error("Unexpected failure", loadError);
                 this.pd = null;
                 this.disable();
                 return;
@@ -143,7 +143,7 @@ public class Spiral extends AreaLoaderMode {
                 if (offTrackDistance > ((Integer)this.searchArea.spiralMaxOffTrackDistance.get()).intValue()) {
                     this.debugInfo(
                         "Off-track by %.0f blocks! Expected near X=%d Z=%d. Saving state and initiating recovery...",
-                        new Object[]{offTrackDistance, expectedPos.getX(), expectedPos.getZ()}
+                        offTrackDistance, expectedPos.getX(), expectedPos.getZ()
                     );
                     this.startRecovery(expectedPos);
                 } else {
@@ -159,14 +159,12 @@ public class Spiral extends AreaLoaderMode {
                         super.saveToJsonExact(this.pd);
                         this.debugInfo(
                             "Spiral: Turned corner at X=%d Z=%d (yaw=%.1f, mainPath=%b, width=%d, height=%d)",
-                            new Object[]{
-                                snappedCorner.getX(),
-                                snappedCorner.getZ(),
-                                this.pd.yawDirection,
-                                this.pd.mainPath,
-                                this.pd.spiralWidth,
-                                this.pd.spiralHeight
-                            }
+                            snappedCorner.getX(),
+                            snappedCorner.getZ(),
+                            this.pd.yawDirection,
+                            this.pd.mainPath,
+                            this.pd.spiralWidth,
+                            this.pd.spiralHeight
                         );
                     } else {
                         Utils.setPressed(this.mc.options.forwardKey, true);
@@ -235,9 +233,7 @@ public class Spiral extends AreaLoaderMode {
                     this.updateGoalWaypoint(this.nextCornerTarget);
                     this.debugInfo(
                         "Spiral: Next corner target at X=%d, Z=%d (yaw=%.1f, mainPath=%b)",
-                        new Object[]{
-                            this.nextCornerTarget.getX(), this.nextCornerTarget.getZ(), normalizeYaw(this.pd.yawDirection), this.pd.mainPath
-                        }
+                        this.nextCornerTarget.getX(), this.nextCornerTarget.getZ(), normalizeYaw(this.pd.yawDirection), this.pd.mainPath
                     );
                     this.setBaritoneGoal(this.nextCornerTarget);
                 } else {
@@ -246,14 +242,14 @@ public class Spiral extends AreaLoaderMode {
                         BlockPos snappedCorner = this.nextCornerTarget;
                         this.debugInfo(
                             "Spiral: Reached corner at X=%d Z=%d, yaw was %.1f",
-                            new Object[]{snappedCorner.getX(), snappedCorner.getZ(), this.pd.yawDirection}
+                            snappedCorner.getX(), snappedCorner.getZ(), this.pd.yawDirection
                         );
                         this.pd.turn(snappedCorner, blockGap);
                         this.nextCornerTarget = null;
                         super.saveToJsonExact(this.pd);
                         this.debugInfo(
                             "Spiral: Turned to yaw=%.1f, mainPath=%b, width=%d, height=%d (saved)",
-                            new Object[]{this.pd.yawDirection, this.pd.mainPath, this.pd.spiralWidth, this.pd.spiralHeight}
+                            this.pd.yawDirection, this.pd.mainPath, this.pd.spiralWidth, this.pd.spiralHeight
                         );
                     } else if (this.needsNewGoal()) {
                         this.debugInfo("Spiral: Baritone needs new goal, resetting to corner target");
@@ -296,8 +292,8 @@ public class Spiral extends AreaLoaderMode {
         int maxCoordDist = Math.max(dxFromOrigin, dzFromOrigin);
         int estimatedLegs = (maxCoordDist / blockGap + 1) * 4 + 500;
         estimatedLegs = Math.max(500, Math.min(estimatedLegs, 500000));
-        this.debugInfo("Search params: origin=(%d,%d) target=(%d,%d) gap=%d", new Object[]{originX, originZ, targetX, targetZ, blockGap});
-        this.debugInfo("Generating %d spiral legs (max coord dist = %d)", new Object[]{estimatedLegs, maxCoordDist});
+        this.debugInfo("Search params: origin=(%d,%d) target=(%d,%d) gap=%d", originX, originZ, targetX, targetZ, blockGap);
+        this.debugInfo("Generating %d spiral legs (max coord dist = %d)", estimatedLegs, maxCoordDist);
         List<Spiral.SpiralLegInfo> legs = this.generateSpiralLegs(originX, originZ, blockGap, estimatedLegs);
         this.debugInfo("First 4 legs of generated spiral:");
 
@@ -305,7 +301,7 @@ public class Spiral extends AreaLoaderMode {
             Spiral.SpiralLegInfo l = legs.get(i);
             this.debugInfo(
                 "  Leg %d: (%d,%d)->(%d,%d) yaw=%.0f mp=%b w=%d h=%d",
-                new Object[]{i, l.startX, l.startZ, l.endX, l.endZ, l.yaw, l.mainPath, l.spiralWidth, l.spiralHeight}
+                i, l.startX, l.startZ, l.endX, l.endZ, l.yaw, l.mainPath, l.spiralWidth, l.spiralHeight
             );
         }
 
@@ -318,13 +314,13 @@ public class Spiral extends AreaLoaderMode {
         }
 
         if (!nearbyLegs.isEmpty()) {
-            this.debugInfo("Legs near target position (%d found):", new Object[]{nearbyLegs.size()});
+            this.debugInfo("Legs near target position (%d found):", nearbyLegs.size());
 
             for (int i = 0; i < Math.min(5, nearbyLegs.size()); i++) {
                 Spiral.SpiralLegInfo l = nearbyLegs.get(i);
                 this.debugInfo(
                     "  Leg %d: (%d,%d)->(%d,%d) dist=%.0f yaw=%.0f mp=%b",
-                    new Object[]{l.legNumber, l.startX, l.startZ, l.endX, l.endZ, l.distanceToLeg(targetX, targetZ), l.yaw, l.mainPath}
+                    l.legNumber, l.startX, l.startZ, l.endX, l.endZ, l.distanceToLeg(targetX, targetZ), l.yaw, l.mainPath
                 );
             }
         }
@@ -339,7 +335,7 @@ public class Spiral extends AreaLoaderMode {
             }
         }
 
-        this.debugInfo("Found %d candidate legs within tolerance %.0f blocks", new Object[]{candidates.size(), tolerance});
+        this.debugInfo("Found %d candidate legs within tolerance %.0f blocks", candidates.size(), tolerance);
         if (candidates.isEmpty()) {
             Spiral.SpiralLegInfo closest = null;
             double closestDist = Double.MAX_VALUE;
@@ -353,7 +349,7 @@ public class Spiral extends AreaLoaderMode {
             }
 
             this.debugInfo(
-                "No candidates within tolerance, using closest leg #%d at distance %.0f", new Object[]{closest != null ? closest.legNumber : -1, closestDist}
+                "No candidates within tolerance, using closest leg #%d at distance %.0f", closest != null ? closest.legNumber : -1, closestDist
             );
             return closest;
         } else {
@@ -393,14 +389,12 @@ public class Spiral extends AreaLoaderMode {
                         if (legxxxxxx.distanceToLeg(targetX, targetZ) <= closestPossible + 10.0) {
                             this.debugInfo(
                                 "Selected Leg #%d (closest): (%d,%d)->(%d,%d) dist=%.0f",
-                                new Object[]{
-                                    legxxxxxx.legNumber,
-                                    legxxxxxx.startX,
-                                    legxxxxxx.startZ,
-                                    legxxxxxx.endX,
-                                    legxxxxxx.endZ,
-                                    legxxxxxx.distanceToLeg(targetX, targetZ)
-                                }
+                                legxxxxxx.legNumber,
+                                legxxxxxx.startX,
+                                legxxxxxx.startZ,
+                                legxxxxxx.endX,
+                                legxxxxxx.endZ,
+                                legxxxxxx.distanceToLeg(targetX, targetZ)
                             );
                             return legxxxxxx;
                         }
@@ -411,7 +405,7 @@ public class Spiral extends AreaLoaderMode {
             if (best != null) {
                 this.debugInfo(
                     "Selected Leg #%d (best candidate): (%d,%d)->(%d,%d) dist=%.0f",
-                    new Object[]{best.legNumber, best.startX, best.startZ, best.endX, best.endZ, best.distanceToLeg(targetX, targetZ)}
+                    best.legNumber, best.startX, best.startZ, best.endX, best.endZ, best.distanceToLeg(targetX, targetZ)
                 );
             }
 
@@ -421,29 +415,29 @@ public class Spiral extends AreaLoaderMode {
 
     public boolean validateManualCoordinates(int originX, int originZ, int targetX, int targetZ, int blockGap, boolean apply) {
         this.debugInfo(
-            "Finding spiral leg for position (%d, %d) with origin (%d, %d), gap=%d blocks", new Object[]{targetX, targetZ, originX, originZ, blockGap}
+            "Finding spiral leg for position (%d, %d) with origin (%d, %d), gap=%d blocks", targetX, targetZ, originX, originZ, blockGap
         );
         Spiral.SpiralLegInfo closestLeg = this.findClosestLeg(originX, originZ, targetX, targetZ, blockGap);
         if (closestLeg == null) {
-            ChatUtils.error("Could not calculate spiral path. Check your settings.", new Object[0]);
+            ChatUtils.error("Could not calculate spiral path. Check your settings.");
             return false;
         } else {
             double distanceToLeg = closestLeg.distanceToLeg(targetX, targetZ);
             int[] projected = closestLeg.projectOntoLeg(targetX, targetZ);
-            this.debugInfo("Found Leg #%d:", new Object[]{closestLeg.legNumber});
-            this.debugInfo("  Start: (%d, %d)", new Object[]{closestLeg.startX, closestLeg.startZ});
-            this.debugInfo("  End:   (%d, %d)", new Object[]{closestLeg.endX, closestLeg.endZ});
-            this.debugInfo("  Direction: yaw=%.0f (%s), mainPath=%b", new Object[]{closestLeg.yaw, this.getDirectionName(closestLeg.yaw), closestLeg.mainPath});
-            this.debugInfo("  Spiral state: width=%d, height=%d", new Object[]{closestLeg.spiralWidth, closestLeg.spiralHeight});
-            this.debugInfo("  Distance from path: %.0f blocks", new Object[]{distanceToLeg});
+            this.debugInfo("Found Leg #%d:", closestLeg.legNumber);
+            this.debugInfo("  Start: (%d, %d)", closestLeg.startX, closestLeg.startZ);
+            this.debugInfo("  End:   (%d, %d)", closestLeg.endX, closestLeg.endZ);
+            this.debugInfo("  Direction: yaw=%.0f (%s), mainPath=%b", closestLeg.yaw, this.getDirectionName(closestLeg.yaw), closestLeg.mainPath);
+            this.debugInfo("  Spiral state: width=%d, height=%d", closestLeg.spiralWidth, closestLeg.spiralHeight);
+            this.debugInfo("  Distance from path: %.0f blocks", distanceToLeg);
             if (distanceToLeg > blockGap / 2) {
-                this.debugInfo("  Projected position onto leg: (%d, %d)", new Object[]{projected[0], projected[1]});
+                this.debugInfo("  Projected position onto leg: (%d, %d)", projected[0], projected[1]);
             }
 
             if (apply) {
                 if (distanceToLeg > blockGap * 2) {
-                    ChatUtils.error("Position is too far from spiral path (%.0f blocks). Max tolerance: %d blocks.", new Object[]{distanceToLeg, blockGap * 2});
-                    ChatUtils.error("Make sure you entered the correct origin coordinates where the spiral started.", new Object[0]);
+                    ChatUtils.error("Position is too far from spiral path (%.0f blocks). Max tolerance: %d blocks.", distanceToLeg, blockGap * 2);
+                    ChatUtils.error("Make sure you entered the correct origin coordinates where the spiral started.");
                     return false;
                 } else {
                     int resumeX = distanceToLeg < 50.0 ? targetX : projected[0];
@@ -461,11 +455,11 @@ public class Spiral extends AreaLoaderMode {
                         return false;
                     } else {
                         this.debugInfo("SAVED spiral recovery state:");
-                        this.debugInfo("  Origin: (%d, %d)", new Object[]{originX, originZ});
-                        this.debugInfo("  Resume from: (%d, %d)", new Object[]{resumeX, resumeZ});
-                        this.debugInfo("  Initial pos (leg start): (%d, %d)", new Object[]{closestLeg.startX, closestLeg.startZ});
+                        this.debugInfo("  Origin: (%d, %d)", originX, originZ);
+                        this.debugInfo("  Resume from: (%d, %d)", resumeX, resumeZ);
+                        this.debugInfo("  Initial pos (leg start): (%d, %d)", closestLeg.startX, closestLeg.startZ);
                         this.debugInfo(
-                            "  Next target: (%d, %d) going %s", new Object[]{closestLeg.endX, closestLeg.endZ, this.getDirectionName(closestLeg.yaw)}
+                            "  Next target: (%d, %d) going %s", closestLeg.endX, closestLeg.endZ, this.getDirectionName(closestLeg.yaw)
                         );
                         this.debugInfo("Enable the module to resume the spiral.");
                         return true;
@@ -489,19 +483,19 @@ public class Spiral extends AreaLoaderMode {
     }
 
     public int[] snapToNearestCorner(int originX, int originZ, int targetX, int targetZ, int blockGap) {
-        this.debugInfo("Snapping position (%d, %d) to spiral path...", new Object[]{targetX, targetZ});
+        this.debugInfo("Snapping position (%d, %d) to spiral path...", targetX, targetZ);
         Spiral.SpiralLegInfo closestLeg = this.findClosestLeg(originX, originZ, targetX, targetZ, blockGap);
         if (closestLeg == null) {
-            ChatUtils.error("Could not calculate spiral path.", new Object[0]);
+            ChatUtils.error("Could not calculate spiral path.");
             return null;
         } else {
             int[] projected = closestLeg.projectOntoLeg(targetX, targetZ);
             double distance = closestLeg.distanceToLeg(targetX, targetZ);
-            this.debugInfo("Snapped to Leg #%d at position (%d, %d)", new Object[]{closestLeg.legNumber, projected[0], projected[1]});
-            this.debugInfo("  Was %.0f blocks off the spiral path", new Object[]{distance});
+            this.debugInfo("Snapped to Leg #%d at position (%d, %d)", closestLeg.legNumber, projected[0], projected[1]);
+            this.debugInfo("  Was %.0f blocks off the spiral path", distance);
             this.debugInfo(
                 "  This leg goes from (%d, %d) to (%d, %d) heading %s",
-                new Object[]{closestLeg.startX, closestLeg.startZ, closestLeg.endX, closestLeg.endZ, this.getDirectionName(closestLeg.yaw)}
+                closestLeg.startX, closestLeg.startZ, closestLeg.endX, closestLeg.endZ, this.getDirectionName(closestLeg.yaw)
             );
             return projected;
         }
@@ -509,29 +503,29 @@ public class Spiral extends AreaLoaderMode {
 
     public int[] snapToNextCorner(int originX, int originZ, int targetX, int targetZ, int blockGap) {
         this.debugInfo("=== SNAP TO NEXT CORNER ===");
-        this.debugInfo("Input: origin=(%d, %d), target=(%d, %d), blockGap=%d", new Object[]{originX, originZ, targetX, targetZ, blockGap});
+        this.debugInfo("Input: origin=(%d, %d), target=(%d, %d), blockGap=%d", originX, originZ, targetX, targetZ, blockGap);
         Spiral.SpiralLegInfo closestLeg = this.findClosestLeg(originX, originZ, targetX, targetZ, blockGap);
         if (closestLeg == null) {
-            ChatUtils.error("Could not calculate spiral path.", new Object[0]);
+            ChatUtils.error("Could not calculate spiral path.");
             return null;
         } else {
             int nextCornerX = closestLeg.endX;
             int nextCornerZ = closestLeg.endZ;
             this.debugInfo(
                 "Found Leg #%d: (%d, %d) -> (%d, %d)",
-                new Object[]{closestLeg.legNumber, closestLeg.startX, closestLeg.startZ, closestLeg.endX, closestLeg.endZ}
+                closestLeg.legNumber, closestLeg.startX, closestLeg.startZ, closestLeg.endX, closestLeg.endZ
             );
-            this.debugInfo("Next corner: (%d, %d) going %s", new Object[]{nextCornerX, nextCornerZ, this.getDirectionName(closestLeg.yaw)});
+            this.debugInfo("Next corner: (%d, %d) going %s", nextCornerX, nextCornerZ, this.getDirectionName(closestLeg.yaw));
             return new int[]{nextCornerX, nextCornerZ};
         }
     }
 
     public boolean applyFromNextCorner(int originX, int originZ, int targetX, int targetZ, int blockGap) {
         this.debugInfo("=== APPLY FROM NEXT CORNER ===");
-        this.debugInfo("Input: origin=(%d, %d), target=(%d, %d), blockGap=%d", new Object[]{originX, originZ, targetX, targetZ, blockGap});
+        this.debugInfo("Input: origin=(%d, %d), target=(%d, %d), blockGap=%d", originX, originZ, targetX, targetZ, blockGap);
         Spiral.SpiralLegInfo closestLeg = this.findClosestLeg(originX, originZ, targetX, targetZ, blockGap);
         if (closestLeg == null) {
-            ChatUtils.error("Could not find your position on the spiral.", new Object[0]);
+            ChatUtils.error("Could not find your position on the spiral.");
             return false;
         } else {
             int cornerX = closestLeg.endX;
@@ -543,19 +537,19 @@ public class Spiral extends AreaLoaderMode {
             newPd.turn(new BlockPos(cornerX, 64, cornerZ), blockGap);
             newPd.spiralOrigin = new BlockPos(originX, 64, originZ);
             int[] nextTarget = newPd.legEnd(blockGap);
-            this.debugInfo("Current position near leg #%d", new Object[]{closestLeg.legNumber});
-            this.debugInfo("Will snap to corner: (%d, %d)", new Object[]{cornerX, cornerZ});
-            this.debugInfo("After turn, next target: (%d, %d) going %s", new Object[]{nextTarget[0], nextTarget[1], this.getDirectionName(newPd.yawDirection)});
+            this.debugInfo("Current position near leg #%d", closestLeg.legNumber);
+            this.debugInfo("Will snap to corner: (%d, %d)", cornerX, cornerZ);
+            this.debugInfo("After turn, next target: (%d, %d) going %s", nextTarget[0], nextTarget[1], this.getDirectionName(newPd.yawDirection));
             this.debugInfo(
                 "New state: yaw=%.0f, mainPath=%b, width=%d, height=%d",
-                new Object[]{newPd.yawDirection, newPd.mainPath, newPd.spiralWidth, newPd.spiralHeight}
+                newPd.yawDirection, newPd.mainPath, newPd.spiralWidth, newPd.spiralHeight
             );
             if (!this.writeState(newPd)) {
                 return false;
             } else {
                 this.debugInfo("=== SAVED ===");
-                this.debugInfo("Go to (%d, %d) and enable the module.", new Object[]{cornerX, cornerZ});
-                this.debugInfo("It will head toward (%d, %d)", new Object[]{nextTarget[0], nextTarget[1]});
+                this.debugInfo("Go to (%d, %d) and enable the module.", cornerX, cornerZ);
+                this.debugInfo("It will head toward (%d, %d)", nextTarget[0], nextTarget[1]);
                 return true;
             }
         }

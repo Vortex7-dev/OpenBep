@@ -5,6 +5,7 @@ import bep.hax.modules.ChatInteraction;
 import bep.hax.modules.livemessage.LiveMessage;
 import bep.hax.modules.livemessage.util.LiveProfileCache;
 import bep.hax.modules.livemessage.util.LivemessageUtil;
+import bep.hax.util.BepCompat;
 import bep.hax.util.EnemyManager;
 import bep.hax.util.Lang;
 import bep.hax.util.WordFilter;
@@ -32,8 +33,6 @@ import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.util.Util;
-import org.lwjgl.glfw.GLFW;
 
 public class ChatWindow extends LiveWindow {
     boolean valid;
@@ -143,7 +142,7 @@ public class ChatWindow extends LiveWindow {
     private boolean sendGuardedCommand(String command) {
         String restriction = ChatInteraction.get().restriction(true);
         if (restriction != null) {
-            ChatUtils.error(restriction, new Object[0]);
+            ChatUtils.error(restriction);
             return false;
         } else {
             this.mc.player.connection.sendCommand(command);
@@ -197,7 +196,7 @@ public class ChatWindow extends LiveWindow {
             LiveMessage.LOG
                 .info(
                     "Changed window color for {} to custom 0x{} (index {})",
-                    new Object[]{this.liveProfile.username, Integer.toHexString(this.chatSettings.customColor).toUpperCase(), currentIndex}
+                    this.liveProfile.username, Integer.toHexString(this.chatSettings.customColor).toUpperCase(), currentIndex
                 );
         }
 
@@ -237,7 +236,7 @@ public class ChatWindow extends LiveWindow {
 
                 allLines.addLast(line);
             }
-        } catch (IOException var9) {
+        } catch (IOException ignored) {
         }
 
         this.chatHistory.clear();
@@ -246,8 +245,8 @@ public class ChatWindow extends LiveWindow {
         for (String linex : allLines) {
             try {
                 this.chatHistory.add((ChatWindow.ChatMessage)gson.fromJson(linex, ChatWindow.ChatMessage.class));
-            } catch (Exception var6) {
-                LiveMessage.LOG.error("Failed to parse chat message from history file for UUID: {}", this.liveProfile.uuid, var6);
+            } catch (Exception parseError) {
+                LiveMessage.LOG.error("Failed to parse chat message from history file for UUID: {}", this.liveProfile.uuid, parseError);
             }
         }
     }
@@ -286,7 +285,7 @@ public class ChatWindow extends LiveWindow {
     @Override
     public void mouseWheel(int mWheelState) {
         this.markAsRead();
-        boolean shift = GLFW.glfwGetKey(this.mc.getWindow().handle(), 340) == 1;
+        boolean shift = BepCompat.isKeyDown(this.mc, 340);
         int scrollAmount = shift ? 10 : 1;
         if (mWheelState < 0) {
             this.chatScrollPosition = Math.min(this.chatScrollPosition + scrollAmount, Math.max(this.chatHistory.size() - 1, 0));
@@ -339,14 +338,14 @@ public class ChatWindow extends LiveWindow {
                 LiveMessage.LOG
                     .info(
                         "Button {} clicked at ({}, {}) - btn pos: ({}, {}) window pos: ({}, {})",
-                        new Object[]{btn.id, mouseX, mouseY, btn.gx(), btn.by, this.x, this.y}
+                        btn.id, mouseX, mouseY, btn.gx(), btn.by, this.x, this.y
                     );
 
                 try {
                     btn.action.run();
                     buttonClicked = true;
-                } catch (Exception var9) {
-                    LiveMessage.LOG.error("Error executing button action for button {}", btn.id, var9);
+                } catch (Exception actionError) {
+                    LiveMessage.LOG.error("Error executing button action for button {}", btn.id, actionError);
                 }
                 break;
             }
@@ -380,10 +379,10 @@ public class ChatWindow extends LiveWindow {
                 url = "https://" + url;
             }
 
-            Util.getPlatform().openUri(url);
+            BepCompat.openUri(url);
             LiveMessage.LOG.info("Opening URL: {}", url);
-        } catch (Exception var3) {
-            LiveMessage.LOG.error("Failed to open URL: {}", url, var3);
+        } catch (Exception openError) {
+            LiveMessage.LOG.error("Failed to open URL: {}", url, openError);
         }
     }
 

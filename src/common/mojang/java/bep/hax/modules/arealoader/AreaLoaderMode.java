@@ -122,7 +122,7 @@ public abstract class AreaLoaderMode {
 
     protected void debugInfo(String message) {
         if (BepSettings.debug()) {
-            ChatUtils.info(message, new Object[0]);
+            ChatUtils.info(message);
         }
     }
 
@@ -189,8 +189,7 @@ public abstract class AreaLoaderMode {
                 this.clearLegTargets();
                 this.saveToJson(this.goingToStart, this.pathingData());
                 ChatUtils.info(
-                    "AreaLoader stopped after a dimension change. Progress stays in the original dimension; enable again to load this dimension's route.",
-                    new Object[0]
+                    "AreaLoader stopped after a dimension change. Progress stays in the original dimension; enable again to load this dimension's route."
                 );
                 this.disable();
                 return false;
@@ -211,7 +210,7 @@ public abstract class AreaLoaderMode {
             try {
                 ResourceKey<Level> key = this.mc.level.dimension();
                 return key != null && key.identifier() != null;
-            } catch (Exception var2) {
+            } catch (Exception ignored) {
                 return false;
             }
         } else {
@@ -242,7 +241,7 @@ public abstract class AreaLoaderMode {
                             try {
                                 Class.forName("baritone.api.BaritoneAPI");
                                 this.debugInfo("AreaLoader: Nether detected, using Baritone elytra mode.");
-                            } catch (ClassNotFoundException var3) {
+                            } catch (ClassNotFoundException ignored) {
                                 this.debugInfo("AreaLoader: Baritone is required for Nether pathing. Disabling.");
                                 this.disable();
                             }
@@ -305,7 +304,7 @@ public abstract class AreaLoaderMode {
             try {
                 BaritoneAPI.getProvider().getPrimaryBaritone().getCommandManager().execute("cancel");
                 this.debugInfo("AreaLoader: Baritone cancelled.");
-            } catch (Exception var2) {
+            } catch (Exception ignored) {
             }
 
             this.baritoneReadyAt = Math.max(this.baritoneReadyAt, System.currentTimeMillis() + 1000L);
@@ -396,8 +395,8 @@ public abstract class AreaLoaderMode {
                                 BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess().pathTo(new GoalXZ(goal.getX(), goal.getZ()));
                                 this.baritoneElytraStarted = true;
                                 this.debugInfo("Baritone goal set to X=%d Z=%d", goal.getX(), goal.getZ());
-                            } catch (Exception var7) {
-                                this.debugInfo("Failed to set Baritone goal: " + var7.getMessage());
+                            } catch (Exception goalError) {
+                                this.debugInfo("Failed to set Baritone goal: " + goalError.getMessage());
                             }
                         }
                     }
@@ -419,7 +418,7 @@ public abstract class AreaLoaderMode {
             try {
                 IElytraProcess elytraProcess = BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess();
                 return elytraProcess.currentDestination() == null;
-            } catch (Exception var2) {
+            } catch (Exception ignored) {
                 return true;
             }
         }
@@ -613,11 +612,11 @@ public abstract class AreaLoaderMode {
             this.teleportJumpDistance = tickDistance;
             this.teleportStableTicks = 0;
             Utils.setPressed(this.mc.options.keyUp, false);
-            ChatUtils.info("%s PAUSED due to teleportation. State saved at last safe position.", new Object[]{this.type});
+            ChatUtils.info("%s PAUSED due to teleportation. State saved at last safe position.", this.type);
             if (tickDistance < 5000.0) {
-                ChatUtils.info("Waiting for the position to stabilize, then auto-resuming from the saved position.", new Object[0]);
+                ChatUtils.info("Waiting for the position to stabilize, then auto-resuming from the saved position.");
             } else {
-                ChatUtils.info("Jump too large to auto-resume. Disable and re-enable the module to resume from saved position.", new Object[0]);
+                ChatUtils.info("Jump too large to auto-resume. Disable and re-enable the module to resume from saved position.");
             }
 
             return true;
@@ -638,7 +637,7 @@ public abstract class AreaLoaderMode {
                     this.resetDriftDetectors();
                     ChatUtils.info(
                         "Position stable again. Auto-resuming: navigating back to saved position X=%d Z=%d.",
-                        new Object[]{pd.currPos.getX(), pd.currPos.getZ()}
+                        pd.currPos.getX(), pd.currPos.getZ()
                     );
                 }
 
@@ -695,7 +694,7 @@ public abstract class AreaLoaderMode {
         AreaLoaderMode.PathingData pd = this.pathingData();
         pd.currPos = target;
         this.saveToJsonExact(pd);
-        ChatUtils.info("Saved recovery point at X=%d Z=%d. Navigating back to resume the path.", new Object[]{target.getX(), target.getZ()});
+        ChatUtils.info("Saved recovery point at X=%d Z=%d. Navigating back to resume the path.", target.getX(), target.getZ());
         this.recovering = true;
         this.recoveryTarget = target;
         this.clearLegTargets();
@@ -835,12 +834,12 @@ public abstract class AreaLoaderMode {
                     this.recoveryTarget = this.lastKnownGoodPosition;
                     ChatUtils.info(
                         "%s: Saved recovery point at X=%d Z=%d. Navigating back.",
-                        new Object[]{this.type, this.lastKnownGoodPosition.getX(), this.lastKnownGoodPosition.getZ()}
+                        this.type, this.lastKnownGoodPosition.getX(), this.lastKnownGoodPosition.getZ()
                     );
                 } else {
                     this.recoveryTarget = pd.currPos;
                     ChatUtils.info(
-                        "%s: Recovering to last saved position X=%d Z=%d", new Object[]{this.type, pd.currPos.getX(), pd.currPos.getZ()}
+                        "%s: Recovering to last saved position X=%d Z=%d", this.type, pd.currPos.getX(), pd.currPos.getZ()
                     );
                 }
 
@@ -875,7 +874,7 @@ public abstract class AreaLoaderMode {
 
                 this.lastKnownDimensionSuffix = suffix;
                 return suffix;
-            } catch (Exception var2) {
+            } catch (Exception ignored) {
                 return this.lastKnownDimensionSuffix != null ? this.lastKnownDimensionSuffix : null;
             }
         }
@@ -894,8 +893,8 @@ public abstract class AreaLoaderMode {
                     return this.getJsonFileForDimension(fileName, dimensionSuffix);
                 }
             }
-        } catch (Exception var3) {
-            var3.printStackTrace();
+        } catch (Exception fileError) {
+            fileError.printStackTrace();
             return null;
         }
     }
@@ -910,8 +909,8 @@ public abstract class AreaLoaderMode {
             File baseDir = new File(MeteorClient.FOLDER, "arealoader");
             File saveDir = new File(baseDir, saveName);
             return new File(saveDir, fileName + dimensionSuffix + ".json");
-        } catch (Exception var6) {
-            var6.printStackTrace();
+        } catch (Exception dirError) {
+            dirError.printStackTrace();
             return null;
         }
     }
@@ -954,7 +953,7 @@ public abstract class AreaLoaderMode {
     protected boolean writeState(AreaLoaderMode.PathingData pd) {
         File file = this.getJsonFile(this.saveFileName());
         if (file == null) {
-            ChatUtils.error("Cannot determine the save file: no dimension known (join a world first).", new Object[0]);
+            ChatUtils.error("Cannot determine the save file: no dimension known (join a world first).");
             return false;
         } else {
             return writeJson(file, pd);
@@ -965,13 +964,13 @@ public abstract class AreaLoaderMode {
         File file = this.getJsonFile(this.saveFileName());
         if (file != null && file.exists()) {
             try {
-                JsonObject var3;
+                JsonObject parsed;
                 try (Reader reader = new FileReader(file, StandardCharsets.UTF_8)) {
-                    var3 = (JsonObject)GSON.fromJson(reader, JsonObject.class);
+                    parsed = (JsonObject)GSON.fromJson(reader, JsonObject.class);
                 }
 
-                return var3;
-            } catch (Exception var7) {
+                return parsed;
+            } catch (Exception ignored) {
                 return null;
             }
         } else {
@@ -982,7 +981,7 @@ public abstract class AreaLoaderMode {
     protected static boolean writeJson(File file, Object data) {
         File dir = file.getParentFile();
         if (dir != null && !dir.exists() && !dir.mkdirs()) {
-            ChatUtils.error("Failed to create save directory: %s", new Object[]{dir.getAbsolutePath()});
+            ChatUtils.error("Failed to create save directory: %s", dir.getAbsolutePath());
             return false;
         } else {
             File tmp = new File(dir, file.getName() + ".tmp");
@@ -994,13 +993,13 @@ public abstract class AreaLoaderMode {
 
                 try {
                     Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-                } catch (IOException var8) {
+                } catch (IOException ignored) {
                     Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 }
 
                 return true;
-            } catch (Exception var10) {
-                ChatUtils.error("Failed to save %s: %s", new Object[]{file.getName(), var10.getMessage()});
+            } catch (Exception saveError) {
+                ChatUtils.error("Failed to save %s: %s", file.getName(), saveError.getMessage());
                 return false;
             }
         }

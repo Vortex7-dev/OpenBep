@@ -13,6 +13,7 @@ import bep.hax.config.BepConfig;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
+import bep.hax.util.AimLook;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.InventoryManager;
 import bep.hax.util.Lang;
@@ -535,7 +536,7 @@ public class StashMover extends Module {
         try {
             Class.forName("baritone.api.BaritoneAPI");
             return true;
-        } catch (Throwable var1) {
+        } catch (Throwable ignored) {
             return false;
         }
     }
@@ -550,7 +551,7 @@ public class StashMover extends Module {
         this.openTarget = null;
         this.openedMenu = null;
         if (!BARITONE_PRESENT) {
-            this.error("Baritone is required for StashMover. Install Baritone and try again.", new Object[0]);
+            this.error("Baritone is required for StashMover. Install Baritone and try again.");
             this.toggle();
         } else {
             this.lockBaritoneInventory();
@@ -606,25 +607,25 @@ public class StashMover extends Module {
 
             this.rejoinActivation = false;
             String prefix = (String)Config.get().prefix.get();
-            this.info("StashMover activated", new Object[0]);
+            this.info("StashMover activated");
             if (inputAreaPos1 != null && inputAreaPos2 != null) {
-                this.info("\u00a7aInput area set with \u00a7f%s\u00a7a containers", new Object[]{inputContainers.size()});
+                this.info("\u00a7aInput area set with \u00a7f%s\u00a7a containers", inputContainers.size());
             } else {
-                this.info("\u00a77Use \u00a7f%ssetinput \u00a77to select input area", new Object[]{prefix});
+                this.info("\u00a77Use \u00a7f%ssetinput \u00a77to select input area", prefix);
             }
 
             if (outputAreaPos1 != null && outputAreaPos2 != null) {
-                this.info("\u00a7bOutput area set with \u00a7f%s\u00a7b containers", new Object[]{outputContainers.size()});
+                this.info("\u00a7bOutput area set with \u00a7f%s\u00a7b containers", outputContainers.size());
             } else {
-                this.info("\u00a77Use \u00a7f%ssetoutput \u00a77to select output area", new Object[]{prefix});
+                this.info("\u00a77Use \u00a7f%ssetoutput \u00a77to select output area", prefix);
             }
 
             if (this.hasValidAreas()) {
-                this.info("\u00a7eStarting automated transfer process...", new Object[0]);
+                this.info("\u00a7eStarting automated transfer process...");
                 this.currentState = StashMover.ProcessState.CHECKING_LOCATION;
                 this.stateTimer = 0;
             } else {
-                this.info("\u00a7cConfigure both input and output areas to start", new Object[0]);
+                this.info("\u00a7cConfigure both input and output areas to start");
                 this.currentState = StashMover.ProcessState.IDLE;
                 this.stateTimer = 20;
             }
@@ -650,7 +651,7 @@ public class StashMover extends Module {
 
         this.currentState = StashMover.ProcessState.IDLE;
         this.containerCloser.request();
-        this.info("StashMover deactivated", new Object[0]);
+        this.info("StashMover deactivated");
     }
 
     @EventHandler
@@ -686,36 +687,36 @@ public class StashMover extends Module {
             case INPUT_FIRST:
                 selectionPos1 = pos;
                 selectionMode = StashMover.SelectionMode.INPUT_SECOND;
-                this.info("\u00a7aInput area first corner set", new Object[0]);
-                this.info("\u00a7eLeft-click another block to set the second corner", new Object[0]);
+                this.info("\u00a7aInput area first corner set");
+                this.info("\u00a7eLeft-click another block to set the second corner");
                 break;
             case INPUT_SECOND:
                 if (pos.equals(selectionPos1)) {
-                    this.warning("Second corner must be different from the first!", new Object[0]);
+                    this.warning("Second corner must be different from the first!");
                     return;
                 }
 
                 this.setInputArea(selectionPos1, pos);
                 selectionMode = StashMover.SelectionMode.NONE;
                 selectionPos1 = null;
-                this.info("\u00a7aInput area selection complete!", new Object[0]);
+                this.info("\u00a7aInput area selection complete!");
                 break;
             case OUTPUT_FIRST:
                 selectionPos1 = pos;
                 selectionMode = StashMover.SelectionMode.OUTPUT_SECOND;
-                this.info("\u00a7bOutput area first corner set", new Object[0]);
-                this.info("\u00a7eLeft-click another block to set the second corner", new Object[0]);
+                this.info("\u00a7bOutput area first corner set");
+                this.info("\u00a7eLeft-click another block to set the second corner");
                 break;
             case OUTPUT_SECOND:
                 if (pos.equals(selectionPos1)) {
-                    this.warning("Second corner must be different from the first!", new Object[0]);
+                    this.warning("Second corner must be different from the first!");
                     return;
                 }
 
                 this.setOutputArea(selectionPos1, pos);
                 selectionMode = StashMover.SelectionMode.NONE;
                 selectionPos1 = null;
-                this.info("\u00a7bOutput area selection complete!", new Object[0]);
+                this.info("\u00a7bOutput area selection complete!");
         }
     }
 
@@ -727,7 +728,7 @@ public class StashMover extends Module {
                     Settings baritoneSettings = BaritoneAPI.getSettings();
                     if (this.baritoneInventoryLock
                         .reassert(() -> (Boolean)baritoneSettings.allowInventory.value, v -> baritoneSettings.allowInventory.value = v)) {
-                        this.warning("Baritone allowInventory was turned on while StashMover runs; it stays off until StashMover stops.", new Object[0]);
+                        this.warning("Baritone allowInventory was turned on while StashMover runs; it stays off until StashMover stops.");
                     }
 
                     if (this.containerCloser.menu == null) {
@@ -842,7 +843,7 @@ public class StashMover extends Module {
 
     private void handleCurrentState() {
         if (BepSettings.debug() && this.currentState != this.lastDebugState) {
-            this.info("State: " + this.currentState + " (timer: " + this.stateTimer + ")", new Object[0]);
+            this.info("State: " + this.currentState + " (timer: " + this.stateTimer + ")");
             this.lastDebugState = this.currentState;
         }
 
@@ -930,19 +931,19 @@ public class StashMover extends Module {
     public void startInputSelection() {
         selectionMode = StashMover.SelectionMode.INPUT_FIRST;
         selectionPos1 = null;
-        this.info("\u00a7aInput area selection started - \u00a7fLeft-click \u00a7afirst corner block", new Object[0]);
+        this.info("\u00a7aInput area selection started - \u00a7fLeft-click \u00a7afirst corner block");
     }
 
     public void startOutputSelection() {
         selectionMode = StashMover.SelectionMode.OUTPUT_FIRST;
         selectionPos1 = null;
-        this.info("\u00a7bOutput area selection started - \u00a7fLeft-click \u00a7bfirst corner block", new Object[0]);
+        this.info("\u00a7bOutput area selection started - \u00a7fLeft-click \u00a7bfirst corner block");
     }
 
     public void cancelSelection() {
         selectionMode = StashMover.SelectionMode.NONE;
         selectionPos1 = null;
-        this.info("\u00a7cSelection cancelled", new Object[0]);
+        this.info("\u00a7cSelection cancelled");
     }
 
     public void setInputArea(BlockPos pos1, BlockPos pos2) {
@@ -957,7 +958,7 @@ public class StashMover extends Module {
             Math.max(pos1.getZ(), pos2.getZ())
         );
         this.detectContainersInArea(inputAreaPos1, inputAreaPos2, true);
-        this.info("\u00a7aInput area set with \u00a7f%s \u00a7acontainers", new Object[]{inputContainers.size()});
+        this.info("\u00a7aInput area set with \u00a7f%s \u00a7acontainers", inputContainers.size());
     }
 
     public void setOutputArea(BlockPos pos1, BlockPos pos2) {
@@ -972,7 +973,7 @@ public class StashMover extends Module {
             Math.max(pos1.getZ(), pos2.getZ())
         );
         this.detectContainersInArea(outputAreaPos1, outputAreaPos2, false);
-        this.info("\u00a7bOutput area set with \u00a7f%s \u00a7bcontainers", new Object[]{outputContainers.size()});
+        this.info("\u00a7bOutput area set with \u00a7f%s \u00a7bcontainers", outputContainers.size());
     }
 
     private void detectContainersInArea(BlockPos pos1, BlockPos pos2, boolean isInput) {
@@ -1093,37 +1094,37 @@ public class StashMover extends Module {
             this.enderChestEmptied = false;
             this.ecFreeSlots = -1;
             this.detectContainersInArea(inputAreaPos1, inputAreaPos2, true, true);
-            this.info("Found %s input containers", new Object[]{inputContainers.size()});
+            this.info("Found %s input containers", inputContainers.size());
             if (this.goBackMethod.get() == StashMover.TransportMethod.PEARL) {
-                this.info("Near input area, ensuring the input stasis is armed first", new Object[0]);
+                this.info("Near input area, ensuring the input stasis is armed first");
                 this.currentState = StashMover.ProcessState.RESET_PEARL_PICKUP;
                 this.hasThrownPearl = false;
                 this.hasPlacedShulker = false;
                 this.isGoingToInput = true;
             } else {
-                this.info("Near input area, starting input process", new Object[0]);
+                this.info("Near input area, starting input process");
                 this.currentState = StashMover.ProcessState.INPUT_PROCESS;
                 this.stateTimer = 0;
             }
         } else if (this.isNearOutputArea()) {
             this.detectContainersInArea(outputAreaPos1, outputAreaPos2, false, true);
-            this.info("Found %s output containers", new Object[]{outputContainers.size()});
+            this.info("Found %s output containers", outputContainers.size());
             if (this.forwardMethod.get() == StashMover.TransportMethod.PEARL) {
-                this.info("Near output area, resetting pearl first", new Object[0]);
+                this.info("Near output area, resetting pearl first");
                 this.currentState = StashMover.ProcessState.RESET_PEARL_PICKUP;
                 this.hasThrownPearl = false;
                 this.hasPlacedShulker = false;
                 this.isGoingToInput = false;
             } else {
-                this.info("Near output area, resuming deposit", new Object[0]);
+                this.info("Near output area, resuming deposit");
                 this.currentState = StashMover.ProcessState.OUTPUT_PROCESS;
                 this.stateTimer = 10;
             }
         } else {
-            this.warning("Not near any configured area! Will retry in 5 seconds...", new Object[0]);
+            this.warning("Not near any configured area! Will retry in 5 seconds...");
             if (BepSettings.debug()) {
-                this.warning("Input area not set", new Object[0]);
-                this.warning("Output area not set", new Object[0]);
+                this.warning("Input area not set");
+                this.warning("Output area not set");
             }
 
             this.currentState = StashMover.ProcessState.IDLE;
@@ -1136,10 +1137,10 @@ public class StashMover extends Module {
             this.killFerryDecideInput();
         } else if (this.isInventoryFull()) {
             if ((Boolean)this.fillEnderChest.get() && !this.isEnderChestFull()) {
-                this.info("Inventory full, checking enderchest...", new Object[0]);
+                this.info("Inventory full, checking enderchest...");
                 this.findOrPlaceEnderChest();
             } else {
-                this.info("Inventory full and enderchest not available/full, travelling to output", new Object[0]);
+                this.info("Inventory full and enderchest not available/full, travelling to output");
                 this.startForwardTransport();
             }
         } else {
@@ -1154,26 +1155,26 @@ public class StashMover extends Module {
             .orElse(null);
         if (this.currentContainer == null) {
             if (!this.hasItemsToTransfer() && (!this.useEnderChest() || !this.hasItemsInEnderChest())) {
-                this.info("No containers with items found, rescanning...", new Object[0]);
+                this.info("No containers with items found, rescanning...");
                 this.detectContainersInArea(inputAreaPos1, inputAreaPos2, true);
                 this.currentContainer = inputContainers.stream()
                     .filter(c -> !c.isEmpty && !c.skipped)
                     .min(Comparator.comparingDouble(c -> this.mc.player.getPos().distanceTo(Vec3d.ofCenter(c.pos))))
                     .orElse(null);
                 if (this.currentContainer != null) {
-                    this.info("Found container after rescan", new Object[0]);
+                    this.info("Found container after rescan");
                     this.moveToContainer(this.currentContainer);
                 } else {
-                    this.info("No containers found, waiting 5 seconds...", new Object[0]);
+                    this.info("No containers found, waiting 5 seconds...");
                     this.currentState = StashMover.ProcessState.IDLE;
                     this.stateTimer = 100;
                 }
             } else {
-                this.info("All input containers processed, travelling to output!", new Object[0]);
+                this.info("All input containers processed, travelling to output!");
                 this.startForwardTransport();
             }
         } else {
-            this.info("Moving to container", new Object[0]);
+            this.info("Moving to container");
             this.moveToContainer(this.currentContainer);
         }
     }
@@ -1204,7 +1205,7 @@ public class StashMover extends Module {
                 this.moveTimeoutTicks = distance > 20.0 ? 200 : (distance > 10.0 ? 120 : 80);
                 this.pathGraceTicks = 10;
                 this.stateTimer = 0;
-                this.info("Moving to container (distance: %sm)", new Object[]{String.format("%.1f", distance)});
+                this.info("Moving to container (distance: %sm)", String.format("%.1f", distance));
             }
         }
     }
@@ -1301,7 +1302,7 @@ public class StashMover extends Module {
                 this.alignTicks = 0;
                 this.currentState = StashMover.ProcessState.OPENING_CONTAINER;
                 this.stateTimer = 0;
-                this.info("Reached container, opening...", new Object[0]);
+                this.info("Reached container, opening...");
             } else if (this.pathGraceTicks > 0) {
                 this.pathGraceTicks--;
             } else if (!this.isCalculatingPath()) {
@@ -1311,7 +1312,7 @@ public class StashMover extends Module {
                         if (++this.repathAttempts > (Integer)this.maxRetries.get()) {
                             this.skipCurrentContainer("path timeout");
                         } else {
-                            this.warning("Movement timeout, re-pathing (%s/%s)", new Object[]{this.repathAttempts, this.maxRetries.get()});
+                            this.warning("Movement timeout, re-pathing (%s/%s)", this.repathAttempts, this.maxRetries.get());
                             this.moveToContainer(this.currentContainer);
                         }
                     }
@@ -1320,7 +1321,7 @@ public class StashMover extends Module {
                     if (stalled) {
                         if (this.goalTier < 2) {
                             this.goalTier++;
-                            this.warning("Goal unreachable from here, loosening goal (tier %s)", new Object[]{this.goalTier});
+                            this.warning("Goal unreachable from here, loosening goal (tier %s)", this.goalTier);
                             this.moveToContainer(this.currentContainer);
                         } else if (!this.tryLastResortOpen(hit, eyePos)) {
                             this.skipCurrentContainer("unreachable by Baritone");
@@ -1330,7 +1331,7 @@ public class StashMover extends Module {
                             this.skipCurrentContainer("unreachable by Baritone");
                         }
                     } else {
-                        this.warning("Path stopped short, re-pathing (%s/%s)", new Object[]{this.repathAttempts, this.maxRetries.get()});
+                        this.warning("Path stopped short, re-pathing (%s/%s)", this.repathAttempts, this.maxRetries.get());
                         this.cancelBaritone();
                         this.goalTier = 0;
                         this.moveToContainer(this.currentContainer);
@@ -1353,10 +1354,10 @@ public class StashMover extends Module {
             if (hit != null && !(eyePos.distanceTo(hit.getPos()) > this.openReach())) {
                 if (!this.lookAtReal(hit.getPos())) {
                     this.alignTicks = 0;
-                } else if (!this.lookingAt(hit)) {
+                } else if (!AimLook.lookingAt(this.mc.player, this.mc.world, hit)) {
                     this.alignTicks = 0;
                 } else if (this.alignTicks++ >= 1) {
-                    this.info("Opening container (attempt %s)", new Object[]{this.containerOpenFailures + 1});
+                    this.info("Opening container (attempt %s)", this.containerOpenFailures + 1);
                     this.openTarget = hit.getBlockPos().toImmutable();
                     this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, hit);
                     this.mc.player.swingHand(Hand.MAIN_HAND);
@@ -1408,7 +1409,7 @@ public class StashMover extends Module {
 
     private boolean tryLastResortOpen(BlockHitResult hit, Vec3d eyePos) {
         if (hit != null && !(eyePos.distanceTo(hit.getPos()) > this.effectiveContainerReach())) {
-            this.warning("Could not path closer, opening from current position", new Object[0]);
+            this.warning("Could not path closer, opening from current position");
             this.cancelBaritone();
             this.alignTicks = 0;
             this.currentState = StashMover.ProcessState.OPENING_CONTAINER;
@@ -1473,7 +1474,7 @@ public class StashMover extends Module {
             this.currentContainer.totalSlots = menu.getRows() * 9;
             this.onContainerOpened();
         } else if (this.closeContainer()) {
-            this.warning("The menu that opened does not match the container, closing it", new Object[0]);
+            this.warning("The menu that opened does not match the container, closing it");
             if (this.currentContainer == null) {
                 this.currentState = this.isNearOutputArea() ? StashMover.ProcessState.OUTPUT_PROCESS : StashMover.ProcessState.INPUT_PROCESS;
             } else if (++this.containerOpenFailures >= (Integer)this.maxRetries.get()) {
@@ -1493,14 +1494,14 @@ public class StashMover extends Module {
         this.movingToContainer = null;
         this.currentState = StashMover.ProcessState.TRANSFERRING_ITEMS;
         this.stateTimer = (Integer)this.transferDelay.get();
-        this.info("Container opened successfully!", new Object[0]);
+        this.info("Container opened successfully!");
     }
 
     private void skipCurrentContainer(String reason) {
         this.cancelBaritone();
         this.stopAllMovement();
         if (this.currentContainer != null) {
-            this.warning("Skipping container at %s (%s)", new Object[]{this.currentContainer.pos.toShortString(), Lang.tr(reason)});
+            this.warning("Skipping container at %s (%s)", this.currentContainer.pos.toShortString(), Lang.tr(reason));
             this.currentContainer.skipped = true;
         }
 
@@ -1555,7 +1556,7 @@ public class StashMover extends Module {
                 BlockPos hp = clip.getBlockPos();
                 return !hp.equals(target) && !hp.equals(this.getOtherHalf(target)) ? null : clip;
             } else {
-                return new BlockHitResult(aim, this.nearestFace(target, aim), target, false);
+                return new BlockHitResult(aim, AimLook.nearestFace(target, aim), target, false);
             }
         }
     }
@@ -1580,59 +1581,13 @@ public class StashMover extends Module {
         }
     }
 
-    private Direction nearestFace(BlockPos pos, Vec3d point) {
-        double dx = point.x - (pos.getX() + 0.5);
-        double dy = point.y - (pos.getY() + 0.5);
-        double dz = point.z - (pos.getZ() + 0.5);
-        double ax = Math.abs(dx);
-        double ay = Math.abs(dy);
-        double az = Math.abs(dz);
-        if (ax >= ay && ax >= az) {
-            return dx > 0.0 ? Direction.EAST : Direction.WEST;
-        } else if (az >= ay) {
-            return dz > 0.0 ? Direction.SOUTH : Direction.NORTH;
-        } else {
-            return dy > 0.0 ? Direction.UP : Direction.DOWN;
-        }
-    }
-
     private static double clamp(double v, double min, double max) {
         return v < min ? min : (v > max ? max : v);
     }
 
-    private boolean lookingAt(BlockHitResult hit) {
-        Vec3d eye = this.mc.player.getEyePos();
-        Vec3d end = eye.add(
-            RotationUtils.getRotationVector(this.mc.player.getPitch(), this.mc.player.getYaw())
-                .multiply(this.mc.player.getBlockInteractionRange())
-        );
-        BlockHitResult look = this.mc
-            .world
-            .raycast(new RaycastContext(eye, end, ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
-        return look.getType() == Type.BLOCK && look.getBlockPos().equals(hit.getBlockPos());
-    }
-
     private boolean lookAtReal(Vec3d point) {
         float[] rot = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), point);
-        return this.turnTowardsReal(rot[0], rot[1]);
-    }
-
-    private boolean turnTowardsReal(float targetYaw, float targetPitch) {
-        float maxStep = (float)BepConfig.getRotationTurnSpeed();
-        if (maxStep <= 0.0F) {
-            maxStep = 45.0F;
-        }
-
-        float curYaw = this.mc.player.getYaw();
-        float curPitch = this.mc.player.getPitch();
-        float dYaw = MathHelper.wrapDegrees(targetYaw - curYaw);
-        float dPitch = targetPitch - curPitch;
-        float newYaw = curYaw + MathHelper.clamp(dYaw, -maxStep, maxStep);
-        float newPitch = MathHelper.clamp(curPitch + MathHelper.clamp(dPitch, -maxStep, maxStep), -90.0F, 90.0F);
-        this.mc.player.setYaw(newYaw);
-        this.mc.player.setPitch(newPitch);
-        this.mc.player.setHeadYaw(newYaw);
-        return Math.abs(dYaw) <= 3.0F && Math.abs(dPitch) <= 3.0F;
+        return AimLook.turnTowardsReal(this.mc.player, rot[0], rot[1]);
     }
 
     private void lookAtBlockReal(BlockPos pos) {
@@ -1653,7 +1608,7 @@ public class StashMover extends Module {
                 BlockPos hp = clip.getBlockPos();
                 return hp.equals(pos) ? clip : null;
             } else {
-                return new BlockHitResult(aim, this.nearestFace(pos, aim), pos, false);
+                return new BlockHitResult(aim, AimLook.nearestFace(pos, aim), pos, false);
             }
         }
     }
@@ -1672,7 +1627,7 @@ public class StashMover extends Module {
                 if (this.containerOpenFailures >= (Integer)this.maxRetries.get()) {
                     this.skipCurrentContainer(Lang.f("did not open after %s attempts", this.containerOpenFailures));
                 } else {
-                    this.info("Container didn't open, retrying (%s/%s)", new Object[]{this.containerOpenFailures, this.maxRetries.get()});
+                    this.info("Container didn't open, retrying (%s/%s)", this.containerOpenFailures, this.maxRetries.get());
                     this.alignTicks = 0;
                     this.currentState = StashMover.ProcessState.OPENING_CONTAINER;
                     this.stateTimer = 0;
@@ -1723,7 +1678,7 @@ public class StashMover extends Module {
             return false;
         } else if (!this.mc.player.currentScreenHandler.getCursorStack().isEmpty()) {
             if (!this.containerCursorWarned) {
-                this.warning("Finish moving the cursor item before StashMover can continue.", new Object[0]);
+                this.warning("Finish moving the cursor item before StashMover can continue.");
             }
 
             this.containerCursorWarned = true;
@@ -1811,12 +1766,12 @@ public class StashMover extends Module {
                 }
 
                 if (inventoryHasSpace) {
-                    this.warning("Container window closed unexpectedly! Reopening...", new Object[0]);
+                    this.warning("Container window closed unexpectedly! Reopening...");
                     this.currentState = StashMover.ProcessState.OPENING_CONTAINER;
                     this.stateTimer = 5;
                     this.containerOpenFailures++;
                     if (this.containerOpenFailures > 3) {
-                        this.warning("Failed to reopen container multiple times, skipping", new Object[0]);
+                        this.warning("Failed to reopen container multiple times, skipping");
                         this.currentContainer = null;
                         this.containerOpenFailures = 0;
                         this.currentState = StashMover.ProcessState.INPUT_PROCESS;
@@ -1887,7 +1842,7 @@ public class StashMover extends Module {
 
                         if (containerActuallyEmpty) {
                             this.currentContainer.isEmpty = true;
-                            this.info("Container is now empty", new Object[0]);
+                            this.info("Container is now empty");
                         }
 
                         this.currentState = StashMover.ProcessState.CLOSING_CONTAINER;
@@ -1913,7 +1868,7 @@ public class StashMover extends Module {
                                 return;
                             }
 
-                            this.info("Dropped non-shulker at output: %s", new Object[]{name});
+                            this.info("Dropped non-shulker at output: %s", name);
                             this.stateTimer = 5;
                             return;
                         }
@@ -1934,7 +1889,7 @@ public class StashMover extends Module {
                                 return;
                             }
 
-                            this.info("Dropped non-shulker: %s", new Object[]{name});
+                            this.info("Dropped non-shulker: %s", name);
                             this.stateTimer = 5;
                             foundNonShulker = true;
                             if (this.currentContainer != null && !this.currentContainer.isEmpty) {
@@ -1948,7 +1903,7 @@ public class StashMover extends Module {
                     }
 
                     if (!foundNonShulker) {
-                        this.info("No non-shulker items to drop", new Object[0]);
+                        this.info("No non-shulker items to drop");
                     }
                 }
 
@@ -1965,12 +1920,12 @@ public class StashMover extends Module {
                 }
 
                 if (this.isInventoryFull()) {
-                    this.info("Inventory full", new Object[0]);
+                    this.info("Inventory full");
                     if ((Boolean)this.fillEnderChest.get() && !this.isEnderChestFull()) {
-                        this.info("Checking enderchest...", new Object[0]);
+                        this.info("Checking enderchest...");
                         this.findOrPlaceEnderChest();
                     } else {
-                        this.info("Inventory and enderchest full, travelling to output", new Object[0]);
+                        this.info("Inventory and enderchest full, travelling to output");
                         this.currentContainer = null;
                         this.startForwardTransport();
                     }
@@ -2005,7 +1960,7 @@ public class StashMover extends Module {
                 if (aim != null && !(eyePos.distanceTo(aim) > this.openReach())) {
                     boolean aligned = this.lookAtReal(aim);
                     if (this.breakingStarted || aligned) {
-                        Direction face = this.nearestFace(pos, eyePos);
+                        Direction face = AimLook.nearestFace(pos, eyePos);
                         if (!this.breakingStarted) {
                             this.mc.interactionManager.attackBlock(pos, face);
                             this.breakingStarted = true;
@@ -2016,7 +1971,7 @@ public class StashMover extends Module {
                         this.mc.player.swingHand(Hand.MAIN_HAND);
                     }
                 } else {
-                    this.warning("No clean angle to break container, skipping", new Object[0]);
+                    this.warning("No clean angle to break container, skipping");
                     this.mc.interactionManager.cancelBlockBreaking();
                     this.breakingStarted = false;
                     this.currentContainer = null;
@@ -2058,7 +2013,7 @@ public class StashMover extends Module {
         if (this.mc.player.currentScreenHandler != this.mc.player.playerScreenHandler) {
             if (this.acceptOpenedMenu(this.liveEnderChestSlots(this.openTarget)) == null) {
                 if (this.closeContainer()) {
-                    this.warning("The menu that opened is not the ender chest, closing it", new Object[0]);
+                    this.warning("The menu that opened is not the ender chest, closing it");
                     this.alignTicks = 0;
                     this.openWaitTicks = 0;
                 }
@@ -2105,13 +2060,13 @@ public class StashMover extends Module {
             if (this.closeEnoughToOpen(hit, this.ecStandTargets, this.ecOpenFailures)) {
                 this.cancelBaritone();
                 this.mc.options.sneakKey.setPressed(false);
-                if (!this.lookAtReal(hit.getPos()) || !this.lookingAt(hit)) {
+                if (!this.lookAtReal(hit.getPos()) || !AimLook.lookingAt(this.mc.player, this.mc.world, hit)) {
                     this.alignTicks = 0;
                     if (++this.ecApproachTicks > BepSettings.navTimeout()) {
                         this.failEnderChest("could not aim at the ender chest");
                     }
                 } else if (this.alignTicks++ >= 1) {
-                    this.info("Opening enderchest (attempt %s)", new Object[]{this.ecOpenFailures + 1});
+                    this.info("Opening enderchest (attempt %s)", this.ecOpenFailures + 1);
                     this.openTarget = this.enderChestPos;
                     this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, hit);
                     this.mc.player.swingHand(Hand.MAIN_HAND);
@@ -2141,7 +2096,7 @@ public class StashMover extends Module {
                     }
 
                     this.pathStartPos = this.mc.player.getBlockPos();
-                    this.info("Moving to enderchest (%s/%s)", new Object[]{this.ecRepathAttempts, this.maxRetries.get()});
+                    this.info("Moving to enderchest (%s/%s)", this.ecRepathAttempts, this.maxRetries.get());
                     this.pathGraceTicks = 10;
                 }
             }
@@ -2164,11 +2119,11 @@ public class StashMover extends Module {
             if (this.killBasedForward()) {
                 this.error(
                     "Could not use the input ender chest (%s). Stopping to avoid losing items on the kill \u2014 place a reachable ender chest at the input area.",
-                    new Object[]{Lang.tr(reason)}
+                    Lang.tr(reason)
                 );
                 this.toggle();
             } else {
-                this.warning("Skipping ender chest (%s), continuing without it", new Object[]{Lang.tr(reason)});
+                this.warning("Skipping ender chest (%s), continuing without it", Lang.tr(reason));
                 this.enderChestFull = true;
                 this.currentContainer = null;
                 if (this.isInventoryFull()) {
@@ -2179,13 +2134,13 @@ public class StashMover extends Module {
             }
         } else {
             if (!this.enderChestHasItems && !this.killBasedForward()) {
-                this.warning("Skipping output ender chest (%s)", new Object[]{Lang.tr(reason)});
+                this.warning("Skipping output ender chest (%s)", Lang.tr(reason));
                 this.enderChestEmptied = true;
                 this.currentState = StashMover.ProcessState.OUTPUT_PROCESS;
             } else {
                 this.error(
                     "Could not open the output ender chest (%s). Stopping so ender-chest cargo isn't abandoned \u2014 place a reachable ender chest at the output area.",
-                    new Object[]{Lang.tr(reason)}
+                    Lang.tr(reason)
                 );
                 this.toggle();
             }
@@ -2210,7 +2165,7 @@ public class StashMover extends Module {
                 if (!enderChestHasSpace) {
                     this.enderChestFull = true;
                     this.ecFreeSlots = 0;
-                    this.info("Enderchest is full", new Object[0]);
+                    this.info("Enderchest is full");
                     if (this.closeContainer()) {
                         this.stateTimer = BepSettings.containerCloseDelay();
                         this.checkNextStepAfterEnderChest();
@@ -2303,7 +2258,7 @@ public class StashMover extends Module {
             this.killFerryDecideInput();
         } else {
             if (this.isInventoryFull() && this.enderChestFull) {
-                this.info("Both inventory and enderchest are full, travelling to output", new Object[0]);
+                this.info("Both inventory and enderchest are full, travelling to output");
                 this.startForwardTransport();
             } else {
                 this.currentState = StashMover.ProcessState.INPUT_PROCESS;
@@ -2327,7 +2282,7 @@ public class StashMover extends Module {
                 }
 
                 if (!inventoryHasSpace) {
-                    this.info("Inventory full, closing enderchest to deposit items", new Object[0]);
+                    this.info("Inventory full, closing enderchest to deposit items");
                     if (this.closeContainer()) {
                         this.currentState = StashMover.ProcessState.OUTPUT_PROCESS;
                     }
@@ -2346,7 +2301,7 @@ public class StashMover extends Module {
                         this.enderChestEmptied = true;
                         this.enderChestFull = false;
                         this.ecFreeSlots = 27;
-                        this.info("Enderchest is empty, all items transferred", new Object[0]);
+                        this.info("Enderchest is empty, all items transferred");
                         if (this.closeContainer()) {
                             this.stateTimer = BepSettings.containerCloseDelay();
                             this.currentState = StashMover.ProcessState.OUTPUT_PROCESS;
@@ -2372,7 +2327,7 @@ public class StashMover extends Module {
 
                         if (moved <= 0) {
                             if (inventoryHasSpace && (Boolean)this.onlyShulkers.get()) {
-                                this.info("Only non-shulkers left in enderchest", new Object[0]);
+                                this.info("Only non-shulkers left in enderchest");
                                 this.enderChestHasItems = false;
                                 this.enderChestEmptied = true;
                                 if (!this.closeContainer()) {
@@ -2381,7 +2336,7 @@ public class StashMover extends Module {
 
                                 this.currentState = StashMover.ProcessState.OUTPUT_PROCESS;
                             } else {
-                                this.info("Inventory full, depositing items first", new Object[0]);
+                                this.info("Inventory full, depositing items first");
                                 if (!this.closeContainer()) {
                                     return;
                                 }
@@ -2415,7 +2370,7 @@ public class StashMover extends Module {
                 }
 
                 this.arrivalSettleTicks = 0;
-                this.info("Successfully pearl loaded to output area!", new Object[0]);
+                this.info("Successfully pearl loaded to output area!");
                 this.waitingForPearl = false;
                 this.currentState = StashMover.ProcessState.RESET_PEARL_PICKUP;
                 this.hasThrownPearl = false;
@@ -2425,7 +2380,7 @@ public class StashMover extends Module {
             }
 
             if (!this.isNearInputArea()) {
-                this.warning("Teleported but not to output area, retrying...", new Object[0]);
+                this.warning("Teleported but not to output area, retrying...");
                 this.waitingForPearl = false;
                 this.currentState = StashMover.ProcessState.LOADING_PEARL;
                 return;
@@ -2435,11 +2390,11 @@ public class StashMover extends Module {
         if (System.currentTimeMillis() - this.lastPearlMessageTime > (Integer)this.pearlTimeout.get() * 1000) {
             if (this.pearlRetryCount < (Integer)this.maxRetries.get()) {
                 this.pearlRetryCount++;
-                this.info("Pearl loading timeout, retrying (attempt %s/%s)", new Object[]{this.pearlRetryCount, this.maxRetries.get()});
+                this.info("Pearl loading timeout, retrying (attempt %s/%s)", this.pearlRetryCount, this.maxRetries.get());
                 this.sendPearlCommand();
                 this.lastPearlMessageTime = System.currentTimeMillis();
             } else {
-                this.error("Pearl loading failed after %s retries! Stopping.", new Object[]{this.maxRetries.get()});
+                this.error("Pearl loading failed after %s retries! Stopping.", this.maxRetries.get());
                 this.waitingForPearl = false;
                 this.toggle();
             }
@@ -2450,7 +2405,7 @@ public class StashMover extends Module {
         String randomSuffix = this.generateRandomString(8);
         String command = String.format("/msg %s %s %s", this.pearlPlayerName.get(), this.pearlCommand.get(), randomSuffix);
         ChatUtils.sendPlayerMsg(command);
-        this.info("Sent pearl command: %s", new Object[]{command});
+        this.info("Sent pearl command: %s", command);
     }
 
     private void handleResetPearlPickup() {
@@ -2465,10 +2420,10 @@ public class StashMover extends Module {
         }
 
         if (this.isUnsetPos(pickupPos) || this.isUnsetPos(throwPos)) {
-            this.error("Pearl reset positions for the %s side are not configured! Stopping.", new Object[]{this.isGoingToInput ? "input" : "output"});
+            this.error("Pearl reset positions for the %s side are not configured! Stopping.", this.isGoingToInput ? "input" : "output");
             this.toggle();
         } else if (!this.hasPlacedShulker && !this.hasThrownPearl && this.isStasisArmed(throwPos)) {
-            this.info("Stasis already armed (pearl at throw position), skipping reset", new Object[0]);
+            this.info("Stasis already armed (pearl at throw position), skipping reset");
             this.resumeAfterPearlReset();
         } else {
             double distance = this.mc.player.getPos().distanceTo(Vec3d.ofCenter(pickupPos));
@@ -2541,7 +2496,7 @@ public class StashMover extends Module {
                                     return;
                                 }
 
-                                this.info("Moved pearl from slot 0 temporarily", new Object[0]);
+                                this.info("Moved pearl from slot 0 temporarily");
                                 this.stateTimer = BepSettings.containerClickDelay();
                                 break;
                             }
@@ -2578,7 +2533,7 @@ public class StashMover extends Module {
 
                         this.placeShulkerStep = 3;
                     } else {
-                        this.info("No shulker in slot 0, continuing without offhand shulker", new Object[0]);
+                        this.info("No shulker in slot 0, continuing without offhand shulker");
                         this.hasPlacedShulker = true;
                         this.stateTimer = 5;
                     }
@@ -2589,7 +2544,7 @@ public class StashMover extends Module {
                     }
 
                     this.hasPlacedShulker = true;
-                    this.info("Placed shulker in offhand, now walking to pressure plate", new Object[0]);
+                    this.info("Placed shulker in offhand, now walking to pressure plate");
                     BlockPos pickupPos = this.isGoingToInput ? (BlockPos)this.inputPearlPickupPos.get() : (BlockPos)this.outputPearlPickupPos.get();
                     GoalBlock goal = new GoalBlock(pickupPos);
                     BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(goal);
@@ -2598,7 +2553,7 @@ public class StashMover extends Module {
         } else {
             FindItemResult pearl = InvUtils.find(new Item[]{Items.ENDER_PEARL});
             if (pearl.found()) {
-                this.info("Pearl picked up, moving to throw location", new Object[0]);
+                this.info("Pearl picked up, moving to throw location");
                 this.approachHandoffs = 0;
                 this.currentState = StashMover.ProcessState.RESET_PEARL_APPROACH;
                 this.stateTimer = 5;
@@ -2610,7 +2565,7 @@ public class StashMover extends Module {
 
                     this.error(
                         "No pearl appeared at the %s pickup position \u2014 check the pearl supply/dispenser. Stopping.",
-                        new Object[]{this.isGoingToInput ? "input" : "output"}
+                        this.isGoingToInput ? "input" : "output"
                     );
                     if (!this.restoreOffhandItem()) {
                         return;
@@ -2645,7 +2600,7 @@ public class StashMover extends Module {
             this.cancelBaritone();
             this.lastBaritoneGoal = null;
             this.safeRetreatPos = this.mc.player.getBlockPos();
-            this.info("Starting precise positioning from adjacent block - stored safe retreat position", new Object[0]);
+            this.info("Starting precise positioning from adjacent block - stored safe retreat position");
             this.prepareApproachTicks = 0;
             this.currentState = StashMover.ProcessState.RESET_PEARL_PREPARE;
             this.stateTimer = 5;
@@ -2663,7 +2618,7 @@ public class StashMover extends Module {
                 if (adjacentState.isAir() && belowState.isSolidBlock(this.mc.world, adjacent.down())) {
                     goalPos = adjacent;
                     this.safeRetreatPos = adjacent;
-                    this.info("Found safe approach position from %s side", new Object[]{dir});
+                    this.info("Found safe approach position from %s side", dir);
                     break;
                 }
             }
@@ -2676,7 +2631,7 @@ public class StashMover extends Module {
                     if (state.isAir() && belowState.isSolidBlock(this.mc.world, candidate.down())) {
                         goalPos = candidate;
                         this.safeRetreatPos = throwPos.offset(dirx);
-                        this.info("Using fallback approach position from %s side", new Object[]{dirx});
+                        this.info("Using fallback approach position from %s side", dirx);
                         break;
                     }
                 }
@@ -2685,12 +2640,12 @@ public class StashMover extends Module {
             if (goalPos == null) {
                 goalPos = throwPos.offset(Direction.NORTH, 2);
                 this.safeRetreatPos = throwPos.offset(Direction.NORTH);
-                this.warning("Using fallback approach position", new Object[0]);
+                this.warning("Using fallback approach position");
             }
 
             if (goalPos.equals(this.lastBaritoneGoal) && !this.baritoneBusy()) {
                 if (++this.approachHandoffs > 3) {
-                    this.error("Could not reach the pearl throw spot. Stopping.", new Object[0]);
+                    this.error("Could not reach the pearl throw spot. Stopping.");
                     if (this.restoreOffhandItem()) {
                         this.toggle();
                     }
@@ -2706,7 +2661,7 @@ public class StashMover extends Module {
                     this.lastBaritoneGoal = goalPos;
                     GoalBlock goal = new GoalBlock(goalPos);
                     BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(goal);
-                    this.info("Pathing to approach position", new Object[0]);
+                    this.info("Pathing to approach position");
                 }
 
                 this.stateTimer = (Integer)this.moveDelay.get();
@@ -2747,14 +2702,14 @@ public class StashMover extends Module {
             this.mc.options.sneakKey.setPressed(true);
             this.mc.options.forwardKey.setPressed(true);
             if (this.prepareApproachTicks % 20 == 0) {
-                this.info("Approaching throw spot (%.2f blocks away) Yaw: %.1f", new Object[]{horizontalDistance, requiredYaw});
+                this.info("Approaching throw spot (%.2f blocks away) Yaw: %.1f", horizontalDistance, requiredYaw);
             }
 
             if (this.prepareApproachTicks > 60 && horizontalDistance > 2.0) {
                 if (this.prepareApproachTicks % 40 < 5) {
                     this.mc.options.forwardKey.setPressed(false);
                     this.mc.options.backKey.setPressed(true);
-                    this.info("Backing up briefly to unstick", new Object[0]);
+                    this.info("Backing up briefly to unstick");
                 } else {
                     this.mc.options.backKey.setPressed(false);
                     this.mc.options.forwardKey.setPressed(true);
@@ -2762,10 +2717,10 @@ public class StashMover extends Module {
             }
 
             if (this.prepareApproachTicks > 120 && horizontalDistance < (Double)this.positionTolerance.get() * 1.5) {
-                this.info("Close enough after timeout", new Object[0]);
+                this.info("Close enough after timeout");
                 inPosition = true;
             } else if (this.prepareApproachTicks > 200) {
-                this.warning("Could not reach throw spot, re-pathing", new Object[0]);
+                this.warning("Could not reach throw spot, re-pathing");
                 this.stopAllMovement();
                 this.lastBaritoneGoal = null;
                 this.prepareApproachTicks = 0;
@@ -2787,8 +2742,8 @@ public class StashMover extends Module {
         Rotations.rotate(throwYaw, throwPitch);
         this.mc.player.setYaw((float)throwYaw);
         this.mc.player.setPitch((float)throwPitch);
-        this.info("Switching to throw angle - Yaw: %s Pitch: %s", new Object[]{String.format("%.3f", throwYaw), String.format("%.3f", throwPitch)});
-        this.info("In position, ready to throw", new Object[0]);
+        this.info("Switching to throw angle - Yaw: %s Pitch: %s", String.format("%.3f", throwYaw), String.format("%.3f", throwPitch));
+        this.info("In position, ready to throw");
         this.prepareApproachTicks = 0;
         this.currentState = StashMover.ProcessState.RESET_PEARL_THROW;
         this.stateTimer = 5;
@@ -2824,7 +2779,7 @@ public class StashMover extends Module {
                 Rotations.rotate(throwYaw, throwPitch);
                 this.mc.player.setYaw((float)throwYaw);
                 this.mc.player.setPitch((float)throwPitch);
-                this.info("Set exact throw angle: Yaw=%s Pitch=%s", new Object[]{String.format("%.3f", throwYaw), String.format("%.3f", throwPitch)});
+                this.info("Set exact throw angle: Yaw=%s Pitch=%s", String.format("%.3f", throwYaw), String.format("%.3f", throwPitch));
                 this.rotationSet = true;
                 this.rotationStabilizationTimer = 10;
                 return;
@@ -2836,7 +2791,7 @@ public class StashMover extends Module {
                 this.mc.player.setPitch((float)throwPitch);
                 this.rotationStabilizationTimer--;
                 if (this.rotationStabilizationTimer == 0) {
-                    this.info("Rotation stabilized, ready to throw", new Object[0]);
+                    this.info("Rotation stabilized, ready to throw");
                 }
 
                 return;
@@ -2866,11 +2821,11 @@ public class StashMover extends Module {
                 }
 
                 this.initialPlayerPos = this.mc.player.getPos();
-                this.info("Throwing pearl", new Object[0]);
+                this.info("Throwing pearl");
                 this.mc.interactionManager.interactItem(this.mc.player, Hand.MAIN_HAND);
                 this.hasThrownPearl = true;
                 this.pearlThrowTime = System.currentTimeMillis();
-                this.info("Pearl thrown! Walking back immediately!", new Object[0]);
+                this.info("Pearl thrown! Walking back immediately!");
                 this.mc.options.sneakKey.setPressed(true);
                 this.mc.options.forwardKey.setPressed(false);
                 this.mc.options.leftKey.setPressed(false);
@@ -2883,7 +2838,7 @@ public class StashMover extends Module {
                 this.retreatTicks = 20;
                 this.currentState = StashMover.ProcessState.RESET_PEARL_WAIT;
             } else {
-                this.error("No ender pearl to arm the %s stasis! Stopping.", new Object[]{this.isGoingToInput ? "input" : "output"});
+                this.error("No ender pearl to arm the %s stasis! Stopping.", this.isGoingToInput ? "input" : "output");
                 this.mc.options.sneakKey.setPressed(false);
                 this.noPearlAbortPending = true;
             }
@@ -2919,12 +2874,12 @@ public class StashMover extends Module {
                         this.mc.player.getZ() - (this.safeRetreatPos.getZ() + 0.5)
                     )
                     < 0.5) {
-                this.info("Reached safe position!", new Object[0]);
+                this.info("Reached safe position!");
                 this.retreatTicks = 1;
             }
 
             if (--this.retreatTicks == 0) {
-                this.info("Safe distance reached", new Object[0]);
+                this.info("Safe distance reached");
                 this.mc.options.forwardKey.setPressed(false);
                 this.mc.options.backKey.setPressed(false);
                 ((InputAccessor)this.mc.player.input).setMovementForward(0.0F);
@@ -2947,7 +2902,7 @@ public class StashMover extends Module {
                 FindItemResult pearlCheck = InvUtils.find(new Item[]{Items.ENDER_PEARL});
                 boolean stillHasPearl = pearlCheck.found() && pearlCheck.count() > 0;
                 if (distance < 5.0 && !stillHasPearl) {
-                    this.info("Pearl successfully placed in stasis (no pearl in inventory)", new Object[0]);
+                    this.info("Pearl successfully placed in stasis (no pearl in inventory)");
                     if (!this.restoreOffhandItem()) {
                         return;
                     }
@@ -2965,24 +2920,24 @@ public class StashMover extends Module {
                     this.rotationStabilizationTimer = 0;
                     this.safeRetreatPos = null;
                     Rotations.rotate(this.mc.player.getYaw(), this.mc.player.getPitch());
-                    this.info("Continuing to %s process", new Object[]{this.isNearInputArea() ? "input" : "output"});
+                    this.info("Continuing to %s process", this.isNearInputArea() ? "input" : "output");
                     this.resumeAfterPearlReset();
                 } else {
-                    this.warning("Pearl was loaded! Teleportation detected", new Object[0]);
+                    this.warning("Pearl was loaded! Teleportation detected");
                     if (!this.restoreOffhandItem()) {
                         return;
                     }
 
                     this.pearlFailRetries++;
                     if (this.pearlFailRetries < (Integer)this.maxRetries.get()) {
-                        this.warning("Pearl throw failed, retrying (attempt %s/%s)", new Object[]{this.pearlFailRetries, this.maxRetries.get()});
+                        this.warning("Pearl throw failed, retrying (attempt %s/%s)", this.pearlFailRetries, this.maxRetries.get());
                         this.hasThrownPearl = false;
                         this.hasPlacedShulker = false;
                         this.rotationSet = false;
                         this.rotationStabilizationTimer = 0;
                         this.currentState = StashMover.ProcessState.RESET_PEARL_PICKUP;
                     } else {
-                        this.error("Pearl throw failed after %s attempts! Stopping.", new Object[]{this.maxRetries.get()});
+                        this.error("Pearl throw failed after %s attempts! Stopping.", this.maxRetries.get());
                         this.toggle();
                     }
                 }
@@ -3002,7 +2957,7 @@ public class StashMover extends Module {
                     }
 
                     this.offhandRestoreStep = 1;
-                    this.info("Moved shulker back to hotbar slot 0", new Object[0]);
+                    this.info("Moved shulker back to hotbar slot 0");
                     this.stateTimer = BepSettings.containerClickDelay();
                     return false;
                 }
@@ -3017,7 +2972,7 @@ public class StashMover extends Module {
                             return false;
                         }
 
-                        this.info("Restored original offhand item", new Object[0]);
+                        this.info("Restored original offhand item");
                         this.offhandBackup = ItemStack.EMPTY;
                         this.stateTimer = BepSettings.containerClickDelay();
                         return false;
@@ -3042,7 +2997,7 @@ public class StashMover extends Module {
             } else {
                 if (this.useEnderChest()) {
                     if (!this.enderChestEmptied) {
-                        this.info("Inventory empty, checking enderchest for items...", new Object[0]);
+                        this.info("Inventory empty, checking enderchest for items...");
                         this.enderChestPos = this.findNearbyEnderChest();
                         if (this.enderChestPos != null) {
                             this.ecOpenFailures = 0;
@@ -3060,7 +3015,7 @@ public class StashMover extends Module {
                         if (enderChest.found()) {
                             BlockPos placePos = this.findSuitablePlacePos();
                             if (placePos != null) {
-                                this.info("Placing enderchest to check for items", new Object[0]);
+                                this.info("Placing enderchest to check for items");
                                 this.prepareEnderChestPlacement(placePos);
                                 return;
                             }
@@ -3068,22 +3023,21 @@ public class StashMover extends Module {
 
                         if (this.enderChestHasItems || this.killBasedForward()) {
                             this.error(
-                                "Output area has no reachable ender chest to dump into. Stopping so the ender-chest cargo isn't carried back \u2014 place an ender chest at the output area.",
-                                new Object[0]
+                                "Output area has no reachable ender chest to dump into. Stopping so the ender-chest cargo isn't carried back \u2014 place an ender chest at the output area."
                             );
                             this.toggle();
                             return;
                         }
 
-                        this.warning("No enderchest available, skipping enderchest check", new Object[0]);
+                        this.warning("No enderchest available, skipping enderchest check");
                         this.enderChestEmptied = true;
                     } else {
-                        this.info("All items deposited and enderchest verified empty, going back to input", new Object[0]);
+                        this.info("All items deposited and enderchest verified empty, going back to input");
                         this.enderChestEmptied = false;
                         this.startReverseTransport();
                     }
                 } else {
-                    this.info("All items deposited, going back to input", new Object[0]);
+                    this.info("All items deposited, going back to input");
                     this.startReverseTransport();
                 }
             }
@@ -3095,13 +3049,13 @@ public class StashMover extends Module {
         if (this.currentContainer == null) {
             if (outputContainers.stream().anyMatch(cx -> !cx.isFull)) {
                 if (this.outputSkipResets >= 3) {
-                    this.error("Could not open the remaining output containers! Stopping so the cargo isn't lost.", new Object[0]);
+                    this.error("Could not open the remaining output containers! Stopping so the cargo isn't lost.");
                     this.toggle();
                     return;
                 }
 
                 this.outputSkipResets++;
-                this.warning("Ran out of usable output containers, re-scanning and retrying skipped ones (attempt %s/3)", new Object[]{this.outputSkipResets});
+                this.warning("Ran out of usable output containers, re-scanning and retrying skipped ones (attempt %s/3)", this.outputSkipResets);
                 this.detectContainersInArea(outputAreaPos1, outputAreaPos2, false, true);
 
                 for (StashMover.ContainerInfo c : outputContainers) {
@@ -3115,18 +3069,18 @@ public class StashMover extends Module {
                 }
             }
 
-            this.info("All output containers verified full, re-scanning to confirm...", new Object[0]);
+            this.info("All output containers verified full, re-scanning to confirm...");
             this.detectContainersInArea(outputAreaPos1, outputAreaPos2, false);
             this.currentContainer = this.nearestUsableOutput();
             if (this.currentContainer == null) {
-                this.error("All output containers are full! Stopping \u2014 add storage at the output area.", new Object[0]);
+                this.error("All output containers are full! Stopping \u2014 add storage at the output area.");
                 this.toggle();
             } else {
-                this.info("Found available container after rescan", new Object[0]);
+                this.info("Found available container after rescan");
                 this.moveToContainer(this.currentContainer);
             }
         } else {
-            this.info("Moving to output container", new Object[0]);
+            this.info("Moving to output container");
             this.moveToContainer(this.currentContainer);
         }
     }
@@ -3151,12 +3105,12 @@ public class StashMover extends Module {
                 }
 
                 if (hasItems) {
-                    this.warning("Container window closed unexpectedly! Reopening...", new Object[0]);
+                    this.warning("Container window closed unexpectedly! Reopening...");
                     this.currentState = StashMover.ProcessState.OPENING_CONTAINER;
                     this.stateTimer = 5;
                     this.containerOpenFailures++;
                     if (this.containerOpenFailures > 3) {
-                        this.warning("Failed to reopen container multiple times, skipping it this visit", new Object[0]);
+                        this.warning("Failed to reopen container multiple times, skipping it this visit");
                         this.currentContainer.skipped = true;
                         this.currentContainer = null;
                         this.containerOpenFailures = 0;
@@ -3187,7 +3141,7 @@ public class StashMover extends Module {
 
                 if (!containerHasSpace) {
                     this.currentContainer.isFull = true;
-                    this.info("Container is now full", new Object[0]);
+                    this.info("Container is now full");
                     this.currentState = StashMover.ProcessState.CLOSING_CONTAINER;
                 } else {
                     boolean hasItems = false;
@@ -3200,7 +3154,7 @@ public class StashMover extends Module {
                     }
 
                     if (!hasItems) {
-                        this.info("No items left to transfer", new Object[0]);
+                        this.info("No items left to transfer");
                         this.currentState = StashMover.ProcessState.CLOSING_CONTAINER;
                     } else {
                         int playerInventoryStart = this.currentContainer.totalSlots;
@@ -3226,21 +3180,21 @@ public class StashMover extends Module {
 
                         if (containerFilled) {
                             this.currentContainer.isFull = true;
-                            this.info("Container is now full", new Object[0]);
+                            this.info("Container is now full");
                             this.currentState = StashMover.ProcessState.CLOSING_CONTAINER;
                         } else if (moved <= 0) {
                             boolean inventoryEmpty = !this.hasItemsToTransfer();
                             if (inventoryEmpty) {
                                 if (this.enderChestHasItems && this.useEnderChest()) {
-                                    this.info("Inventory empty but enderchest has items, retrieving from enderchest", new Object[0]);
+                                    this.info("Inventory empty but enderchest has items, retrieving from enderchest");
                                     this.currentState = StashMover.ProcessState.CLOSING_CONTAINER;
                                 } else {
-                                    this.info("Inventory and enderchest empty", new Object[0]);
+                                    this.info("Inventory and enderchest empty");
                                     this.currentState = StashMover.ProcessState.CLOSING_CONTAINER;
                                 }
                             } else {
                                 this.currentContainer.isFull = true;
-                                this.info("Container is now full", new Object[0]);
+                                this.info("Container is now full");
                                 this.currentState = StashMover.ProcessState.CLOSING_CONTAINER;
                             }
                         }
@@ -3366,7 +3320,7 @@ public class StashMover extends Module {
     private void stopForCargo(String reason) {
         BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
         this.stopAllMovement();
-        this.error(reason, new Object[0]);
+        this.error(reason);
         this.toggle();
     }
 
@@ -3400,7 +3354,7 @@ public class StashMover extends Module {
                 } else {
                     this.error(
                         "Ender-chest ferry: the ender chest is full but %s stack(s) remain in the inventory. Stopping to avoid losing them on death \u2014 drain the ender chest or add capacity.",
-                        new Object[]{cargo}
+                        cargo
                     );
                     this.toggle();
                 }
@@ -3417,7 +3371,7 @@ public class StashMover extends Module {
                 } else if (this.enderChestHasItems) {
                     this.startForwardTransport();
                 } else {
-                    this.info("Ender-chest ferry: no items at input, rescanning...", new Object[0]);
+                    this.info("Ender-chest ferry: no items at input, rescanning...");
                     this.detectContainersInArea(inputAreaPos1, inputAreaPos2, true);
                     next = this.nearestInputWithItems();
                     if (next != null) {
@@ -3433,7 +3387,7 @@ public class StashMover extends Module {
 
     private void fillEnderChestOrFail() {
         if (!this.enderChestAvailable()) {
-            this.error("Ender-chest ferry: no ender chest found at the input area. Place one (or keep one in your hotbar) and retry.", new Object[0]);
+            this.error("Ender-chest ferry: no ender chest found at the input area. Place one (or keep one in your hotbar) and retry.");
             this.currentState = StashMover.ProcessState.IDLE;
             this.stateTimer = 100;
         } else {
@@ -3487,13 +3441,13 @@ public class StashMover extends Module {
         this.stopAllMovement();
         this.currentContainer = null;
         if (this.isGoingToInput) {
-            this.info("Arrived at input area, resuming pickup", new Object[0]);
+            this.info("Arrived at input area, resuming pickup");
             this.enderChestEmptied = false;
             this.detectContainersInArea(inputAreaPos1, inputAreaPos2, true, true);
             this.currentState = StashMover.ProcessState.INPUT_PROCESS;
             this.resumeInputPickup();
         } else {
-            this.info("Arrived at output area, resuming deposit", new Object[0]);
+            this.info("Arrived at output area, resuming deposit");
             this.detectContainersInArea(outputAreaPos1, outputAreaPos2, false, true);
             this.currentState = StashMover.ProcessState.OUTPUT_PROCESS;
             this.stateTimer = 10;
@@ -3518,24 +3472,24 @@ public class StashMover extends Module {
                 }
 
                 this.arrivalSettleTicks = 0;
-                this.info("Successfully returned to input area via pearl!", new Object[0]);
+                this.info("Successfully returned to input area via pearl!");
                 this.waitingForPearl = false;
                 this.currentState = StashMover.ProcessState.RESET_PEARL_PICKUP;
                 this.hasThrownPearl = false;
                 this.hasPlacedShulker = false;
                 this.isGoingToInput = true;
             } else if (!this.isNearOutputArea()) {
-                this.warning("Teleported but not to input area, retrying...", new Object[0]);
+                this.warning("Teleported but not to input area, retrying...");
                 this.waitingForPearl = false;
             }
         } else if (System.currentTimeMillis() - this.lastPearlMessageTime > (Integer)this.pearlTimeout.get() * 1000) {
             if (this.pearlRetryCount < (Integer)this.maxRetries.get()) {
                 this.pearlRetryCount++;
-                this.info("Go back pearl timeout, retrying (attempt %s/%s)", new Object[]{this.pearlRetryCount, this.maxRetries.get()});
+                this.info("Go back pearl timeout, retrying (attempt %s/%s)", this.pearlRetryCount, this.maxRetries.get());
                 this.sendGoBackPearlCommand();
                 this.lastPearlMessageTime = System.currentTimeMillis();
             } else {
-                this.error("Go back pearl loading failed after %s retries! Stopping.", new Object[]{this.maxRetries.get()});
+                this.error("Go back pearl loading failed after %s retries! Stopping.", this.maxRetries.get());
                 this.waitingForPearl = false;
                 this.toggle();
             }
@@ -3551,7 +3505,7 @@ public class StashMover extends Module {
 
         String command = random ? base + " " + this.generateRandomString(6) : base;
         ChatUtils.sendPlayerMsg(command);
-        this.info("Sent kill command: %s", new Object[]{command});
+        this.info("Sent kill command: %s", command);
     }
 
     private void handleKillCommand() {
@@ -3587,9 +3541,9 @@ public class StashMover extends Module {
                 if (this.killRetryCount < (Integer)this.maxRetries.get()) {
                     this.killRetryCount++;
                     this.waitingForRespawn = false;
-                    this.warning("Kill respawn not at target, retrying (%s/%s)", new Object[]{this.killRetryCount, this.maxRetries.get()});
+                    this.warning("Kill respawn not at target, retrying (%s/%s)", this.killRetryCount, this.maxRetries.get());
                 } else {
-                    this.error("Kill transport failed after %s retries! Stopping.", new Object[]{this.maxRetries.get()});
+                    this.error("Kill transport failed after %s retries! Stopping.", this.maxRetries.get());
                     this.waitingForRespawn = false;
                     this.toggle();
                 }
@@ -3604,7 +3558,7 @@ public class StashMover extends Module {
     private void handleKillPositionApproach() {
         BlockPos deathPos = this.currentDeathPos();
         if (deathPos.getX() == 0 && deathPos.getY() == 64 && deathPos.getZ() == 0) {
-            this.error("Walk-to-death position is not configured for this direction!", new Object[0]);
+            this.error("Walk-to-death position is not configured for this direction!");
             this.currentState = StashMover.ProcessState.IDLE;
             this.stateTimer = 60;
         } else {
@@ -3617,14 +3571,14 @@ public class StashMover extends Module {
                 this.initialPlayerPos = playerPos;
                 this.lastKillTime = System.currentTimeMillis();
                 this.currentState = StashMover.ProcessState.KILL_POSITION_WALK;
-                this.info("At death block, walking in to die", new Object[0]);
+                this.info("At death block, walking in to die");
             } else {
                 if (!BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().isPathing()
                     && (this.lastBaritoneGoal == null || !this.lastBaritoneGoal.equals(deathPos))) {
                     this.lastBaritoneGoal = deathPos;
                     GoalNear goal = new GoalNear(deathPos, 1);
                     BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(goal);
-                    this.info("Pathing to death block", new Object[0]);
+                    this.info("Pathing to death block");
                 }
 
                 this.stateTimer = (Integer)this.moveDelay.get();
@@ -3647,10 +3601,10 @@ public class StashMover extends Module {
                 this.lastBaritoneGoal = null;
                 if (this.killPositionRetries < (Integer)this.maxRetries.get()) {
                     this.killPositionRetries++;
-                    this.warning("Did not die after 5s, re-approaching death block (%s/%s)", new Object[]{this.killPositionRetries, this.maxRetries.get()});
+                    this.warning("Did not die after 5s, re-approaching death block (%s/%s)", this.killPositionRetries, this.maxRetries.get());
                     this.currentState = StashMover.ProcessState.KILL_POSITION_APPROACH;
                 } else {
-                    this.error("Walk-to-death never killed after %s attempts! Check the death position. Stopping.", new Object[]{this.maxRetries.get()});
+                    this.error("Walk-to-death never killed after %s attempts! Check the death position. Stopping.", this.maxRetries.get());
                     this.toggle();
                 }
             }
@@ -3660,7 +3614,7 @@ public class StashMover extends Module {
             this.waitingForRespawn = true;
             this.lastKillTime = System.currentTimeMillis();
             this.currentState = StashMover.ProcessState.KILL_POSITION_WAIT;
-            this.info("Died, waiting for respawn", new Object[0]);
+            this.info("Died, waiting for respawn");
         }
     }
 
@@ -3683,11 +3637,11 @@ public class StashMover extends Module {
                         this.waitingForRespawn = false;
                         this.lastBaritoneGoal = null;
                         this.warning(
-                            "Respawn not at target area, retrying walk-to-death (%s/%s)", new Object[]{this.killPositionRetries, this.maxRetries.get()}
+                            "Respawn not at target area, retrying walk-to-death (%s/%s)", this.killPositionRetries, this.maxRetries.get()
                         );
                         this.currentState = StashMover.ProcessState.KILL_POSITION_APPROACH;
                     } else {
-                        this.error("Walk-to-death transport failed after %s retries! Stopping.", new Object[]{this.maxRetries.get()});
+                        this.error("Walk-to-death transport failed after %s retries! Stopping.", this.maxRetries.get());
                         this.waitingForRespawn = false;
                         this.toggle();
                     }
@@ -3702,7 +3656,7 @@ public class StashMover extends Module {
         String randomSuffix = this.generateRandomString(8);
         String command = String.format("/msg %s %s %s", this.goBackPlayerName.get(), this.goBackCommand.get(), randomSuffix);
         ChatUtils.sendPlayerMsg(command);
-        this.info("Sent go back command: %s", new Object[]{command});
+        this.info("Sent go back command: %s", command);
     }
 
     private boolean hasValidAreas() {
@@ -3820,7 +3774,7 @@ public class StashMover extends Module {
         }
 
         if (closestEnderChest != null) {
-            this.info("Found enderchest nearby", new Object[0]);
+            this.info("Found enderchest nearby");
         }
 
         return closestEnderChest;
@@ -3939,7 +3893,7 @@ public class StashMover extends Module {
                 }
             }
         } else {
-            this.error("Ender-chest placement interrupted by a world change or death. Stopping.", new Object[0]);
+            this.error("Ender-chest placement interrupted by a world change or death. Stopping.");
             this.toggle();
         }
     }
@@ -3966,7 +3920,7 @@ public class StashMover extends Module {
     private void handleIdleState() {
         if (this.stateTimer <= 0) {
             if (this.hasValidAreas()) {
-                this.info("Rechecking location...", new Object[0]);
+                this.info("Rechecking location...");
                 this.currentState = StashMover.ProcessState.CHECKING_LOCATION;
             } else {
                 this.stateTimer = 100;
@@ -4022,7 +3976,7 @@ public class StashMover extends Module {
         inputContainers.clear();
         outputContainers.clear();
         selectionMode = StashMover.SelectionMode.NONE;
-        this.info("All areas cleared", new Object[0]);
+        this.info("All areas cleared");
     }
 
     public void renderAreas(Render3DEvent event) {
@@ -4058,7 +4012,7 @@ public class StashMover extends Module {
             if (!slot0.isEmpty() && slot0.getItem() != Items.ENDER_PEARL) {
                 if (offhandStack.isEmpty()) {
                     if (this.swapPlayerSlots(36, 45)) {
-                        this.info("Moved %s from slot 0 to offhand", new Object[]{slot0.getItem().getName().getString()});
+                        this.info("Moved %s from slot 0 to offhand", slot0.getItem().getName().getString());
                     }
 
                     return true;
@@ -4066,7 +4020,7 @@ public class StashMover extends Module {
                     for (int i = 9; i < 36; i++) {
                         if (this.mc.player.getInventory().getStack(i).isEmpty()) {
                             if (this.swapPlayerSlots(36, i)) {
-                                this.info("Moved slot 0 to inventory to free space for pearl", new Object[0]);
+                                this.info("Moved slot 0 to inventory to free space for pearl");
                             }
 
                             return true;
@@ -4081,7 +4035,7 @@ public class StashMover extends Module {
                         ItemStack stack = this.mc.player.getInventory().getStack(ix);
                         if (!stack.isEmpty() && stack.getItem() != Items.ENDER_PEARL) {
                             if (this.swapPlayerSlots(36 + ix, 45)) {
-                                this.info("Moved %s to offhand", new Object[]{stack.getItem().getName().getString()});
+                                this.info("Moved %s to offhand", stack.getItem().getName().getString());
                             }
 
                             return true;
@@ -4092,7 +4046,7 @@ public class StashMover extends Module {
                         ItemStack stack = this.mc.player.getInventory().getStack(ixx);
                         if (!stack.isEmpty() && stack.getItem() != Items.ENDER_PEARL && !this.isShulkerBox(stack.getItem())) {
                             if (this.swapPlayerSlots(ixx, 45)) {
-                                this.info("Moved item from inventory to offhand", new Object[0]);
+                                this.info("Moved item from inventory to offhand");
                             }
 
                             return true;
@@ -4157,7 +4111,7 @@ public class StashMover extends Module {
                 && StashMover.this.mc.currentScreen instanceof GenericContainerScreen
                 && StashMover.this.mc.player.currentScreenHandler != StashMover.this.mc.player.playerScreenHandler) {
                 if (!StashMover.this.mc.player.currentScreenHandler.getCursorStack().isEmpty()) {
-                    StashMover.this.warning("Container left open: finish moving the cursor item before closing it.", new Object[0]);
+                    StashMover.this.warning("Container left open: finish moving the cursor item before closing it.");
                 } else {
                     this.player = StashMover.this.mc.player;
                     this.level = StashMover.this.mc.world;
@@ -4188,7 +4142,7 @@ public class StashMover extends Module {
                 || this.player.currentScreenHandler != this.menu) {
                 this.clear();
             } else if (!this.menu.getCursorStack().isEmpty()) {
-                StashMover.this.warning("Container left open: finish moving the cursor item before closing it.", new Object[0]);
+                StashMover.this.warning("Container left open: finish moving the cursor item before closing it.");
                 this.clear();
             } else {
                 StashMover.this.stopAllMovement();

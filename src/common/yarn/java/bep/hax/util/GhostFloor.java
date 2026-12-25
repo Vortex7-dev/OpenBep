@@ -1,7 +1,6 @@
 package bep.hax.util;
 
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -110,7 +109,7 @@ public final class GhostFloor {
                             } else {
                                 int realSlot = SwapManager.getInstance().getServerSlot();
                                 if (realSlot < 0) {
-                                    realSlot = ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot();
+                                    realSlot = BepCompat.selectedSlot(MeteorClient.mc.player.getInventory());
                                 }
 
                                 List<Packet<?>> burst = new ArrayList<>(4);
@@ -175,26 +174,26 @@ public final class GhostFloor {
     private static int nextSequence() {
         PendingUpdateManager prediction = MeteorClient.mc.world.getPendingUpdateManager().incrementSequence();
 
-        int var1;
+        int updateSequence;
         try {
-            var1 = prediction.getSequence();
-        } catch (Throwable var4) {
+            updateSequence = prediction.getSequence();
+        } catch (Throwable closeError) {
             if (prediction != null) {
                 try {
                     prediction.close();
-                } catch (Throwable var3) {
-                    var4.addSuppressed(var3);
+                } catch (Throwable suppressed) {
+                    closeError.addSuppressed(suppressed);
                 }
             }
 
-            throw var4;
+            throw closeError;
         }
 
         if (prediction != null) {
             prediction.close();
         }
 
-        return var1;
+        return updateSequence;
     }
 
     private GhostFloor.Result block(String why) {

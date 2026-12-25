@@ -602,7 +602,7 @@ public class ContainerTooltips extends Module {
                         return chestType == ChestType.LEFT ? pos.relative(facing.getClockWise()) : pos.relative(facing.getCounterClockWise());
                     }
                 }
-            } catch (Exception var5) {
+            } catch (Exception ignored) {
             }
 
             return null;

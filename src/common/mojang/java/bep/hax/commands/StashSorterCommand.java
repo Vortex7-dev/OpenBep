@@ -32,13 +32,13 @@ public class StashSorterCommand extends Command {
         }));
         builder.then(literal("stop").executes(ctx -> {
             this.module().stopSorting();
-            this.info("Stopped.", new Object[0]);
+            this.info("Stopped.");
             return 1;
         }));
         builder.then(literal("pause").executes(ctx -> {
             StashSorter module = this.module();
             if (!module.isActive()) {
-                this.error("Sorter is not running.", new Object[0]);
+                this.error("Sorter is not running.");
             } else {
                 module.pauseSorting();
             }
@@ -50,7 +50,7 @@ public class StashSorterCommand extends Command {
             if (module.isActive() && module.isPaused()) {
                 module.resumeSorting();
             } else {
-                this.error("Sorter is not paused.", new Object[0]);
+                this.error("Sorter is not paused.");
             }
 
             return 1;
@@ -60,14 +60,14 @@ public class StashSorterCommand extends Command {
                 .executes(
                     ctx -> {
                         StashSorter module = this.module();
-                        this.info(module.statusLine(), new Object[0]);
+                        this.info(module.statusLine());
                         List<SortZone> areas = module.getWorldStore().sourceZones(module.currentDimension());
                         if (areas.isEmpty()) {
-                            this.info("  no sorting area \u2014 run '.sorter area' and click two corners", new Object[0]);
+                            this.info("  no sorting area \u2014 run '.sorter area' and click two corners");
                         }
 
                         for (SortZone z : areas) {
-                            this.info("  area: (highlight)%s(default) (%s blocks, full height)", new Object[]{z.corners(), z.footprint()});
+                            this.info("  area: (highlight)%s(default) (%s blocks, full height)", z.corners(), z.footprint());
                         }
 
                         Set<BlockPos> seen = new HashSet<>();
@@ -77,7 +77,7 @@ public class StashSorterCommand extends Command {
                             if (seen.add(canonical)) {
                                 this.info(
                                     "  pinned: (highlight)%s(default) -> %s",
-                                    new Object[]{Lang.tr(SortGroupKey.friendlyName(pin.groupKey)), canonical.toShortString()}
+                                    Lang.tr(SortGroupKey.friendlyName(pin.groupKey)), canonical.toShortString()
                                 );
                             }
                         }
@@ -90,12 +90,12 @@ public class StashSorterCommand extends Command {
             StashSorter module = this.module();
             BlockPos pos = module.lookedAtContainer();
             if (pos == null) {
-                this.error("Look at a chest or barrel first.", new Object[0]);
+                this.error("Look at a chest or barrel first.");
                 return 1;
             } else {
                 String key = this.pinKeyFor(pos);
                 if (key == null) {
-                    this.error("Hold the item or shulker this chest is for (or open the chest once so it's indexed).", new Object[0]);
+                    this.error("Hold the item or shulker this chest is for (or open the chest once so it's indexed).");
                     return 1;
                 } else {
                     String dim = module.currentDimension();
@@ -105,7 +105,7 @@ public class StashSorterCommand extends Command {
                         module.getWorldStore().setPin(other, dim, key);
                     }
 
-                    this.info("Pinned %s as the home for (highlight)%s(default).", new Object[]{pos.toShortString(), Lang.tr(SortGroupKey.friendlyName(key))});
+                    this.info("Pinned %s as the home for (highlight)%s(default).", pos.toShortString(), Lang.tr(SortGroupKey.friendlyName(key)));
                     return 1;
                 }
             }
@@ -114,7 +114,7 @@ public class StashSorterCommand extends Command {
             StashSorter module = this.module();
             BlockPos pos = module.lookedAtContainer();
             if (pos == null) {
-                this.error("Look at a chest or barrel first.", new Object[0]);
+                this.error("Look at a chest or barrel first.");
                 return 1;
             } else {
                 String dim = module.currentDimension();
@@ -125,9 +125,9 @@ public class StashSorterCommand extends Command {
                 }
 
                 if (removed) {
-                    this.info("Unpinned %s.", new Object[]{pos.toShortString()});
+                    this.info("Unpinned %s.", pos.toShortString());
                 } else {
-                    this.error("That chest isn't pinned.", new Object[0]);
+                    this.error("That chest isn't pinned.");
                 }
 
                 return 1;
@@ -139,11 +139,11 @@ public class StashSorterCommand extends Command {
         })).then(literal("clear").executes(ctx -> {
             StashSorter module = this.module();
             int n = module.getWorldStore().clearSourceZones(module.currentDimension());
-            this.info(n > 0 ? "Removed %d sorting area(s)." : "No sorting area set in this dimension.", new Object[]{n});
+            this.info(n > 0 ? "Removed %d sorting area(s)." : "No sorting area set in this dimension.", n);
             return 1;
         }))).then(literal("cancel").executes(ctx -> {
             this.module().cancelSelection();
-            this.info("Area selection cancelled.", new Object[0]);
+            this.info("Area selection cancelled.");
             return 1;
         })));
     }

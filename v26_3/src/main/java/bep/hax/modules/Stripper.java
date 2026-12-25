@@ -133,7 +133,7 @@ public class Stripper extends Module {
         this.rotationTimer = 0;
         this.firstLogDetected = false;
         MiningInput.getInstance();
-        this.info("Place a log to set the working position", new Object[0]);
+        this.info("Place a log to set the working position");
     }
 
     public void onDeactivate() {
@@ -187,7 +187,7 @@ public class Stripper extends Module {
                                             this.workingPos = checkPos;
                                             this.targetPos = checkPos;
                                             this.firstLogDetected = true;
-                                            this.info("Working position set", new Object[0]);
+                                            this.info("Working position set");
                                             this.state = Stripper.State.ROTATING_TO_STRIP;
                                             this.rotationTimer = (Integer)this.rotationTime.get();
                                             return;
@@ -225,7 +225,7 @@ public class Stripper extends Module {
 
                             int logSlot = this.findLogInInventory();
                             if (logSlot == -1) {
-                                this.error("No logs in inventory", new Object[0]);
+                                this.error("No logs in inventory");
                                 this.toggle();
                                 return;
                             }
@@ -290,7 +290,7 @@ public class Stripper extends Module {
                             int slot = (Integer)this.axeSlot.get() - 1;
                             ItemStack stack = this.mc.player.getInventory().getItem(slot);
                             if (stack.isEmpty() || !stack.is(h -> h.is(ItemTags.AXES))) {
-                                this.error("No axe in slot %s", new Object[]{this.axeSlot.get()});
+                                this.error("No axe in slot %s", this.axeSlot.get());
                                 this.toggle();
                                 return;
                             }
@@ -392,7 +392,7 @@ public class Stripper extends Module {
                                 this.state = Stripper.State.ROTATING_TO_PLACE;
                                 this.rotationTimer = (Integer)this.rotationTime.get();
                             } else {
-                                this.info("No more logs in inventory", new Object[0]);
+                                this.info("No more logs in inventory");
                                 this.toggle();
                             }
                     }

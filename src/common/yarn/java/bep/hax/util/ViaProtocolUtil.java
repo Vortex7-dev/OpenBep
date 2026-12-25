@@ -56,7 +56,7 @@ public final class ViaProtocolUtil {
                     } else {
                         return getVersion.invoke(version) instanceof Integer number && number >= 0 ? number : -1;
                     }
-                } catch (Throwable var4) {
+                } catch (Throwable ignored) {
                     return -1;
                 }
             }
@@ -98,7 +98,7 @@ public final class ViaProtocolUtil {
                         getVersion = v;
                         break;
                     }
-                } catch (Throwable var7) {
+                } catch (Throwable ignored) {
                 }
             }
 

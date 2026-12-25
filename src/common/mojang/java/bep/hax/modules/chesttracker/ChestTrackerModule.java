@@ -7,6 +7,7 @@ import bep.hax.config.BepConfig;
 import bep.hax.config.BepSettings;
 import bep.hax.modules.ContainerSession;
 import bep.hax.modules.InventoryAutomation;
+import bep.hax.util.BepCompat;
 import bep.hax.util.ContainerOpenTracker;
 import bep.hax.util.InventoryManager;
 import bep.hax.util.Lang;
@@ -48,7 +49,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResult.Success;
-import net.minecraft.world.InteractionResult.SwingSource;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.Slot;
@@ -322,7 +322,7 @@ public class ChestTrackerModule extends Module {
         if (data != null) {
             int count = data.getTotalContainerCount();
             if (count > 0 && BepSettings.debug()) {
-                this.info("Loaded " + count + " containers", new Object[0]);
+                this.info("Loaded " + count + " containers");
             }
         }
 
@@ -343,7 +343,7 @@ public class ChestTrackerModule extends Module {
         if (BepSettings.debug()) {
             ChestTrackerDataV2 data = this.getData();
             if (data != null) {
-                this.info("Reloaded " + data.getTotalContainerCount() + " containers for this server", new Object[0]);
+                this.info("Reloaded " + data.getTotalContainerCount() + " containers for this server");
             }
         }
     }
@@ -401,7 +401,7 @@ public class ChestTrackerModule extends Module {
                     if (ticksRemaining <= 0) {
                         it.remove();
                         if (BepSettings.debug()) {
-                            this.info("Removed " + entry.getKey().toShortString() + " from blocked list (cooldown expired)", new Object[0]);
+                            this.info("Removed " + entry.getKey().toShortString() + " from blocked list (cooldown expired)");
                         }
                     } else {
                         entry.setValue(ticksRemaining);
@@ -431,12 +431,12 @@ public class ChestTrackerModule extends Module {
                     this.ticksUntilClose = 0;
                     this.autoCloseMenu = null;
                     if (BepSettings.debug()) {
-                        this.info("Container closed manually, cancelling auto-close", new Object[0]);
+                        this.info("Container closed manually, cancelling auto-close");
                     }
                 } else if (this.ticksUntilClose > 0) {
                     this.ticksUntilClose--;
                     if (this.ticksUntilClose % 5 == 0 && BepSettings.debug()) {
-                        this.info("Auto-close countdown: " + this.ticksUntilClose + " ticks remaining", new Object[0]);
+                        this.info("Auto-close countdown: " + this.ticksUntilClose + " ticks remaining");
                     }
                 }
 
@@ -448,12 +448,12 @@ public class ChestTrackerModule extends Module {
                         this.shouldAutoClose = false;
                         this.autoCloseMenu = null;
                         if (BepSettings.debug()) {
-                            this.info("Auto-closed container after " + BepSettings.containerContentsDelay() + " tick delay", new Object[0]);
+                            this.info("Auto-closed container after " + BepSettings.containerContentsDelay() + " tick delay");
                         }
                     } else {
                         this.ticksUntilClose = 5;
                         if (BepSettings.debug()) {
-                            this.warning("Auto-close packet was cancelled, retrying", new Object[0]);
+                            this.warning("Auto-close packet was cancelled, retrying");
                         }
                     }
                 }
@@ -469,7 +469,7 @@ public class ChestTrackerModule extends Module {
                     this.awaitingTicks++;
                     if (this.awaitingTicks > 5) {
                         if (BepSettings.debug()) {
-                            this.info("InventoryEvent didn't fire - manually processing container", new Object[0]);
+                            this.info("InventoryEvent didn't fire - manually processing container");
                         }
 
                         AbstractContainerMenu handler = this.mc.player.containerMenu;
@@ -497,7 +497,7 @@ public class ChestTrackerModule extends Module {
                             String containerType = this.getContainerType(trackPos);
                             this.trackContents(trackPos, currentDim, containerType, items, handler);
                             if (BepSettings.debug()) {
-                                this.info("Manually tracked " + containerType + " (" + items.size() + " items)", new Object[0]);
+                                this.info("Manually tracked " + containerType + " (" + items.size() + " items)");
                             }
 
                             this.containerPositionsForClose[0] = trackPos;
@@ -510,7 +510,7 @@ public class ChestTrackerModule extends Module {
                             this.awaitingTicks = 0;
                             this.currentOpenPositions = new BlockPos[2];
                             if (BepSettings.debug()) {
-                                this.info("Reset awaiting flag (can't process inventory)", new Object[0]);
+                                this.info("Reset awaiting flag (can't process inventory)");
                             }
                         }
                     }
@@ -521,8 +521,7 @@ public class ChestTrackerModule extends Module {
                             this.blockedContainers.put(this.currentOpenPositions[0], 100);
                             if (BepSettings.debug()) {
                                 this.info(
-                                    "Container at " + this.currentOpenPositions[0].toShortString() + " failed to open (timeout), adding to blocked list",
-                                    new Object[0]
+                                    "Container at " + this.currentOpenPositions[0].toShortString() + " failed to open (timeout), adding to blocked list"
                                 );
                             }
                         }
@@ -531,7 +530,7 @@ public class ChestTrackerModule extends Module {
                         this.awaitingTicks = 0;
                         this.currentOpenPositions = new BlockPos[2];
                         if (BepSettings.debug()) {
-                            this.info("Reset awaiting flag (timeout - container never opened or closed without inventory event)", new Object[0]);
+                            this.info("Reset awaiting flag (timeout - container never opened or closed without inventory event)");
                         }
                     }
                 }
@@ -604,7 +603,7 @@ public class ChestTrackerModule extends Module {
         if (++this.autoOpenTicks > 100) {
             this.blockedContainers.put(this.autoOpenTarget, 100);
             if (BepSettings.debug()) {
-                this.warning("Auto-open timed out waiting for released input and a clear aim.", new Object[0]);
+                this.warning("Auto-open timed out waiting for released input and a clear aim.");
             }
 
             this.clearAutoOpenTarget();
@@ -645,17 +644,17 @@ public class ChestTrackerModule extends Module {
                             this.awaitingScreenSeen = false;
                             this.currentOpenPositions[0] = target;
                             this.currentOpenPositions[1] = this.findDoubleChestOtherHalf(target);
-                            if (result instanceof Success success && success.swingSource() == SwingSource.CLIENT) {
-                                this.mc.player.swing(InteractionHand.MAIN_HAND);
+                            if (result instanceof Success success && BepCompat.clientSwing(success)) {
+                                BepCompat.swing(this.mc.player, InteractionHand.MAIN_HAND);
                             }
 
                             if (BepSettings.debug()) {
-                                this.info("Auto-opening container at " + target.toShortString(), new Object[0]);
+                                this.info("Auto-opening container at " + target.toShortString());
                             }
                         } else {
                             this.blockedContainers.put(target, 100);
                             if (BepSettings.debug()) {
-                                this.info("Container at " + target.toShortString() + " did not open, adding to cooldown list", new Object[0]);
+                                this.info("Container at " + target.toShortString() + " did not open, adding to cooldown list");
                             }
                         }
                     }
@@ -827,7 +826,7 @@ public class ChestTrackerModule extends Module {
                             }
 
                             if (BepSettings.debug()) {
-                                this.info("Inventory event fired - wasAutoOpened: " + wasAutoOpened, new Object[0]);
+                                this.info("Inventory event fired - wasAutoOpened: " + wasAutoOpened);
                             }
 
                             List<ItemStack> items = new ArrayList<>();
@@ -845,7 +844,7 @@ public class ChestTrackerModule extends Module {
                             String containerType = this.getContainerType(trackPos);
                             this.trackContents(trackPos, currentDim, containerType, items, handler);
                             if (BepSettings.debug()) {
-                                this.info("Tracked " + containerType + " (" + items.size() + " items)", new Object[0]);
+                                this.info("Tracked " + containerType + " (" + items.size() + " items)");
                             }
 
                             if (wasAutoOpened) {
@@ -877,7 +876,7 @@ public class ChestTrackerModule extends Module {
                     }
 
                     if (BepSettings.debug()) {
-                        this.info("Block at " + trackPos.toShortString() + " is no longer a trackable container", new Object[0]);
+                        this.info("Block at " + trackPos.toShortString() + " is no longer a trackable container");
                     }
 
                     this.lastScreenHandler = null;
@@ -898,7 +897,7 @@ public class ChestTrackerModule extends Module {
                     String containerType = this.getContainerType(trackPos);
                     this.trackContents(trackPos, currentDim, containerType, items, this.lastScreenHandler);
                     if (BepSettings.debug()) {
-                        this.info("Tracked on close: " + containerType + " at " + trackPos.toShortString() + " (" + items.size() + " items)", new Object[0]);
+                        this.info("Tracked on close: " + containerType + " at " + trackPos.toShortString() + " (" + items.size() + " items)");
                     }
 
                     this.lastScreenHandler = null;
@@ -1049,7 +1048,7 @@ public class ChestTrackerModule extends Module {
         clearSearch.action = () -> {
             this.setSearchItem(null);
             if (BepSettings.debug()) {
-                this.info("Search cleared", new Object[0]);
+                this.info("Search cleared");
             }
         };
         table.row();
@@ -1060,7 +1059,7 @@ public class ChestTrackerModule extends Module {
         clearAll.action = () -> {
             this.getData().clearAll();
             if (BepSettings.debug()) {
-                this.info("All data cleared", new Object[0]);
+                this.info("All data cleared");
             }
         };
         return table;
@@ -1071,13 +1070,13 @@ public class ChestTrackerModule extends Module {
             ItemStack held = this.mc.player.getMainHandItem();
             if (held.isEmpty()) {
                 if (BepSettings.debug()) {
-                    this.warning("No item in hand", new Object[0]);
+                    this.warning("No item in hand");
                 }
             } else {
                 this.setSearchItem(held.getItem());
                 List<TrackedContainer> results = this.getData().searchItem(this.currentSearchItem);
                 if (BepSettings.debug()) {
-                    this.info("Found " + results.size() + " containers with " + new ItemStack(this.currentSearchItem).getHoverName().getString(), new Object[0]);
+                    this.info("Found " + results.size() + " containers with " + new ItemStack(this.currentSearchItem).getHoverName().getString());
                 }
             }
         }

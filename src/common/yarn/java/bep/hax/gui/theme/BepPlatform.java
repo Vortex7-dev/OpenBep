@@ -1,6 +1,7 @@
 package bep.hax.gui.theme;
 
 import bep.hax.gui.theme.layout.KeyMask;
+import bep.hax.util.BepCompat;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
@@ -13,13 +14,10 @@ import meteordevelopment.meteorclient.gui.widgets.WWidget;
 import meteordevelopment.meteorclient.renderer.text.VanillaTextRenderer;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.Pair;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.util.MacWindowUtil;
 
 public final class BepPlatform {
     public static final int LEFT = 0;
@@ -32,7 +30,7 @@ public final class BepPlatform {
     public static final int KEY_TAB = 258;
     public static final int KEY_ENTER = 257;
     public static final int KEY_KP_ENTER = 335;
-    public static final boolean MAC = MacWindowUtil.IS_MAC;
+    public static final boolean MAC = BepCompat.isMac();
     private static final int SHORTCUT_MASK = MAC ? 8 : 2;
     private static final int LOCK_MASK = 48;
     private static final MethodHandle FILL = findFill();
@@ -77,9 +75,7 @@ public final class BepPlatform {
     }
 
     public static void searchTitles(String text, BiConsumer<Module, String> out) {
-        for (Pair<Module, String> hit : Modules.get().searchTitles(text)) {
-            out.accept((Module)hit.getLeft(), (String)hit.getRight());
-        }
+        BepCompat.searchTitles(text, out);
     }
 
     public static boolean vanillaFont(GuiTheme theme) {
@@ -97,10 +93,10 @@ public final class BepPlatform {
             try {
                 FILL.invokeExact((GuiRenderer)renderer, (WWidget)widget, (Color)color);
                 return true;
-            } catch (Error | RuntimeException var4) {
-                throw var4;
-            } catch (Throwable var5) {
-                throw new IllegalStateException(var5);
+            } catch (Error | RuntimeException failure) {
+                throw failure;
+            } catch (Throwable unexpected) {
+                throw new IllegalStateException(unexpected);
             }
         }
     }
@@ -108,10 +104,10 @@ public final class BepPlatform {
     private static MethodHandle findFill() {
         try {
             return MethodHandles.lookup().findVirtual(GuiRenderer.class, "fill", MethodType.methodType(void.class, WWidget.class, Color.class));
-        } catch (NoSuchMethodException var1) {
+        } catch (NoSuchMethodException ignored) {
             return null;
-        } catch (IllegalAccessException var2) {
-            throw new IllegalStateException(var2);
+        } catch (IllegalAccessException accessError) {
+            throw new IllegalStateException(accessError);
         }
     }
 }

@@ -5,6 +5,7 @@ import bep.hax.gui.theme.BepGuiTheme;
 import bep.hax.gui.theme.BepPaint;
 import bep.hax.gui.theme.BepRender;
 import bep.hax.gui.theme.BepWidget;
+import bep.hax.gui.theme.ModuleTally;
 import bep.hax.gui.theme.anim.Ease;
 import bep.hax.gui.theme.anim.Motion;
 import bep.hax.gui.theme.anim.Touch;
@@ -41,9 +42,7 @@ public class WRailCategory extends WPressable implements BepWidget {
     private String shown;
     private double reserve;
     private double mark = -1.0;
-    private String tally = "";
-    private double tallyWidth;
-    private int counted = -1;
+    private final ModuleTally tally = new ModuleTally();
 
     public WRailCategory(String key, Category category, String text, ItemStack icon, List<Module> modules) {
         this.key = key;
@@ -58,21 +57,7 @@ public class WRailCategory extends WPressable implements BepWidget {
     }
 
     public String tally() {
-        int count = 0;
-
-        for (int i = 0; i < this.modules.size(); i++) {
-            if (this.modules.get(i).isActive()) {
-                count++;
-            }
-        }
-
-        if (count != this.counted) {
-            this.counted = count;
-            this.tally = count + "/" + this.modules.size();
-            this.tallyWidth = this.theme.textWidth(this.tally);
-        }
-
-        return this.tally;
+        return this.tally.text(this.modules, this.theme::textWidth);
     }
 
     private double lead() {
@@ -85,7 +70,7 @@ public class WRailCategory extends WPressable implements BepWidget {
         int total = this.modules.size();
         this.label = this.heading();
         this.reserve = theme.textWidth(total + "/" + total);
-        this.counted = -1;
+        this.tally.reset();
         this.width = this.lead() + theme.textWidth(this.label) + theme.scale(8.0) + this.reserve + theme.scale(12.0);
         this.height = pad + theme.textHeight() + pad;
     }
@@ -136,7 +121,7 @@ public class WRailCategory extends WPressable implements BepWidget {
         BepColor.mix(this.ink, t.textDim, t.text, this.touch.hover);
         BepColor.mix(this.ink, this.ink, t.title, this.mark);
         renderer.text(this.shown, this.x + this.lead(), ty, this.ink, false);
-        renderer.text(count, this.x + this.width - theme.scale(12.0) - this.tallyWidth, ty, t.textDim, false);
+        renderer.text(count, this.x + this.width - theme.scale(12.0) - this.tally.width(), ty, t.textDim, false);
     }
 
     private void drawIcon() {

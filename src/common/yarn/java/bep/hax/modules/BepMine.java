@@ -6,7 +6,7 @@ import bep.hax.managers.DeepSwapManager;
 import bep.hax.util.PingTracker;
 import bep.hax.managers.MiningManager;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
+import bep.hax.util.BepCompat;
 import bep.hax.util.FadeAnimator;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.Lang;
@@ -752,7 +752,7 @@ public class BepMine extends Module {
                             && this.damageToolSlot != -1
                             && BepSettings.swapEnabled()
                             && !this.actionConflictTick()
-                            && ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot() == this.damageToolSlot) {
+                            && BepCompat.selectedSlot(this.mc.player.getInventory()) == this.damageToolSlot) {
                             if (!SwapManager.getInstance().hold(this, this.damageToolSlot, 10, false, (Integer)this.swapReleaseDelayConfig.get())) {
                                 this.damageToolSlot = -1;
                             }
@@ -2316,19 +2316,19 @@ public class BepMine extends Module {
         this.ownDig = packet;
         this.ownDigAccepted = false;
 
-        boolean var2;
+        boolean accepted;
         try {
             this.mc.getNetworkHandler().sendPacket(packet);
             if (this.ownDigAccepted != (packet.getAction() == Action.START_DESTROY_BLOCK)) {
                 MiningManager.get().endPacket(this, packet.getPos());
             }
 
-            var2 = this.ownDigAccepted;
+            accepted = this.ownDigAccepted;
         } finally {
             this.ownDig = null;
         }
 
-        return var2;
+        return accepted;
     }
 
     private boolean sendInstaBreak(BlockPos pos, Direction direction) {
@@ -2338,7 +2338,7 @@ public class BepMine extends Module {
             this.digPacketTimes.addLast(System.currentTimeMillis());
             PendingUpdateManager handler = this.mc.world.getPendingUpdateManager();
 
-            boolean var4;
+            boolean broken;
             try {
                 this.lastDigSequence = handler.incrementSequence().getSequence();
                 if (this.sendOwnedDig(new PlayerActionC2SPacket(Action.START_DESTROY_BLOCK, pos, direction, this.lastDigSequence))) {
@@ -2347,12 +2347,12 @@ public class BepMine extends Module {
                     return true;
                 }
 
-                var4 = false;
+                broken = false;
             } finally {
                 handler.close();
             }
 
-            return var4;
+            return broken;
         }
     }
 
@@ -2363,7 +2363,7 @@ public class BepMine extends Module {
             this.digPacketTimes.addLast(System.currentTimeMillis());
             PendingUpdateManager handler = this.mc.world.getPendingUpdateManager();
 
-            boolean var4;
+            boolean broken;
             try {
                 this.lastDigSequence = handler.incrementSequence().getSequence();
                 if (this.sendOwnedDig(new PlayerActionC2SPacket(Action.STOP_DESTROY_BLOCK, pos, direction, this.lastDigSequence))) {
@@ -2371,12 +2371,12 @@ public class BepMine extends Module {
                     return true;
                 }
 
-                var4 = false;
+                broken = false;
             } finally {
                 handler.close();
             }
 
-            return var4;
+            return broken;
         }
     }
 
@@ -2461,7 +2461,7 @@ public class BepMine extends Module {
 
     private boolean serverSlotDesynced() {
         int slot = SwapManager.getInstance().getServerSlot();
-        return slot >= 0 && slot != ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+        return slot >= 0 && slot != BepCompat.selectedSlot(this.mc.player.getInventory());
     }
 
     private float stackBreakingDelta(ItemStack stack, BlockState state, BlockPos pos, double efficiency) {

@@ -103,7 +103,7 @@ public class IrcWindow extends LiveWindow {
                     }
                 }
 
-                LiveMessage.LOG.debug("IrcWindow scroll: pos={}, size={}, auto={}", new Object[]{this.chatScrollPosition, this.messages.size(), wasAtBottom});
+                LiveMessage.LOG.debug("IrcWindow scroll: pos={}, size={}, auto={}", this.chatScrollPosition, this.messages.size(), wasAtBottom);
             }
         });
         this.ircClient.setOnUserListUpdate(userList -> {
@@ -578,8 +578,8 @@ public class IrcWindow extends LiveWindow {
     }
 
     private void executeModOption(String option, IrcUser user) {
-        String var3 = option.toLowerCase();
-        switch (var3) {
+        String lowerOption = option.toLowerCase();
+        switch (lowerOption) {
             case "kick":
                 this.ircClient.sendCommand("KICK " + this.ircClient.getChannel() + " " + user.getNickname() + " :Kicked");
                 break;

@@ -122,6 +122,6 @@ public enum EmoteEasing {
     }
 
     public interface Curve {
-        float apply(float var1);
+        float apply(float t);
     }
 }

@@ -99,10 +99,10 @@ public final class BepPlatform {
             try {
                 FILL.invokeExact((GuiRenderer)renderer, (WWidget)widget, (Color)color);
                 return true;
-            } catch (Error | RuntimeException var4) {
-                throw var4;
-            } catch (Throwable var5) {
-                throw new IllegalStateException(var5);
+            } catch (Error | RuntimeException failure) {
+                throw failure;
+            } catch (Throwable unexpected) {
+                throw new IllegalStateException(unexpected);
             }
         }
     }
@@ -110,10 +110,10 @@ public final class BepPlatform {
     private static MethodHandle findFill() {
         try {
             return MethodHandles.lookup().findVirtual(GuiRenderer.class, "fill", MethodType.methodType(void.class, WWidget.class, Color.class));
-        } catch (NoSuchMethodException var1) {
+        } catch (NoSuchMethodException ignored) {
             return null;
-        } catch (IllegalAccessException var2) {
-            throw new IllegalStateException(var2);
+        } catch (IllegalAccessException accessError) {
+            throw new IllegalStateException(accessError);
         }
     }
 }

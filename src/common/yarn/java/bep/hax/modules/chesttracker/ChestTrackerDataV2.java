@@ -86,8 +86,8 @@ public class ChestTrackerDataV2 {
             this.dataFile = new File(folder, "tracked_containers.json");
             this.backupFile = new File(folder, "tracked_containers.backup.json");
             this.tempFile = new File(folder, "tracked_containers.tmp");
-        } catch (Exception var4) {
-            LOGGER.error("Failed to initialize files", var4);
+        } catch (Exception initError) {
+            LOGGER.error("Failed to initialize files", initError);
         }
     }
 
@@ -186,15 +186,15 @@ public class ChestTrackerDataV2 {
     public TrackedContainer getContainer(BlockPos pos, String dimension) {
         this.lock.readLock().lock();
 
-        TrackedContainer var4;
+        TrackedContainer container;
         try {
             Map<BlockPos, TrackedContainer> dimContainers = this.containers.get(dimension);
-            var4 = dimContainers != null ? dimContainers.get(pos) : null;
+            container = dimContainers != null ? dimContainers.get(pos) : null;
         } finally {
             this.lock.readLock().unlock();
         }
 
-        return var4;
+        return container;
     }
 
     public List<TrackedContainer> searchItem(Item item) {
@@ -205,7 +205,7 @@ public class ChestTrackerDataV2 {
     public List<TrackedContainer> searchItem(Item item, String dimension) {
         this.lock.readLock().lock();
 
-        ArrayList var4;
+        ArrayList matches;
         try {
             Map<BlockPos, TrackedContainer> dimContainers = this.containers.get(dimension);
             if (dimContainers != null) {
@@ -215,12 +215,12 @@ public class ChestTrackerDataV2 {
                 }).collect(Collectors.toList());
             }
 
-            var4 = new ArrayList();
+            matches = new ArrayList();
         } finally {
             this.lock.readLock().unlock();
         }
 
-        return var4;
+        return matches;
     }
 
     public List<TrackedContainer> searchSignature(String sig) {
@@ -230,7 +230,7 @@ public class ChestTrackerDataV2 {
     public List<TrackedContainer> searchSignature(String sig, String dimension) {
         this.lock.readLock().lock();
 
-        ArrayList var4;
+        ArrayList matches;
         try {
             Map<BlockPos, TrackedContainer> dimContainers = this.containers.get(dimension);
             if (dimContainers != null) {
@@ -241,12 +241,12 @@ public class ChestTrackerDataV2 {
                     .collect(Collectors.toList());
             }
 
-            var4 = new ArrayList();
+            matches = new ArrayList();
         } finally {
             this.lock.readLock().unlock();
         }
 
-        return var4;
+        return matches;
     }
 
     public List<TrackedContainer> getAllContainers() {
@@ -256,28 +256,28 @@ public class ChestTrackerDataV2 {
     public List<TrackedContainer> getAllContainers(String dimension) {
         this.lock.readLock().lock();
 
-        ArrayList var3;
+        ArrayList all;
         try {
             Map<BlockPos, TrackedContainer> dimContainers = this.containers.get(dimension);
-            var3 = dimContainers != null ? new ArrayList<>(dimContainers.values()) : new ArrayList();
+            all = dimContainers != null ? new ArrayList<>(dimContainers.values()) : new ArrayList();
         } finally {
             this.lock.readLock().unlock();
         }
 
-        return var3;
+        return all;
     }
 
     public int getTotalContainerCount() {
         this.lock.readLock().lock();
 
-        int var1;
+        int count;
         try {
-            var1 = this.containers.values().stream().mapToInt(Map::size).sum();
+            count = this.containers.values().stream().mapToInt(Map::size).sum();
         } finally {
             this.lock.readLock().unlock();
         }
 
-        return var1;
+        return count;
     }
 
     public void clearAll() {
@@ -357,14 +357,14 @@ public class ChestTrackerDataV2 {
 
             try {
                 GSON.toJson(root, writer);
-            } catch (Throwable var9) {
+            } catch (Throwable writeError) {
                 try {
                     writer.close();
-                } catch (Throwable var8) {
-                    var9.addSuppressed(var8);
+                } catch (Throwable closeError) {
+                    writeError.addSuppressed(closeError);
                 }
 
-                throw var9;
+                throw writeError;
             }
 
             writer.close();
@@ -374,10 +374,10 @@ public class ChestTrackerDataV2 {
 
             Files.move(temp.toPath(), data.toPath(), StandardCopyOption.REPLACE_EXISTING);
             this.saveFailures = 0;
-        } catch (Exception var10) {
+        } catch (Exception saveError) {
             this.saveFailures++;
             this.dirty = true;
-            LOGGER.error("Failed to save data (attempt {})", this.saveFailures, var10);
+            LOGGER.error("Failed to save data (attempt {})", this.saveFailures, saveError);
             if (this.saveFailures > 3) {
                 LOGGER.error("Multiple save failures, data may be lost!");
             }
@@ -392,8 +392,8 @@ public class ChestTrackerDataV2 {
         if (save != null) {
             try {
                 save.get(30L, TimeUnit.SECONDS);
-            } catch (Exception var2) {
-                LOGGER.error("Pending save did not finish", var2);
+            } catch (Exception waitError) {
+                LOGGER.error("Pending save did not finish", waitError);
             }
         }
     }
@@ -446,8 +446,8 @@ public class ChestTrackerDataV2 {
                             try {
                                 TrackedContainer container = TrackedContainer.fromJson(element.getAsJsonObject());
                                 dimContainers.put(container.getPosition(), container);
-                            } catch (Exception var13) {
-                                LOGGER.warn("Skipped corrupted container entry", var13);
+                            } catch (Exception entryError) {
+                                LOGGER.warn("Skipped corrupted container entry", entryError);
                             }
                         }
 
@@ -458,8 +458,8 @@ public class ChestTrackerDataV2 {
                 }
 
                 return true;
-            } catch (Exception var14) {
-                LOGGER.error("Failed to load from file: {}", file.getName(), var14);
+            } catch (Exception loadError) {
+                LOGGER.error("Failed to load from file: {}", file.getName(), loadError);
                 return false;
             }
         } else {

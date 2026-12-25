@@ -2,6 +2,7 @@ package bep.hax.modules;
 
 import bep.hax.Bep;
 import bep.hax.emoji.EmojiData;
+import bep.hax.util.BepCompat;
 import bep.hax.util.FallbackTextRenderer;
 import bep.hax.util.WordFilter;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
@@ -312,7 +313,7 @@ public class SignRender extends Module {
                         }
                     }
                 }
-            } catch (Exception var13) {
+            } catch (Exception ignored) {
             }
         }
 
@@ -745,11 +746,11 @@ public class SignRender extends Module {
             SignText frontText = null;
             SignText backText = null;
             if (blockEntity instanceof SignBlockEntity sign) {
-                frontText = sign.getFrontText();
-                backText = sign.getBackText();
+                frontText = BepCompat.signFrontText(sign);
+                backText = BepCompat.signBackText(sign);
             } else if (blockEntity instanceof HangingSignBlockEntity sign) {
-                frontText = sign.getFrontText();
-                backText = sign.getBackText();
+                frontText = BepCompat.signFrontText(sign);
+                backText = BepCompat.signBackText(sign);
             }
 
             if (frontText != null) {
@@ -765,7 +766,7 @@ public class SignRender extends Module {
                     lines.addAll(backLines);
                 }
             }
-        } catch (Exception var7) {
+        } catch (Exception ignored) {
         }
 
         return lines;
@@ -775,7 +776,7 @@ public class SignRender extends Module {
         List<String> lines = new ArrayList<>();
 
         try {
-            Component[] messages = signText.getMessages(false);
+            List<Component> messages = BepCompat.signMessages(signText, false);
             if (messages != null) {
                 for (Component message : messages) {
                     if (message != null) {
@@ -786,7 +787,7 @@ public class SignRender extends Module {
                     }
                 }
             }
-        } catch (Exception var9) {
+        } catch (Exception ignored) {
         }
 
         return lines;
@@ -799,13 +800,13 @@ public class SignRender extends Module {
             try {
                 String result = text.getString();
                 return result == null ? "" : WordFilter.apply(WordFilter.Surface.SIGNS, this.cleanSignText(result));
-            } catch (Exception var5) {
+            } catch (Exception ignored) {
                 try {
                     String literal = text.tryCollapseToString();
                     if (literal != null) {
                         return WordFilter.apply(WordFilter.Surface.SIGNS, this.cleanSignText(literal));
                     }
-                } catch (Exception var4) {
+                } catch (Exception ignored2) {
                 }
 
                 return "";

@@ -10,5 +10,5 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin({Connection.class})
 public interface ClientConnectionAccessor {
     @Invoker("sendPacket")
-    void invokeSendImmediately(Packet<?> var1, @Nullable ChannelFutureListener var2, boolean var3);
+    void invokeSendImmediately(Packet<?> packet, @Nullable ChannelFutureListener callbacks, boolean flush);
 }

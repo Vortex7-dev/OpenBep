@@ -127,7 +127,7 @@ public abstract class AutoCraftScreenMixin {
                             String count = String.valueOf(btn.currentCrafts);
                             context.text(mc.font, count, iconX + 16, iconY + 9, -1);
                         }
-                    } catch (Exception var24) {
+                    } catch (Exception ignored) {
                     }
                 }
             } else {

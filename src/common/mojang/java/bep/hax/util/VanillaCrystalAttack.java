@@ -112,7 +112,7 @@ public final class VanillaCrystalAttack {
                 attackStrength = 0.0F;
                 active = true;
 
-                boolean var14;
+                boolean attacked;
                 try {
                     inventory.setSelectedSlot(slot);
                     player.setYRot(RotationUtils.getInstance().getServerYaw());
@@ -136,7 +136,7 @@ public final class VanillaCrystalAttack {
                         player.setSprinting(false);
                     }
 
-                    var14 = true;
+                    attacked = true;
                 } finally {
                     inventory.setSelectedSlot(visibleSlot);
                     player.setYRot(yaw);
@@ -145,7 +145,7 @@ public final class VanillaCrystalAttack {
                     dispatched = false;
                 }
 
-                return var14;
+                return attacked;
             } else {
                 return false;
             }
@@ -181,6 +181,6 @@ public final class VanillaCrystalAttack {
     public interface LocalAttackState {
         int bephax$getAttackTicks();
 
-        void bephax$setAttackTicks(int var1);
+        void bephax$setAttackTicks(int ticks);
     }
 }

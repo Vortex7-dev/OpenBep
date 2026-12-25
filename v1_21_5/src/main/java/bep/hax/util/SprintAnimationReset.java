@@ -222,7 +222,7 @@ public final class SprintAnimationReset {
                         ClientWorld attackingLevel = this.level;
                         this.sending = attempt;
 
-                        boolean var9;
+                        boolean continued;
                         try {
                             outbound.send(extra);
                             this.sync();
@@ -231,12 +231,12 @@ public final class SprintAnimationReset {
                                 && MeteorClient.mc.getNetworkHandler() != null
                                 && MeteorClient.mc.getNetworkHandler().getConnection() == outbound;
                             this.reportReason = this.state.finishExtra(attempt, sameContext, () -> ((bep.hax.util.VanillaCrystalAttack.LocalAttackState)attackingPlayer).bephax$setAttackTicks(0));
-                            var9 = SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
+                            continued = SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
                         } finally {
                             this.sending = null;
                         }
 
-                        return var9;
+                        return continued;
                     }
                 }
             }

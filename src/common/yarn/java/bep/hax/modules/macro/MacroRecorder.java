@@ -1,7 +1,7 @@
 package bep.hax.modules.macro;
 
 import bep.hax.Bep;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
+import bep.hax.util.BepCompat;
 import bep.hax.util.InventoryManager;
 import bep.hax.util.Lang;
 import java.util.ArrayList;
@@ -119,7 +119,7 @@ public class MacroRecorder extends Module {
             this.missingMenuNotice = false;
             this.recordingPlayer = this.mc.player;
             this.recordingWorld = this.mc.world;
-            this.info("Recording started. Name: %s", new Object[]{this.macroName.get()});
+            this.info("Recording started. Name: %s", this.macroName.get());
         } else {
             this.toggle();
         }
@@ -136,11 +136,9 @@ public class MacroRecorder extends Module {
             MacroFileManager.save(this.macroFile);
             this.info(
                 "Recording saved: %s.json (%s ticks%s)",
-                new Object[]{
-                    this.macroFile.name,
-                    this.macroFile.totalTicks,
-                    recorded > this.macroFile.totalTicks ? Lang.f(", %s idle skipped", recorded - this.macroFile.totalTicks) : ""
-                }
+                this.macroFile.name,
+                this.macroFile.totalTicks,
+                recorded > this.macroFile.totalTicks ? Lang.f(", %s idle skipped", recorded - this.macroFile.totalTicks) : ""
             );
         }
 
@@ -173,7 +171,7 @@ public class MacroRecorder extends Module {
                 frame.sprinting = this.mc.player.isSprinting();
                 frame.using = this.mc.options.useKey.isPressed();
                 frame.attacking = this.mc.options.attackKey.isPressed();
-                frame.selectedSlot = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+                frame.selectedSlot = BepCompat.selectedSlot(this.mc.player.getInventory());
                 frame.currentScreenClass = this.mc.currentScreen != null ? this.mc.currentScreen.getClass().getSimpleName() : null;
                 synchronized (this.pendingActions) {
                     frame.actions.addAll(this.pendingActions);
@@ -182,11 +180,11 @@ public class MacroRecorder extends Module {
 
                 this.macroFile.frames.add(frame);
                 if ((Integer)this.autoStopTicks.get() > 0 && this.macroFile.frames.size() >= (Integer)this.autoStopTicks.get()) {
-                    this.info("Auto-stop reached (%s ticks).", new Object[]{this.autoStopTicks.get()});
+                    this.info("Auto-stop reached (%s ticks).", this.autoStopTicks.get());
                     this.toggle();
                 }
             } else {
-                this.warning("Player or world changed, stopping recording.", new Object[0]);
+                this.warning("Player or world changed, stopping recording.");
                 this.toggle();
             }
         }
@@ -200,7 +198,7 @@ public class MacroRecorder extends Module {
                     MacroFile recording = this.macroFile;
                     this.mc.execute(() -> {
                         if (this.isActive() && this.macroFile == recording) {
-                            this.error("Container action arrived outside the client thread, stopping recording.", new Object[0]);
+                            this.error("Container action arrived outside the client thread, stopping recording.");
                             this.toggle();
                         }
                     });
@@ -211,7 +209,7 @@ public class MacroRecorder extends Module {
                     String screenHandler = this.mc.player != null && this.mc.player.currentScreenHandler != null
                         ? this.mc.player.currentScreenHandler.getClass().getSimpleName()
                         : "Unknown";
-                    action = MacroAction.clickSlot(packet.slot(), packet.button(), packet.actionType().name(), screenHandler);
+                    action = MacroAction.clickSlot(BepCompat.clickSlot(packet), BepCompat.clickButton(packet), BepCompat.clickActionType(packet).name(), screenHandler);
                 } else if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof ButtonClickC2SPacket packet) {
                     action = MacroAction.containerButton(packet.buttonId());
                 } else if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof RenameItemC2SPacket packet) {
@@ -293,7 +291,7 @@ public class MacroRecorder extends Module {
                     if (MacroPlaybackRules.isGuiAction(action.type)) {
                         action.menu = this.menuTracker.current();
                         if ((action.menu == null || action.menu.source() == null) && !this.missingMenuNotice) {
-                            this.warning("Menu identity is unknown. Start recording before opening the container for verified playback.", new Object[0]);
+                            this.warning("Menu identity is unknown. Start recording before opening the container for verified playback.");
                             this.missingMenuNotice = true;
                         }
                     }

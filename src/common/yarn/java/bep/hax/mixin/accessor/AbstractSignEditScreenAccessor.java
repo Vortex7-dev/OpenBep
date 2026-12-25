@@ -9,5 +9,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface AbstractSignEditScreenAccessor {
     @Mutable
     @Accessor("messages")
-    void setMessages(String[] var1);
+    void setMessages(String[] messages);
 }

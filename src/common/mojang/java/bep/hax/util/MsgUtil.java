@@ -37,7 +37,7 @@ public class MsgUtil {
                 MeteorClient.mc
                     .player
                     .sendSystemMessage(Component.literal(sb.append(getPrefix()).append(' ').append(ChatFormatting.GRAY).append(msg).toString()));
-            } catch (Exception var2) {
+            } catch (Exception ignored) {
             }
         }
     }
@@ -49,7 +49,7 @@ public class MsgUtil {
                 MeteorClient.mc
                     .player
                     .sendSystemMessage(Component.literal(sb.append(getModulePrefix(module)).append(' ').append(ChatFormatting.GRAY).append(msg).toString()));
-            } catch (Exception var3) {
+            } catch (Exception ignored) {
             }
         }
     }

@@ -146,7 +146,7 @@ public final class ContainerOpenTracker {
     private static ScreenHandlerType<?> typeOf(ScreenHandler menu) {
         try {
             return menu.getType();
-        } catch (UnsupportedOperationException var2) {
+        } catch (UnsupportedOperationException ignored) {
             return null;
         }
     }

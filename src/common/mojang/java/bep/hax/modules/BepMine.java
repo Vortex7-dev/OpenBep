@@ -7,6 +7,7 @@ import bep.hax.util.PingTracker;
 import bep.hax.managers.MiningManager;
 import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
+import bep.hax.util.BepCompat;
 import bep.hax.util.FadeAnimator;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.Lang;
@@ -61,7 +62,6 @@ import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -2280,10 +2280,10 @@ public class BepMine extends Module {
     private void sendSwing() {
         switch ((BepMine.SwingMode)this.swingConfig.get()) {
             case FULL:
-                this.mc.player.swing(InteractionHand.MAIN_HAND);
+                BepCompat.swing(this.mc.player, InteractionHand.MAIN_HAND);
                 break;
             case PACKET:
-                this.mc.getConnection().send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+                BepCompat.swingPacket(this.mc.player, this.mc.getConnection(), InteractionHand.MAIN_HAND);
             case NONE:
         }
     }
@@ -2310,19 +2310,19 @@ public class BepMine extends Module {
         this.ownDig = packet;
         this.ownDigAccepted = false;
 
-        boolean var2;
+        boolean accepted;
         try {
             this.mc.getConnection().send(packet);
             if (this.ownDigAccepted != (packet.getAction() == Action.START_DESTROY_BLOCK)) {
                 MiningManager.get().endPacket(this, packet.getPos());
             }
 
-            var2 = this.ownDigAccepted;
+            accepted = this.ownDigAccepted;
         } finally {
             this.ownDig = null;
         }
 
-        return var2;
+        return accepted;
     }
 
     private boolean sendInstaBreak(BlockPos pos, Direction direction) {
@@ -2332,7 +2332,7 @@ public class BepMine extends Module {
             this.digPacketTimes.addLast(System.currentTimeMillis());
             BlockStatePredictionHandler handler = this.mc.level.getBlockStatePredictionHandler();
 
-            boolean var4;
+            boolean broken;
             try {
                 this.lastDigSequence = handler.startPredicting().currentSequence();
                 if (this.sendOwnedDig(new ServerboundPlayerActionPacket(Action.START_DESTROY_BLOCK, pos, direction, this.lastDigSequence))) {
@@ -2341,12 +2341,12 @@ public class BepMine extends Module {
                     return true;
                 }
 
-                var4 = false;
+                broken = false;
             } finally {
                 handler.close();
             }
 
-            return var4;
+            return broken;
         }
     }
 
@@ -2357,7 +2357,7 @@ public class BepMine extends Module {
             this.digPacketTimes.addLast(System.currentTimeMillis());
             BlockStatePredictionHandler handler = this.mc.level.getBlockStatePredictionHandler();
 
-            boolean var4;
+            boolean broken;
             try {
                 this.lastDigSequence = handler.startPredicting().currentSequence();
                 if (this.sendOwnedDig(new ServerboundPlayerActionPacket(Action.STOP_DESTROY_BLOCK, pos, direction, this.lastDigSequence))) {
@@ -2365,12 +2365,12 @@ public class BepMine extends Module {
                     return true;
                 }
 
-                var4 = false;
+                broken = false;
             } finally {
                 handler.close();
             }
 
-            return var4;
+            return broken;
         }
     }
 

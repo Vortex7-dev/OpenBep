@@ -3,7 +3,7 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.SwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
+import bep.hax.util.BepCompat;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
@@ -156,7 +156,7 @@ public class GrimAirPlace extends Module {
     }
 
     private int selectedSlot() {
-        return ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+        return BepCompat.selectedSlot(this.mc.player.getInventory());
     }
 
     private void use(BlockPos target) {

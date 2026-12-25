@@ -126,8 +126,8 @@ public final class PorpoiseSolver {
                 try {
                     PorpoiseSolver.Legs refined = refine(legs, height, centre, yawAlign, pitchAlign, threshold, anti, asymmetric, pump, gravity, slowFalling);
                     CACHE.replace(k, legs, refined);
-                } catch (RuntimeException var23) {
-                    LOG.error("Porpoise refinement failed; flying the provisional plan", var23);
+                } catch (RuntimeException refineError) {
+                    LOG.error("Porpoise refinement failed; flying the provisional plan", refineError);
                     CACHE.replace(k, legs, settled);
                 } finally {
                     IN_FLIGHT.remove(k);
@@ -143,10 +143,10 @@ public final class PorpoiseSolver {
             } else {
                 try {
                     executor.execute(job);
-                } catch (RuntimeException var27) {
+                } catch (RuntimeException scheduleError) {
                     IN_FLIGHT.remove(k);
                     REFINEMENT_SLOTS.release();
-                    LOG.warn("Porpoise refinement was not scheduled; it can retry", var27);
+                    LOG.warn("Porpoise refinement was not scheduled; it can retry", scheduleError);
                 }
             }
         }

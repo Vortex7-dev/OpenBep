@@ -28,7 +28,7 @@ public class EmoteCommand extends Command {
         }));
         builder.then(literal("reload").executes(ctx -> {
             EmoteManager.getInstance().reload();
-            this.info("Reloaded (highlight)%d(default) emotes.", new Object[]{EmoteManager.getInstance().count()});
+            this.info("Reloaded (highlight)%d(default) emotes.", EmoteManager.getInstance().count());
             return 1;
         }));
         builder.then(
@@ -44,7 +44,7 @@ public class EmoteCommand extends Command {
                 this.list();
                 this.info(
                     "Usage: (highlight)%s <name>(default), (highlight)stop(default), (highlight)list(default) or (highlight)reload(default).",
-                    new Object[]{this.toString()}
+                    this.toString()
                 );
                 return 1;
             }
@@ -54,21 +54,21 @@ public class EmoteCommand extends Command {
     private void list() {
         List<String> names = EmoteManager.getInstance().emoteNames();
         if (names.isEmpty()) {
-            this.info("No emotes loaded.", new Object[0]);
+            this.info("No emotes loaded.");
         } else {
-            this.info("Emotes (highlight)(%d)(default): %s", new Object[]{names.size(), String.join(", ", names)});
+            this.info("Emotes (highlight)(%d)(default): %s", names.size(), String.join(", ", names));
         }
     }
 
     private void play(String name) {
         if (mc.player == null) {
-            this.error("Not in a world.", new Object[0]);
+            this.error("Not in a world.");
         } else if (!EmoteManager.getInstance().hasEmote(name)) {
-            this.error("Unknown emote (highlight)%s(default). Use %s.", new Object[]{name, this.toString(new String[]{"list"})});
+            this.error("Unknown emote (highlight)%s(default). Use %s.", name, this.toString(new String[]{"list"}));
         } else {
             UUID uuid = EmoteManager.getInstance().playLocal(name);
             if (uuid == null) {
-                this.error("Could not play emote (highlight)%s(default).", new Object[]{name});
+                this.error("Could not play emote (highlight)%s(default).", name);
             } else {
                 Proximity.onLocalEmote(0, uuid, 0);
                 this.noticeIfProxOff();
@@ -79,7 +79,7 @@ public class EmoteCommand extends Command {
     private void noticeIfProxOff() {
         Proximity prox = (Proximity)Modules.get().get(Proximity.class);
         if (prox == null || !prox.isActive()) {
-            this.info("Proximity is off \u2014 emote played locally only.", new Object[0]);
+            this.info("Proximity is off \u2014 emote played locally only.");
         }
     }
 }

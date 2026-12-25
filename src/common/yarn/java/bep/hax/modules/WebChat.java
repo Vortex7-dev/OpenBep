@@ -161,22 +161,22 @@ public class WebChat extends Module {
     public void onActivate() {
         try {
             Class.forName("com.sun.net.httpserver.HttpServer");
-            this.info("Attempting to start web server on port %s...", new Object[]{this.port.get()});
+            this.info("Attempting to start web server on port %s...", this.port.get());
             this.startWebServer();
             this.serverRunning = true;
             int actualPort = this.server != null ? this.server.getAddress().getPort() : (Integer)this.port.get();
-            this.info("Web chat server started successfully on port %s", new Object[]{actualPort});
-            this.info("Open %s in your browser (keep this session link private)", new Object[]{this.session.url()});
-            this.info("Or use the 'Open in Browser' button in the module settings", new Object[0]);
+            this.info("Web chat server started successfully on port %s", actualPort);
+            this.info("Open %s in your browser (keep this session link private)", this.session.url());
+            this.info("Or use the 'Open in Browser' button in the module settings");
             this.addSystemMessage("Web Chat server started successfully!");
-        } catch (ClassNotFoundException var2) {
-            this.error("HttpServer classes not available in this environment.", new Object[0]);
-            this.error("The Web Chat module requires Java's built-in HTTP server which may not be available.", new Object[0]);
+        } catch (ClassNotFoundException missing) {
+            this.error("HttpServer classes not available in this environment.");
+            this.error("The Web Chat module requires Java's built-in HTTP server which may not be available.");
             this.serverRunning = false;
             this.toggle();
-        } catch (Exception var3) {
-            this.error("Failed to start web server: %s", new Object[]{var3.getMessage()});
-            Bep.LOG.error("Unexpected failure", var3);
+        } catch (Exception startError) {
+            this.error("Failed to start web server: %s", startError.getMessage());
+            Bep.LOG.error("Unexpected failure", startError);
             this.serverRunning = false;
             this.toggle();
         }
@@ -195,7 +195,7 @@ public class WebChat extends Module {
             this.messageHistory.clear();
         }
 
-        this.info("Web chat server stopped", new Object[0]);
+        this.info("Web chat server stopped");
     }
 
     private void startWebServer() throws IOException {
@@ -203,15 +203,15 @@ public class WebChat extends Module {
 
         for (int attempts = 0; attempts < 10; attempts++) {
             try {
-                this.info("Creating HTTP server on port %s...", new Object[]{actualPort});
+                this.info("Creating HTTP server on port %s...", actualPort);
                 this.server = HttpServer.create(new InetSocketAddress("localhost", actualPort), 0);
                 break;
-            } catch (IOException var6) {
+            } catch (IOException ignored) {
                 if (attempts >= 9) {
                     throw new IOException("Could not find an available port after 10 attempts");
                 }
 
-                this.warning("Port %s is in use, trying %s", new Object[]{actualPort, actualPort + 1});
+                this.warning("Port %s is in use, trying %s", actualPort, actualPort + 1);
                 actualPort++;
             }
         }
@@ -222,13 +222,13 @@ public class WebChat extends Module {
         this.session = activeSession;
         this.updateSession();
         final String htmlPage = this.getHtmlPage();
-        this.info("Setting up HTTP handlers...", new Object[0]);
+        this.info("Setting up HTTP handlers...");
         this.server.createContext("/", new HttpHandler() {
             @Override
             public void handle(HttpExchange exchange) throws IOException {
                 if (WebChat.this.acceptHost(exchange, activeSession)) {
                     if ("GET".equals(exchange.getRequestMethod()) && "/".equals(exchange.getRequestURI().getPath())) {
-                        HttpExchange var2 = exchange;
+                        HttpExchange closable = exchange;
 
                         try {
                             String response = htmlPage;
@@ -240,16 +240,16 @@ public class WebChat extends Module {
                                 os.write(responseBytes);
                                 os.flush();
                             }
-                        } catch (Throwable var11) {
+                        } catch (Throwable failure) {
                             if (exchange != null) {
                                 try {
-                                    var2.close();
-                                } catch (Throwable var8) {
-                                    var11.addSuppressed(var8);
+                                    closable.close();
+                                } catch (Throwable suppressed) {
+                                    failure.addSuppressed(suppressed);
                                 }
                             }
 
-                            throw var11;
+                            throw failure;
                         }
 
                         if (exchange != null) {
@@ -329,10 +329,10 @@ public class WebChat extends Module {
 
                                         activeSession.admit(request.get("message").getAsString(), System.nanoTime());
                                         WebChat.this.respond(exchange, 202, "Queued.");
-                                    } catch (WebChatSession.Rejected var5) {
-                                        WebChat.this.respond(exchange, var5.status, var5.getMessage());
-                                    } catch (JsonParseException | IllegalArgumentException var6) {
-                                        WebChat.this.respond(exchange, 400, var6.getMessage());
+                                    } catch (WebChatSession.Rejected rejected) {
+                                        WebChat.this.respond(exchange, rejected.status, rejected.getMessage());
+                                    } catch (JsonParseException | IllegalArgumentException parseError) {
+                                        WebChat.this.respond(exchange, 400, parseError.getMessage());
                                     }
                                 } else {
                                     WebChat.this.respond(exchange, 415, "Send a JSON message.");
@@ -358,10 +358,10 @@ public class WebChat extends Module {
         this.server.start();
         int listeningPort = this.server.getAddress().getPort();
         if (listeningPort != (Integer)this.port.get()) {
-            this.warning("Server started on port %s instead of configured port %s", new Object[]{listeningPort, this.port.get()});
+            this.warning("Server started on port %s instead of configured port %s", listeningPort, this.port.get());
         }
 
-        this.info("HTTP server started successfully on port %s", new Object[]{listeningPort});
+        this.info("HTTP server started successfully on port %s", listeningPort);
     }
 
     private boolean acceptHost(HttpExchange exchange, WebChatSession activeSession) throws IOException {
@@ -397,20 +397,20 @@ public class WebChat extends Module {
         byte[] bytes = this.gson.toJson(response).getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
         exchange.sendResponseHeaders(status, bytes.length);
-        HttpExchange var6 = exchange;
+        HttpExchange closable = exchange;
 
         try (OutputStream os = exchange.getResponseBody()) {
             os.write(bytes);
-        } catch (Throwable var13) {
+        } catch (Throwable failure) {
             if (exchange != null) {
                 try {
-                    var6.close();
-                } catch (Throwable var10) {
-                    var13.addSuppressed(var10);
+                    closable.close();
+                } catch (Throwable suppressed) {
+                    failure.addSuppressed(suppressed);
                 }
             }
 
-            throw var13;
+            throw failure;
         }
 
         if (exchange != null) {
@@ -421,7 +421,7 @@ public class WebChat extends Module {
     private void stopWebServer() {
         try {
             if (this.server != null) {
-                this.info("Stopping HTTP server...", new Object[0]);
+                this.info("Stopping HTTP server...");
                 this.server.stop(0);
                 this.server = null;
             }
@@ -430,8 +430,8 @@ public class WebChat extends Module {
                 this.executor.shutdownNow();
                 this.executor = null;
             }
-        } catch (Exception var2) {
-            this.error("Error stopping server: %s", new Object[]{var2.getMessage()});
+        } catch (Exception stopError) {
+            this.error("Error stopping server: %s", stopError.getMessage());
         }
     }
 
@@ -444,10 +444,10 @@ public class WebChat extends Module {
                 }
 
                 Desktop.getDesktop().browse(new URI(activeSession.url()));
-                this.info("Opened the Web Chat session in your browser", new Object[0]);
+                this.info("Opened the Web Chat session in your browser");
             }
-        } catch (Exception var2) {
-            this.warning("Could not open browser: %s", new Object[]{var2.getMessage()});
+        } catch (Exception browserError) {
+            this.warning("Could not open browser: %s", browserError.getMessage());
         }
     }
 
@@ -490,9 +490,9 @@ public class WebChat extends Module {
             this.openBrowserButton.set(false);
             if (this.serverRunning) {
                 this.openBrowser();
-                this.info("Opening web chat in browser...", new Object[0]);
+                this.info("Opening web chat in browser...");
             } else {
-                this.warning("Web server is not running! Activate the module first.", new Object[0]);
+                this.warning("Web server is not running! Activate the module first.");
             }
         }
 
@@ -507,8 +507,8 @@ public class WebChat extends Module {
                     }
 
                     this.chat.send(this, pending.message());
-                } catch (IllegalStateException | IllegalArgumentException var8) {
-                    this.addSystemMessage("Could not send queued message: " + var8.getMessage());
+                } catch (IllegalStateException | IllegalArgumentException sendError) {
+                    this.addSystemMessage("Could not send queued message: " + sendError.getMessage());
                 } finally {
                     this.chat.forget(this);
                 }

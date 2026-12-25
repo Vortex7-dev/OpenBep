@@ -320,14 +320,14 @@ public class StashSorter extends Module {
 
     public void onActivate() {
         if (this.session.closing()) {
-            this.error("The previous container cleanup is still running. Try again in a moment.", new Object[0]);
+            this.error("The previous container cleanup is still running. Try again in a moment.");
             this.toggle();
         } else if (!BaritoneHelper.isAvailable()) {
-            this.error("Baritone is required for StashSorter. Disabling.", new Object[0]);
+            this.error("Baritone is required for StashSorter. Disabling.");
             this.toggle();
         } else if (this.mc.player != null && this.mc.level != null) {
             if (this.getWorldStore().sourceZones(this.dimension()).isEmpty()) {
-                this.error("No sorting area in this dimension. Run '.sorter area' and click two corners around the stash, then start again.", new Object[0]);
+                this.error("No sorting area in this dimension. Run '.sorter area' and click two corners around the stash, then start again.");
                 this.toggle();
             } else {
                 ChestTrackerDataManager.onModuleActivate();
@@ -338,7 +338,7 @@ public class StashSorter extends Module {
                 this.state = StashSorter.SortState.PLAN;
             }
         } else {
-            this.error("Not in a world.", new Object[0]);
+            this.error("Not in a world.");
             this.toggle();
         }
     }
@@ -420,7 +420,7 @@ public class StashSorter extends Module {
                 if (this.session.failure() != null) {
                     String failure = this.session.failure();
                     if (!this.session.abandon()) {
-                        this.warning(failure, new Object[0]);
+                        this.warning(failure);
                         this.toggle();
                         return;
                     }
@@ -434,7 +434,7 @@ public class StashSorter extends Module {
             }
 
             if (this.mc.player.isDeadOrDying()) {
-                this.warning("Player died \u2014 stopping.", new Object[0]);
+                this.warning("Player died \u2014 stopping.");
                 this.toggle();
             } else if (!BepSettings.pauseOnLag() || !(TickRate.INSTANCE.getTimeSinceLastTick() > 2.0F)) {
                 if (this.state != this.lastState) {
@@ -511,7 +511,7 @@ public class StashSorter extends Module {
                     }
                 } else {
                     if (this.pauseReason == StashSorter.PauseReason.STRANGER && (!(Boolean)this.pauseOnStrangers.get() || !this.strangerNearby())) {
-                        this.info("Stranger gone \u2014 resuming.", new Object[0]);
+                        this.info("Stranger gone \u2014 resuming.");
                         this.resumeSorting();
                     }
                 }
@@ -540,8 +540,7 @@ public class StashSorter extends Module {
         List<SortPlanner.ContainerSnapshot> snapshots = this.buildSnapshots(dim, pins.keySet());
         if (snapshots.isEmpty()) {
             this.warning(
-                "No indexed chests inside the sorting area. Turn ChestTracker on and open the stash's chests once, or re-select the area with '.sorter area'.",
-                new Object[0]
+                "No indexed chests inside the sorting area. Turn ChestTracker on and open the stash's chests once, or re-select the area with '.sorter area'."
             );
             this.toggle();
         } else {
@@ -562,7 +561,7 @@ public class StashSorter extends Module {
             );
 
             for (String w : plan.warnings()) {
-                this.warning(w, new Object[0]);
+                this.warning(w);
             }
 
             this.jobs = new ArrayList<>(plan.jobs());
@@ -611,14 +610,12 @@ public class StashSorter extends Module {
             this.spareEmpties.sort(Comparator.<BlockPos>comparingDouble(origin::distSqr).thenComparing(p -> p));
             this.info(
                 "Plan ready%s: %s chest(s) in the area (%s empty%s), %s to sweep%s.",
-                new Object[]{
-                    this.pass > 1 ? Lang.f(" (pass %s)", this.pass) : "",
-                    snapshots.size(),
-                    emptyIndexed,
-                    unknown.isEmpty() ? "" : Lang.f(", %s unindexed", unknown.size()),
-                    this.jobs.size(),
-                    plan.claimedEmpties().isEmpty() ? "" : Lang.f(", %s claimed for new homes", plan.claimedEmpties().size())
-                }
+                this.pass > 1 ? Lang.f(" (pass %s)", this.pass) : "",
+                snapshots.size(),
+                emptyIndexed,
+                unknown.isEmpty() ? "" : Lang.f(", %s unindexed", unknown.size()),
+                this.jobs.size(),
+                plan.claimedEmpties().isEmpty() ? "" : Lang.f(", %s claimed for new homes", plan.claimedEmpties().size())
             );
             this.state = this.depositInventoryFirst.get() ? StashSorter.SortState.SELECT_DEST : StashSorter.SortState.SELECT_JOB;
         }
@@ -722,7 +719,7 @@ public class StashSorter extends Module {
                 if (++this.openRetries >= 3) {
                     this.skipJob("container keeps closing mid-withdraw");
                 } else {
-                    this.warning("Container closed mid-withdraw \u2014 reopening (%s/%s).", new Object[]{this.openRetries, 3});
+                    this.warning("Container closed mid-withdraw \u2014 reopening (%s/%s).", this.openRetries, 3);
                     this.state = StashSorter.SortState.OPEN_SOURCE;
                     this.timer = BepSettings.containerCloseDelay();
                 }
@@ -797,7 +794,7 @@ public class StashSorter extends Module {
                             if (!leftBehind.isEmpty()) {
                                 this.warning(
                                     "Left %s in %s: no empty cargo hotbar slot to take them without topping up kept or reserved stacks.",
-                                    new Object[]{String.join(", ", leftBehind), this.currentJob.pos().toShortString()}
+                                    String.join(", ", leftBehind), this.currentJob.pos().toShortString()
                                 );
                             }
 
@@ -937,7 +934,7 @@ public class StashSorter extends Module {
                 this.deadRoutes.add(this.currentRouteKey);
                 this.warning(
                     "No chest in the area has room for '%s' \u2014 every empty one is claimed and nothing else has a free slot, so its items stay in your inventory. Widen the area over the empty chests, or add more.",
-                    new Object[]{Lang.tr(SortGroupKey.friendlyName(this.currentRouteKey))}
+                    Lang.tr(SortGroupKey.friendlyName(this.currentRouteKey))
                 );
                 this.state = StashSorter.SortState.SELECT_DEST;
             } else {
@@ -1000,7 +997,7 @@ public class StashSorter extends Module {
             if (this.wrongMenuOpen()) {
                 if (this.closeOpenContainer()) {
                     this.markFull(this.currentDest);
-                    this.warning("Destination isn't a chest \u2014 trying the next one.", new Object[0]);
+                    this.warning("Destination isn't a chest \u2014 trying the next one.");
                     this.state = StashSorter.SortState.SELECT_DEST;
                 }
             } else {
@@ -1011,7 +1008,7 @@ public class StashSorter extends Module {
                         }
 
                         this.markFull(this.currentDest);
-                        this.warning("Destination %s won't open \u2014 trying the next one.", new Object[]{this.currentDest.toShortString()});
+                        this.warning("Destination %s won't open \u2014 trying the next one.", this.currentDest.toShortString());
                         this.state = StashSorter.SortState.SELECT_DEST;
                     } else {
                         if (!this.closeOpenContainer()) {
@@ -1046,7 +1043,7 @@ public class StashSorter extends Module {
                             this.markFull(this.currentDest);
                         }
 
-                        this.info("Chest at %s isn't empty \u2014 indexed it, trying the next one.", new Object[]{this.currentDest.toShortString()});
+                        this.info("Chest at %s isn't empty \u2014 indexed it, trying the next one.", this.currentDest.toShortString());
                         this.state = StashSorter.SortState.CLOSE_DEST;
                         return;
                     }
@@ -1072,17 +1069,17 @@ public class StashSorter extends Module {
     private void handleDeposit() {
         if (this.timedOut(this.stuckTimeout())) {
             this.markFull(this.currentDest);
-            this.warning("Stuck depositing into %s \u2014 trying the next chest.", new Object[]{this.currentDest.toShortString()});
+            this.warning("Stuck depositing into %s \u2014 trying the next chest.", this.currentDest.toShortString());
             this.state = StashSorter.SortState.CLOSE_DEST;
         } else {
             ChestMenu menu = this.openGenericContainerScreenHandler();
             if (menu == null) {
                 if (++this.openRetries >= 3) {
                     this.markFull(this.currentDest);
-                    this.warning("Destination keeps closing mid-deposit \u2014 trying the next chest.", new Object[0]);
+                    this.warning("Destination keeps closing mid-deposit \u2014 trying the next chest.");
                     this.state = StashSorter.SortState.SELECT_DEST;
                 } else {
-                    this.warning("Container closed mid-deposit \u2014 reopening (%s/%s).", new Object[]{this.openRetries, 3});
+                    this.warning("Container closed mid-deposit \u2014 reopening (%s/%s).", this.openRetries, 3);
                     this.state = StashSorter.SortState.OPEN_DEST;
                     this.timer = BepSettings.containerCloseDelay();
                 }
@@ -1138,20 +1135,18 @@ public class StashSorter extends Module {
         if (this.pass < 4 && moved > this.movedAtPassStart) {
             this.movedAtPassStart = moved;
             this.pass++;
-            this.info("Pass %s: re-checking what the sweep re-indexed.", new Object[]{this.pass});
+            this.info("Pass %s: re-checking what the sweep re-indexed.", this.pass);
             this.state = StashSorter.SortState.PLAN;
         } else {
             long seconds = Math.max(1L, (System.currentTimeMillis() - this.startTime) / 1000L);
             this.info(
                 "Sorting done: %d chest(s) swept, %d stack(s) + %d shulker(s) moved in %d:%02d%s.",
-                new Object[]{
-                    this.chestsSwept,
-                    this.stacksMoved,
-                    this.shulkersMoved,
-                    seconds / 60L,
-                    seconds % 60L,
-                    this.pass > 1 ? Lang.f(" (%s passes)", this.pass) : ""
-                }
+                this.chestsSwept,
+                this.stacksMoved,
+                this.shulkersMoved,
+                seconds / 60L,
+                seconds % 60L,
+                this.pass > 1 ? Lang.f(" (%s passes)", this.pass) : ""
             );
 
             for (int i : this.cargoSlots()) {
@@ -1159,7 +1154,7 @@ public class StashSorter extends Module {
                 if (!s.isEmpty()) {
                     String key = this.routeKeyOf(s, true);
                     if (key != null && this.deadRoutes.contains(key)) {
-                        this.warning("Some cargo had no destination and is still in your inventory.", new Object[0]);
+                        this.warning("Some cargo had no destination and is still in your inventory.");
                         break;
                     }
                 }
@@ -1172,7 +1167,7 @@ public class StashSorter extends Module {
     private void skipJob(String reason) {
         if (this.closeOpenContainer()) {
             this.nav().stop();
-            this.warning("Skipping %s: %s.", new Object[]{this.currentJob.pos().toShortString(), Lang.tr(reason)});
+            this.warning("Skipping %s: %s.", this.currentJob.pos().toShortString(), Lang.tr(reason));
             this.jobIdx++;
             this.state = StashSorter.SortState.SELECT_JOB;
             this.timer = (Integer)this.moveDelay.get();
@@ -1183,7 +1178,7 @@ public class StashSorter extends Module {
         if (this.closeOpenContainer()) {
             this.nav().stop();
             this.markFull(this.currentDest);
-            this.warning("Destination %s: %s \u2014 trying the next one.", new Object[]{this.currentDest.toShortString(), Lang.tr(reason)});
+            this.warning("Destination %s: %s \u2014 trying the next one.", this.currentDest.toShortString(), Lang.tr(reason));
             this.state = StashSorter.SortState.SELECT_DEST;
         }
     }
@@ -1203,7 +1198,7 @@ public class StashSorter extends Module {
             this.nav().stop();
             this.pauseReason = reason;
             this.state = StashSorter.SortState.PAUSED;
-            this.warning("%s \u2014 paused. '.sorter resume' to continue.", new Object[]{Lang.tr(message)});
+            this.warning("%s \u2014 paused. '.sorter resume' to continue.", Lang.tr(message));
         }
     }
 
@@ -1384,7 +1379,7 @@ public class StashSorter extends Module {
         for (BlockPos p : this.unknownContainers()) {
             if (!this.markedFull.contains(p) && !this.emptyClaims.contains(p)) {
                 this.claimEmpty(p);
-                this.info("Checking unindexed chest %s for '%s'.", new Object[]{p.toShortString(), Lang.tr(SortGroupKey.friendlyName(routeKey))});
+                this.info("Checking unindexed chest %s for '%s'.", p.toShortString(), Lang.tr(SortGroupKey.friendlyName(routeKey)));
                 return p;
             }
         }
@@ -1392,7 +1387,7 @@ public class StashSorter extends Module {
         for (BlockPos px : this.spareEmpties) {
             if (!this.markedFull.contains(px) && !this.emptyClaims.contains(px)) {
                 this.claimEmpty(px);
-                this.info("Claiming empty chest %s for '%s'.", new Object[]{px.toShortString(), Lang.tr(SortGroupKey.friendlyName(routeKey))});
+                this.info("Claiming empty chest %s for '%s'.", px.toShortString(), Lang.tr(SortGroupKey.friendlyName(routeKey)));
                 return px;
             }
         }
@@ -1436,7 +1431,7 @@ public class StashSorter extends Module {
                 this.sigTargets.computeIfAbsent(overflowKey, k -> new ArrayList<>()).add(best);
                 this.info(
                     "Using %s as the %s chest \u2014 nothing else in the area has a home for what is in your inventory.",
-                    new Object[]{best.toShortString(), Lang.tr(SortGroupKey.friendlyName(overflowKey))}
+                    best.toShortString(), Lang.tr(SortGroupKey.friendlyName(overflowKey))
                 );
                 return best;
             }
@@ -1858,7 +1853,7 @@ public class StashSorter extends Module {
 
     private void dbg(String msg) {
         if (BepSettings.debug()) {
-            this.info(msg, new Object[0]);
+            this.info(msg);
         }
     }
 
@@ -1867,7 +1862,7 @@ public class StashSorter extends Module {
             String desc = this.nav().goalDescription();
             if (!desc.equals(this.lastGoalDesc)) {
                 this.lastGoalDesc = desc;
-                this.info("Pathing to " + target.toShortString() + ": " + desc, new Object[0]);
+                this.info("Pathing to " + target.toShortString() + ": " + desc);
             }
         }
     }
@@ -1904,7 +1899,7 @@ public class StashSorter extends Module {
         this.selectionPos1 = null;
         this.selectionPhase = StashSorter.SelectionPhase.FIRST;
         this.info(
-            "Selecting sorting area: click two opposite corners of the stash (attack or use a block). Height is ignored. Inventory key cancels.", new Object[0]
+            "Selecting sorting area: click two opposite corners of the stash (attack or use a block). Height is ignored. Inventory key cancels."
         );
     }
 
@@ -1919,10 +1914,10 @@ public class StashSorter extends Module {
             this.selectionPos1 = pos.immutable();
             this.selectionDim = this.dimension();
             this.selectionPhase = StashSorter.SelectionPhase.SECOND;
-            this.info("First corner %s \u2014 click the second corner.", new Object[]{pos.toShortString()});
+            this.info("First corner %s \u2014 click the second corner.", pos.toShortString());
         } else if (this.selectionPhase == StashSorter.SelectionPhase.SECOND) {
             if (!this.dimension().equals(this.selectionDim)) {
-                this.warning("Second corner is in a different dimension \u2014 selection cancelled.", new Object[0]);
+                this.warning("Second corner is in a different dimension \u2014 selection cancelled.");
                 this.cancelSelection();
                 return;
             }
@@ -1930,7 +1925,7 @@ public class StashSorter extends Module {
             SortZone zone = new SortZone(null, SortZone.ZoneRole.SOURCE, this.dimension(), this.selectionPos1, pos.immutable());
             this.getWorldStore().clearSourceZones(this.dimension());
             this.getWorldStore().addZone(zone);
-            this.info("Sorting area set: %s (%s blocks, full height).", new Object[]{zone.corners(), zone.footprint()});
+            this.info("Sorting area set: %s (%s blocks, full height).", zone.corners(), zone.footprint());
             this.cancelSelection();
         }
     }
@@ -2272,7 +2267,7 @@ public class StashSorter extends Module {
         if (this.isActive() && this.state == StashSorter.SortState.PAUSED) {
             this.pauseReason = null;
             this.deadRoutes.clear();
-            this.info("Resuming \u2014 replanning.", new Object[0]);
+            this.info("Resuming \u2014 replanning.");
             this.state = StashSorter.SortState.PLAN;
         }
     }

@@ -339,15 +339,15 @@ public class Proximity extends Module {
         transport.register(0, 2, this.legacyPatHandler);
         transport.register(0, 3, this.emoteHandler);
         if (this.toggling) {
-            this.info("Chat: type (highlight)%s<message>(default) to talk to nearby players.", new Object[]{this.prefix.get()});
+            this.info("Chat: type (highlight)%s<message>(default) to talk to nearby players.", this.prefix.get());
             String cmd = (String)Config.get().prefix.get() + "emote";
             int emoteCount = EmoteManager.getInstance().count();
             if (emoteCount == 0) {
-                this.info("No emotes loaded \u2014 emotes won't be sent or shown.", new Object[0]);
+                this.info("No emotes loaded \u2014 emotes won't be sent or shown.");
             } else {
                 this.info(
                     "Emotes: (highlight)%d(default) loaded \u2014 play with (highlight)%s <name>(default) or the Emote Wheel module.",
-                    new Object[]{emoteCount, cmd}
+                    emoteCount, cmd
                 );
             }
         }
@@ -461,7 +461,7 @@ public class Proximity extends Module {
             dout.writeUTF(message);
             dout.close();
             return bout.toByteArray();
-        } catch (Exception var3) {
+        } catch (Exception ignored) {
             return null;
         }
     }
@@ -469,7 +469,7 @@ public class Proximity extends Module {
     private static String decodeChat(byte[] data) {
         try {
             return new DataInputStream(new ByteArrayInputStream(data)).readUTF();
-        } catch (Exception var2) {
+        } catch (Exception ignored) {
             return null;
         }
     }
@@ -764,7 +764,7 @@ public class Proximity extends Module {
             dout.writeInt(tick);
             dout.close();
             return bout.toByteArray();
-        } catch (Exception var5) {
+        } catch (Exception ignored) {
             return null;
         }
     }
@@ -784,7 +784,7 @@ public class Proximity extends Module {
             } else {
                 return null;
             }
-        } catch (Exception var5) {
+        } catch (Exception ignored) {
             return null;
         }
     }

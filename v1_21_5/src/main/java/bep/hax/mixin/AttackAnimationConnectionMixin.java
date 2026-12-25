@@ -47,11 +47,11 @@ public abstract class AttackAnimationConnectionMixin {
         ClientConnection connection, Packet<?> packet, PacketCallbacks callbacks, boolean flush, Operation<Void> original
     ) {
         try {
-            original.call(new Object[]{connection, packet, callbacks, flush});
+            original.call(connection, packet, callbacks, flush);
             SprintAnimationReset.forwarded(connection, packet);
-        } catch (Error | RuntimeException var7) {
+        } catch (Error | RuntimeException failure) {
             SprintAnimationReset.invalidate();
-            throw var7;
+            throw failure;
         }
     }
 }

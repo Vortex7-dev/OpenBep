@@ -213,20 +213,20 @@ public final class PistonPushPlanner {
     }
 
     public interface World {
-        boolean headClear(BlockPos var1);
+        boolean headClear(BlockPos head);
 
-        boolean pistonAvailable(BlockPos var1, Direction var2);
+        boolean pistonAvailable(BlockPos piston, Direction direction);
 
-        boolean powered(BlockPos var1, Direction var2);
+        boolean powered(BlockPos piston, Direction direction);
 
-        boolean powerAvailable(BlockPos var1);
+        boolean powerAvailable(BlockPos power);
 
-        boolean clearOfOtherEntities(AABB var1);
+        boolean clearOfOtherEntities(AABB box);
 
-        List<AABB> collisions(AABB var1);
+        List<AABB> collisions(AABB box);
 
-        double placementCost(BlockPos var1, Direction var2, BlockPos var3);
+        double placementCost(BlockPos pos, Direction direction, BlockPos power);
 
-        double exposure(AABB var1, BlockPos var2, BlockPos var3, BlockPos var4);
+        double exposure(AABB destination, BlockPos piston, BlockPos head, BlockPos power);
     }
 }

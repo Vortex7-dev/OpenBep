@@ -291,7 +291,7 @@ public class PlacementUtils {
         return true;
     }
 
-    static boolean clickTriggersAction(Block block) {
+    public static boolean clickTriggersAction(Block block) {
         return BlockUtils.isClickable(block)
             || block instanceof RespawnAnchorBlock
             || block instanceof DragonEggBlock

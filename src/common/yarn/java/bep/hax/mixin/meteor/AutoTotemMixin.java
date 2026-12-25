@@ -1,7 +1,7 @@
 package bep.hax.mixin.meteor;
 
 import bep.hax.managers.DeepSwapManager;
-import bep.hax.mixin.accessor.PlayerInventoryAccessor;
+import bep.hax.util.BepCompat;
 import bep.hax.util.InventoryManager;
 import bep.hax.util.combat.TotemRefill;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
@@ -250,7 +250,7 @@ public abstract class AutoTotemMixin extends Module {
         PlayerInventory inventory = this.mc.player.getInventory();
         DeepSwapManager deepSwap = DeepSwapManager.getInstance();
         int held = this.bephax$heldSlot();
-        int selected = inventory.getSelectedSlot();
+        int selected = BepCompat.selectedSlot(inventory);
         int best = -1;
         int bestRank = Integer.MAX_VALUE;
 
@@ -283,7 +283,7 @@ public abstract class AutoTotemMixin extends Module {
     @Unique
     private int bephax$heldSlot() {
         int server = InventoryManager.getInstance().getServerSlot();
-        return PlayerInventory.isValidHotbarIndex(server) ? server : ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+        return PlayerInventory.isValidHotbarIndex(server) ? server : BepCompat.selectedSlot(this.mc.player.getInventory());
     }
 
     @Unique

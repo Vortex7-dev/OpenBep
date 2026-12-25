@@ -6,6 +6,7 @@ import bep.hax.util.BepCompat;
 import bep.hax.util.GrimContactGeometry;
 import bep.hax.util.GrimShulkerState;
 import bep.hax.util.Lang;
+import bep.hax.util.WorldProbe;
 import java.util.concurrent.atomic.AtomicBoolean;
 import meteordevelopment.meteorclient.events.packets.PacketEvent.Receive;
 import meteordevelopment.meteorclient.events.world.TickEvent.Pre;
@@ -17,7 +18,6 @@ import meteordevelopment.meteorclient.utils.misc.Keybind;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.entity.vehicle.AbstractBoatEntity;
 import net.minecraft.entity.passive.HappyGhastEntity;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.mob.ShulkerEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -192,7 +192,7 @@ public class GrimShulkerLaunch extends Module {
         if (this.correctionReceived.getAndSet(false)) {
             this.lastPos = null;
             if (this.spending && (Boolean)this.reportSetbacks.get()) {
-                this.warning("Position correction received during a launch. Cause is unknown.", new Object[0]);
+                this.warning("Position correction received during a launch. Cause is unknown.");
             }
         }
 
@@ -202,7 +202,7 @@ public class GrimShulkerLaunch extends Module {
 
         if (this.mc.player != null && this.mc.world != null) {
             if (!this.shulkers.drain()) {
-                this.warning("Shulker observation limit reached; launch stopped.", new Object[0]);
+                this.warning("Shulker observation limit reached; launch stopped.");
                 this.toggle();
             } else if (this.mc.player.isAlive()
                 && !this.mc.player.hasVehicle()
@@ -232,7 +232,7 @@ public class GrimShulkerLaunch extends Module {
             if ((Boolean)this.reportSetbacks.get() || BepSettings.debug()) {
                 this.info(
                     "Launch: (highlight)%d(default) applied ticks, peak upward velocity (highlight)%.2f(default) b/t (local measurement).",
-                    new Object[]{this.contactTicks, this.peakVelocity}
+                    this.contactTicks, this.peakVelocity
                 );
             }
 
@@ -292,7 +292,7 @@ public class GrimShulkerLaunch extends Module {
             }
         }
 
-        if (found == null && this.nearHardEntity()) {
+        if (found == null && WorldProbe.nearHardEntity(entity -> entity instanceof AbstractBoatEntity || entity instanceof ShulkerEntity || entity instanceof HappyGhastEntity)) {
             this.hardTicks = 3;
             found = "hard entity";
         }
@@ -304,21 +304,6 @@ public class GrimShulkerLaunch extends Module {
         } else {
             this.source = "nothing in range";
         }
-    }
-
-    private boolean nearHardEntity() {
-        Box box = this.mc.player.getBoundingBox().expand(1.0);
-
-        for (Entity entity : this.mc.world.getEntities()) {
-            if (entity != this.mc.player
-                && entity != this.mc.player.getVehicle()
-                && (entity instanceof AbstractBoatEntity || entity instanceof ShulkerEntity || entity instanceof HappyGhastEntity)
-                && GrimContactGeometry.hardIntersection(box, entity.getBoundingBox())) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private boolean shouldSpend() {
@@ -351,7 +336,7 @@ public class GrimShulkerLaunch extends Module {
             this.contactTicks++;
             this.peakVelocity = Math.max(this.peakVelocity, this.mc.player.getVelocity().y);
             if (BepSettings.debug()) {
-                this.info("Spent (highlight)%.2f %.2f %.2f(default) from %s.", new Object[]{push.x, push.y, push.z, this.source});
+                this.info("Spent (highlight)%.2f %.2f %.2f(default) from %s.", push.x, push.y, push.z, this.source);
             }
         }
 

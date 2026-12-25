@@ -1,6 +1,7 @@
 package bep.hax.modules;
 
 import bep.hax.Bep;
+import bep.hax.util.ScreenHandlerGuard;
 import java.util.WeakHashMap;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
@@ -8,20 +9,11 @@ import meteordevelopment.meteorclient.settings.BoolSetting.Builder;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.animal.fish.TropicalFish;
 import net.minecraft.world.entity.animal.fish.TropicalFish.Pattern;
 import net.minecraft.world.entity.animal.fish.TropicalFish.Variant;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.AbstractFurnaceMenu;
-import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.DispenserMenu;
-import net.minecraft.world.inventory.HopperMenu;
-import net.minecraft.world.inventory.HorseInventoryMenu;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.inventory.ShulkerBoxMenu;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -136,24 +128,6 @@ public class LoreLocator extends Module {
         return count;
     }
 
-    private boolean shouldIgnoreCurrentScreenHandler(LocalPlayer player) {
-        if (this.mc.gui.screen() == null) {
-            return true;
-        } else if (player.containerMenu == null) {
-            return true;
-        } else {
-            AbstractContainerMenu handler = player.containerMenu;
-            return handler instanceof InventoryMenu
-                ? !(Boolean)this.ownInventory.get()
-                : !(handler instanceof AbstractFurnaceMenu)
-                    && !(handler instanceof ChestMenu)
-                    && !(handler instanceof DispenserMenu)
-                    && !(handler instanceof ShulkerBoxMenu)
-                    && !(handler instanceof HopperMenu)
-                    && !(handler instanceof HorseInventoryMenu);
-        }
-    }
-
     private int settingsFlags() {
         return (this.illegalEnchants.get() ? 1 : 0)
             | (this.onlySilkyShears.get() ? 2 : 0)
@@ -195,7 +169,7 @@ public class LoreLocator extends Module {
     public boolean shouldHighlightSlot(ItemStack stack) {
         if (this.mc.player == null) {
             return false;
-        } else if (!stack.isEmpty() && !this.shouldIgnoreCurrentScreenHandler(this.mc.player)) {
+        } else if (!stack.isEmpty() && !ScreenHandlerGuard.shouldIgnore(this.mc, this.mc.player, (Boolean)this.ownInventory.get())) {
             this.refreshCache();
             Boolean cached = this.highlightCache.get(stack);
             if (cached != null) {

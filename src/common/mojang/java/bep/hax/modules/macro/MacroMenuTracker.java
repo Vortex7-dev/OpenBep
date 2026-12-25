@@ -1,5 +1,6 @@
 package bep.hax.modules.macro;
 
+import bep.hax.util.BepCompat;
 import bep.hax.util.ContainerGeometry;
 import bep.hax.util.InventoryManager;
 import meteordevelopment.meteorclient.MeteorClient;
@@ -50,7 +51,7 @@ final class MacroMenuTracker {
         } else if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             String source;
             if (packet instanceof ServerboundUseItemOnPacket use) {
-                BlockPos hit = use.getHitResult().getBlockPos();
+                BlockPos hit = BepCompat.hitResult(use).getBlockPos();
                 BlockState state = MeteorClient.mc.level.getBlockState(hit);
                 if (state.getMenuProvider(MeteorClient.mc.level, hit) == null && !(state.getBlock() instanceof EnderChestBlock)) {
                     return;

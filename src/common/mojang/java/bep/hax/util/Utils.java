@@ -106,7 +106,7 @@ public class Utils {
                         }
 
                         closeAfter = DisconnectPolicy.closeDelayMillis(illegalDisconnectMethod, waitForKick);
-                    } catch (RuntimeException var10) {
+                    } catch (RuntimeException ignored) {
                         LogUtil.warn("Illegal disconnect failed; closing the connection locally.");
                     } finally {
                         if (closeAfter <= 0L) {
@@ -235,14 +235,14 @@ public class Utils {
             if (swap.isGlideBurstOnlyConflict()) {
                 return swap.borrow(FIREWORK_SWAP_OWNER, slot, () -> light.test(InteractionHand.MAIN_HAND));
             } else {
-                boolean var3;
+                boolean lit;
                 try {
-                    var3 = swap.actAsHeld(slot, () -> light.test(InteractionHand.MAIN_HAND));
+                    lit = swap.actAsHeld(slot, () -> light.test(InteractionHand.MAIN_HAND));
                 } finally {
                     swap.releaseNow(FIREWORK_SWAP_OWNER);
                 }
 
-                return var3;
+                return lit;
             }
         }
     }
@@ -420,9 +420,9 @@ public class Utils {
             if (in != null) {
                 in.close();
             }
-        } catch (UnknownServiceException | MalformedURLException var15) {
-        } catch (Exception var16) {
-            LogUtil.warn("Discord webhook request failed (" + var16.getClass().getSimpleName() + ").");
+        } catch (UnknownServiceException | MalformedURLException ignored) {
+        } catch (Exception webhookError) {
+            LogUtil.warn("Discord webhook request failed (" + webhookError.getClass().getSimpleName() + ").");
         } finally {
             if (con != null) {
                 con.disconnect();

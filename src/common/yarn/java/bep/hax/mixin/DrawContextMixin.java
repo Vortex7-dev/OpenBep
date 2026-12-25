@@ -26,7 +26,7 @@ public abstract class DrawContextMixin {
     }
 
     @Shadow
-    public abstract void fill(int var1, int var2, int var3, int var4, int var5);
+    public abstract void fill(int x1, int y1, int x2, int y2, int color);
 
     @Inject(
         method = {"drawItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;III)V"},

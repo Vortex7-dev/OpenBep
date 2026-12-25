@@ -523,11 +523,11 @@ public class BepSettings {
                 } else {
                     try {
                         return NbtIo.read(file).getCompoundOrEmpty("settings");
-                    } catch (Exception var2) {
+                    } catch (Exception readError) {
                         LoggerFactory.getLogger("BepHax")
                             .warn(
                                 "{} Could not read {} early; the privacy switches use their defaults until it loads.",
-                                new Object[]{MsgUtil.getRawPrefix(), file, var2}
+                                MsgUtil.getRawPrefix(), file, readError
                             );
                         return new NbtCompound();
                     }

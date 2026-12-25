@@ -115,7 +115,7 @@ public final class BounceEnvironment {
                                             ? unsupported("hop outside planner range")
                                             : new BounceEnvironment.Snapshot(physics, surface, null);
                                     }
-                                } catch (IllegalArgumentException var12) {
+                                } catch (IllegalArgumentException ignored) {
                                     return unsupported("invalid physics");
                                 }
                             }

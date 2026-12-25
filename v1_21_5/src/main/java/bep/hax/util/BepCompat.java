@@ -1,14 +1,43 @@
 package bep.hax.util;
 
 import com.mojang.authlib.GameProfile;
+import it.unimi.dsi.fastutil.ints.IntSet;
+import java.util.List;
 import java.util.UUID;
+import java.util.function.BiConsumer;
+import java.util.stream.StreamSupport;
+import meteordevelopment.meteorclient.renderer.Renderer2D;
+import meteordevelopment.meteorclient.systems.modules.Module;
+import meteordevelopment.meteorclient.systems.modules.Modules;
+import meteordevelopment.meteorclient.utils.render.MeteorToast;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.sound.SoundInstance;
+import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.client.util.MacWindowUtil;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
+import net.minecraft.network.packet.s2c.play.InventoryS2CPacket;
 import net.minecraft.particle.ParticleEffect;
+import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.Pair;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.World;
 
 // The one place a 1.21.x target cannot spell a call the way the trunk does. Every member stands
@@ -46,5 +75,133 @@ public final class BepCompat {
     public static void particle(ClientWorld world, ParticleEffect effect, boolean force, boolean canSpawnOnMinimal,
                                 double x, double y, double z, double velocityX, double velocityY, double velocityZ) {
         world.addParticleClient(effect, force, canSpawnOnMinimal, x, y, z, velocityX, velocityY, velocityZ);
+    }
+
+    // 1.21.4 made selectedSlot a public field and has no getSelectedSlot().
+    public static int selectedSlot(PlayerInventory inventory) {
+        return inventory.getSelectedSlot();
+    }
+
+    // getCrosshairTarget(float, Entity) exists from 1.21.11 on; older targets read the field.
+    public static HitResult crosshairTarget(MinecraftClient mc) {
+        return mc.crosshairTarget;
+    }
+
+    // Camera.getCameraPos() arrived in 1.21.8.
+    public static Vec3d cameraPos(Camera camera) {
+        return camera.getPos();
+    }
+
+    // RenderLayers.entityTranslucent() replaced RenderLayer.getEntityTranslucent() in 1.21.11.
+    public static RenderLayer entityTranslucent(Identifier texture) {
+        return RenderLayer.getEntityTranslucent(texture);
+    }
+
+    // IRON_CHAIN replaced CHAIN in 1.21.11.
+    public static Block chain() {
+        return Blocks.CHAIN;
+    }
+
+    // Vec3d.isFinite() arrived in 1.21.11.
+    public static boolean isFinite(Vec3d vec) {
+        return vec != null && Double.isFinite(vec.x) && Double.isFinite(vec.y) && Double.isFinite(vec.z);
+    }
+
+    // NbtCompound gained getListOrEmpty() and default-value getters in 1.21.5.
+    public static NbtList nbtListOrEmpty(NbtCompound tag, String key) {
+        return tag.getListOrEmpty(key);
+    }
+
+    public static String nbtString(NbtCompound tag, String key) {
+        return tag.getString(key, "");
+    }
+
+    public static String nbtStringOrNull(NbtCompound tag, String key) {
+        return tag.getString(key, null);
+    }
+
+    public static float nbtFloat(NbtCompound tag, String key) {
+        return tag.getFloat(key, Float.NaN);
+    }
+
+    public static int nbtInt(NbtCompound tag, String key) {
+        return tag.getInt(key, 0);
+    }
+
+    // The packet classes became records in 1.21.11: accessors lost their get prefix.
+    public static int clickSyncId(ClickSlotC2SPacket packet) {
+        return packet.syncId();
+    }
+
+    public static int clickSlot(ClickSlotC2SPacket packet) {
+        return packet.slot();
+    }
+
+    public static int clickButton(ClickSlotC2SPacket packet) {
+        return packet.button();
+    }
+
+    public static SlotActionType clickActionType(ClickSlotC2SPacket packet) {
+        return packet.actionType();
+    }
+
+    public static IntSet clickModifiedSlots(ClickSlotC2SPacket packet) {
+        return packet.modifiedStacks().keySet();
+    }
+
+    public static int inventorySyncId(InventoryS2CPacket packet) {
+        return packet.syncId();
+    }
+
+    public static int inventoryRevision(InventoryS2CPacket packet) {
+        return packet.revision();
+    }
+
+    // Action.STAB exists from 1.21.11 on (spear stab).
+    public static boolean stabAction(PlayerActionC2SPacket.Action action) {
+        return false;
+    }
+
+    // shouldSkipHandAnimationOnSwap() arrived in 1.21.11; older targets compare item and count.
+    public static boolean skipsHandAnimation(ItemStack acquired, ItemStack current) {
+        return ItemStack.areItemsEqual(acquired.copyWithCount(1), current.copyWithCount(1)) && acquired.getCount() == current.getCount();
+    }
+
+    // Entity.findCollisions() is the 1.21.11 spelling of the world's block collisions.
+    public static List<VoxelShape> blockCollisions(Entity entity, World world, Box box) {
+        return StreamSupport.stream(world.getBlockCollisions(entity, box).spliterator(), false).toList();
+    }
+
+    // Renderer2D.render() lost its MatrixStack argument in 1.21.5.
+    public static void render2dColor() {
+        Renderer2D.COLOR.render();
+    }
+
+    // Renderer2D.render(GpuTextureView, GpuSampler) took its arguments in 1.21.11; earlier versions
+    // pass the texture view (1.21.8), the raw texture (1.21.5) or nothing (1.21.4).
+    public static void render2dTexture(AbstractTexture texture) {
+        Renderer2D.TEXTURE.render(texture.getGlTexture());
+    }
+
+    // ClientWorld.playSoundClient(x, y, z, ..., false) is spelled playSoundFromEntity() on 1.21.4.
+    public static void playEntitySound(ClientWorld world, Entity entity, SoundEvent sound, SoundCategory category, float volume, float pitch) {
+        world.playSoundClient(entity.getX(), entity.getY(), entity.getZ(), sound, category, volume, pitch, false);
+    }
+
+    // MeteorToast.Builder replaced the public constructor in 1.21.8.
+    public static MeteorToast toast(String title, String text, long duration) {
+        return new MeteorToast(null, title, text, duration);
+    }
+
+    // MacWindowUtil is absent from 1.21.4.
+    public static boolean isMac() {
+        return MacWindowUtil.IS_MAC;
+    }
+
+    // Modules.searchTitles() returned List<Pair<Module, String>> from 1.21.11 on (title hits).
+    public static void searchTitles(String text, BiConsumer<Module, String> out) {
+        for (Module hit : Modules.get().searchTitles(text)) {
+            out.accept(hit, hit.title);
+        }
     }
 }

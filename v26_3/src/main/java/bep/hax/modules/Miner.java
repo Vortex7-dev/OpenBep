@@ -21,6 +21,7 @@ import bep.hax.util.Lang;
 import bep.hax.util.ManagedPlaceMode;
 import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
+import bep.hax.util.WorldSlots;
 import bep.hax.util.printer.AirPlaceExecutor;
 import bep.hax.util.printer.PlacementSolver;
 import java.util.ArrayList;
@@ -35,7 +36,6 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.combat.KillAura;
 import meteordevelopment.meteorclient.systems.modules.world.Nuker;
 import meteordevelopment.meteorclient.utils.Utils;
-import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -421,24 +421,6 @@ public class Miner extends Module {
         return this.placeMode.get() == ManagedPlaceMode.Air && !this.airDemoted && BepSettings.allowAirPlace();
     }
 
-    private int managedSlot(int pinned, Predicate<ItemStack> match) {
-        if (match.test(this.mc.player.getInventory().getItem(pinned))) {
-            return pinned;
-        } else {
-            DeepSwapManager deep = DeepSwapManager.getInstance();
-            FindItemResult hotbar = InvUtils.findInHotbar(match);
-            if (hotbar.found()) {
-                if (hotbar.slot() == deep.stagedSlot(this)) {
-                    deep.scheduleRestore(this, 20);
-                }
-
-                return hotbar.slot();
-            } else {
-                return !this.deepManaged() ? -1 : deep.reach(this, match, 35, 20, true);
-            }
-        }
-    }
-
     private boolean takeSlot(int slot) {
         return SwapManager.getInstance().hold(this, slot, 35, this.managedSwap() && BepSettings.silentSwap(), 2);
     }
@@ -543,7 +525,7 @@ public class Miner extends Module {
             this.airRollbacks = 0;
         } else if (!this.airDemoted && ++this.airRollbacks >= 3) {
             this.airDemoted = true;
-            this.warning("The server rolled back %s air places in a row, placing against real faces only from now on", new Object[]{3});
+            this.warning("The server rolled back %s air places in a row, placing against real faces only from now on", 3);
         }
     }
 
@@ -566,7 +548,7 @@ public class Miner extends Module {
                         || this.throwawayHotbarSlot.get() == this.shulkerHotbarSlot.get()
                         || this.throwawayHotbarSlot.get() == this.enderChestHotbarSlot.get()
                 )) {
-            this.error("Hotbar slot settings collide (tool/shulker/enderchest/throwaway must be distinct), disabling.", new Object[0]);
+            this.error("Hotbar slot settings collide (tool/shulker/enderchest/throwaway must be distinct), disabling.");
             this.toggle();
         }
     }
@@ -577,8 +559,8 @@ public class Miner extends Module {
         try {
             try {
                 BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
-            } catch (Exception var5) {
-                this.warning("Could not stop Baritone: %s", new Object[]{var5.getMessage()});
+            } catch (Exception error) {
+                this.warning("Could not stop Baritone: %s", error.getMessage());
             }
 
             if (this.mc.player != null) {
@@ -609,12 +591,12 @@ public class Miner extends Module {
 
     private void onInventoryFailure(String message, boolean recoverable) {
         if (this.handlingInventoryFailure || this.deactivating || !this.isActive()) {
-            this.error(message, new Object[0]);
+            this.error(message);
         } else if (!recoverable) {
-            this.error(message, new Object[0]);
+            this.error(message);
             this.toggle();
         } else {
-            this.warning(message, new Object[0]);
+            this.warning(message);
             if (this.mc.gui.screen() instanceof AbstractContainerScreen) {
                 this.inventory.close();
             }
@@ -1063,7 +1045,7 @@ public class Miner extends Module {
 
                                             this.repairLastDamage = dmg;
                                             if (this.repairNoProgress >= 6) {
-                                                this.error("Repair not progressing (no Mending or no XP ore reachable?), disabling.", new Object[0]);
+                                                this.error("Repair not progressing (no Mending or no XP ore reachable?), disabling.");
                                                 this.toggle();
                                                 return;
                                             }
@@ -1074,7 +1056,7 @@ public class Miner extends Module {
                                         }
                                     }
                                 } else {
-                                    this.error("Repair tool missing in slot %s, disabling.", new Object[]{cfg});
+                                    this.error("Repair tool missing in slot %s, disabling.", cfg);
                                     this.toggle();
                                 }
                             }
@@ -1109,8 +1091,8 @@ public class Miner extends Module {
             BaritoneAPI.getProvider().getPrimaryBaritone().getMineProcess().mine(((List<Block>)this.targetBlocks.get()).toArray(new Block[0]));
             BaritoneAPI.getSettings().mineScanDroppedItems.value = true;
             return true;
-        } catch (Exception var3) {
-            this.error("Failed to initialize mining: %s", new Object[]{var3.getMessage()});
+        } catch (Exception error) {
+            this.error("Failed to initialize mining: %s", error.getMessage());
             this.toggle();
             return false;
         }
@@ -1342,7 +1324,7 @@ public class Miner extends Module {
 
     private void outOfTools() {
         if ((Boolean)this.disconnectNoTools.get()) {
-            this.error("Miner: out of usable tools\u2014disconnecting.", new Object[0]);
+            this.error("Miner: out of usable tools\u2014disconnecting.");
             this.toggle();
             bep.hax.util.Utils.disableAutoReconnect();
             if (this.mc.getConnection() != null) {
@@ -1454,12 +1436,12 @@ public class Miner extends Module {
 
         try {
             this.restoreFoundationFlags();
-        } catch (Exception var3) {
+        } catch (Exception ignored) {
         }
 
         try {
             this.restoreSilkSwap();
-        } catch (Exception var2) {
+        } catch (Exception ignored) {
         }
 
         this.state = Miner.ModuleState.MINING;
@@ -1566,7 +1548,7 @@ public class Miner extends Module {
     private void handleDelayResume() {
         if (this.disableAfterBreak) {
             this.disableAfterBreak = false;
-            this.error("No empty shulkers left in the ender chest, disabling.", new Object[0]);
+            this.error("No empty shulkers left in the ender chest, disabling.");
             this.toggle();
         } else {
             this.refillingTools = false;
@@ -1641,7 +1623,7 @@ public class Miner extends Module {
         if (InvUtils.find(this::isFilledShulker).found()) {
             try {
                 BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
-            } catch (Exception var3) {
+            } catch (Exception ignored) {
             }
 
             this.state = Miner.ModuleState.MOVE_SHULKER_TO_HOTBAR;
@@ -1666,7 +1648,7 @@ public class Miner extends Module {
             }
 
             if (this.pickupTimeout > 60) {
-                this.error("Timeout waiting for shulker pickup, disabling.", new Object[0]);
+                this.error("Timeout waiting for shulker pickup, disabling.");
                 this.toggle();
             } else {
                 this.timer = 2;
@@ -1783,7 +1765,7 @@ public class Miner extends Module {
             this.ecPos = this.originalPos.relative(this.originalFacing, 1);
             int eChestSlot = InvUtils.find(new Item[]{Items.ENDER_CHEST}).slot();
             if (eChestSlot == -1) {
-                this.error("No ender chest found in inventory, disabling.", new Object[0]);
+                this.error("No ender chest found in inventory, disabling.");
                 this.toggle();
             } else if (this.mc.level.getBlockState(this.ecPos).getBlock() == Blocks.ENDER_CHEST) {
                 this.dbg("Ender chest already placed, opening it");
@@ -1816,7 +1798,7 @@ public class Miner extends Module {
         } else if (this.managedPlace()) {
             this.placeECManaged();
         } else if (this.placementAttempts >= 10) {
-            this.error("Failed to place enderchest after 10 attempts, resuming mining", new Object[0]);
+            this.error("Failed to place enderchest after 10 attempts, resuming mining");
             this.placementAttempts = 0;
             this.state = Miner.ModuleState.DELAY_RESUME;
             this.timer = (Integer)this.actionDelay.get();
@@ -1828,7 +1810,7 @@ public class Miner extends Module {
                     this.dropAim();
                 }
             } else if (this.mc.player.getInventory().getItem(eChestSlot).getItem() != Items.ENDER_CHEST) {
-                this.error("No ender chest available in hotbar slot %s", new Object[]{eChestSlot});
+                this.error("No ender chest available in hotbar slot %s", eChestSlot);
                 this.placementAttempts = 0;
                 this.state = Miner.ModuleState.DELAY_RESUME;
                 this.timer = (Integer)this.actionDelay.get();
@@ -1842,7 +1824,7 @@ public class Miner extends Module {
                         this.state = Miner.ModuleState.PLACE_FOUNDATION;
                         this.timer = 0;
                     } else {
-                        this.error("No solid ground and throwaway blocks disabled, cannot place ender chest", new Object[0]);
+                        this.error("No solid ground and throwaway blocks disabled, cannot place ender chest");
                         this.state = Miner.ModuleState.DELAY_RESUME;
                         this.timer = (Integer)this.actionDelay.get();
                         this.groundRetriesExhausted();
@@ -1880,20 +1862,20 @@ public class Miner extends Module {
 
     private void placeECManaged() {
         if (this.placementAttempts >= 10) {
-            this.error("Failed to place enderchest after 10 attempts, resuming mining", new Object[0]);
+            this.error("Failed to place enderchest after 10 attempts, resuming mining");
             this.placementAttempts = 0;
             this.dropAim();
             this.state = Miner.ModuleState.DELAY_RESUME;
             this.timer = (Integer)this.actionDelay.get();
         } else {
-            int slot = this.managedSlot((Integer)this.enderChestHotbarSlot.get(), stack -> stack.getItem() == Items.ENDER_CHEST);
+            int slot = WorldSlots.managedSlot(this, this.deepManaged(), this.mc.player, (Integer)this.enderChestHotbarSlot.get(), stack -> stack.getItem() == Items.ENDER_CHEST);
             if (slot == -1) {
                 if (!this.deepManaged() && this.consolidateEnderChests()) {
                     if (this.aimTimedOut()) {
                         this.placementAttempts++;
                     }
                 } else if (!InvUtils.find(new Item[]{Items.ENDER_CHEST}).found() || this.aimTimedOut()) {
-                    this.error("No ender chest available in hotbar slot %s", new Object[]{this.enderChestHotbarSlot.get()});
+                    this.error("No ender chest available in hotbar slot %s", this.enderChestHotbarSlot.get());
                     this.placementAttempts = 0;
                     this.dropAim();
                     this.state = Miner.ModuleState.DELAY_RESUME;
@@ -1910,7 +1892,7 @@ public class Miner extends Module {
                         this.state = Miner.ModuleState.PLACE_FOUNDATION;
                         this.timer = 0;
                     } else {
-                        this.error("No solid ground and throwaway blocks disabled, cannot place ender chest", new Object[0]);
+                        this.error("No solid ground and throwaway blocks disabled, cannot place ender chest");
                         this.state = Miner.ModuleState.DELAY_RESUME;
                         this.timer = (Integer)this.actionDelay.get();
                         this.groundRetriesExhausted();
@@ -1939,7 +1921,7 @@ public class Miner extends Module {
             this.resetState();
         } else if (this.mc.level.getBlockState(this.ecPos).getBlock() != Blocks.ENDER_CHEST) {
             if (this.placementAttempts > 5) {
-                this.error("Enderchest not found at expected position after placement", new Object[0]);
+                this.error("Enderchest not found at expected position after placement");
                 this.placementAttempts = 0;
                 this.state = Miner.ModuleState.DELAY_RESUME;
                 this.timer = (Integer)this.actionDelay.get();
@@ -1955,7 +1937,7 @@ public class Miner extends Module {
                     if (this.aimTimedOut()) {
                         this.dropAim();
                         if (++this.openRetries > 10) {
-                            this.error("Could not open the ender chest, aborting storage cycle.", new Object[0]);
+                            this.error("Could not open the ender chest, aborting storage cycle.");
                             this.openRetries = 0;
                             this.state = Miner.ModuleState.DELAY_RESUME;
                             this.timer = (Integer)this.actionDelay.get();
@@ -1979,7 +1961,7 @@ public class Miner extends Module {
                     if (this.aimTimedOut()) {
                         this.dropAim();
                         if (++this.openRetries > 10) {
-                            this.warning("Could not aim at the container; ending this storage attempt.", new Object[0]);
+                            this.warning("Could not aim at the container; ending this storage attempt.");
                             this.openRetries = 0;
                             this.state = Miner.ModuleState.DELAY_RESUME;
                             this.timer = (Integer)this.actionDelay.get();
@@ -2051,7 +2033,7 @@ public class Miner extends Module {
                     }
 
                     if ((Boolean)this.disconnectNoShulkers.get()) {
-                        this.error("No empty shulker in ender chest\u2014disconnecting.", new Object[0]);
+                        this.error("No empty shulker in ender chest\u2014disconnecting.");
                         this.inventory.close();
                         this.toggle();
                         bep.hax.util.Utils.disableAutoReconnect();
@@ -2062,7 +2044,7 @@ public class Miner extends Module {
                         return;
                     }
 
-                    this.error("No empty shulker in ender chest\u2014cleaning up, then disabling.", new Object[0]);
+                    this.error("No empty shulker in ender chest\u2014cleaning up, then disabling.");
                     this.disableAfterBreak = true;
                     this.inventory.close();
                     this.state = Miner.ModuleState.PREP_BREAK_EC;
@@ -2092,7 +2074,7 @@ public class Miner extends Module {
             }
         } else {
             if (++this.openRetries > 10) {
-                this.error("Could not open the ender chest, aborting storage cycle.", new Object[0]);
+                this.error("Could not open the ender chest, aborting storage cycle.");
                 this.openRetries = 0;
                 this.state = Miner.ModuleState.DELAY_RESUME;
                 this.timer = (Integer)this.actionDelay.get();
@@ -2169,14 +2151,14 @@ public class Miner extends Module {
             } else if (this.managedPlace()) {
                 this.placeShulkerManaged();
             } else if (this.placementAttempts >= 10) {
-                this.error("Failed to place shulker after 10 attempts, going back to enderchest", new Object[0]);
+                this.error("Failed to place shulker after 10 attempts, going back to enderchest");
                 this.placementAttempts = 0;
                 this.state = Miner.ModuleState.ROTATE_BACK;
                 this.timer = (Integer)this.actionDelay.get();
             } else {
                 ItemStack shulkerStack = this.mc.player.getInventory().getItem((Integer)this.shulkerHotbarSlot.get());
                 if (!shulkerStack.is(h -> h.is(ItemTags.SHULKER_BOXES))) {
-                    this.error("No shulker box found in designated slot", new Object[0]);
+                    this.error("No shulker box found in designated slot");
                     this.placementAttempts = 0;
                     this.state = Miner.ModuleState.ROTATE_BACK;
                     this.timer = (Integer)this.actionDelay.get();
@@ -2190,7 +2172,7 @@ public class Miner extends Module {
                             this.state = Miner.ModuleState.PLACE_FOUNDATION;
                             this.timer = 0;
                         } else {
-                            this.error("No solid ground and throwaway blocks disabled, cannot place shulker", new Object[0]);
+                            this.error("No solid ground and throwaway blocks disabled, cannot place shulker");
                             this.state = Miner.ModuleState.ROTATE_BACK;
                             this.timer = (Integer)this.actionDelay.get();
                         }
@@ -2227,27 +2209,27 @@ public class Miner extends Module {
 
     private void placeShulkerManaged() {
         if (this.placementAttempts >= 10) {
-            this.error("Failed to place shulker after 10 attempts, going back to enderchest", new Object[0]);
+            this.error("Failed to place shulker after 10 attempts, going back to enderchest");
             this.placementAttempts = 0;
             this.dropAim();
             this.state = Miner.ModuleState.ROTATE_BACK;
             this.timer = (Integer)this.actionDelay.get();
         } else {
             Predicate<ItemStack> isShulker = stack -> stack.is(h -> h.is(ItemTags.SHULKER_BOXES));
-            int slot = this.managedSlot((Integer)this.shulkerHotbarSlot.get(), isShulker);
+            int slot = WorldSlots.managedSlot(this, this.deepManaged(), this.mc.player, (Integer)this.shulkerHotbarSlot.get(), isShulker);
             if (slot != -1 || !this.deepManaged() || !InvUtils.find(isShulker).found() || this.aimTimedOut()) {
                 if (slot != -1 && this.mc.player.getInventory().getItem(slot).getItem() instanceof BlockItem shulkerItem) {
-                    BlockPos var6 = this.shulkerPos.below();
-                    if (!this.mc.level.getBlockState(var6).isRedstoneConductor(this.mc.level, var6)) {
+                    BlockPos below = this.shulkerPos.below();
+                    if (!this.mc.level.getBlockState(below).isRedstoneConductor(this.mc.level, below)) {
                         this.dropAim();
                         if ((Boolean)this.enableThrowaway.get()) {
                             this.dbg("No solid ground for shulker, placing foundation");
-                            this.foundationPos = var6;
+                            this.foundationPos = below;
                             this.stateAfterFoundation = Miner.ModuleState.PLACE_SHULKER;
                             this.state = Miner.ModuleState.PLACE_FOUNDATION;
                             this.timer = 0;
                         } else {
-                            this.error("No solid ground and throwaway blocks disabled, cannot place shulker", new Object[0]);
+                            this.error("No solid ground and throwaway blocks disabled, cannot place shulker");
                             this.state = Miner.ModuleState.ROTATE_BACK;
                             this.timer = (Integer)this.actionDelay.get();
                         }
@@ -2265,7 +2247,7 @@ public class Miner extends Module {
                         }
                     }
                 } else {
-                    this.error("No shulker box found in designated slot", new Object[0]);
+                    this.error("No shulker box found in designated slot");
                     this.placementAttempts = 0;
                     this.dropAim();
                     this.state = Miner.ModuleState.ROTATE_BACK;
@@ -2283,7 +2265,7 @@ public class Miner extends Module {
             Block blockAtPos = this.mc.level.getBlockState(this.shulkerPos).getBlock();
             boolean isShulkerBox = blockAtPos instanceof ShulkerBoxBlock;
             if (!isShulkerBox) {
-                this.error("Shulker box not found at expected position after placement", new Object[0]);
+                this.error("Shulker box not found at expected position after placement");
                 this.placementAttempts = 0;
                 this.state = Miner.ModuleState.ROTATE_BACK;
                 this.timer = (Integer)this.actionDelay.get();
@@ -2294,7 +2276,7 @@ public class Miner extends Module {
                         if (this.aimTimedOut()) {
                             this.dropAim();
                             if (++this.openRetries > 10) {
-                                this.error("Could not open the shulker box, aborting storage cycle.", new Object[0]);
+                                this.error("Could not open the shulker box, aborting storage cycle.");
                                 this.openRetries = 0;
                                 this.state = Miner.ModuleState.ROTATE_BACK;
                                 this.timer = (Integer)this.actionDelay.get();
@@ -2319,7 +2301,7 @@ public class Miner extends Module {
                         if (this.aimTimedOut()) {
                             this.dropAim();
                             if (++this.openRetries > 10) {
-                                this.warning("Could not aim at the container; ending this storage attempt.", new Object[0]);
+                                this.warning("Could not aim at the container; ending this storage attempt.");
                                 this.openRetries = 0;
                                 this.state = Miner.ModuleState.ROTATE_BACK;
                                 this.timer = (Integer)this.actionDelay.get();
@@ -2463,7 +2445,7 @@ public class Miner extends Module {
             }
         } else {
             if (++this.openRetries > 10) {
-                this.error("Could not open the shulker box, aborting storage cycle.", new Object[0]);
+                this.error("Could not open the shulker box, aborting storage cycle.");
                 this.openRetries = 0;
                 this.state = Miner.ModuleState.ROTATE_BACK;
                 this.timer = (Integer)this.actionDelay.get();
@@ -2536,7 +2518,7 @@ public class Miner extends Module {
                 if (this.aimTimedOut()) {
                     this.dropAim();
                     if (++this.openRetries > 10) {
-                        this.error("Could not reopen the ender chest, keeping the shulker in inventory.", new Object[0]);
+                        this.error("Could not reopen the ender chest, keeping the shulker in inventory.");
                         this.openRetries = 0;
                         this.state = Miner.ModuleState.PREP_BREAK_EC;
                         this.timer = (Integer)this.actionDelay.get();
@@ -2561,7 +2543,7 @@ public class Miner extends Module {
                 if (this.aimTimedOut()) {
                     this.dropAim();
                     if (++this.openRetries > 10) {
-                        this.warning("Could not aim at the container; ending this storage attempt.", new Object[0]);
+                        this.warning("Could not aim at the container; ending this storage attempt.");
                         this.openRetries = 0;
                         this.state = Miner.ModuleState.PREP_BREAK_EC;
                         this.timer = (Integer)this.actionDelay.get();
@@ -2655,7 +2637,7 @@ public class Miner extends Module {
             }
         } else {
             if (++this.openRetries > 10) {
-                this.error("Could not reopen the ender chest, keeping the shulker in inventory.", new Object[0]);
+                this.error("Could not reopen the ender chest, keeping the shulker in inventory.");
                 this.openRetries = 0;
                 this.state = Miner.ModuleState.PREP_BREAK_EC;
                 this.timer = (Integer)this.actionDelay.get();
@@ -2854,7 +2836,7 @@ public class Miner extends Module {
 
                     MiningInput.getInstance().mine(this, this.ecPos, silk);
                 } else {
-                    this.warning("Silk Touch tool is no longer in the hotbar; retrying recovery.", new Object[0]);
+                    this.warning("Silk Touch tool is no longer in the hotbar; retrying recovery.");
                     MiningInput.getInstance().release(this);
                     this.state = Miner.ModuleState.PREP_BREAK_EC;
                 }
@@ -2918,7 +2900,7 @@ public class Miner extends Module {
                                     }
                                 });
                         } else {
-                            this.warning("Silk Touch slots changed; keeping their current contents instead of swapping unknown stacks.", new Object[0]);
+                            this.warning("Silk Touch slots changed; keeping their current contents instead of swapping unknown stacks.");
                             this.silkRestoreInvSlot = -1;
                         }
                     }
@@ -3284,7 +3266,7 @@ public class Miner extends Module {
 
                 if (!moved) {
                     if (BepSettings.debug()) {
-                        this.warning("Throwaway slot holds " + stack.getHoverName().getString() + " and the inventory is full, leaving it", new Object[0]);
+                        this.warning("Throwaway slot holds " + stack.getHoverName().getString() + " and the inventory is full, leaving it");
                     }
 
                     this.state = this.stateBeforeThrowaway;
@@ -3415,7 +3397,7 @@ public class Miner extends Module {
         if (++this.groundFailures < 5) {
             return false;
         } else {
-            this.error("Could not get solid ground under the storage spot after %s tries, disabling.", new Object[]{5});
+            this.error("Could not get solid ground under the storage spot after %s tries, disabling.", 5);
             this.toggle();
             return true;
         }
@@ -3459,7 +3441,7 @@ public class Miner extends Module {
 
     private void placeFoundationManaged() {
         Item throwawayItem = ((Block)this.throwawayBlock.get()).asItem();
-        int slot = this.managedSlot((Integer)this.throwawayHotbarSlot.get(), stack -> stack.getItem() == throwawayItem);
+        int slot = WorldSlots.managedSlot(this, this.deepManaged(), this.mc.player, (Integer)this.throwawayHotbarSlot.get(), stack -> stack.getItem() == throwawayItem);
         if (slot == -1) {
             if (!this.deepManaged()) {
                 this.moveThrowawayToSlot();

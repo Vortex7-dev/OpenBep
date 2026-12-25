@@ -102,10 +102,10 @@ public final class SchematicAccess {
     }
 
     private static void addRegions(SchematicPlacement placement, List<PrinterRegion> out) {
-        UnmodifiableIterator var2 = placement.getSubRegionBoxes(RequiredEnabled.PLACEMENT_ENABLED).values().iterator();
+        UnmodifiableIterator regions = placement.getSubRegionBoxes(RequiredEnabled.PLACEMENT_ENABLED).values().iterator();
 
-        while (var2.hasNext()) {
-            Box box = (Box)var2.next();
+        while (regions.hasNext()) {
+            Box box = (Box)regions.next();
             BlockPos p1 = box.getPos1();
             BlockPos p2 = box.getPos2();
             if (p1 != null && p2 != null) {
@@ -197,9 +197,9 @@ public final class SchematicAccess {
                         } instanceof List<?> list
                         ? list
                         : List.of();
-                } catch (Throwable var5) {
+                } catch (Throwable materialError) {
                     failed = true;
-                    LogUtil.warn("Litematica's material list failed (" + var5 + "); the Printer material count stays empty.");
+                    LogUtil.warn("Litematica's material list failed (" + materialError + "); the Printer material count stays empty.");
                     return List.of();
                 }
             }
@@ -216,11 +216,11 @@ public final class SchematicAccess {
                     MaterialListUtils.class, "getMaterialList", MethodType.methodType(List.class, map, map, map, map, map, map, Player.class)
                 );
                 arity = 7;
-            } catch (LinkageError | ReflectiveOperationException var7) {
+            } catch (LinkageError | ReflectiveOperationException shortSignatureMissing) {
                 try {
                     handle = lookup.findStatic(MaterialListUtils.class, "getMaterialList", MethodType.methodType(List.class, map, map, map, Player.class));
                     arity = 4;
-                } catch (LinkageError | ReflectiveOperationException var6) {
+                } catch (LinkageError | ReflectiveOperationException noSignatureFound) {
                     LogUtil.warn("Litematica's MaterialListUtils.getMaterialList has no known signature; the Printer material count stays empty.");
                 }
             }

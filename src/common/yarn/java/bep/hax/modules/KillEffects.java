@@ -161,8 +161,8 @@ public class KillEffects extends Module {
 
                             this.lastEffectTime = now;
                             this.triggerKillEffect(entity);
-                        } catch (Exception var7) {
-                            LogUtil.error("KillEffects packet error: " + var7.getMessage());
+                        } catch (Exception packetError) {
+                            LogUtil.error("KillEffects packet error: " + packetError.getMessage());
                         }
                     }
                 });

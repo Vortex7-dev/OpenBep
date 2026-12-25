@@ -32,10 +32,10 @@ public abstract class ClientTelemetryManagerMixin {
     )
     private CompletableFuture<Optional<TelemetryLogManager>> bephax$deferLogs(Path root, Operation<CompletableFuture<Optional<TelemetryLogManager>>> original) {
         if (!BepSettings.Early.blockTelemetry()) {
-            return (CompletableFuture<Optional<TelemetryLogManager>>)original.call(new Object[]{root});
+            return (CompletableFuture<Optional<TelemetryLogManager>>)original.call(root);
         } else {
             CompletableFuture<Optional<TelemetryLogManager>> pending = new CompletableFuture<>();
-            this.bephax$openLogs = () -> ((CompletableFuture<Optional<TelemetryLogManager>>)original.call(new Object[]{root}))
+            this.bephax$openLogs = () -> ((CompletableFuture<Optional<TelemetryLogManager>>)original.call(root))
                 .whenComplete((manager, error) -> pending.complete(error == null ? manager : Optional.empty()));
             return pending;
         }
@@ -47,7 +47,7 @@ public abstract class ClientTelemetryManagerMixin {
     private TelemetrySender bephax$gate(Operation<TelemetrySender> original) {
         return new TelemetryGate(() -> {
             this.bephax$openDeferredLogs();
-            return (TelemetrySender)original.call(new Object[0]);
+            return (TelemetrySender)original.call();
         });
     }
 

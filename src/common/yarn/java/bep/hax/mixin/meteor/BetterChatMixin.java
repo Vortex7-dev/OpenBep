@@ -203,7 +203,7 @@ public class BetterChatMixin {
         )}
     )
     private Object bephax$boundedRemove(List<?> list, int index, Operation<Object> original) {
-        return index >= 0 && index < list.size() ? original.call(new Object[]{list, index}) : null;
+        return index >= 0 && index < list.size() ? original.call(list, index) : null;
     }
 
     @WrapOperation(
@@ -214,7 +214,7 @@ public class BetterChatMixin {
         )}
     )
     private int bephax$boundedGetInt(IntList list, int index, Operation<Integer> original) {
-        return index >= 0 && index < list.size() ? (Integer)original.call(new Object[]{list, index}) : 0;
+        return index >= 0 && index < list.size() ? (Integer)original.call(list, index) : 0;
     }
 
     @WrapOperation(
@@ -225,7 +225,7 @@ public class BetterChatMixin {
         )}
     )
     private int bephax$boundedRemoveInt(IntList list, int index, Operation<Integer> original) {
-        return index >= 0 && index < list.size() ? (Integer)original.call(new Object[]{list, index}) : 0;
+        return index >= 0 && index < list.size() ? (Integer)original.call(list, index) : 0;
     }
 
     @Unique

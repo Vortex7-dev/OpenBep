@@ -110,8 +110,8 @@ public class CardsModulesScreen extends BepModulesScreen {
         WCardGrid grid = this.frame.grid(described ? 220.0 : 170.0);
         this.mark();
         if (text.isEmpty()) {
-            String var11 = this.selected;
-            switch (var11) {
+            String selection = this.selected;
+            switch (selection) {
                 case "all":
                     for (Category category : ModuleIndex.categories()) {
                         grid.add(this.theme.horizontalSeparator(category.name));

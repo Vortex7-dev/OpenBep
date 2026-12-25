@@ -41,15 +41,15 @@ public class MacroFileManager {
 
         try (Writer writer = new OutputStreamWriter(new FileOutputStream(temp), StandardCharsets.UTF_8)) {
             GSON.toJson(macroFile, writer);
-        } catch (IOException var10) {
-            LOGGER.error("Failed to write macro file: {}", macroFile.name, var10);
+        } catch (IOException writeError) {
+            LOGGER.error("Failed to write macro file: {}", macroFile.name, writeError);
             return;
         }
 
         try {
             Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException var8) {
-            LOGGER.error("Failed to rename macro temp file: {}", macroFile.name, var8);
+        } catch (IOException moveError) {
+            LOGGER.error("Failed to rename macro temp file: {}", macroFile.name, moveError);
         }
     }
 
@@ -60,14 +60,14 @@ public class MacroFileManager {
             return null;
         } else {
             try {
-                MacroFile var3;
+                MacroFile loaded;
                 try (Reader reader = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
-                    var3 = (MacroFile)GSON.fromJson(reader, MacroFile.class);
+                    loaded = (MacroFile)GSON.fromJson(reader, MacroFile.class);
                 }
 
-                return var3;
-            } catch (Exception var7) {
-                LOGGER.error("Failed to load macro file: {}", name, var7);
+                return loaded;
+            } catch (Exception loadError) {
+                LOGGER.error("Failed to load macro file: {}", name, loadError);
                 return null;
             }
         }

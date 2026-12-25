@@ -39,10 +39,10 @@ public final class StashDensity {
         StashDensity.Cell fullest = null;
         StashDensity.Cell densest = null;
         int density = 0;
-        ObjectIterator var20 = cells.values().iterator();
+        ObjectIterator cellIterator = cells.values().iterator();
 
-        while (var20.hasNext()) {
-            StashDensity.Cell cell = (StashDensity.Cell)var20.next();
+        while (cellIterator.hasNext()) {
+            StashDensity.Cell cell = (StashDensity.Cell)cellIterator.next();
             if (fullest == null || cell.total > fullest.total) {
                 fullest = cell;
             }

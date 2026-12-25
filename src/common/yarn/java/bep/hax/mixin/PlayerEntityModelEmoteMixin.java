@@ -32,8 +32,8 @@ public abstract class PlayerEntityModelEmoteMixin {
             if (!((PlayerEntityModel)(Object)this).jacket.isEmpty()) {
                 try {
                     this.bephax$butt = EmoteButt.attach(((PlayerEntityModel)(Object)this).body);
-                } catch (Throwable var3) {
-                    LogUtil.warn("Could not attach emote butt part: " + var3, "ProxChat");
+                } catch (Throwable attachError) {
+                    LogUtil.warn("Could not attach emote butt part: " + attachError, "ProxChat");
                 }
             }
         }

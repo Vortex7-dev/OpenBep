@@ -4,12 +4,12 @@ import baritone.api.BaritoneAPI;
 import baritone.api.IBaritone;
 import baritone.api.pathing.goals.GoalBlock;
 import bep.hax.Bep;
-import bep.hax.config.BepConfig;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.DeepSwapManager;
 import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
 import bep.hax.modules.arealoader.AreaLoader;
+import bep.hax.util.AimLook;
 import bep.hax.util.BaritoneHelper;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.InventoryManager;
@@ -18,6 +18,7 @@ import bep.hax.util.ManagedPlaceMode;
 import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
 import bep.hax.util.ViaProtocolUtil;
+import bep.hax.util.WorldSlots;
 import bep.hax.util.printer.AirPlaceExecutor;
 import bep.hax.util.printer.PlacementSolver;
 import java.util.ArrayList;
@@ -557,7 +558,7 @@ public class AutoRegear extends Module {
             this.flightModules.put("TrailFollower", Modules.get().get(TrailFollower.class));
             this.flightModules.put("ElytraRecast", Modules.get().get(ElytraRecast.class));
             if (BepSettings.debug()) {
-                this.info("AutoRegear activated - monitoring inventory", new Object[0]);
+                this.info("AutoRegear activated - monitoring inventory");
             }
         }
     }
@@ -581,7 +582,7 @@ public class AutoRegear extends Module {
             if (baritone != null && baritone.getPathingBehavior().isPathing()) {
                 baritone.getPathingBehavior().cancelEverything();
             }
-        } catch (Exception var2) {
+        } catch (Exception ignored) {
         }
 
         this.placedBlocks.clear();
@@ -653,7 +654,7 @@ public class AutoRegear extends Module {
                             this.resetElytraExchange();
                             this.transferSlotIndex = 0;
                             if (BepSettings.debug()) {
-                                this.warning("Shulker menu changed during transfer, rescanning", new Object[0]);
+                                this.warning("Shulker menu changed during transfer, rescanning");
                             }
                         }
 
@@ -661,13 +662,13 @@ public class AutoRegear extends Module {
                             if (this.stateBeforeEating == null) {
                                 this.stateBeforeEating = this.state;
                                 if (BepSettings.debug()) {
-                                    this.info("AutoEat is eating - pausing AutoRegear operations", new Object[0]);
+                                    this.info("AutoEat is eating - pausing AutoRegear operations");
                                 }
                             }
                         } else {
                             if (this.stateBeforeEating != null) {
                                 if (BepSettings.debug()) {
-                                    this.info("AutoEat finished eating - resuming AutoRegear", new Object[0]);
+                                    this.info("AutoEat finished eating - resuming AutoRegear");
                                 }
 
                                 this.stateBeforeEating = null;
@@ -722,7 +723,7 @@ public class AutoRegear extends Module {
                                     case TAKING_OFF:
                                     default:
                                         if (BepSettings.debug()) {
-                                            this.error("Unexpected state timeout in " + this.state + " after 30 seconds. Force completing...", new Object[0]);
+                                            this.error("Unexpected state timeout in " + this.state + " after 30 seconds. Force completing...");
                                         }
 
                                         this.categoryIndex = this.categoriesToProcess.size();
@@ -734,7 +735,7 @@ public class AutoRegear extends Module {
                                     case CENTERING_ON_PLATFORM:
                                     case POSITIONING_FOR_SHULKER:
                                         if (BepSettings.debug()) {
-                                            this.warning("State timeout in " + this.state + " after 30 seconds. Attempting to continue...", new Object[0]);
+                                            this.warning("State timeout in " + this.state + " after 30 seconds. Attempting to continue...");
                                         }
 
                                         IBaritone baritone = BaritoneAPI.getProvider().getPrimaryBaritone();
@@ -878,7 +879,7 @@ public class AutoRegear extends Module {
                 if (this.startupDelayTicks >= (Integer)this.startupDelay.get()) {
                     this.startupComplete = true;
                     if (BepSettings.debug()) {
-                        this.info("Startup delay complete - now monitoring inventory", new Object[0]);
+                        this.info("Startup delay complete - now monitoring inventory");
                     }
                 }
             } else {
@@ -906,7 +907,7 @@ public class AutoRegear extends Module {
                 this.skipSatisfiedCategories();
                 if (this.currentCategory() == null) {
                     if (BepSettings.debug() && this.stateTickCounter % 200 == 0) {
-                        this.warning("Supplies low but nothing can be restocked (inventory full?), waiting", new Object[0]);
+                        this.warning("Supplies low but nothing can be restocked (inventory full?), waiting");
                     }
 
                     return;
@@ -914,7 +915,7 @@ public class AutoRegear extends Module {
 
                 if (!InvUtils.find(new Item[]{Items.ENDER_CHEST}).found()) {
                     if (!this.noEchestWarned) {
-                        this.warning("Low on supplies but there is no ender chest in the inventory - carry one to regear.", new Object[0]);
+                        this.warning("Low on supplies but there is no ender chest in the inventory - carry one to regear.");
                         this.noEchestWarned = true;
                     }
 
@@ -932,7 +933,7 @@ public class AutoRegear extends Module {
                             if (!this.noGroundWarned) {
                                 this.warning(
                                     "No solid ground within %s blocks below and air placing is off (place-mode or BepHax tab > Placement > allow-air-place) - fly lower over solid terrain to regear.",
-                                    new Object[]{20}
+                                    20
                                 );
                                 this.noGroundWarned = true;
                             }
@@ -944,7 +945,7 @@ public class AutoRegear extends Module {
 
                 this.noGroundWarned = false;
                 if (BepSettings.debug()) {
-                    this.info("Low on supplies - initiating auto-regear sequence", new Object[0]);
+                    this.info("Low on supplies - initiating auto-regear sequence");
                 }
 
                 AutoRegear.RestockCategory[] all = AutoRegear.RestockCategory.values();
@@ -972,7 +973,7 @@ public class AutoRegear extends Module {
                 this.savedPitch = this.mc.player.getPitch();
                 this.rotationSavedAtToggle = false;
                 if (BepSettings.debug()) {
-                    this.info("Saved rotation: yaw=" + this.savedYaw + ", pitch=" + this.savedPitch, new Object[0]);
+                    this.info("Saved rotation: yaw=" + this.savedYaw + ", pitch=" + this.savedPitch);
                 }
 
                 try {
@@ -986,16 +987,16 @@ public class AutoRegear extends Module {
                                 this.hadBaritoneGoal = true;
                                 this.savedBaritoneCommand = "#elytra";
                                 if (BepSettings.debug()) {
-                                    this.info("Saved baritone elytra state", new Object[0]);
+                                    this.info("Saved baritone elytra state");
                                 }
                             }
                         }
 
                         baritone.getPathingBehavior().cancelEverything();
                     }
-                } catch (Exception var12) {
+                } catch (Exception saveError) {
                     if (BepSettings.debug()) {
-                        this.warning("Failed to save baritone state: " + var12.getMessage(), new Object[0]);
+                        this.warning("Failed to save baritone state: " + saveError.getMessage());
                     }
                 }
 
@@ -1005,7 +1006,7 @@ public class AutoRegear extends Module {
                 int playerY = (int)Math.floor(this.mc.player.getY());
                 if (!blockState.isReplaceable() && blockState.isSolidBlock(this.mc.world, beneath)) {
                     if (BepSettings.debug()) {
-                        this.info("Already on solid ground, skipping drop phase", new Object[0]);
+                        this.info("Already on solid ground, skipping drop phase");
                     }
 
                     this.platformCenter = beneath;
@@ -1015,7 +1016,7 @@ public class AutoRegear extends Module {
                 } else if (safeGround != null) {
                     this.platformCenter = safeGround;
                     if (BepSettings.debug()) {
-                        this.info("Solid ground at Y=" + safeGround.getY() + ", dropping onto it instead of scaffolding", new Object[0]);
+                        this.info("Solid ground at Y=" + safeGround.getY() + ", dropping onto it instead of scaffolding");
                     }
 
                     if ((Boolean)this.swapToChestplate.get()) {
@@ -1029,8 +1030,7 @@ public class AutoRegear extends Module {
                     if (playerY < minHeightForDrop) {
                         if (BepSettings.debug()) {
                             this.warning(
-                                "Player at Y=" + playerY + " is too low for build limit scaffold (min: " + minHeightForDrop + "). Looking for ground...",
-                                new Object[0]
+                                "Player at Y=" + playerY + " is too low for build limit scaffold (min: " + minHeightForDrop + "). Looking for ground..."
                             );
                         }
 
@@ -1042,7 +1042,7 @@ public class AutoRegear extends Module {
                             if (!checkState.isReplaceable() && checkState.isSolidBlock(this.mc.world, checkPos)) {
                                 this.platformCenter = checkPos;
                                 if (BepSettings.debug()) {
-                                    this.info("Found solid ground at Y=" + y + ", using as platform", new Object[0]);
+                                    this.info("Found solid ground at Y=" + y + ", using as platform");
                                 }
 
                                 this.state = AutoRegear.RegearState.CENTERING_ON_PLATFORM;
@@ -1053,7 +1053,7 @@ public class AutoRegear extends Module {
                         }
 
                         if (BepSettings.debug()) {
-                            this.info("No nearby ground found, will scaffold at current position", new Object[0]);
+                            this.info("No nearby ground found, will scaffold at current position");
                         }
 
                         this.disableAllFlightModules();
@@ -1097,7 +1097,7 @@ public class AutoRegear extends Module {
                     this.equipmentLevel = this.mc.world;
                     this.equipmentExchange = new AutoRegearEquipmentExchange(chestplate.slot());
                 } else if (BepSettings.debug()) {
-                    this.warning("No chestplate found, proceeding without swap", new Object[0]);
+                    this.warning("No chestplate found, proceeding without swap");
                 }
             }
 
@@ -1111,7 +1111,7 @@ public class AutoRegear extends Module {
         this.disableAllFlightModules();
         this.state = AutoRegear.RegearState.DROPPING;
         if (BepSettings.debug()) {
-            this.info("Flight modules disabled - dropping to platform level", new Object[0]);
+            this.info("Flight modules disabled - dropping to platform level");
         }
     }
 
@@ -1122,14 +1122,14 @@ public class AutoRegear extends Module {
         if (!blockState.isReplaceable() && blockState.isSolidBlock(this.mc.world, beneath)) {
             this.platformCenter = beneath;
             if (BepSettings.debug()) {
-                this.info("Detected solid ground at " + this.platformCenter.toShortString() + " - centering", new Object[0]);
+                this.info("Detected solid ground at " + this.platformCenter.toShortString() + " - centering");
             }
 
             this.state = AutoRegear.RegearState.CENTERING_ON_PLATFORM;
             this.timer = 5;
         } else if (this.stateTickCounter > 400) {
             if (BepSettings.debug()) {
-                this.warning("Falling timeout - forcing platform creation", new Object[0]);
+                this.warning("Falling timeout - forcing platform creation");
             }
 
             this.platformCenter = this.mc.player.getBlockPos().down();
@@ -1146,7 +1146,7 @@ public class AutoRegear extends Module {
                 buildLimit = this.mc.world.getHeight() + this.mc.world.getBottomY();
                 activationHeight = buildLimit - (Integer)this.targetYOffset.get();
                 if (playerY > activationHeight && this.stateTickCounter % 20 == 0 && BepSettings.debug()) {
-                    this.info("Falling to platform level... Y=" + playerY + " (target: " + activationHeight + ")", new Object[0]);
+                    this.info("Falling to platform level... Y=" + playerY + " (target: " + activationHeight + ")");
                 }
             }
 
@@ -1160,8 +1160,7 @@ public class AutoRegear extends Module {
                 if (!playerIsInValidRange) {
                     if (this.stateTickCounter % 40 == 0 && BepSettings.debug()) {
                         this.info(
-                            "Player at Y=" + playerY + " is below valid scaffold range (min: " + minHeightForScaffold + "). Scaffolding at current position",
-                            new Object[0]
+                            "Player at Y=" + playerY + " is below valid scaffold range (min: " + minHeightForScaffold + "). Scaffolding at current position"
                         );
                     }
 
@@ -1175,7 +1174,7 @@ public class AutoRegear extends Module {
                 if (this.grimScaffold != null && !this.grimScaffold.isActive()) {
                     this.grimScaffold.toggle();
                     if (BepSettings.debug()) {
-                        this.info("GrimScaffold activated at Y=" + playerY + (isNether ? " (Nether)" : " (below build limit)"), new Object[0]);
+                        this.info("GrimScaffold activated at Y=" + playerY + (isNether ? " (Nether)" : " (below build limit)"));
                     }
 
                     this.scaffoldWaitTicks = 0;
@@ -1190,14 +1189,14 @@ public class AutoRegear extends Module {
                         this.platformCenter = checkPos;
                         this.grimScaffold.toggle();
                         if (BepSettings.debug()) {
-                            this.info("GrimScaffold placed initial block at " + this.platformCenter.toShortString(), new Object[0]);
+                            this.info("GrimScaffold placed initial block at " + this.platformCenter.toShortString());
                         }
 
                         this.state = AutoRegear.RegearState.CENTERING_ON_PLATFORM;
                         this.timer = 10;
                     } else if (this.scaffoldWaitTicks > 60) {
                         if (BepSettings.debug()) {
-                            this.warning("GrimScaffold timeout", new Object[0]);
+                            this.warning("GrimScaffold timeout");
                         }
 
                         this.platformCenter = this.mc.player.getBlockPos().down();
@@ -1233,12 +1232,12 @@ public class AutoRegear extends Module {
             if (this.grimScaffold != null && this.grimScaffold.isActive()) {
                 this.grimScaffold.toggle();
                 if (BepSettings.debug()) {
-                    this.info("Disabled GrimScaffold for centering", new Object[0]);
+                    this.info("Disabled GrimScaffold for centering");
                 }
             }
 
             if (BepSettings.debug()) {
-                this.info("Initiating centering on platform at " + this.platformCenter.toShortString(), new Object[0]);
+                this.info("Initiating centering on platform at " + this.platformCenter.toShortString());
             }
         }
 
@@ -1260,7 +1259,7 @@ public class AutoRegear extends Module {
             this.mc.options.rightKey.setPressed(false);
             this.mc.options.sneakKey.setPressed(false);
             if (BepSettings.debug()) {
-                this.info("Successfully centered (distance: " + String.format("%.3f", distance) + ")", new Object[0]);
+                this.info("Successfully centered (distance: " + String.format("%.3f", distance) + ")");
             }
 
             this.state = AutoRegear.RegearState.CREATING_INITIAL_PLATFORM;
@@ -1273,7 +1272,7 @@ public class AutoRegear extends Module {
                     "goto " + this.platformCenter.getX() + " " + (this.platformCenter.getY() + 1) + " " + this.platformCenter.getZ()
                 );
                 if (BepSettings.debug()) {
-                    this.info("Baritone goto center - distance: " + String.format("%.2f", distance), new Object[0]);
+                    this.info("Baritone goto center - distance: " + String.format("%.2f", distance));
                 }
             }
         } else {
@@ -1281,7 +1280,7 @@ public class AutoRegear extends Module {
             boolean baritoneActive = baritonex != null && baritonex.getPathingBehavior().isPathing();
             if (!baritoneActive && this.stateTickCounter > 20) {
                 if (BepSettings.debug()) {
-                    this.info("Baritone not active, using manual movement", new Object[0]);
+                    this.info("Baritone not active, using manual movement");
                 }
 
                 float targetYaw = (float)Math.toDegrees(Math.atan2(-deltaX, deltaZ));
@@ -1304,7 +1303,7 @@ public class AutoRegear extends Module {
 
             if (this.stateTickCounter > 200) {
                 if (BepSettings.debug()) {
-                    this.warning("Centering timeout, proceeding anyway", new Object[0]);
+                    this.warning("Centering timeout, proceeding anyway");
                 }
 
                 if (baritonex != null) {
@@ -1325,7 +1324,7 @@ public class AutoRegear extends Module {
     private void handleCreatingInitialPlatform() {
         if (this.enteredState()) {
             if (BepSettings.debug()) {
-                this.info("Starting 2x2 platform construction at " + this.platformCenter.toShortString(), new Object[0]);
+                this.info("Starting 2x2 platform construction at " + this.platformCenter.toShortString());
             }
 
             this.pendingBlocks.clear();
@@ -1346,12 +1345,12 @@ public class AutoRegear extends Module {
                 if (!state.isReplaceable() && !state.isAir()) {
                     this.placedBlocks.add(pos.toImmutable());
                     if (BepSettings.debug()) {
-                        this.info("Block already exists at " + pos.toShortString(), new Object[0]);
+                        this.info("Block already exists at " + pos.toShortString());
                     }
                 } else {
                     this.pendingBlocks.add(pos.toImmutable());
                     if (BepSettings.debug()) {
-                        this.info("Need to place block at " + pos.toShortString(), new Object[0]);
+                        this.info("Need to place block at " + pos.toShortString());
                     }
                 }
             }
@@ -1359,7 +1358,7 @@ public class AutoRegear extends Module {
             this.currentBlockIndex = 0;
             if (this.pendingBlocks.isEmpty()) {
                 if (BepSettings.debug()) {
-                    this.info("2x2 platform already complete", new Object[0]);
+                    this.info("2x2 platform already complete");
                 }
 
                 if (this.grimScaffold != null && this.grimScaffold.isActive()) {
@@ -1370,7 +1369,7 @@ public class AutoRegear extends Module {
                 this.timer = (Integer)this.placeDelay.get();
             } else {
                 if (BepSettings.debug()) {
-                    this.info("Need to place " + this.pendingBlocks.size() + " blocks for 2x2 platform", new Object[0]);
+                    this.info("Need to place " + this.pendingBlocks.size() + " blocks for 2x2 platform");
                 }
 
                 this.timer = (Integer)this.placeDelay.get();
@@ -1381,7 +1380,7 @@ public class AutoRegear extends Module {
                 BlockState currentState = this.mc.world.getBlockState(posx);
                 if (!currentState.isReplaceable() && !currentState.isAir()) {
                     if (BepSettings.debug()) {
-                        this.info("Block placed at " + posx.toShortString(), new Object[0]);
+                        this.info("Block placed at " + posx.toShortString());
                     }
 
                     if (!this.placedBlocks.contains(posx.toImmutable())) {
@@ -1396,7 +1395,7 @@ public class AutoRegear extends Module {
 
                 if (this.placementAttempts >= 10) {
                     if (BepSettings.debug()) {
-                        this.warning("Failed to place block after 10 attempts at " + posx.toShortString() + ", skipping", new Object[0]);
+                        this.warning("Failed to place block after 10 attempts at " + posx.toShortString() + ", skipping");
                     }
 
                     this.currentBlockIndex++;
@@ -1416,8 +1415,7 @@ public class AutoRegear extends Module {
                                 + posx.toShortString()
                                 + " (attempt "
                                 + (this.placementAttempts + 1)
-                                + ")",
-                            new Object[0]
+                                + ")"
                         );
                     }
 
@@ -1425,7 +1423,7 @@ public class AutoRegear extends Module {
                     this.timer = (Integer)this.placeDelay.get();
                 } else {
                     if (BepSettings.debug()) {
-                        this.warning("Failed to send placement packet, retrying...", new Object[0]);
+                        this.warning("Failed to send placement packet, retrying...");
                     }
 
                     this.placementAttempts++;
@@ -1433,7 +1431,7 @@ public class AutoRegear extends Module {
                 }
             } else {
                 if (BepSettings.debug()) {
-                    this.info("Verifying 2x2 platform completion...", new Object[0]);
+                    this.info("Verifying 2x2 platform completion...");
                 }
 
                 BlockPos[] requiredBlocks = new BlockPos[]{
@@ -1447,7 +1445,7 @@ public class AutoRegear extends Module {
                 for (BlockPos posxx : requiredBlocks) {
                     if (this.mc.world.getBlockState(posxx).isReplaceable() || this.mc.world.getBlockState(posxx).isAir()) {
                         if (BepSettings.debug()) {
-                            this.warning("Missing block at " + posxx.toShortString(), new Object[0]);
+                            this.warning("Missing block at " + posxx.toShortString());
                         }
 
                         allPlaced = false;
@@ -1456,7 +1454,7 @@ public class AutoRegear extends Module {
 
                 if (allPlaced) {
                     if (BepSettings.debug()) {
-                        this.info("2x2 platform verified complete", new Object[0]);
+                        this.info("2x2 platform verified complete");
                     }
 
                     if (this.grimScaffold != null && this.grimScaffold.isActive()) {
@@ -1472,7 +1470,7 @@ public class AutoRegear extends Module {
                     );
                     if (distance > 0.5 && (Boolean)this.createWalls.get()) {
                         if (BepSettings.debug()) {
-                            this.info("Re-centering before walls (distance: " + String.format("%.2f", distance) + ")", new Object[0]);
+                            this.info("Re-centering before walls (distance: " + String.format("%.2f", distance) + ")");
                         }
 
                         this.state = AutoRegear.RegearState.CENTERING_ON_PLATFORM;
@@ -1483,7 +1481,7 @@ public class AutoRegear extends Module {
                     }
                 } else {
                     if (BepSettings.debug()) {
-                        this.warning("Platform incomplete, restarting...", new Object[0]);
+                        this.warning("Platform incomplete, restarting...");
                     }
 
                     this.pendingBlocks.clear();
@@ -1503,7 +1501,7 @@ public class AutoRegear extends Module {
             );
             if (distance > 0.5) {
                 if (BepSettings.debug()) {
-                    this.warning("Not centered for wall construction, re-centering", new Object[0]);
+                    this.warning("Not centered for wall construction, re-centering");
                 }
 
                 this.state = AutoRegear.RegearState.CENTERING_ON_PLATFORM;
@@ -1514,7 +1512,7 @@ public class AutoRegear extends Module {
 
         if (this.enteredState()) {
             if (BepSettings.debug()) {
-                this.info("Starting wall construction" + (this.encapsule.get() ? " (Encapsule mode)" : ""), new Object[0]);
+                this.info("Starting wall construction" + (this.encapsule.get() ? " (Encapsule mode)" : ""));
             }
 
             this.pendingBlocks.clear();
@@ -1544,7 +1542,7 @@ public class AutoRegear extends Module {
 
                 if (this.pendingBlocks.isEmpty()) {
                     if (BepSettings.debug()) {
-                        this.info("Walls already complete", new Object[0]);
+                        this.info("Walls already complete");
                     }
 
                     this.state = AutoRegear.RegearState.CLEARING_ECHEST_AREA;
@@ -1570,7 +1568,7 @@ public class AutoRegear extends Module {
                 } else {
                     if (this.wallLayer != 2) {
                         if (BepSettings.debug()) {
-                            this.info("Encapsule construction complete", new Object[0]);
+                            this.info("Encapsule construction complete");
                         }
 
                         this.state = AutoRegear.RegearState.CLEARING_ECHEST_AREA;
@@ -1595,7 +1593,7 @@ public class AutoRegear extends Module {
 
                 if (layerPositions.isEmpty()) {
                     if (BepSettings.debug()) {
-                        this.info("Layer " + (this.wallLayer + 1) + " already complete", new Object[0]);
+                        this.info("Layer " + (this.wallLayer + 1) + " already complete");
                     }
 
                     this.wallLayer++;
@@ -1605,13 +1603,13 @@ public class AutoRegear extends Module {
 
                 this.pendingBlocks.addAll(layerPositions);
                 if (BepSettings.debug()) {
-                    this.info("Building layer " + (this.wallLayer + 1) + " with " + this.pendingBlocks.size() + " blocks", new Object[0]);
+                    this.info("Building layer " + (this.wallLayer + 1) + " with " + this.pendingBlocks.size() + " blocks");
                 }
             }
 
             this.currentBlockIndex = 0;
             if (BepSettings.debug()) {
-                this.info("Placing " + this.pendingBlocks.size() + " blocks", new Object[0]);
+                this.info("Placing " + this.pendingBlocks.size() + " blocks");
             }
 
             this.timer = (Integer)this.placeDelay.get();
@@ -1622,7 +1620,7 @@ public class AutoRegear extends Module {
                 if (!currentState.isReplaceable() && !currentState.isAir()) {
                     String layerInfo = this.encapsule.get() ? " (Layer " + (this.wallLayer + 1) + ")" : "";
                     if (BepSettings.debug()) {
-                        this.info("Block placed" + layerInfo + " at " + pos.toShortString(), new Object[0]);
+                        this.info("Block placed" + layerInfo + " at " + pos.toShortString());
                     }
 
                     if (!this.placedBlocks.contains(pos.toImmutable())) {
@@ -1637,7 +1635,7 @@ public class AutoRegear extends Module {
 
                 if (this.placementAttempts >= 10) {
                     if (BepSettings.debug()) {
-                        this.warning("Failed to place wall block after 10 attempts at " + pos.toShortString() + ", skipping", new Object[0]);
+                        this.warning("Failed to place wall block after 10 attempts at " + pos.toShortString() + ", skipping");
                     }
 
                     this.currentBlockIndex++;
@@ -1659,8 +1657,7 @@ public class AutoRegear extends Module {
                                 + pos.toShortString()
                                 + " (attempt "
                                 + (this.placementAttempts + 1)
-                                + ")",
-                            new Object[0]
+                                + ")"
                         );
                     }
 
@@ -1668,7 +1665,7 @@ public class AutoRegear extends Module {
                     this.timer = (Integer)this.placeDelay.get();
                 } else {
                     if (BepSettings.debug()) {
-                        this.warning("Failed block placement packet, retrying...", new Object[0]);
+                        this.warning("Failed block placement packet, retrying...");
                     }
 
                     this.placementAttempts++;
@@ -1678,7 +1675,7 @@ public class AutoRegear extends Module {
                 this.placementAttempts = 0;
                 if ((Boolean)this.encapsule.get() && this.wallLayer < 2) {
                     if (BepSettings.debug()) {
-                        this.info("Layer " + (this.wallLayer + 1) + " complete, moving to next layer", new Object[0]);
+                        this.info("Layer " + (this.wallLayer + 1) + " complete, moving to next layer");
                     }
 
                     this.wallLayer++;
@@ -1687,7 +1684,7 @@ public class AutoRegear extends Module {
                     this.timer = (Integer)this.placeDelay.get();
                 } else {
                     if (BepSettings.debug()) {
-                        this.info(this.encapsule.get() ? "Encapsule construction complete" : "Wall construction complete", new Object[0]);
+                        this.info(this.encapsule.get() ? "Encapsule construction complete" : "Wall construction complete");
                     }
 
                     this.pendingBlocks.clear();
@@ -1725,7 +1722,7 @@ public class AutoRegear extends Module {
 
                 if (this.clearingProgress > 600) {
                     if (BepSettings.debug()) {
-                        this.warning("Block clearing timeout after 30 seconds at " + this.currentClearingPos.toShortString(), new Object[0]);
+                        this.warning("Block clearing timeout after 30 seconds at " + this.currentClearingPos.toShortString());
                     }
 
                     this.currentClearingPos = null;
@@ -1736,7 +1733,7 @@ public class AutoRegear extends Module {
                 this.timer = 0;
             } else {
                 if (BepSettings.debug()) {
-                    this.info("Block cleared at " + this.currentClearingPos.toShortString(), new Object[0]);
+                    this.info("Block cleared at " + this.currentClearingPos.toShortString());
                 }
 
                 this.currentClearingPos = null;
@@ -1750,7 +1747,7 @@ public class AutoRegear extends Module {
                     this.currentClearingPos = pos;
                     this.clearingProgress = 0;
                     if (BepSettings.debug()) {
-                        this.info("Clearing " + blockState.getBlock().getName().getString() + " at " + pos.toShortString(), new Object[0]);
+                        this.info("Clearing " + blockState.getBlock().getName().getString() + " at " + pos.toShortString());
                     }
 
                     return;
@@ -1758,7 +1755,7 @@ public class AutoRegear extends Module {
             }
 
             if (BepSettings.debug()) {
-                this.info("2x2 area cleared for ender chest placement", new Object[0]);
+                this.info("2x2 area cleared for ender chest placement");
             }
 
             this.currentClearingPos = null;
@@ -1772,7 +1769,7 @@ public class AutoRegear extends Module {
         this.echestPos = this.platformCenter.add(1, 1, 1);
         if (this.mc.world.getBlockState(this.echestPos).getBlock() == Blocks.ENDER_CHEST) {
             if (BepSettings.debug()) {
-                this.info("Ender chest already present", new Object[0]);
+                this.info("Ender chest already present");
             }
 
             this.state = AutoRegear.RegearState.OPENING_ECHEST;
@@ -1786,7 +1783,7 @@ public class AutoRegear extends Module {
                 );
                 if (distance > 0.5) {
                     if (BepSettings.debug()) {
-                        this.warning("Player drifted from center before placing enderchest, re-centering", new Object[0]);
+                        this.warning("Player drifted from center before placing enderchest, re-centering");
                     }
 
                     this.state = AutoRegear.RegearState.CENTERING_ON_PLATFORM;
@@ -1813,7 +1810,7 @@ public class AutoRegear extends Module {
                 float pitchDiff = Math.abs(this.mc.player.getPitch() - targetPitch);
                 if (yawDiff < 5.0F && pitchDiff < 5.0F) {
                     if (BepSettings.debug()) {
-                        this.info("Rotation complete for ender chest", new Object[0]);
+                        this.info("Rotation complete for ender chest");
                     }
 
                     this.state = AutoRegear.RegearState.PLACING_ECHEST;
@@ -1841,7 +1838,7 @@ public class AutoRegear extends Module {
                         this.abandonEchest("No ender chest in the inventory - finishing the regear without restocking.");
                     } else if (this.stageToHotbar(eChestSlot, targetHotbarSlot)) {
                         if (BepSettings.debug()) {
-                            this.info("Moving ender chest to hotbar slot " + targetHotbarSlot, new Object[0]);
+                            this.info("Moving ender chest to hotbar slot " + targetHotbarSlot);
                         }
 
                         this.timer = BepSettings.containerClickDelay();
@@ -1872,7 +1869,7 @@ public class AutoRegear extends Module {
 
                         this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, placeHit);
                         if (BepSettings.debug()) {
-                            this.info("Placing ender chest", new Object[0]);
+                            this.info("Placing ender chest");
                         }
 
                         this.state = AutoRegear.RegearState.WAIT_ECHEST_PLACE;
@@ -1885,7 +1882,7 @@ public class AutoRegear extends Module {
     }
 
     private void placeEchestManaged() {
-        int slot = this.managedSlot((Integer)this.eChestHotbarSlot.get(), stack -> stack.getItem() == Items.ENDER_CHEST);
+        int slot = WorldSlots.managedSlot(this, this.deepManaged(), this.mc.player, (Integer)this.eChestHotbarSlot.get(), stack -> stack.getItem() == Items.ENDER_CHEST);
         if (slot == -1) {
             int eChestSlot = InvUtils.find(new Item[]{Items.ENDER_CHEST}).slot();
             if (eChestSlot == -1) {
@@ -1897,7 +1894,7 @@ public class AutoRegear extends Module {
                     }
 
                     if (BepSettings.debug()) {
-                        this.info("Moving ender chest to hotbar slot " + this.eChestHotbarSlot.get(), new Object[0]);
+                        this.info("Moving ender chest to hotbar slot " + this.eChestHotbarSlot.get());
                     }
 
                     this.timer = BepSettings.containerClickDelay();
@@ -1914,7 +1911,7 @@ public class AutoRegear extends Module {
                 if (!this.placeContainerManaged(this.echestPos, slot, this.chestStates(Direction.fromHorizontalDegrees(look[0]).getOpposite()))) {
                     if (this.aimTimedOut()) {
                         if (BepSettings.debug()) {
-                            this.warning("Ender chest placement did not go out, retrying", new Object[0]);
+                            this.warning("Ender chest placement did not go out, retrying");
                         }
 
                         this.placementAttempts++;
@@ -1922,7 +1919,7 @@ public class AutoRegear extends Module {
                     }
                 } else {
                     if (BepSettings.debug()) {
-                        this.info("Placing ender chest", new Object[0]);
+                        this.info("Placing ender chest");
                     }
 
                     this.state = AutoRegear.RegearState.WAIT_ECHEST_PLACE;
@@ -1947,7 +1944,7 @@ public class AutoRegear extends Module {
     private void handleWaitEchestPlace() {
         if (this.mc.world.getBlockState(this.echestPos).getBlock() == Blocks.ENDER_CHEST) {
             if (BepSettings.debug()) {
-                this.info("Ender chest placed successfully", new Object[0]);
+                this.info("Ender chest placed successfully");
             }
 
             this.state = AutoRegear.RegearState.OPENING_ECHEST;
@@ -1957,7 +1954,7 @@ public class AutoRegear extends Module {
             this.abandonEchest("Ender chest failed to place after %s attempts - finishing the regear without restocking.", 15);
         } else {
             if (BepSettings.debug()) {
-                this.warning("Ender chest not detected, retrying placement...", new Object[0]);
+                this.warning("Ender chest not detected, retrying placement...");
             }
 
             this.state = AutoRegear.RegearState.PLACING_ECHEST;
@@ -1969,7 +1966,7 @@ public class AutoRegear extends Module {
         if (!this.walkToEchestStand()) {
             if (this.mc.world.getBlockState(this.echestPos).getBlock() != Blocks.ENDER_CHEST) {
                 if (BepSettings.debug()) {
-                    this.warning("Ender chest missing, re-placing", new Object[0]);
+                    this.warning("Ender chest missing, re-placing");
                 }
 
                 this.state = AutoRegear.RegearState.ROTATING_FOR_ECHEST;
@@ -1984,7 +1981,7 @@ public class AutoRegear extends Module {
                     this.transferStep = 0;
                     this.timer = BepSettings.containerOpenDelay();
                     if (BepSettings.debug()) {
-                        this.info("Opening ender chest", new Object[0]);
+                        this.info("Opening ender chest");
                     }
                 }
             } else {
@@ -1999,7 +1996,7 @@ public class AutoRegear extends Module {
                             this.transferStep = 0;
                             this.timer = BepSettings.containerOpenDelay();
                             if (BepSettings.debug()) {
-                                this.info("Opening ender chest", new Object[0]);
+                                this.info("Opening ender chest");
                             }
                         }
                     }
@@ -2024,12 +2021,12 @@ public class AutoRegear extends Module {
                     if (baritone != null) {
                         baritone.getCustomGoalProcess().setGoalAndPath(new GoalBlock(standPos.up()));
                         if (BepSettings.debug()) {
-                            this.info("Walking to ender chest", new Object[0]);
+                            this.info("Walking to ender chest");
                         }
                     }
-                } catch (Exception var7) {
+                } catch (Exception positionError) {
                     if (BepSettings.debug()) {
-                        this.warning("Failed to use baritone for positioning: " + var7.getMessage(), new Object[0]);
+                        this.warning("Failed to use baritone for positioning: " + positionError.getMessage());
                     }
                 }
             }
@@ -2050,7 +2047,7 @@ public class AutoRegear extends Module {
                 this.ecOpenFailures++;
                 if (this.ecOpenFailures >= 5) {
                     if (BepSettings.debug()) {
-                        this.error("Ender chest won't open after " + this.ecOpenFailures + " attempts, finishing up", new Object[0]);
+                        this.error("Ender chest won't open after " + this.ecOpenFailures + " attempts, finishing up");
                     }
 
                     this.ecOpenFailures = 0;
@@ -2061,7 +2058,7 @@ public class AutoRegear extends Module {
                 }
 
                 if (BepSettings.debug()) {
-                    this.error("Failed to open ender chest, retrying (" + this.ecOpenFailures + "/5)", new Object[0]);
+                    this.error("Failed to open ender chest, retrying (" + this.ecOpenFailures + "/5)");
                 }
 
                 this.state = AutoRegear.RegearState.OPENING_ECHEST;
@@ -2100,13 +2097,13 @@ public class AutoRegear extends Module {
                                         if (!this.processedShulkers.contains(shulkerId)) {
                                             this.shulkerEnderSlot = slot;
                                             if (BepSettings.debug()) {
-                                                this.info("Found " + targetType + " shulker in ender chest slot " + slot, new Object[0]);
+                                                this.info("Found " + targetType + " shulker in ender chest slot " + slot);
                                             }
                                             break;
                                         }
 
                                         if (BepSettings.debug()) {
-                                            this.info("Skipping already processed " + targetType + " shulker at slot " + slot, new Object[0]);
+                                            this.info("Skipping already processed " + targetType + " shulker at slot " + slot);
                                         }
                                     }
                                 }
@@ -2115,7 +2112,7 @@ public class AutoRegear extends Module {
 
                         if (this.shulkerEnderSlot == -1) {
                             if (BepSettings.debug()) {
-                                this.warning("No more unprocessed " + targetType + " shulkers found in ender chest", new Object[0]);
+                                this.warning("No more unprocessed " + targetType + " shulkers found in ender chest");
                             }
 
                             if (!this.closeEnder()) {
@@ -2172,7 +2169,7 @@ public class AutoRegear extends Module {
                         ItemStack hotbarStack = this.mc.player.getInventory().getStack((Integer)this.shulkerHotbarSlot.get());
                         if (!this.isShulkerBox(hotbarStack.getItem())) {
                             if (BepSettings.debug()) {
-                                this.warning("Shulker swap failed, retrying...", new Object[0]);
+                                this.warning("Shulker swap failed, retrying...");
                             }
 
                             this.processedShulkers.remove(targetType + "_slot_" + this.shulkerEnderSlot);
@@ -2182,7 +2179,7 @@ public class AutoRegear extends Module {
                         }
 
                         if (BepSettings.debug()) {
-                            this.info("Took " + targetType + " shulker from ender chest", new Object[0]);
+                            this.info("Took " + targetType + " shulker from ender chest");
                         }
 
                         if (!this.closeEnder()) {
@@ -2202,7 +2199,7 @@ public class AutoRegear extends Module {
             ItemStack hotbarStack = this.mc.player.getInventory().getStack((Integer)this.shulkerHotbarSlot.get());
             if (!this.isShulkerBox(hotbarStack.getItem())) {
                 if (BepSettings.debug()) {
-                    this.error("Shulker not in hotbar slot " + this.shulkerHotbarSlot.get(), new Object[0]);
+                    this.error("Shulker not in hotbar slot " + this.shulkerHotbarSlot.get());
                 }
 
                 this.state = AutoRegear.RegearState.OPENING_ECHEST;
@@ -2210,7 +2207,7 @@ public class AutoRegear extends Module {
             } else {
                 String targetType = this.currentCategory() != null ? this.currentCategory().name().toLowerCase() : "unknown";
                 if (BepSettings.debug()) {
-                    this.info(targetType + " shulker confirmed in hotbar slot " + this.shulkerHotbarSlot.get(), new Object[0]);
+                    this.info(targetType + " shulker confirmed in hotbar slot " + this.shulkerHotbarSlot.get());
                 }
 
                 this.state = AutoRegear.RegearState.POSITIONING_FOR_SHULKER;
@@ -2223,14 +2220,14 @@ public class AutoRegear extends Module {
     private void handlePositioningForShulker() {
         if (this.stateTickCounter == 1) {
             if (BepSettings.debug()) {
-                this.info("Positioning for shulker placement", new Object[0]);
+                this.info("Positioning for shulker placement");
             }
 
             if (this.bepMine != null && this.bepMine.isActive()) {
                 this.bepMine.toggle();
                 this.bepMineWasActive = true;
                 if (BepSettings.debug()) {
-                    this.info("Disabled BepMine for shulker operations", new Object[0]);
+                    this.info("Disabled BepMine for shulker operations");
                 }
             }
         }
@@ -2253,7 +2250,7 @@ public class AutoRegear extends Module {
             this.mc.options.rightKey.setPressed(false);
             this.mc.options.sneakKey.setPressed(false);
             if (BepSettings.debug()) {
-                this.info("Centered for shulker (distance: " + String.format("%.3f", horizontalDistance) + ")", new Object[0]);
+                this.info("Centered for shulker (distance: " + String.format("%.3f", horizontalDistance) + ")");
             }
 
             this.state = AutoRegear.RegearState.ROTATING_FOR_SHULKER;
@@ -2266,7 +2263,7 @@ public class AutoRegear extends Module {
                     "goto " + this.platformCenter.getX() + " " + (this.platformCenter.getY() + 1) + " " + this.platformCenter.getZ()
                 );
                 if (BepSettings.debug()) {
-                    this.info("Baritone goto for shulker - distance: " + String.format("%.2f", horizontalDistance), new Object[0]);
+                    this.info("Baritone goto for shulker - distance: " + String.format("%.2f", horizontalDistance));
                 }
             }
         } else {
@@ -2274,7 +2271,7 @@ public class AutoRegear extends Module {
             boolean baritoneActive = baritonex != null && baritonex.getPathingBehavior().isPathing();
             if (!baritoneActive && this.stateTickCounter > 20) {
                 if (BepSettings.debug()) {
-                    this.info("Using manual movement for shulker positioning", new Object[0]);
+                    this.info("Using manual movement for shulker positioning");
                 }
 
                 float targetYaw = (float)Math.toDegrees(Math.atan2(-deltaX, deltaZ));
@@ -2297,7 +2294,7 @@ public class AutoRegear extends Module {
 
             if (this.stateTickCounter > 150) {
                 if (BepSettings.debug()) {
-                    this.warning("Shulker positioning timeout", new Object[0]);
+                    this.warning("Shulker positioning timeout");
                 }
 
                 if (baritonex != null) {
@@ -2317,7 +2314,7 @@ public class AutoRegear extends Module {
         BlockState shulkerPosState = this.mc.world.getBlockState(this.shulkerPlacePos);
         if (!shulkerPosState.isAir() && !shulkerPosState.isReplaceable() && !(shulkerPosState.getBlock() instanceof ShulkerBoxBlock)) {
             if (BepSettings.debug()) {
-                this.info("Block at shulker position needs to be cleared: " + shulkerPosState.getBlock().getName().getString(), new Object[0]);
+                this.info("Block at shulker position needs to be cleared: " + shulkerPosState.getBlock().getName().getString());
             }
 
             Vec3d blockCenter = Vec3d.ofCenter(this.shulkerPlacePos);
@@ -2333,11 +2330,11 @@ public class AutoRegear extends Module {
             }
 
             if (this.stateTickCounter > 300 && BepSettings.debug()) {
-                this.warning("Block clearing timeout at shulker position", new Object[0]);
+                this.warning("Block clearing timeout at shulker position");
             }
         } else if (this.mc.world.getBlockState(this.shulkerPlacePos).getBlock() instanceof ShulkerBoxBlock) {
             if (BepSettings.debug()) {
-                this.info("Shulker already present", new Object[0]);
+                this.info("Shulker already present");
             }
 
             this.state = AutoRegear.RegearState.OPENING_SHULKER;
@@ -2347,7 +2344,7 @@ public class AutoRegear extends Module {
             this.timer = 0;
         } else if (this.stateTickCounter > 40) {
             if (BepSettings.debug()) {
-                this.info("Rotation timeout, placing anyway", new Object[0]);
+                this.info("Rotation timeout, placing anyway");
             }
 
             this.state = AutoRegear.RegearState.PLACING_SHULKER;
@@ -2369,7 +2366,7 @@ public class AutoRegear extends Module {
             this.mc.player.setPitch(targetPitch);
             if (yawDiff < 5.0F && pitchDiff < 5.0F) {
                 if (BepSettings.debug()) {
-                    this.info("Rotation complete for shulker", new Object[0]);
+                    this.info("Rotation complete for shulker");
                 }
 
                 this.state = AutoRegear.RegearState.PLACING_SHULKER;
@@ -2383,7 +2380,7 @@ public class AutoRegear extends Module {
     private void handlePlacingShulker() {
         if (this.placementAttempts > 15) {
             if (BepSettings.debug()) {
-                this.error("Failed to place shulker after 15 attempts", new Object[0]);
+                this.error("Failed to place shulker after 15 attempts");
             }
 
             this.state = AutoRegear.RegearState.CHECK_NEXT_SHULKER;
@@ -2393,7 +2390,7 @@ public class AutoRegear extends Module {
                 this.bepMine.toggle();
                 this.bepMineWasActive = true;
                 if (BepSettings.debug()) {
-                    this.info("Disabled BepMine to prevent shulker mining", new Object[0]);
+                    this.info("Disabled BepMine to prevent shulker mining");
                 }
             }
 
@@ -2404,7 +2401,7 @@ public class AutoRegear extends Module {
                 ItemStack shulkerStack = this.mc.player.getInventory().getStack((Integer)this.shulkerHotbarSlot.get());
                 if (!this.isShulkerBox(shulkerStack.getItem())) {
                     if (BepSettings.debug()) {
-                        this.error("No shulker in hotbar slot " + this.shulkerHotbarSlot.get(), new Object[0]);
+                        this.error("No shulker in hotbar slot " + this.shulkerHotbarSlot.get());
                     }
 
                     this.state = AutoRegear.RegearState.OPENING_ECHEST;
@@ -2418,14 +2415,14 @@ public class AutoRegear extends Module {
                     BlockState shulkerPosState = this.mc.world.getBlockState(this.shulkerPlacePos);
                     if (!shulkerPosState.isAir() && !shulkerPosState.isReplaceable()) {
                         if (BepSettings.debug()) {
-                            this.warning("Shulker position blocked, going back to rotation/clearing", new Object[0]);
+                            this.warning("Shulker position blocked, going back to rotation/clearing");
                         }
 
                         this.state = AutoRegear.RegearState.ROTATING_FOR_SHULKER;
                         this.timer = 2;
                     } else if (!this.mc.world.getBlockState(groundPos).isSolidBlock(this.mc.world, groundPos)) {
                         if (BepSettings.debug()) {
-                            this.error("No solid ground for shulker at " + this.shulkerPlacePos, new Object[0]);
+                            this.error("No solid ground for shulker at " + this.shulkerPlacePos);
                         }
 
                         this.state = AutoRegear.RegearState.CHECK_NEXT_SHULKER;
@@ -2448,7 +2445,7 @@ public class AutoRegear extends Module {
 
                         this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, placeHit);
                         if (BepSettings.debug()) {
-                            this.info("Placing shulker", new Object[0]);
+                            this.info("Placing shulker");
                         }
 
                         this.state = AutoRegear.RegearState.WAIT_SHULKER_PLACE;
@@ -2462,7 +2459,7 @@ public class AutoRegear extends Module {
 
     private void placeShulkerManaged() {
         Predicate<ItemStack> isShulker = stack -> this.isShulkerBox(stack.getItem());
-        int slot = this.managedSlot((Integer)this.shulkerHotbarSlot.get(), isShulker);
+        int slot = WorldSlots.managedSlot(this, this.deepManaged(), this.mc.player, (Integer)this.shulkerHotbarSlot.get(), isShulker);
         if (slot == -1 && this.deepManaged() && InvUtils.find(isShulker).found()) {
             if (this.aimTimedOut()) {
                 this.placementAttempts++;
@@ -2471,7 +2468,7 @@ public class AutoRegear extends Module {
             BlockState shulkerPosState = this.mc.world.getBlockState(this.shulkerPlacePos);
             if (!shulkerPosState.isAir() && !shulkerPosState.isReplaceable()) {
                 if (BepSettings.debug()) {
-                    this.warning("Shulker position blocked, going back to rotation/clearing", new Object[0]);
+                    this.warning("Shulker position blocked, going back to rotation/clearing");
                 }
 
                 this.dropAim();
@@ -2481,7 +2478,7 @@ public class AutoRegear extends Module {
                 BlockPos groundPos = this.shulkerPlacePos.down();
                 if (!this.mc.world.getBlockState(groundPos).isSolidBlock(this.mc.world, groundPos)) {
                     if (BepSettings.debug()) {
-                        this.error("No solid ground for shulker at " + this.shulkerPlacePos, new Object[0]);
+                        this.error("No solid ground for shulker at " + this.shulkerPlacePos);
                     }
 
                     this.dropAim();
@@ -2492,7 +2489,7 @@ public class AutoRegear extends Module {
                     if (!this.placeContainerManaged(this.shulkerPlacePos, slot, List.of(desired))) {
                         if (this.aimTimedOut()) {
                             if (BepSettings.debug()) {
-                                this.warning("Shulker placement did not go out, retrying", new Object[0]);
+                                this.warning("Shulker placement did not go out, retrying");
                             }
 
                             this.placementAttempts++;
@@ -2500,7 +2497,7 @@ public class AutoRegear extends Module {
                         }
                     } else {
                         if (BepSettings.debug()) {
-                            this.info("Placing shulker", new Object[0]);
+                            this.info("Placing shulker");
                         }
 
                         this.state = AutoRegear.RegearState.WAIT_SHULKER_PLACE;
@@ -2511,7 +2508,7 @@ public class AutoRegear extends Module {
             }
         } else {
             if (BepSettings.debug()) {
-                this.error("No shulker in hotbar slot " + this.shulkerHotbarSlot.get(), new Object[0]);
+                this.error("No shulker in hotbar slot " + this.shulkerHotbarSlot.get());
             }
 
             this.dropAim();
@@ -2523,7 +2520,7 @@ public class AutoRegear extends Module {
     private void handleWaitShulkerPlace() {
         if (this.mc.world.getBlockState(this.shulkerPlacePos).getBlock() instanceof ShulkerBoxBlock) {
             if (BepSettings.debug()) {
-                this.info("Shulker placed successfully", new Object[0]);
+                this.info("Shulker placed successfully");
             }
 
             this.state = AutoRegear.RegearState.OPENING_SHULKER;
@@ -2531,14 +2528,14 @@ public class AutoRegear extends Module {
             this.placementAttempts = 0;
         } else if (this.placementAttempts > 15) {
             if (BepSettings.debug()) {
-                this.error("Shulker failed to place after 15 attempts", new Object[0]);
+                this.error("Shulker failed to place after 15 attempts");
             }
 
             this.state = AutoRegear.RegearState.CHECK_NEXT_SHULKER;
             this.placementAttempts = 0;
         } else {
             if (BepSettings.debug()) {
-                this.warning("Shulker not detected, retrying placement...", new Object[0]);
+                this.warning("Shulker not detected, retrying placement...");
             }
 
             this.state = AutoRegear.RegearState.PLACING_SHULKER;
@@ -2561,7 +2558,7 @@ public class AutoRegear extends Module {
                 this.transferStep = 0;
                 this.timer = BepSettings.containerOpenDelay();
                 if (BepSettings.debug()) {
-                    this.info("Opening shulker", new Object[0]);
+                    this.info("Opening shulker");
                 }
             }
         } else {
@@ -2578,7 +2575,7 @@ public class AutoRegear extends Module {
                     this.transferStep = 0;
                     this.timer = BepSettings.containerOpenDelay();
                     if (BepSettings.debug()) {
-                        this.info("Opening shulker", new Object[0]);
+                        this.info("Opening shulker");
                     }
                 }
             }
@@ -2590,7 +2587,7 @@ public class AutoRegear extends Module {
         if (opened == null) {
             if (!this.shulkerSession.active() && this.state != AutoRegear.RegearState.PAUSED) {
                 if (BepSettings.debug()) {
-                    this.error("Failed to open shulker - screen didn't appear", new Object[0]);
+                    this.error("Failed to open shulker - screen didn't appear");
                 }
 
                 this.state = AutoRegear.RegearState.OPENING_SHULKER;
@@ -2606,7 +2603,7 @@ public class AutoRegear extends Module {
                     this.transferSlotIndex = 0;
                     this.timer = BepSettings.containerClickDelay();
                     if (BepSettings.debug()) {
-                        this.warning("Elytra exchange corrected, rescanning the shulker", new Object[0]);
+                        this.warning("Elytra exchange corrected, rescanning the shulker");
                     }
                 } else {
                     this.pauseInventoryTransfer("Elytra exchange cursor or slots changed.");
@@ -2625,7 +2622,7 @@ public class AutoRegear extends Module {
                     String itemType = category != null ? category.name().toLowerCase() : "elytra";
                     if (this.transferStep == 0 && this.isCategorySatisfied(category)) {
                         if (BepSettings.debug()) {
-                            this.info("Restock goal reached for " + itemType + ", stopping transfer", new Object[0]);
+                            this.info("Restock goal reached for " + itemType + ", stopping transfer");
                         }
 
                         if (this.closeShulker()) {
@@ -2636,7 +2633,7 @@ public class AutoRegear extends Module {
                     } else if (this.transferStep == 1) {
                         if (this.shulkerClick(this.pendingBrokenElytraSlot, 0, SlotActionType.PICKUP)) {
                             if (BepSettings.debug()) {
-                                this.info("Swapping with broken elytra in slot " + this.pendingBrokenElytraSlot, new Object[0]);
+                                this.info("Swapping with broken elytra in slot " + this.pendingBrokenElytraSlot);
                             }
 
                             this.timer = BepSettings.containerClickDelay();
@@ -2649,7 +2646,7 @@ public class AutoRegear extends Module {
                         }
                     } else if (this.transferStep == 3) {
                         if (BepSettings.debug()) {
-                            this.info("Placed broken elytra back into shulker, gained 1 valid elytra", new Object[0]);
+                            this.info("Placed broken elytra back into shulker, gained 1 valid elytra");
                         }
 
                         this.resetElytraExchange();
@@ -2672,7 +2669,7 @@ public class AutoRegear extends Module {
                                             }
 
                                             if (BepSettings.debug()) {
-                                                this.info("Picking up good elytra from slot " + this.transferSlotIndex, new Object[0]);
+                                                this.info("Picking up good elytra from slot " + this.transferSlotIndex);
                                             }
 
                                             this.timer = BepSettings.containerClickDelay();
@@ -2683,8 +2680,7 @@ public class AutoRegear extends Module {
                                         if (!this.hasSpaceForQuickMove(stack)) {
                                             if (BepSettings.debug()) {
                                                 this.info(
-                                                    "Skipping elytra in shulker slot " + this.transferSlotIndex + " - keeping a slot free for shulker pickup",
-                                                    new Object[0]
+                                                    "Skipping elytra in shulker slot " + this.transferSlotIndex + " - keeping a slot free for shulker pickup"
                                                 );
                                             }
 
@@ -2705,8 +2701,7 @@ public class AutoRegear extends Module {
                                                     + this.countValidElytras()
                                                     + "/"
                                                     + this.goalElytras.get()
-                                                    + ")",
-                                                new Object[0]
+                                                    + ")"
                                             );
                                         }
 
@@ -2723,8 +2718,7 @@ public class AutoRegear extends Module {
                                                     + itemType
                                                     + " in shulker slot "
                                                     + this.transferSlotIndex
-                                                    + " - keeping a slot free for shulker pickup",
-                                                new Object[0]
+                                                    + " - keeping a slot free for shulker pickup"
                                             );
                                         }
 
@@ -2738,7 +2732,7 @@ public class AutoRegear extends Module {
                                     }
 
                                     if (BepSettings.debug()) {
-                                        this.info("Transferred " + itemType + " from shulker slot " + this.transferSlotIndex, new Object[0]);
+                                        this.info("Transferred " + itemType + " from shulker slot " + this.transferSlotIndex);
                                     }
 
                                     this.timer = BepSettings.containerClickDelay();
@@ -2756,7 +2750,7 @@ public class AutoRegear extends Module {
                             }
 
                             if (BepSettings.debug()) {
-                                this.info("Finished transferring " + itemType + " from shulker", new Object[0]);
+                                this.info("Finished transferring " + itemType + " from shulker");
                             }
 
                             this.state = AutoRegear.RegearState.BREAKING_SHULKER;
@@ -2965,7 +2959,7 @@ public class AutoRegear extends Module {
     private void pauseInventoryTransfer(String reason) {
         this.settledForInventoryClick();
         this.state = AutoRegear.RegearState.PAUSED;
-        this.error("%s AutoRegear paused; check the menu and cursor, then toggle to restart.", new Object[]{Lang.tr(reason)});
+        this.error("%s AutoRegear paused; check the menu and cursor, then toggle to restart.", Lang.tr(reason));
     }
 
     private boolean readyForPickupInventoryClick() {
@@ -3003,7 +2997,7 @@ public class AutoRegear extends Module {
             this.bepMine.toggle();
             this.bepMineWasActive = true;
             if (BepSettings.debug()) {
-                this.info("Disabled BepMine to prevent interference", new Object[0]);
+                this.info("Disabled BepMine to prevent interference");
             }
         }
 
@@ -3011,7 +3005,7 @@ public class AutoRegear extends Module {
             this.mc.interactionManager.attackBlock(this.shulkerPlacePos, Direction.UP);
             this.mc.player.swingHand(Hand.MAIN_HAND);
             if (BepSettings.debug()) {
-                this.info("Breaking shulker manually", new Object[0]);
+                this.info("Breaking shulker manually");
             }
 
             this.shulkerSlotsBeforeBreak = new boolean[this.mc.player.getInventory().size()];
@@ -3025,7 +3019,7 @@ public class AutoRegear extends Module {
             this.placementAttempts = 0;
         } else {
             if (BepSettings.debug()) {
-                this.info("Shulker already broken", new Object[0]);
+                this.info("Shulker already broken");
             }
 
             this.state = AutoRegear.RegearState.CHECK_NEXT_SHULKER;
@@ -3036,7 +3030,7 @@ public class AutoRegear extends Module {
     private void handleWaitShulkerBreak() {
         if (!(this.mc.world.getBlockState(this.shulkerPlacePos).getBlock() instanceof ShulkerBoxBlock)) {
             if (BepSettings.debug()) {
-                this.info("Shulker broken - immediately walking to pickup", new Object[0]);
+                this.info("Shulker broken - immediately walking to pickup");
             }
 
             IBaritone baritone = BaritoneAPI.getProvider().getPrimaryBaritone();
@@ -3053,7 +3047,7 @@ public class AutoRegear extends Module {
             this.mc.player.swingHand(Hand.MAIN_HAND);
             if (this.placementAttempts > 150) {
                 if (BepSettings.debug()) {
-                    this.warning("Failed to break shulker after extended attempts, skipping return", new Object[0]);
+                    this.warning("Failed to break shulker after extended attempts, skipping return");
                 }
 
                 this.state = AutoRegear.RegearState.CHECK_NEXT_SHULKER;
@@ -3084,7 +3078,7 @@ public class AutoRegear extends Module {
         ItemStack hotbarStack = this.mc.player.getInventory().getStack((Integer)this.shulkerHotbarSlot.get());
         if (this.isShulkerBox(hotbarStack.getItem()) && !this.carriedBeforeBreak((Integer)this.shulkerHotbarSlot.get())) {
             if (BepSettings.debug()) {
-                this.info("Shulker picked up in hotbar slot " + this.shulkerHotbarSlot.get(), new Object[0]);
+                this.info("Shulker picked up in hotbar slot " + this.shulkerHotbarSlot.get());
             }
 
             IBaritone baritone = BaritoneAPI.getProvider().getPrimaryBaritone();
@@ -3101,7 +3095,7 @@ public class AutoRegear extends Module {
                 if (this.isShulkerBox(stack.getItem()) && !this.carriedBeforeBreak(i) && AutoRegearEquipmentExchange.menuSlot(i) >= 0) {
                     if (this.readyForPickupInventoryClick() && DeepSwapManager.getInstance().reserveInventoryClick(false)) {
                         if (BepSettings.debug()) {
-                            this.info("Shulker found in slot " + i + ", moving to hotbar slot " + this.shulkerHotbarSlot.get(), new Object[0]);
+                            this.info("Shulker found in slot " + i + ", moving to hotbar slot " + this.shulkerHotbarSlot.get());
                         }
 
                         if (!InventoryManager.getInstance()
@@ -3132,7 +3126,7 @@ public class AutoRegear extends Module {
                 if (baritone != null) {
                     baritone.getCustomGoalProcess().setGoalAndPath(new GoalBlock(this.shulkerPlacePos));
                     if (BepSettings.debug()) {
-                        this.info("Walking to shulker item at " + this.shulkerPlacePos.toShortString(), new Object[0]);
+                        this.info("Walking to shulker item at " + this.shulkerPlacePos.toShortString());
                     }
                 }
             } else if (this.stateTickCounter > 20 && this.stateTickCounter % 40 == 0 && this.shulkerPlacePos != null) {
@@ -3140,7 +3134,7 @@ public class AutoRegear extends Module {
                 if (baritone != null && !baritone.getPathingBehavior().isPathing()) {
                     baritone.getCustomGoalProcess().setGoalAndPath(new GoalBlock(this.shulkerPlacePos));
                     if (BepSettings.debug()) {
-                        this.info("Re-navigating to shulker", new Object[0]);
+                        this.info("Re-navigating to shulker");
                     }
                 }
             }
@@ -3155,7 +3149,7 @@ public class AutoRegear extends Module {
 
                         InvUtils.drop().slot(ix);
                         if (BepSettings.debug()) {
-                            this.info("Dropped rockets from slot " + ix + " to make room for shulker", new Object[0]);
+                            this.info("Dropped rockets from slot " + ix + " to make room for shulker");
                         }
 
                         this.timer = 10;
@@ -3172,7 +3166,7 @@ public class AutoRegear extends Module {
 
                         InvUtils.drop().slot(ixx);
                         if (BepSettings.debug()) {
-                            this.info("Dropped " + stack.getItem() + " to make room for shulker", new Object[0]);
+                            this.info("Dropped " + stack.getItem() + " to make room for shulker");
                         }
 
                         this.timer = 10;
@@ -3183,7 +3177,7 @@ public class AutoRegear extends Module {
 
             if (this.stateTickCounter > 120) {
                 if (BepSettings.debug()) {
-                    this.warning("Shulker pickup timeout (120 ticks) - shulker not found, moving to next", new Object[0]);
+                    this.warning("Shulker pickup timeout (120 ticks) - shulker not found, moving to next");
                 }
 
                 try {
@@ -3191,7 +3185,7 @@ public class AutoRegear extends Module {
                     if (baritone != null && baritone.getPathingBehavior().isPathing()) {
                         baritone.getPathingBehavior().cancelEverything();
                     }
-                } catch (Exception var4) {
+                } catch (Exception ignored) {
                 }
 
                 this.state = AutoRegear.RegearState.CHECK_NEXT_SHULKER;
@@ -3204,7 +3198,7 @@ public class AutoRegear extends Module {
         if (!this.walkToEchestStand()) {
             if (this.mc.world.getBlockState(this.echestPos).getBlock() != Blocks.ENDER_CHEST) {
                 if (BepSettings.debug()) {
-                    this.warning("Ender chest missing, cannot return shulker", new Object[0]);
+                    this.warning("Ender chest missing, cannot return shulker");
                 }
 
                 this.state = AutoRegear.RegearState.CHECK_NEXT_SHULKER;
@@ -3219,7 +3213,7 @@ public class AutoRegear extends Module {
                     this.transferStep = 0;
                     this.timer = BepSettings.containerOpenDelay();
                     if (BepSettings.debug()) {
-                        this.info("Opening ender chest to return shulker", new Object[0]);
+                        this.info("Opening ender chest to return shulker");
                     }
                 }
             } else {
@@ -3234,7 +3228,7 @@ public class AutoRegear extends Module {
                             this.transferStep = 0;
                             this.timer = BepSettings.containerOpenDelay();
                             if (BepSettings.debug()) {
-                                this.info("Opening ender chest to return shulker", new Object[0]);
+                                this.info("Opening ender chest to return shulker");
                             }
                         }
                     }
@@ -3258,7 +3252,7 @@ public class AutoRegear extends Module {
                             ItemStack stack = this.mc.player.getInventory().getStack(i);
                             if (this.isShulkerBox(stack.getItem()) && !claimOwn(own, stack)) {
                                 if (BepSettings.debug()) {
-                                    this.info("Shulker found in slot " + i + ", moving to hotbar slot " + this.shulkerHotbarSlot.get(), new Object[0]);
+                                    this.info("Shulker found in slot " + i + ", moving to hotbar slot " + this.shulkerHotbarSlot.get());
                                 }
 
                                 int menuSlot = handler.getRows() * 9 + (i < 9 ? 27 + i : i - 9);
@@ -3272,7 +3266,7 @@ public class AutoRegear extends Module {
                         }
 
                         if (BepSettings.debug()) {
-                            this.warning("No shulker in inventory to return", new Object[0]);
+                            this.warning("No shulker in inventory to return");
                         }
 
                         if (!this.closeEnder()) {
@@ -3291,7 +3285,7 @@ public class AutoRegear extends Module {
                     }
 
                     if (BepSettings.debug()) {
-                        this.info("Returning shulker to ender chest via shift-click", new Object[0]);
+                        this.info("Returning shulker to ender chest via shift-click");
                     }
 
                     this.timer = BepSettings.containerClickDelay() * 2;
@@ -3301,7 +3295,7 @@ public class AutoRegear extends Module {
                     if (this.isShulkerBox(hotbarStackx.getItem())) {
                         if (this.stateTickCounter > 60) {
                             if (BepSettings.debug()) {
-                                this.warning("Could not return shulker to ender chest (may be full), proceeding anyway", new Object[0]);
+                                this.warning("Could not return shulker to ender chest (may be full), proceeding anyway");
                             }
 
                             if (!this.closeEnder()) {
@@ -3319,7 +3313,7 @@ public class AutoRegear extends Module {
                     }
 
                     if (BepSettings.debug()) {
-                        this.info("Shulker successfully returned to ender chest", new Object[0]);
+                        this.info("Shulker successfully returned to ender chest");
                     }
 
                     if (!this.closeEnder()) {
@@ -3335,7 +3329,7 @@ public class AutoRegear extends Module {
                 this.returnOpenAttempts++;
                 if (this.returnOpenAttempts >= 3) {
                     if (BepSettings.debug()) {
-                        this.error("Failed to open ender chest for shulker return, moving on", new Object[0]);
+                        this.error("Failed to open ender chest for shulker return, moving on");
                     }
 
                     this.returnOpenAttempts = 0;
@@ -3343,7 +3337,7 @@ public class AutoRegear extends Module {
                     this.timer = 0;
                 } else {
                     if (BepSettings.debug()) {
-                        this.warning("Ender chest didn't open for return, retrying (" + this.returnOpenAttempts + "/3)", new Object[0]);
+                        this.warning("Ender chest didn't open for return, retrying (" + this.returnOpenAttempts + "/3)");
                     }
 
                     this.state = AutoRegear.RegearState.OPENING_ECHEST_RETURN;
@@ -3357,14 +3351,14 @@ public class AutoRegear extends Module {
         this.skipSatisfiedCategories();
         if (this.currentCategory() != null) {
             if (BepSettings.debug()) {
-                this.info("Continuing restock, current category: " + this.currentCategory().name().toLowerCase(), new Object[0]);
+                this.info("Continuing restock, current category: " + this.currentCategory().name().toLowerCase());
             }
 
             this.state = AutoRegear.RegearState.OPENING_ECHEST;
             this.timer = BepSettings.containerOpenDelay();
         } else {
             if (BepSettings.debug()) {
-                this.info("All restock categories complete", new Object[0]);
+                this.info("All restock categories complete");
             }
 
             this.state = AutoRegear.RegearState.RESTORING_ELYTRA;
@@ -3384,15 +3378,15 @@ public class AutoRegear extends Module {
         int slot = this.findDumpableSlot();
         if (slot == -1) {
             if (BepSettings.debug()) {
-                this.info("Trash dump complete", new Object[0]);
+                this.info("Trash dump complete");
             }
 
             this.state = this.createWalls.get() ? AutoRegear.RegearState.CREATING_WALLS : AutoRegear.RegearState.CLEARING_ECHEST_AREA;
             this.timer = (Integer)this.placeDelay.get();
-        } else if (this.turnTowardsReal(this.mc.player.getYaw(), 0.0F)) {
+        } else if (AimLook.turnTowardsReal(this.mc.player, this.mc.player.getYaw(), 0.0F)) {
             ItemStack stack = this.mc.player.getInventory().getStack(slot);
             if (BepSettings.debug()) {
-                this.info("Dumping " + stack.getName().getString() + " x" + stack.getCount(), new Object[0]);
+                this.info("Dumping " + stack.getName().getString() + " x" + stack.getCount());
             }
 
             InvUtils.drop().slot(slot);
@@ -3455,22 +3449,6 @@ public class AutoRegear extends Module {
         }
     }
 
-    private Direction nearestFace(BlockPos pos, Vec3d point) {
-        double dx = point.x - (pos.getX() + 0.5);
-        double dy = point.y - (pos.getY() + 0.5);
-        double dz = point.z - (pos.getZ() + 0.5);
-        double ax = Math.abs(dx);
-        double ay = Math.abs(dy);
-        double az = Math.abs(dz);
-        if (ax >= ay && ax >= az) {
-            return dx > 0.0 ? Direction.EAST : Direction.WEST;
-        } else if (az >= ay) {
-            return dz > 0.0 ? Direction.SOUTH : Direction.NORTH;
-        } else {
-            return dy > 0.0 ? Direction.UP : Direction.DOWN;
-        }
-    }
-
     private BlockHitResult blockHit(BlockPos pos, Vec3d eye) {
         Vec3d aim = this.blockAimPoint(pos, eye);
         if (aim == null) {
@@ -3479,31 +3457,13 @@ public class AutoRegear extends Module {
             BlockHitResult clip = this.mc.world.raycast(new RaycastContext(eye, aim, ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
             return clip.getType() == Type.BLOCK && clip.getBlockPos().equals(pos)
                 ? clip
-                : new BlockHitResult(aim, this.nearestFace(pos, aim), pos, false);
+                : new BlockHitResult(aim, AimLook.nearestFace(pos, aim), pos, false);
         }
     }
 
     private boolean lookAtReal(Vec3d point) {
         float[] rot = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), point);
-        return this.turnTowardsReal(rot[0], rot[1]);
-    }
-
-    private boolean turnTowardsReal(float targetYaw, float targetPitch) {
-        float maxStep = (float)BepConfig.getRotationTurnSpeed();
-        if (maxStep <= 0.0F) {
-            maxStep = 45.0F;
-        }
-
-        float curYaw = this.mc.player.getYaw();
-        float curPitch = this.mc.player.getPitch();
-        float dYaw = MathHelper.wrapDegrees(targetYaw - curYaw);
-        float dPitch = targetPitch - curPitch;
-        float newYaw = curYaw + MathHelper.clamp(dYaw, -maxStep, maxStep);
-        float newPitch = MathHelper.clamp(curPitch + MathHelper.clamp(dPitch, -maxStep, maxStep), -90.0F, 90.0F);
-        this.mc.player.setYaw(newYaw);
-        this.mc.player.setPitch(newPitch);
-        this.mc.player.setHeadYaw(newYaw);
-        return Math.abs(dYaw) <= 3.0F && Math.abs(dPitch) <= 3.0F;
+        return AimLook.turnTowardsReal(this.mc.player, rot[0], rot[1]);
     }
 
     private void handleRestoringElytra() {
@@ -3518,7 +3478,7 @@ public class AutoRegear extends Module {
                 if (this.leftoverSweepAttempts < 3) {
                     this.leftoverSweepAttempts++;
                     if (BepSettings.debug()) {
-                        this.warning("Leftover shulker in inventory, returning to ender chest (attempt " + this.leftoverSweepAttempts + "/3)", new Object[0]);
+                        this.warning("Leftover shulker in inventory, returning to ender chest (attempt " + this.leftoverSweepAttempts + "/3)");
                     }
 
                     this.state = AutoRegear.RegearState.OPENING_ECHEST_RETURN;
@@ -3527,7 +3487,7 @@ public class AutoRegear extends Module {
                 }
 
                 if (BepSettings.debug()) {
-                    this.warning("Could not return leftover shulker to ender chest, keeping it in inventory", new Object[0]);
+                    this.warning("Could not return leftover shulker to ender chest, keeping it in inventory");
                 }
             }
         }
@@ -3538,7 +3498,7 @@ public class AutoRegear extends Module {
             }
 
             if (BepSettings.debug()) {
-                this.info("Restored elytra", new Object[0]);
+                this.info("Restored elytra");
             }
         }
 
@@ -3556,7 +3516,7 @@ public class AutoRegear extends Module {
             }
 
             if (BepSettings.debug()) {
-                this.info("Starting cleanup of all blocks above floor for flight clearance", new Object[0]);
+                this.info("Starting cleanup of all blocks above floor for flight clearance");
             }
 
             this.cleanupBlocks.clear();
@@ -3574,7 +3534,7 @@ public class AutoRegear extends Module {
                     this.cleanupBlocks.add(this.echestPos.toImmutable());
                     this.echestCountBeforeBreak = InvUtils.find(new Item[]{Items.ENDER_CHEST}).count();
                     if (BepSettings.debug()) {
-                        this.info("Breaking the ender chest first, before the walls", new Object[0]);
+                        this.info("Breaking the ender chest first, before the walls");
                     }
                 }
 
@@ -3643,7 +3603,7 @@ public class AutoRegear extends Module {
 
             if (this.cleanupBlocks.isEmpty()) {
                 if (BepSettings.debug()) {
-                    this.info("No blocks to clean up", new Object[0]);
+                    this.info("No blocks to clean up");
                 }
 
                 this.cleanupInitialized = false;
@@ -3653,7 +3613,7 @@ public class AutoRegear extends Module {
             }
 
             if (BepSettings.debug()) {
-                this.info("Found " + this.cleanupBlocks.size() + " blocks to clean up for flight clearance", new Object[0]);
+                this.info("Found " + this.cleanupBlocks.size() + " blocks to clean up for flight clearance");
             }
 
             this.cleanupBlockIndex = 0;
@@ -3670,7 +3630,7 @@ public class AutoRegear extends Module {
                     }
 
                     if (BepSettings.debug()) {
-                        this.info("Block " + (this.cleanupBlockIndex + 1) + "/" + this.cleanupBlocks.size() + " already broken", new Object[0]);
+                        this.info("Block " + (this.cleanupBlockIndex + 1) + "/" + this.cleanupBlocks.size() + " already broken");
                     }
 
                     this.cleanupBlockIndex++;
@@ -3681,7 +3641,7 @@ public class AutoRegear extends Module {
 
                 if (this.cleanupBlockAttempts > 150) {
                     if (BepSettings.debug()) {
-                        this.warning("Cleanup timeout on block " + (this.cleanupBlockIndex + 1) + "/" + this.cleanupBlocks.size() + ", skipping", new Object[0]);
+                        this.warning("Cleanup timeout on block " + (this.cleanupBlockIndex + 1) + "/" + this.cleanupBlocks.size() + ", skipping");
                     }
 
                     this.cleanupBlockIndex++;
@@ -3698,7 +3658,7 @@ public class AutoRegear extends Module {
                     if (silk.found()) {
                         pickaxe = silk;
                     } else if (pickaxe.found() && pickaxe.isHotbar()) {
-                        this.warning("No Silk Touch pickaxe in the hotbar - the ender chest will drop obsidian.", new Object[0]);
+                        this.warning("No Silk Touch pickaxe in the hotbar - the ender chest will drop obsidian.");
                         this.echestCountBeforeBreak = -1;
                     }
                 }
@@ -3729,7 +3689,7 @@ public class AutoRegear extends Module {
                 if (this.cleanupBlockAttempts == 0) {
                     this.mc.interactionManager.attackBlock(posxxx, breakDirection);
                     if (BepSettings.debug()) {
-                        this.info("Started breaking block " + (this.cleanupBlockIndex + 1) + "/" + this.cleanupBlocks.size(), new Object[0]);
+                        this.info("Started breaking block " + (this.cleanupBlockIndex + 1) + "/" + this.cleanupBlocks.size());
                     }
                 } else {
                     this.mc.interactionManager.updateBlockBreakingProgress(posxxx, breakDirection);
@@ -3740,7 +3700,7 @@ public class AutoRegear extends Module {
                 this.timer = 0;
             } else {
                 if (BepSettings.debug()) {
-                    this.info("Cleanup complete, removed " + this.cleanupBlocks.size() + " blocks", new Object[0]);
+                    this.info("Cleanup complete, removed " + this.cleanupBlocks.size() + " blocks");
                 }
 
                 this.cleanupBlocks.clear();
@@ -3758,19 +3718,19 @@ public class AutoRegear extends Module {
     private boolean echestPickedUp() {
         if (InvUtils.find(new Item[]{Items.ENDER_CHEST}).count() > this.echestCountBeforeBreak) {
             if (BepSettings.debug()) {
-                this.info("Ender chest picked up after " + this.echestPickupTicks + " ticks", new Object[0]);
+                this.info("Ender chest picked up after " + this.echestPickupTicks + " ticks");
             }
         } else {
             if (this.echestPickupTicks < 60) {
                 if (this.echestPickupTicks++ == 0 && BepSettings.debug()) {
-                    this.info("Ender chest broken, waiting for pickup", new Object[0]);
+                    this.info("Ender chest broken, waiting for pickup");
                 }
 
                 this.walkToPlatformMiddle();
                 return false;
             }
 
-            this.warning("The ender chest was not picked up within %s ticks - it may be lost, check the inventory before the next regear.", new Object[]{60});
+            this.warning("The ender chest was not picked up within %s ticks - it may be lost, check the inventory before the next regear.", 60);
         }
 
         this.echestCountBeforeBreak = -1;
@@ -3784,7 +3744,7 @@ public class AutoRegear extends Module {
         double dz = this.platformCenter.getZ() + 1.0 - playerPos.z;
         double distance = Math.sqrt(dx * dx + dz * dz);
         if (this.echestPickupTicks == 1 && distance >= 0.15 && BepSettings.debug()) {
-            this.info("Moving to the platform middle for the ender chest pickup", new Object[0]);
+            this.info("Moving to the platform middle for the ender chest pickup");
         }
 
         if (this.mc.player.isAlive() && !(distance > 16.0)) {
@@ -3827,17 +3787,17 @@ public class AutoRegear extends Module {
         } else {
             if (this.enteredState()) {
                 if (BepSettings.debug()) {
-                    this.info("Preparing for takeoff", new Object[0]);
+                    this.info("Preparing for takeoff");
                 }
 
                 ItemStack chestItem = this.mc.player.getEquippedStack(EquipmentSlot.CHEST);
                 if (chestItem.getItem() != Items.ELYTRA && BepSettings.debug()) {
-                    this.warning("No elytra equipped!", new Object[0]);
+                    this.warning("No elytra equipped!");
                 }
 
                 this.lookBack();
                 if (BepSettings.debug()) {
-                    this.info("Restored rotation for takeoff", new Object[0]);
+                    this.info("Restored rotation for takeoff");
                 }
             }
 
@@ -3852,7 +3812,7 @@ public class AutoRegear extends Module {
             if (this.stateTickCounter == 20) {
                 this.mc.options.jumpKey.setPressed(true);
                 if (BepSettings.debug()) {
-                    this.info("Activating elytra", new Object[0]);
+                    this.info("Activating elytra");
                 }
             }
 
@@ -3860,7 +3820,7 @@ public class AutoRegear extends Module {
                 this.mc.options.jumpKey.setPressed(false);
                 ItemStack chest = this.mc.player.getEquippedStack(EquipmentSlot.CHEST);
                 if (chest.getItem() == Items.ELYTRA && BepSettings.debug()) {
-                    this.info("Elytra activated", new Object[0]);
+                    this.info("Elytra activated");
                 }
             }
 
@@ -3895,7 +3855,7 @@ public class AutoRegear extends Module {
             if (this.boostTick >= 0 && this.stateTickCounter > this.boostTick) {
                 this.mc.options.useKey.setPressed(false);
                 if (BepSettings.debug() && this.stateTickCounter == this.boostTick + 1) {
-                    this.info("Takeoff complete", new Object[0]);
+                    this.info("Takeoff complete");
                 }
             }
 
@@ -3908,7 +3868,7 @@ public class AutoRegear extends Module {
     private void handleComplete() {
         if (this.stateTickCounter == 1) {
             if (BepSettings.debug()) {
-                this.info("Auto-regear complete! Rockets: " + this.countRockets() + " Elytras: " + this.countValidElytras(), new Object[0]);
+                this.info("Auto-regear complete! Rockets: " + this.countRockets() + " Elytras: " + this.countValidElytras());
             }
 
             this.mc.options.forwardKey.setPressed(false);
@@ -3918,7 +3878,7 @@ public class AutoRegear extends Module {
             this.mc.options.sneakKey.setPressed(false);
             this.lookBack();
             if (BepSettings.debug()) {
-                this.info("Restored rotation: yaw=" + this.savedYaw + ", pitch=" + this.savedPitch, new Object[0]);
+                this.info("Restored rotation: yaw=" + this.savedYaw + ", pitch=" + this.savedPitch);
             }
         }
 
@@ -3949,12 +3909,12 @@ public class AutoRegear extends Module {
                         if (baritone != null) {
                             this.mc.player.networkHandler.sendChatMessage(this.savedBaritoneCommand);
                             if (BepSettings.debug()) {
-                                this.info("Restored baritone elytra mode", new Object[0]);
+                                this.info("Restored baritone elytra mode");
                             }
                         }
-                    } catch (Exception var6) {
+                    } catch (Exception restoreError) {
                         if (BepSettings.debug()) {
-                            this.warning("Failed to restore baritone state: " + var6.getMessage(), new Object[0]);
+                            this.warning("Failed to restore baritone state: " + restoreError.getMessage());
                         }
                     }
                 }
@@ -3975,12 +3935,12 @@ public class AutoRegear extends Module {
                 if (baritonex != null) {
                     this.mc.player.networkHandler.sendChatMessage(this.savedBaritoneCommand);
                     if (BepSettings.debug()) {
-                        this.info("Restored baritone elytra mode", new Object[0]);
+                        this.info("Restored baritone elytra mode");
                     }
                 }
-            } catch (Exception var7) {
+            } catch (Exception restoreError) {
                 if (BepSettings.debug()) {
-                    this.warning("Failed to restore baritone state: " + var7.getMessage(), new Object[0]);
+                    this.warning("Failed to restore baritone state: " + restoreError.getMessage());
                 }
             }
         }
@@ -3988,7 +3948,7 @@ public class AutoRegear extends Module {
         if (this.stateTickCounter >= 12 && this.bepMineWasActive && this.bepMine != null && !this.bepMine.isActive()) {
             this.bepMine.toggle();
             if (BepSettings.debug()) {
-                this.info("Re-enabled BepMine", new Object[0]);
+                this.info("Re-enabled BepMine");
             }
         }
 
@@ -4005,8 +3965,7 @@ public class AutoRegear extends Module {
                 if (!gained) {
                     this.emptyRunSuppressed = true;
                     this.warning(
-                        "Regear restocked nothing (ender chest out of supplies?) - not retrying until supplies are refilled or the module is toggled.",
-                        new Object[0]
+                        "Regear restocked nothing (ender chest out of supplies?) - not retrying until supplies are refilled or the module is toggled."
                     );
                 }
             }
@@ -4243,7 +4202,7 @@ public class AutoRegear extends Module {
             ItemStack hotbarStack = this.mc.player.getInventory().getStack(targetSlot);
             if (hotbarStack.getItem() == Items.FIREWORK_ROCKET) {
                 if (BepSettings.debug()) {
-                    this.info("Rockets already in hotbar slot " + targetSlot, new Object[0]);
+                    this.info("Rockets already in hotbar slot " + targetSlot);
                 }
 
                 return true;
@@ -4274,14 +4233,14 @@ public class AutoRegear extends Module {
                     } else {
                         this.timer = BepSettings.containerClickDelay();
                         if (BepSettings.debug()) {
-                            this.info("Moved rockets from slot " + bestRocketSlot + " to hotbar slot " + targetSlot, new Object[0]);
+                            this.info("Moved rockets from slot " + bestRocketSlot + " to hotbar slot " + targetSlot);
                         }
 
                         return false;
                     }
                 } else {
                     if (BepSettings.debug()) {
-                        this.warning("No rockets found in inventory to move to hotbar slot " + targetSlot, new Object[0]);
+                        this.warning("No rockets found in inventory to move to hotbar slot " + targetSlot);
                     }
 
                     return true;
@@ -4298,7 +4257,7 @@ public class AutoRegear extends Module {
                     this.savedPitch = this.mc.player.getPitch();
                     this.rotationSavedAtToggle = true;
                     if (BepSettings.debug()) {
-                        this.info("Saved rotation at flight module toggle: yaw=" + this.savedYaw + ", pitch=" + this.savedPitch, new Object[0]);
+                        this.info("Saved rotation at flight module toggle: yaw=" + this.savedYaw + ", pitch=" + this.savedPitch);
                     }
                     break;
                 }
@@ -4311,7 +4270,7 @@ public class AutoRegear extends Module {
                 modulex.toggle();
                 this.disabledModules.add(entry.getKey());
                 if (BepSettings.debug()) {
-                    this.info("Disabled " + entry.getKey(), new Object[0]);
+                    this.info("Disabled " + entry.getKey());
                 }
             }
         }
@@ -4333,7 +4292,7 @@ public class AutoRegear extends Module {
                 if (module != null && !module.isActive()) {
                     module.toggle();
                     if (BepSettings.debug()) {
-                        this.info("Re-enabled TrailFollower (priority)", new Object[0]);
+                        this.info("Re-enabled TrailFollower (priority)");
                     }
                 }
             }
@@ -4343,7 +4302,7 @@ public class AutoRegear extends Module {
                 if (module != null && !module.isActive()) {
                     module.toggle();
                     if (BepSettings.debug()) {
-                        this.info("Re-enabled WaypointFollower (priority)", new Object[0]);
+                        this.info("Re-enabled WaypointFollower (priority)");
                     }
                 }
             }
@@ -4358,7 +4317,7 @@ public class AutoRegear extends Module {
                 if (module != null && !module.isActive()) {
                     module.toggle();
                     if (BepSettings.debug()) {
-                        this.info("Re-enabled " + moduleName, new Object[0]);
+                        this.info("Re-enabled " + moduleName);
                     }
                 }
             }
@@ -4519,7 +4478,7 @@ public class AutoRegear extends Module {
         this.savedChestplate = ItemStack.EMPTY;
         this.equipmentNeedsAttention = true;
         this.state = AutoRegear.RegearState.PAUSED;
-        this.warning("%s Flight modules remain disabled; check the equipment and cursor.", new Object[]{Lang.tr(reason)});
+        this.warning("%s Flight modules remain disabled; check the equipment and cursor.", Lang.tr(reason));
     }
 
     @EventHandler
@@ -4539,7 +4498,7 @@ public class AutoRegear extends Module {
                 FindItemResult blocks = InvUtils.find(itemStack -> this.isPlatformBlock(itemStack, pos));
                 if (!blocks.found()) {
                     if (BepSettings.debug()) {
-                        this.error("No solid blocks found in inventory!", new Object[0]);
+                        this.error("No solid blocks found in inventory!");
                     }
 
                     return false;
@@ -4560,7 +4519,7 @@ public class AutoRegear extends Module {
                 BlockHitResult hit = supportHit == null && BepSettings.allowAirPlace() ? PlacementUtils.getAirPlaceHit(pos, reach) : supportHit;
                 if (hit == null) {
                     if (BepSettings.debug()) {
-                        this.warning("No placement hit within reach for " + pos.toShortString(), new Object[0]);
+                        this.warning("No placement hit within reach for " + pos.toShortString());
                     }
 
                     return false;
@@ -4596,38 +4555,20 @@ public class AutoRegear extends Module {
         return !BepSettings.allowAirPlace() || this.managedPlace() && !this.airPlaceAllowed();
     }
 
-    private int managedSlot(int pinned, Predicate<ItemStack> match) {
-        if (match.test(this.mc.player.getInventory().getStack(pinned))) {
-            return pinned;
-        } else {
-            DeepSwapManager deep = DeepSwapManager.getInstance();
-            FindItemResult hotbar = InvUtils.findInHotbar(match);
-            if (hotbar.found()) {
-                if (hotbar.slot() == deep.stagedSlot(this)) {
-                    deep.scheduleRestore(this, 20);
-                }
-
-                return hotbar.slot();
-            } else {
-                return !this.deepManaged() ? -1 : deep.reach(this, match, 35, 20, true);
-            }
-        }
-    }
-
     private Block heldBlock(int slot) {
         return this.mc.player.getInventory().getStack(slot).getItem() instanceof BlockItem blockItem ? blockItem.getBlock() : null;
     }
 
     private int platformSlot(BlockPos pos) {
         Predicate<ItemStack> match = stack -> this.isPlatformBlock(stack, pos);
-        int slot = this.managedSlot((Integer)this.obsidianHotbarSlot.get(), match);
+        int slot = WorldSlots.managedSlot(this, this.deepManaged(), this.mc.player, (Integer)this.obsidianHotbarSlot.get(), match);
         if (slot != -1) {
             return slot;
         } else {
             FindItemResult blocks = InvUtils.find(match);
             if (!blocks.found()) {
                 if (BepSettings.debug()) {
-                    this.error("No solid blocks found in inventory!", new Object[0]);
+                    this.error("No solid blocks found in inventory!");
                 }
 
                 return -1;
@@ -4775,7 +4716,7 @@ public class AutoRegear extends Module {
 
                 if (hit == null) {
                     if (BepSettings.debug()) {
-                        this.warning("No placement hit within reach for " + pos.toShortString(), new Object[0]);
+                        this.warning("No placement hit within reach for " + pos.toShortString());
                     }
 
                     return false;
@@ -4810,7 +4751,7 @@ public class AutoRegear extends Module {
 
                                 if (BepSettings.debug()) {
                                     this.info(
-                                        "Placed " + this.pendingPos.toShortString() + (this.pendingHit.isInsideBlock() ? " (air place)" : ""), new Object[0]
+                                        "Placed " + this.pendingPos.toShortString() + (this.pendingHit.isInsideBlock() ? " (air place)" : "")
                                     );
                                 }
 
@@ -4844,7 +4785,7 @@ public class AutoRegear extends Module {
             this.airRollbacks = 0;
         } else if (!this.airDemoted && ++this.airRollbacks >= 3) {
             this.airDemoted = true;
-            this.warning("The server rolled back %s air places in a row, placing against real faces only from now on", new Object[]{3});
+            this.warning("The server rolled back %s air places in a row, placing against real faces only from now on", 3);
         }
     }
 

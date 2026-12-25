@@ -10,8 +10,8 @@ Not affiliated with the upstream project; please do not report issues with this 
 
 Version **1.6.1**, built for six Minecraft targets from one branch: **1.21.11**, **1.21.8**, **1.21.5**,
 **1.21.4**, **26.2** and **26.3**. It registers **77 modules** (54 Bephax, 23 BepHunt; 76 on 1.21.4, 1.21.5
-and 1.21.8), **23 commands**, **10 HUD elements** and **163 mixin entries** on the 1.21.x targets, 148 on the
-26.x ones.
+and 1.21.8), **23 commands**, **10 HUD elements** and **165 mixin entries** on 1.21.11 (153 on 1.21.4 and
+1.21.5, 158 on 1.21.8), 148 on 26.2 and 149 on 26.3.
 
 ## Installation
 
@@ -184,12 +184,13 @@ Registered in the `Bephax` HUD group.
 | `TimerSpeed` | `TimerSpeedHud` | Displays the current Timer module multiplier. |
 | `elytra-helper` | `ElytraHelperHud` | Central flight info panel: elytra durability, flight time estimates, session stats, and hunt module status. |
 
-## Mixins (163 entries on 1.21.x, 148 on 26.x)
+## Mixins (165 entries on 1.21.11, 153–158 on 1.21.4–1.21.8, 148–149 on 26.x)
 
 Both configs use `bep.hax.BepMixinPlugin` as plugin.
 
 * **`bep.mixins.json`** — required, `defaultRequire: 1`: 1 common mixin (`PlayerEntityMixin`) plus
-  105 client mixins on the 1.21.x track and 90 on the 26.x track.
+  107 client mixins on the 1.21.x track and 90 on the 26.x track. On 1.21.4, 1.21.5, 1.21.8 and 26.3 the
+target configs override a few entries (153, 153, 158 and 149 entries in total).
 * **`bep-meteor.mixins.json`** — `required: false`, `defaultRequire: 0`: 3 client mixins
   (`PeekScreenMixin`, `ContainerInventoryScreenMixin`, `ViaClientVehicleStorageMixin`) and 54 Meteor mixins
   (combat, inventory, highway builder, GUI widgets and the `lang.*` localisation layer), the same on both

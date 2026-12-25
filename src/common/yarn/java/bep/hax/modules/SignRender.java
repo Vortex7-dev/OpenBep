@@ -316,7 +316,7 @@ public class SignRender extends Module {
                         }
                     }
                 }
-            } catch (Exception var13) {
+            } catch (Exception ignored) {
             }
         }
 
@@ -470,7 +470,7 @@ public class SignRender extends Module {
                 }
 
                 if (this.batchingBackground) {
-                    Renderer2D.COLOR.render();
+                    BepCompat.render2dColor();
                 }
 
                 this.flushText(textRenderer);
@@ -766,7 +766,7 @@ public class SignRender extends Module {
                     lines.addAll(backLines);
                 }
             }
-        } catch (Exception var7) {
+        } catch (Exception ignored) {
         }
 
         return lines;
@@ -787,7 +787,7 @@ public class SignRender extends Module {
                     }
                 }
             }
-        } catch (Exception var9) {
+        } catch (Exception ignored) {
         }
 
         return lines;
@@ -800,13 +800,13 @@ public class SignRender extends Module {
             try {
                 String result = text.getString();
                 return result == null ? "" : WordFilter.apply(WordFilter.Surface.SIGNS, this.cleanSignText(result));
-            } catch (Exception var5) {
+            } catch (Exception ignored) {
                 try {
                     String literal = text.getLiteralString();
                     if (literal != null) {
                         return WordFilter.apply(WordFilter.Surface.SIGNS, this.cleanSignText(literal));
                     }
-                } catch (Exception var4) {
+                } catch (Exception ignored2) {
                 }
 
                 return "";

@@ -48,7 +48,7 @@ public final class FallbackTextRenderer implements TextRenderer {
     private static void forceEnd(TextRenderer renderer) {
         try {
             renderer.end();
-        } catch (Throwable var2) {
+        } catch (Throwable ignored) {
         }
     }
 

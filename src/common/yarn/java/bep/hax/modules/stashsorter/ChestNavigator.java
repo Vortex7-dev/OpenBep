@@ -9,20 +9,17 @@ import baritone.api.pathing.goals.GoalComposite;
 import baritone.api.pathing.goals.GoalNear;
 import bep.hax.util.BepCompat;
 import bep.hax.util.ContainerGeometry;
+import bep.hax.util.WorldProbe;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import meteordevelopment.meteorclient.MeteorClient;
-import net.minecraft.block.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.block.BlockState;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult.Type;
@@ -151,7 +148,7 @@ public final class ChestNavigator {
             if (b != null && (b.getPathingBehavior().isPathing() || b.getCustomGoalProcess().isActive())) {
                 b.getPathingBehavior().cancelEverything();
             }
-        } catch (Throwable var2) {
+        } catch (Throwable ignored) {
         }
     }
 
@@ -192,7 +189,7 @@ public final class ChestNavigator {
 
                 s.allowBreak.value = false;
                 s.allowPlace.value = false;
-            } catch (Throwable var3) {
+            } catch (Throwable ignored) {
             }
         }
     }
@@ -203,7 +200,7 @@ public final class ChestNavigator {
                 Settings s = BaritoneAPI.getSettings();
                 s.allowBreak.value = this.savedAllowBreak;
                 s.allowPlace.value = this.savedAllowPlace;
-            } catch (Throwable var2) {
+            } catch (Throwable ignored) {
             }
 
             this.savedAllowBreak = null;
@@ -239,7 +236,7 @@ public final class ChestNavigator {
                 for (int dx = -4; dx <= 4; dx++) {
                     for (int dz = -4; dz <= 4; dz++) {
                         BlockPos p = half.add(dx, dy, dz);
-                        if (seen.add(p) && standable(p) && inReach(eyeAt(p), halves)) {
+                        if (seen.add(p) && WorldProbe.standable(p) && inReach(eyeAt(p), halves)) {
                             candidates.add(p.toImmutable());
                         }
                     }
@@ -327,35 +324,6 @@ public final class ChestNavigator {
         }
     }
 
-    private static boolean standable(BlockPos pos) {
-        if (!MeteorClient.mc.world.isPosLoaded(pos)) {
-            return false;
-        } else {
-            BlockPos above = pos.up();
-            BlockPos below = pos.down();
-            BlockState feet = MeteorClient.mc.world.getBlockState(pos);
-            BlockState head = MeteorClient.mc.world.getBlockState(above);
-            BlockState floor = MeteorClient.mc.world.getBlockState(below);
-            if (!feet.getCollisionShape(MeteorClient.mc.world, pos).isEmpty()) {
-                return false;
-            } else if (!head.getCollisionShape(MeteorClient.mc.world, above).isEmpty()) {
-                return false;
-            } else {
-                return floor.getCollisionShape(MeteorClient.mc.world, below).isEmpty() ? false : !hazard(feet) && !hazard(head) && !hazard(floor);
-            }
-        }
-    }
-
-    private static boolean hazard(BlockState state) {
-        return state.getFluidState().isIn(FluidTags.LAVA)
-            || state.isIn(BlockTags.FIRE)
-            || state.isOf(Blocks.MAGMA_BLOCK)
-            || state.isOf(Blocks.CACTUS)
-            || state.isOf(Blocks.POWDER_SNOW)
-            || state.isOf(Blocks.SWEET_BERRY_BUSH)
-            || state.isOf(Blocks.WITHER_ROSE);
-    }
-
     private static boolean regionLoaded(BlockPos pos) {
         return MeteorClient.mc.world.isPosLoaded(pos)
             && MeteorClient.mc.world.isPosLoaded(pos.add(4, 0, 4))
@@ -372,7 +340,7 @@ public final class ChestNavigator {
     private static IBaritone baritone() {
         try {
             return BaritoneAPI.getProvider().getPrimaryBaritone();
-        } catch (Throwable var1) {
+        } catch (Throwable ignored) {
             return null;
         }
     }

@@ -78,7 +78,7 @@ public enum EmotePropKind {
     public static EmotePropKind fromString(String name) {
         try {
             return valueOf(name.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException var2) {
+        } catch (IllegalArgumentException ignored) {
             return null;
         }
     }

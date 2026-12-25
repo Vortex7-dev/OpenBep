@@ -20,15 +20,15 @@ public class SetOutput extends Command {
                 if (module != null) {
                     if (module.isSelecting()) {
                         module.cancelSelection();
-                        this.info("Previous selection cancelled", new Object[0]);
+                        this.info("Previous selection cancelled");
                     }
 
                     module.startOutputSelection();
-                    this.info("\u00a7bOutput area selection started!", new Object[0]);
-                    this.info("\u00a7eLeft-click the first corner block", new Object[0]);
-                    this.info("\u00a77Press \u00a7cESC \u00a77to cancel selection", new Object[0]);
+                    this.info("\u00a7bOutput area selection started!");
+                    this.info("\u00a7eLeft-click the first corner block");
+                    this.info("\u00a77Press \u00a7cESC \u00a77to cancel selection");
                 } else {
-                    this.error("StashMover module not found!", new Object[0]);
+                    this.error("StashMover module not found!");
                 }
 
                 return 1;

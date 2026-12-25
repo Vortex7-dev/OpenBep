@@ -4,6 +4,7 @@ import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.SwapManager;
 import bep.hax.mixin.accessor.PlayerInventoryAccessor;
+import bep.hax.util.BepCompat;
 import bep.hax.util.GrimUtils;
 import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
@@ -24,7 +25,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult.Success;
-import net.minecraft.world.InteractionResult.SwingSource;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.phys.BlockHitResult;
@@ -139,7 +139,7 @@ public class GrimAirPlace extends Module {
                                 }
 
                                 if (!BepSettings.allowAirPlace()) {
-                                    this.warning("Air places are off (BepHax tab, Placement > allow-air-place).", new Object[0]);
+                                    this.warning("Air places are off (BepHax tab, Placement > allow-air-place).");
                                     this.wasPressed = isPressed;
                                     return;
                                 }
@@ -172,8 +172,8 @@ public class GrimAirPlace extends Module {
                                 if (predict) {
                                     BlockHitResult wireHit = new BlockHitResult(hit.getLocation(), hit.getDirection(), hit.getBlockPos(), false);
                                     if (this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, wireHit) instanceof Success success
-                                        && success.swingSource() == SwingSource.CLIENT) {
-                                        this.mc.player.swing(InteractionHand.MAIN_HAND);
+                                        && BepCompat.clientSwing(success)) {
+                                        BepCompat.swing(this.mc.player, InteractionHand.MAIN_HAND);
                                     }
                                 } else if (!AirPlaceExecutor.airPlace(hit, null)) {
                                     this.wasPressed = isPressed;

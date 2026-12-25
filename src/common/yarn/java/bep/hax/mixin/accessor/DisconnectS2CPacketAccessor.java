@@ -10,5 +10,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface DisconnectS2CPacketAccessor {
     @Mutable
     @Accessor("reason")
-    void setReason(Text var1);
+    void setReason(Text reason);
 }

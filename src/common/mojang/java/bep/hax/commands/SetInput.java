@@ -14,22 +14,22 @@ public class SetInput extends Command {
     public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.executes(context -> {
             if (mc.player == null) {
-                this.error("Player is null!", new Object[0]);
+                this.error("Player is null!");
                 return 0;
             } else {
                 StashMover module = (StashMover)Modules.get().get(StashMover.class);
                 if (module != null) {
                     if (module.isSelecting()) {
                         module.cancelSelection();
-                        this.info("Previous selection cancelled", new Object[0]);
+                        this.info("Previous selection cancelled");
                     }
 
                     module.startInputSelection();
-                    this.info("\u00a7aInput area selection started!", new Object[0]);
-                    this.info("\u00a7eLeft-click the first corner block", new Object[0]);
-                    this.info("\u00a77Press \u00a7cESC \u00a77to cancel selection", new Object[0]);
+                    this.info("\u00a7aInput area selection started!");
+                    this.info("\u00a7eLeft-click the first corner block");
+                    this.info("\u00a77Press \u00a7cESC \u00a77to cancel selection");
                 } else {
-                    this.error("StashMover module not found!", new Object[0]);
+                    this.error("StashMover module not found!");
                 }
 
                 return 1;

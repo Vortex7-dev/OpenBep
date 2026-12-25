@@ -280,8 +280,8 @@ public class ProxTransport {
                 for (ProxTransport.Handler handler : list) {
                     try {
                         handler.onReceived(sender, data);
-                    } catch (Exception var10) {
-                        LogUtil.error("ProxTransport handler failed: " + var10);
+                    } catch (Exception error) {
+                        LogUtil.error("ProxTransport handler failed: " + error);
                     }
                 }
             }
@@ -304,18 +304,21 @@ public class ProxTransport {
 
         for (int x : axis) {
             for (int y : axis) {
-                label44:
                 for (int z : axis) {
                     BlockPos offset = new BlockPos(x, y, z);
                     Vec3 center = Vec3.atCenterOf(offset);
+                    boolean insideAll = true;
 
                     for (Vec3 origin : origins) {
                         if (origin.distanceToSqr(center) > 36.0) {
-                            continue label44;
+                            insideAll = false;
+                            break;
                         }
                     }
 
-                    offsets.add(offset);
+                    if (insideAll) {
+                        offsets.add(offset);
+                    }
                 }
             }
         }
@@ -363,7 +366,7 @@ public class ProxTransport {
     }
 
     public interface Handler {
-        void onReceived(Player var1, byte[] var2);
+        void onReceived(Player player, byte[] payload);
     }
 
     private class Reader {

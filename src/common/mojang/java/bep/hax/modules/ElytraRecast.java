@@ -235,16 +235,16 @@ public class ElytraRecast extends Module {
         if (this.mc.player != null) {
             if (!this.gliderReachable()) {
                 if (ChestPieces.isGlider(this.mc.player.getItemBySlot(EquipmentSlot.CHEST))) {
-                    this.warning("The worn elytra is about to break and there is no spare - waiting. Repair or replace it.", new Object[0]);
+                    this.warning("The worn elytra is about to break and there is no spare - waiting. Repair or replace it.");
                 } else {
-                    this.warning("No elytra worn, in a hand or in the inventory - nothing to deploy until there is one.", new Object[0]);
+                    this.warning("No elytra worn, in a hand or in the inventory - nothing to deploy until there is one.");
                 }
 
                 this.noGliderWarned = true;
             }
 
             if (BepSettings.debug()) {
-                this.info("Monitoring flight...", new Object[0]);
+                this.info("Monitoring flight...");
             }
         }
     }
@@ -358,14 +358,14 @@ public class ElytraRecast extends Module {
         this.wallHits++;
         this.ticksSinceWallHit = 0;
         if (this.wallHitAction.get() == ElytraRecast.WallHitAction.Disable) {
-            this.error("Flew into a wall! Disabling.", new Object[0]);
+            this.error("Flew into a wall! Disabling.");
             this.toggle();
         } else if (this.wallHits >= (Integer)this.maxWallHits.get()) {
-            this.error("Flew into a wall %s times! Disabling.", new Object[]{this.wallHits});
+            this.error("Flew into a wall %s times! Disabling.", this.wallHits);
             this.toggle();
         } else {
             this.warning(
-                "Flew into a wall (%s/%s)! Pausing recovery for %s ticks.", new Object[]{this.wallHits, this.maxWallHits.get(), this.pauseDuration.get()}
+                "Flew into a wall (%s/%s)! Pausing recovery for %s ticks.", this.wallHits, this.maxWallHits.get(), this.pauseDuration.get()
             );
             this.releaseJumpKey();
             this.state = ElytraRecast.State.MONITORING;
@@ -388,7 +388,7 @@ public class ElytraRecast extends Module {
                     this.notGlidingTicks++;
                     if (this.notGlidingTicks >= (Integer)this.netherFallDelay.get()) {
                         if (BepSettings.debug()) {
-                            this.info("Nether: Flight stopped for " + this.notGlidingTicks + " ticks! Recovering...", new Object[0]);
+                            this.info("Nether: Flight stopped for " + this.notGlidingTicks + " ticks! Recovering...");
                         }
 
                         this.triggerRecovery();
@@ -404,7 +404,7 @@ public class ElytraRecast extends Module {
                     this.notGlidingTicks++;
                     if (this.notGlidingTicks >= (Integer)this.netherFallDelay.get()) {
                         if (BepSettings.debug()) {
-                            this.info("Flight stopped for " + this.notGlidingTicks + " ticks at Y=" + (int)currentY + "! Recovering...", new Object[0]);
+                            this.info("Flight stopped for " + this.notGlidingTicks + " ticks at Y=" + (int)currentY + "! Recovering...");
                         }
 
                         this.triggerRecovery();
@@ -418,7 +418,7 @@ public class ElytraRecast extends Module {
                 if (currentY < minAlt) {
                     if (!currentlyGliding) {
                         if (BepSettings.debug()) {
-                            this.info("Below min altitude (Y=" + (int)currentY + " < " + (int)minAlt + ") and not flying! Recovering...", new Object[0]);
+                            this.info("Below min altitude (Y=" + (int)currentY + " < " + (int)minAlt + ") and not flying! Recovering...");
                         }
 
                         this.triggerRecovery();
@@ -427,7 +427,7 @@ public class ElytraRecast extends Module {
 
                     if (!this.pitch40HoldsCorridor() || currentY < minAlt - 30.0) {
                         if (BepSettings.debug()) {
-                            this.info("Altitude too low (Y=" + (int)currentY + " < " + (int)minAlt + ")! Ascending...", new Object[0]);
+                            this.info("Altitude too low (Y=" + (int)currentY + " < " + (int)minAlt + ")! Ascending...");
                         }
 
                         this.triggerRecovery();
@@ -465,12 +465,12 @@ public class ElytraRecast extends Module {
         } else {
             if (!this.hasRockets()) {
                 if ((Boolean)this.disableIfNoRockets.get()) {
-                    this.error("No firework rockets available! Disabling ElytraRecast.", new Object[0]);
+                    this.error("No firework rockets available! Disabling ElytraRecast.");
                     this.toggle();
                     return;
                 }
 
-                this.warning("No firework rockets available! Recovery may fail.", new Object[0]);
+                this.warning("No firework rockets available! Recovery may fail.");
             }
 
             this.tickCounter = 0;
@@ -495,7 +495,7 @@ public class ElytraRecast extends Module {
                 if (!this.groundStuckWarned) {
                     this.warning(
                         "Tried the jump for %s ticks without getting off the ground (a ceiling, a vehicle or a block you are stuck in) - waiting before the next try.",
-                        new Object[]{this.groundedTicks}
+                        this.groundedTicks
                     );
                     this.groundStuckWarned = true;
                 }
@@ -553,7 +553,7 @@ public class ElytraRecast extends Module {
 
                 if (this.tickCounter > 40) {
                     if (!this.hasRockets() && (Boolean)this.disableIfNoRockets.get()) {
-                        this.error("No rockets and activation failed! Disabling.", new Object[0]);
+                        this.error("No rockets and activation failed! Disabling.");
                         this.toggle();
                         return;
                     }
@@ -568,7 +568,7 @@ public class ElytraRecast extends Module {
     private void handleAscending() {
         if (!this.mc.player.isFallFlying()) {
             if (!this.hasRockets() && (Boolean)this.disableIfNoRockets.get()) {
-                this.error("Lost flight and no rockets! Disabling.", new Object[0]);
+                this.error("Lost flight and no rockets! Disabling.");
                 this.toggle();
             } else {
                 this.state = ElytraRecast.State.ACTIVATING;
@@ -581,7 +581,7 @@ public class ElytraRecast extends Module {
                     if (this.useRocket()) {
                         this.netherRocketUsed = true;
                     } else if ((Boolean)this.disableIfNoRockets.get() && this.rocketShortage) {
-                        this.error("No rockets for Nether recovery! Disabling.", new Object[0]);
+                        this.error("No rockets for Nether recovery! Disabling.");
                         this.toggle();
                         return;
                     }
@@ -592,8 +592,7 @@ public class ElytraRecast extends Module {
                         this.info(
                             this.netherRocketUsed
                                 ? "Nether recovery complete - baritone takes over."
-                                : "Nether recovery: no clear path for a rocket, handing back to monitoring.",
-                            new Object[0]
+                                : "Nether recovery: no clear path for a rocket, handing back to monitoring."
                         );
                     }
 
@@ -607,7 +606,7 @@ public class ElytraRecast extends Module {
                 double target = this.getEffectiveTargetAltitude();
                 if (this.pitch40HoldsCorridor() && currentY >= this.getEffectiveMinAltitude()) {
                     if (BepSettings.debug()) {
-                        this.info("Back inside Pitch40's corridor, its rockets take it from here.", new Object[0]);
+                        this.info("Back inside Pitch40's corridor, its rockets take it from here.");
                     }
 
                     this.state = ElytraRecast.State.MONITORING;
@@ -617,7 +616,7 @@ public class ElytraRecast extends Module {
 
                 if (currentY >= target) {
                     if (BepSettings.debug()) {
-                        this.info("Target altitude Y=" + (int)target + " reached! Resuming monitoring.", new Object[0]);
+                        this.info("Target altitude Y=" + (int)target + " reached! Resuming monitoring.");
                     }
 
                     this.state = ElytraRecast.State.MONITORING;
@@ -630,7 +629,7 @@ public class ElytraRecast extends Module {
                     if (this.useRocket()) {
                         this.rocketTickCounter = 0;
                     } else if ((Boolean)this.disableIfNoRockets.get() && this.rocketShortage) {
-                        this.error("Out of rockets during ascent! Disabling.", new Object[0]);
+                        this.error("Out of rockets during ascent! Disabling.");
                         this.toggle();
                         return;
                     }
@@ -665,7 +664,7 @@ public class ElytraRecast extends Module {
                 .<Integer>map(Entity::getId)
                 .collect(Collectors.toUnmodifiableSet());
             if (this.rocket.tick(this.attachedRockets) == RocketLaunchTracker.Observation.UNCONFIRMED && BepSettings.debug()) {
-                this.warning("Rocket attachment not observed after %d ticks; no longer waiting on it.", new Object[]{40});
+                this.warning("Rocket attachment not observed after %d ticks; no longer waiting on it.", 40);
             }
         }
     }
@@ -747,7 +746,7 @@ public class ElytraRecast extends Module {
     private void clickBlocked() {
         this.rocketShortage = false;
         if (++this.clickBlockedTicks == 40) {
-            this.warning("Rocket use is waiting for a clean inventory or held-item tick.", new Object[0]);
+            this.warning("Rocket use is waiting for a clean inventory or held-item tick.");
         }
     }
 
@@ -789,7 +788,7 @@ public class ElytraRecast extends Module {
                 if (swap.isActionConflictTick()) {
                     return false;
                 } else if (chestGlider(this.mc.player.getOffhandItem())) {
-                    return equipment.swap(InteractionHand.OFF_HAND, message -> this.warning(message, new Object[0])) >= 0;
+                    return equipment.swap(InteractionHand.OFF_HAND, message -> this.warning(message)) >= 0;
                 } else {
                     int slot = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
                     if (!chestGlider(this.mc.player.getInventory().getItem(slot))) {
@@ -808,9 +807,9 @@ public class ElytraRecast extends Module {
                         boolean staged = deep.stagedSlot(this) == slot;
                         ItemStack takenOff = this.mc.player.getItemBySlot(EquipmentSlot.CHEST).copy();
 
-                        boolean var7;
+                        boolean swapped;
                         try {
-                            if (swap.actAsHeld(slot, () -> equipment.swap(InteractionHand.MAIN_HAND, message -> this.warning(message, new Object[0])) >= 0)) {
+                            if (swap.actAsHeld(slot, () -> equipment.swap(InteractionHand.MAIN_HAND, message -> this.warning(message)) >= 0)) {
                                 if (staged) {
                                     deep.equipmentUsed(this, takenOff);
                                 }
@@ -818,12 +817,12 @@ public class ElytraRecast extends Module {
                                 return true;
                             }
 
-                            var7 = false;
+                            swapped = false;
                         } finally {
                             swap.scheduleRelease(this, 1);
                         }
 
-                        return var7;
+                        return swapped;
                     } else {
                         return false;
                     }
@@ -844,12 +843,12 @@ public class ElytraRecast extends Module {
             if (this.gliderReachable()) {
                 this.warning(
                     "Could not get the elytra on for %s ticks - another module's chest swap is holding it, or the click that fetches it keeps being cancelled - waiting before the next try.",
-                    new Object[]{40}
+                    40
                 );
             } else if (ChestPieces.isGlider(this.mc.player.getItemBySlot(EquipmentSlot.CHEST))) {
-                this.warning("The worn elytra is about to break and there is no spare - waiting. Repair or replace it.", new Object[0]);
+                this.warning("The worn elytra is about to break and there is no spare - waiting. Repair or replace it.");
             } else {
-                this.warning("No elytra to deploy - waiting. Get one worn, in a hand or in the inventory.", new Object[0]);
+                this.warning("No elytra to deploy - waiting. Get one worn, in a hand or in the inventory.");
             }
 
             this.noGliderWarned = true;

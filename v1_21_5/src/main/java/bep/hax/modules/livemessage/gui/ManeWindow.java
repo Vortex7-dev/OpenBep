@@ -102,14 +102,14 @@ public class ManeWindow extends LiveWindow {
                 JsonObject json;
                 try {
                     json = (JsonObject)gson.fromJson(reader, JsonObject.class);
-                } catch (Throwable var8) {
+                } catch (Throwable readError) {
                     try {
                         reader.close();
-                    } catch (Throwable var7) {
-                        var8.addSuppressed(var7);
+                    } catch (Throwable closeError) {
+                        readError.addSuppressed(closeError);
                     }
 
-                    throw var8;
+                    throw readError;
                 }
 
                 reader.close();
@@ -118,7 +118,7 @@ public class ManeWindow extends LiveWindow {
                     this.primaryColor = mainWindowColor != 0 ? mainWindowColor : GuiUtil.getWindowColor(this.mc.player.getUuid());
                 }
             }
-        } catch (Exception var9) {
+        } catch (Exception ignored) {
         }
     }
 
@@ -131,8 +131,8 @@ public class ManeWindow extends LiveWindow {
             FileWriter writer = new FileWriter(settingsFile);
             gson.toJson(json, writer);
             writer.close();
-        } catch (Exception var5) {
-            LiveMessage.LOG.error("Failed to save main window color", var5);
+        } catch (Exception saveError) {
+            LiveMessage.LOG.error("Failed to save main window color", saveError);
         }
     }
 
@@ -316,7 +316,7 @@ public class ManeWindow extends LiveWindow {
 
         for (LiveWindow.LiveButton btn : this.liveButtons) {
             if (btn.isMouseOver()) {
-                LiveMessage.LOG.info("ManeWindow button {} clicked at ({}, {}) - btn pos: ({}, {})", new Object[]{btn.id, mouseX, mouseY, btn.gx(), btn.by});
+                LiveMessage.LOG.info("ManeWindow button {} clicked at ({}, {}) - btn pos: ({}, {})", btn.id, mouseX, mouseY, btn.gx(), btn.by);
                 btn.action.run();
                 buttonClicked = true;
                 break;
@@ -364,7 +364,7 @@ public class ManeWindow extends LiveWindow {
         try {
             String searchText = searchField.getText().trim().toLowerCase(Locale.ROOT);
             return searchText.isEmpty() ? false : !username.toLowerCase(Locale.ROOT).contains(searchText);
-        } catch (Exception var2) {
+        } catch (Exception ignored) {
             return false;
         }
     }

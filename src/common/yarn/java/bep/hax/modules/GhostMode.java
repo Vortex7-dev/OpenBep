@@ -54,10 +54,10 @@ public class GhostMode extends Module {
     public void onDeactivate() {
         super.onDeactivate();
         this.active = false;
-        this.warning("You are no longer in a ghost mode!", new Object[0]);
+        this.warning("You are no longer in a ghost mode!");
         if (this.mc.player != null && this.mc.player.networkHandler != null) {
             this.mc.player.requestRespawn();
-            this.info("Respawn request has been sent to the server.", new Object[0]);
+            this.info("Respawn request has been sent to the server.");
         }
     }
 
@@ -94,7 +94,7 @@ public class GhostMode extends Module {
             event.cancel();
             if (!this.active) {
                 this.active = true;
-                this.info("You are now in ghost mode. Toggle off to respawn.", new Object[0]);
+                this.info("You are now in ghost mode. Toggle off to respawn.");
             }
         }
     }
@@ -113,7 +113,7 @@ public class GhostMode extends Module {
                             this.mc.player.setHealth(this.maintainHealth.get() ? ((Double)this.healthValue.get()).floatValue() : 1.0F);
                         }
                     }
-                } catch (Exception var5) {
+                } catch (Exception ignored) {
                 }
             }
 

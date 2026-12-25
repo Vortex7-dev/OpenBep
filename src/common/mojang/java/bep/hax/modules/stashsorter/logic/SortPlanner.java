@@ -184,11 +184,11 @@ public final class SortPlanner {
             kind.capacity = capacity;
             kind.movable = movable;
             kind.holdersInTargets = holdersInTargets;
-            Iterator var91 = residentChests.iterator();
+            Iterator chestIterator = residentChests.iterator();
 
             while (true) {
-                if (var91.hasNext()) {
-                    BlockPos candidate = (BlockPos)var91.next();
+                if (chestIterator.hasNext()) {
+                    BlockPos candidate = (BlockPos)chestIterator.next();
                     if (kind.targets.isEmpty() || kind.capacity < kind.movable) {
                         kind.targets.add(candidate);
                         kind.targetSet.add(candidate);

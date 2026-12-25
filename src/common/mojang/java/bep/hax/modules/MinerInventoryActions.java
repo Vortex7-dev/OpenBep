@@ -504,7 +504,7 @@ final class MinerInventoryActions {
     }
 
     interface FailureListener {
-        void failed(String var1, boolean var2);
+        void failed(String message, boolean resumable);
     }
 
     private static enum Kind {

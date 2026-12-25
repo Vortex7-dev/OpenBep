@@ -28,10 +28,10 @@ public final class BepThemes {
         for (String name : EXTRA) {
             try {
                 GuiThemes.add(Class.forName(name).asSubclass(BepGuiTheme.class).getConstructor().newInstance());
-            } catch (ClassNotFoundException var5) {
+            } catch (ClassNotFoundException ignored) {
                 Bep.LOG.error("GUI theme {} is not part of this build", name);
-            } catch (RuntimeException | LinkageError | ReflectiveOperationException var6) {
-                throw new IllegalStateException("GUI theme " + name + " could not be created", var6);
+            } catch (RuntimeException | LinkageError | ReflectiveOperationException createError) {
+                throw new IllegalStateException("GUI theme " + name + " could not be created", createError);
             }
         }
     }

@@ -44,8 +44,8 @@ public final class EmoteEffectsRunner {
                         if (player != null) {
                             try {
                                 run(player, instance, effects);
-                            } catch (Throwable var7) {
-                                LogUtil.warn("Emote effect failed for " + instance.animation().name() + ": " + var7, "ProxChat");
+                            } catch (Throwable effectError) {
+                                LogUtil.warn("Emote effect failed for " + instance.animation().name() + ": " + effectError, "ProxChat");
                             }
                         }
                     }

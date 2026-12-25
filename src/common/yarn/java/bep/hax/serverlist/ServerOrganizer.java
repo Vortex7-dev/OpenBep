@@ -1,5 +1,6 @@
 package bep.hax.serverlist;
 
+import bep.hax.util.BepCompat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -252,7 +253,7 @@ public class ServerOrganizer extends System<ServerOrganizer> {
         this.folders.clear();
         this.serverMetadata.clear();
 
-        for (NbtElement element : tag.getListOrEmpty("folders")) {
+        for (NbtElement element : BepCompat.nbtListOrEmpty(tag, "folders")) {
             if (element instanceof NbtCompound folderTag) {
                 this.folders.add(new ServerFolder(folderTag));
             }
@@ -260,7 +261,7 @@ public class ServerOrganizer extends System<ServerOrganizer> {
 
         Collections.sort(this.folders);
 
-        for (NbtElement elementx : tag.getListOrEmpty("serverMetadata")) {
+        for (NbtElement elementx : BepCompat.nbtListOrEmpty(tag, "serverMetadata")) {
             if (elementx instanceof NbtCompound metaTag) {
                 ServerMetadata meta = new ServerMetadata(metaTag);
                 this.serverMetadata.put(meta.getServerAddress(), meta);

@@ -39,7 +39,7 @@ public abstract class MixinXaeroIoUtilsMoveRetry {
     )
     private static void bep$boundRetries(Path from, Path to, boolean backupFrom, CallbackInfo ci) {
         if (++ATTEMPTS.get()[0] >= 300) {
-            Bep.LOG.warn("Xaero could not move {} aside after {} attempts; skipping this save of {}", new Object[]{from, 300, to});
+            Bep.LOG.warn("Xaero could not move {} aside after {} attempts; skipping this save of {}", from, 300, to);
             ci.cancel();
         }
     }

@@ -1,9 +1,9 @@
 package bep.hax.util.printer;
 
+import bep.hax.util.PlacementUtils;
 import bep.hax.util.RotationUtils;
 import java.util.Set;
 import meteordevelopment.meteorclient.MeteorClient;
-import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
@@ -14,19 +14,8 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.ClipContext.Block;
 import net.minecraft.world.level.ClipContext.Fluid;
-import net.minecraft.world.level.block.AbstractCauldronBlock;
-import net.minecraft.world.level.block.CakeBlock;
-import net.minecraft.world.level.block.CandleCakeBlock;
-import net.minecraft.world.level.block.CaveVines;
 import net.minecraft.world.level.block.ChestBlock;
-import net.minecraft.world.level.block.ComposterBlock;
-import net.minecraft.world.level.block.DiodeBlock;
-import net.minecraft.world.level.block.DragonEggBlock;
-import net.minecraft.world.level.block.FlowerPotBlock;
-import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.MultifaceBlock;
-import net.minecraft.world.level.block.RespawnAnchorBlock;
-import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.TripWireBlock;
 import net.minecraft.world.level.block.TripWireHookBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -142,7 +131,7 @@ public final class PlacementSolver {
             double reachSq = reach * reach;
             if (allowFace) {
                 BlockState ws = MeteorClient.mc.level.getBlockState(target);
-                if (!ws.isAir() && !clickTriggersAction(ws.getBlock())) {
+                if (!ws.isAir() && !PlacementUtils.clickTriggersAction(ws.getBlock())) {
                     PlacementSolver.Solution self = solveFaces(target, desired, stack, eye, reachSq, target, false);
                     if (self != null) {
                         return self;
@@ -168,7 +157,7 @@ public final class PlacementSolver {
                 double reachSq = reach * reach;
                 latticeBudget = 400;
                 BlockState ws = MeteorClient.mc.level.getBlockState(target);
-                if (!ws.isAir() && clickTriggersAction(ws.getBlock())) {
+                if (!ws.isAir() && PlacementUtils.clickTriggersAction(ws.getBlock())) {
                     return null;
                 } else {
                     for (Direction face : Direction.values()) {
@@ -244,7 +233,7 @@ public final class PlacementSolver {
                             float yaw = realYaw + k * 45.0F;
                             if (allowFace) {
                                 BlockState ws = MeteorClient.mc.level.getBlockState(target);
-                                if (!ws.isAir() && !clickTriggersAction(ws.getBlock())) {
+                                if (!ws.isAir() && !PlacementUtils.clickTriggersAction(ws.getBlock())) {
                                     PlacementSolver.Solution self = latticeFaces(target, desired, stack, eye, reachSq, target, false, yaw, pitch, k);
                                     if (self != null) {
                                         return self;
@@ -256,7 +245,7 @@ public final class PlacementSolver {
                                     BlockState neighborState = MeteorClient.mc.level.getBlockState(neighbor);
                                     if (!neighborState.canBeReplaced()
                                         && !neighborState.getCollisionShape(MeteorClient.mc.level, neighbor).isEmpty()
-                                        && !clickTriggersAction(neighborState.getBlock())) {
+                                        && !PlacementUtils.clickTriggersAction(neighborState.getBlock())) {
                                         PlacementSolver.Solution s = latticeSamples(
                                             target, desired, stack, eye, reachSq, neighbor, face.getOpposite(), false, yaw, pitch, k
                                         );
@@ -552,7 +541,7 @@ public final class PlacementSolver {
             BlockState neighborState = MeteorClient.mc.level.getBlockState(neighbor);
             if (!neighborState.canBeReplaced()
                 && !neighborState.getCollisionShape(MeteorClient.mc.level, neighbor).isEmpty()
-                && !clickTriggersAction(neighborState.getBlock())) {
+                && !PlacementUtils.clickTriggersAction(neighborState.getBlock())) {
                 PlacementSolver.Solution s = trySamples(target, desired, stack, eye, reachSq, neighbor, face.getOpposite(), false);
                 if (s != null) {
                     return s;
@@ -619,16 +608,16 @@ public final class PlacementSolver {
                 BlockState result = simulate(hit, stack, rot[0], rot[1], target);
                 if (result != null && placementMatches(desired, result, target)) {
                     float[] candidate = new float[]{-0.25F, 0.25F};
-                    int var15 = candidate.length;
-                    int var16 = 0;
+                    int candidateCount = candidate.length;
+                    int candidateIndex = 0;
 
-                    while (var16 < var15) {
-                        float d = candidate[var16];
+                    while (candidateIndex < candidateCount) {
+                        float d = candidate[candidateIndex];
                         BlockState jitteredYaw = simulate(hit, stack, rot[0] + d, rot[1], target);
                         if (jitteredYaw != null && placementMatches(desired, jitteredYaw, target)) {
                             BlockState jitteredPitch = simulate(hit, stack, rot[0], Math.clamp(rot[1] + d, -90.0F, 90.0F), target);
                             if (jitteredPitch != null && placementMatches(desired, jitteredPitch, target)) {
-                                var16++;
+                                candidateIndex++;
                                 continue;
                             }
 
@@ -715,21 +704,6 @@ public final class PlacementSolver {
         } else {
             return null;
         }
-    }
-
-    private static boolean clickTriggersAction(net.minecraft.world.level.block.Block block) {
-        return BlockUtils.isClickable(block)
-            || block instanceof RespawnAnchorBlock
-            || block instanceof DragonEggBlock
-            || block instanceof CakeBlock
-            || block instanceof CandleCakeBlock
-            || block instanceof FlowerPotBlock
-            || block instanceof ComposterBlock
-            || block instanceof AbstractCauldronBlock
-            || block instanceof DiodeBlock
-            || block instanceof LeverBlock
-            || block instanceof SweetBerryBushBlock
-            || block instanceof CaveVines;
     }
 
     public static boolean statesMatch(BlockState desired, BlockState actual, BlockPos pos) {

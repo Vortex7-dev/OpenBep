@@ -1,8 +1,8 @@
 package bep.hax.util.prox.emote;
 
+import bep.hax.util.BepCompat;
 import java.util.EnumMap;
 import java.util.Map;
-import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.util.Identifier;
 import net.minecraft.client.model.ModelTransform;
@@ -46,7 +46,7 @@ public final class EmotePropModels {
     }
 
     public static RenderLayer renderLayer() {
-        return RenderLayers.entityTranslucent(TEXTURE);
+        return BepCompat.entityTranslucent(TEXTURE);
     }
 
     public static ModelPart get(EmotePropKind kind, boolean lit, int skin) {

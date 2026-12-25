@@ -3,6 +3,7 @@ package bep.hax.commands;
 import bep.hax.util.Lang;
 import bep.hax.util.LogUtil;
 import bep.hax.util.commands.ApiHandler;
+import bep.hax.util.commands.ApiTimeFormat;
 import com.google.gson.Gson;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -10,8 +11,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
@@ -29,10 +28,10 @@ public class Chats2b2t extends Command {
 
     public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.then(literal("search").then(((RequiredArgumentBuilder)argument("word", StringArgumentType.word()).executes(ctx -> {
-            this.executeSearch((String)ctx.getArgument("word", String.class), 0);
+            this.executeSearch(ctx.getArgument("word", String.class), 0);
             return 1;
         })).then(argument("page", IntegerArgumentType.integer(1)).executes(ctx -> {
-            this.executeSearch((String)ctx.getArgument("word", String.class), (Integer)ctx.getArgument("page", Integer.class) - 1);
+            this.executeSearch(ctx.getArgument("word", String.class), ctx.getArgument("page", Integer.class) - 1);
             return 1;
         }))));
         builder.then(
@@ -43,11 +42,11 @@ public class Chats2b2t extends Command {
                             : suggestionsBuilder.buildFuture()
                     )
                     .executes(ctx -> {
-                        this.executePlayerChats((String)ctx.getArgument("player", String.class), 0);
+                        this.executePlayerChats(ctx.getArgument("player", String.class), 0);
                         return 1;
                     }))
                 .then(argument("page", IntegerArgumentType.integer(1)).executes(ctx -> {
-                    this.executePlayerChats((String)ctx.getArgument("player", String.class), (Integer)ctx.getArgument("page", Integer.class) - 1);
+                    this.executePlayerChats(ctx.getArgument("player", String.class), ctx.getArgument("page", Integer.class) - 1);
                     return 1;
                 }))
         );
@@ -59,14 +58,14 @@ public class Chats2b2t extends Command {
 
     private void executePlayerChats(String playerName, int page) {
         MeteorExecutor.execute(() -> {
-            String response = new ApiHandler().fetchResponse("https://api.2b2t.vc/chats?playerName=" + playerName.trim() + "&pageSize=5&page=" + (page + 1));
+            String response = new ApiHandler().fetchResponse(ApiHandler.API_2B2T_URL + API_ENDPOINT + playerName.trim() + "&pageSize=5&page=" + (page + 1));
             if (response != null) {
                 if (response.equals("204 Undocumented")) {
                     ApiHandler.sendNotFoundResponse(playerName);
                 } else {
                     try {
                         Gson gson = new Gson();
-                        Chats2b2t.ChatsResponse resp = (Chats2b2t.ChatsResponse)gson.fromJson(response, Chats2b2t.ChatsResponse.class);
+                        ChatsResponse resp = gson.fromJson(response, ChatsResponse.class);
                         if (resp == null || resp.chats == null || resp.chats.isEmpty()) {
                             ApiHandler.sendResponse(Lang.f("\u00a7f%s \u00a77has no messages", playerName) + (page > 0 ? Lang.f(" on page %s", page + 1) : ""));
                             return;
@@ -76,8 +75,8 @@ public class Chats2b2t extends Command {
                         StringBuilder sb = new StringBuilder();
                         sb.append(Lang.f("\u00a7fMessages by \u00a77%s \u00a78(Page %s/%s)", playerName, page + 1, resp.pageCount)).append("\n");
 
-                        for (Chats2b2t.ChatEntry c : resp.chats) {
-                            String time = this.formatTime(c.time, fmt);
+                        for (ChatEntry c : resp.chats) {
+                            String time = ApiTimeFormat.formatTime(c.time, fmt);
                             String msg = c.chat != null ? c.chat : "";
                             if (msg.length() > 40) {
                                 msg = msg.substring(0, 37) + "...";
@@ -96,9 +95,9 @@ public class Chats2b2t extends Command {
                         }
 
                         ApiHandler.sendResponse(result, playerName);
-                    } catch (Exception var12) {
+                    } catch (Exception parseError) {
                         ApiHandler.sendErrorResponse();
-                        LogUtil.error("Parse error: " + var12.getMessage(), "Chats2b2t");
+                        LogUtil.error("Parse error: " + parseError.getMessage(), "Chats2b2t");
                     }
                 }
             }
@@ -109,14 +108,14 @@ public class Chats2b2t extends Command {
         MeteorExecutor.execute(
             () -> {
                 String encoded = URLEncoder.encode(word, StandardCharsets.UTF_8);
-                String response = new ApiHandler().fetchResponse("https://api.2b2t.vc/chats?word=" + encoded + "&pageSize=5&page=" + (page + 1));
+                String response = new ApiHandler().fetchResponse(ApiHandler.API_2B2T_URL + API_SEARCH + encoded + "&pageSize=5&page=" + (page + 1));
                 if (response != null) {
                     if (response.equals("204 Undocumented")) {
                         ApiHandler.sendResponse(Lang.f("\u00a77No messages with '\u00a7f%s\u00a77'", word));
                     } else {
                         try {
                             Gson gson = new Gson();
-                            Chats2b2t.ChatsResponse resp = (Chats2b2t.ChatsResponse)gson.fromJson(response, Chats2b2t.ChatsResponse.class);
+                            ChatsResponse resp = gson.fromJson(response, ChatsResponse.class);
                             if (resp == null || resp.chats == null || resp.chats.isEmpty()) {
                                 ApiHandler.sendResponse(
                                     Lang.f("\u00a77No messages with '\u00a7f%s\u00a77'", word) + (page > 0 ? Lang.f(" on page %s", page + 1) : "")
@@ -128,8 +127,8 @@ public class Chats2b2t extends Command {
                             StringBuilder sb = new StringBuilder();
                             sb.append(Lang.f("\u00a77Search: '\u00a7f%s\u00a77' \u00a78(Page %s/%s)", word, page + 1, resp.pageCount)).append("\n");
 
-                            for (Chats2b2t.ChatEntry c : resp.chats) {
-                                String time = this.formatTime(c.time, fmt);
+                            for (ChatEntry c : resp.chats) {
+                                String time = ApiTimeFormat.formatTime(c.time, fmt);
                                 String player = c.playerName != null ? c.playerName : "?";
                                 String msg = c.chat != null ? c.chat : "";
                                 if (msg.length() > 30) {
@@ -155,9 +154,9 @@ public class Chats2b2t extends Command {
                             }
 
                             ApiHandler.sendResponse(result);
-                        } catch (Exception var14) {
+                        } catch (Exception parseError) {
                             ApiHandler.sendErrorResponse();
-                            LogUtil.error("Parse error: " + var14.getMessage(), "Chats2b2t");
+                            LogUtil.error("Parse error: " + parseError.getMessage(), "Chats2b2t");
                         }
                     }
                 }
@@ -165,21 +164,9 @@ public class Chats2b2t extends Command {
         );
     }
 
-    private String formatTime(String iso, DateTimeFormatter fmt) {
-        if (iso == null) {
-            return "??:??";
-        } else {
-            try {
-                return Instant.parse(iso).atZone(ZoneId.systemDefault()).format(fmt);
-            } catch (Exception var4) {
-                return "??:??";
-            }
-        }
-    }
-
     private record ChatEntry(String playerName, String chat, String time) {
     }
 
-    private record ChatsResponse(List<Chats2b2t.ChatEntry> chats, int total, int pageCount) {
+    private record ChatsResponse(List<ChatEntry> chats, int total, int pageCount) {
     }
 }

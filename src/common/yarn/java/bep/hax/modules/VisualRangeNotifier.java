@@ -479,10 +479,10 @@ public class VisualRangeNotifier extends Module {
         if ((Boolean)this.crystalPop.get()) {
             long now = this.mc.world.getTime();
             this.pendingPops.removeIf(pending -> pending.expiresAt() < now);
-            IntListIterator var4 = packet.getEntityIds().iterator();
+            IntListIterator entityIds = packet.getEntityIds().iterator();
 
-            while (var4.hasNext()) {
-                int id = (Integer)var4.next();
+            while (entityIds.hasNext()) {
+                int id = (Integer)entityIds.next();
                 Entity entity = this.mc.world.getEntityById(id);
                 if (entity instanceof EndCrystalEntity) {
                     this.pendingPops.add(new VisualRangeNotifier.PendingPop(entity.getEntityPos(), now + 20L));

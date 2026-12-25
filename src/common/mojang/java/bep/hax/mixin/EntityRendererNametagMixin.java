@@ -17,7 +17,7 @@ public abstract class EntityRendererNametagMixin {
     }
 
     @Shadow
-    protected abstract boolean shouldShowName(Entity var1, double var2);
+    protected abstract boolean shouldShowName(Entity entity, double distance);
 
     @Redirect(
         method = {"extractNameTags(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;FDD)V"},

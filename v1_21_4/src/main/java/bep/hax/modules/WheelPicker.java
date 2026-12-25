@@ -3,6 +3,7 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.util.FadeAnimator;
 import bep.hax.util.Lang;
+import bep.hax.util.WheelDraw;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -472,7 +473,7 @@ public class WheelPicker extends Module {
                                         enabledCount++;
                                     }
                                 } else {
-                                    this.warning("Module not found: %s", new Object[]{trimmedName});
+                                    this.warning("Module not found: %s", trimmedName);
                                 }
                             }
                         }
@@ -494,7 +495,7 @@ public class WheelPicker extends Module {
                                 result.append(module.name);
                             }
 
-                            this.info(String.format("%s: %s", result.toString(), Lang.tr(targetState ? "\u00a7aENABLED" : "\u00a7cDISABLED")), new Object[0]);
+                            this.info(String.format("%s: %s", result.toString(), Lang.tr(targetState ? "\u00a7aENABLED" : "\u00a7cDISABLED")));
                         }
                     }
                     break;
@@ -513,7 +514,7 @@ public class WheelPicker extends Module {
 
                         String restriction = ChatInteraction.get().restriction(true);
                         if (restriction != null) {
-                            this.warning("%s", new Object[]{Lang.tr(restriction)});
+                            this.warning("%s", Lang.tr(restriction));
                             return;
                         }
 
@@ -531,12 +532,12 @@ public class WheelPicker extends Module {
         if (this.mc.player.networkHandler != null) {
             String restriction = ChatInteraction.get().restriction(false);
             if (restriction != null) {
-                this.warning("%s", new Object[]{Lang.tr(restriction)});
+                this.warning("%s", Lang.tr(restriction));
             } else {
                 if ((Boolean)this.spamProtection.get()) {
                     long currentTime = System.currentTimeMillis();
                     if (currentTime - this.lastMessageTime < ((Integer)this.messageDelay.get()).intValue()) {
-                        this.warning("Message blocked by spam protection.", new Object[0]);
+                        this.warning("Message blocked by spam protection.");
                         return;
                     }
 
@@ -631,7 +632,7 @@ public class WheelPicker extends Module {
         int slotCount = (Integer)config.slotCount.get();
         int background = this.fade.apply(((SettingColor)this.backgroundColor.get()).getPacked());
         int border = this.fade.apply(-1879048192);
-        this.drawFilledCircle(context, centerX, centerY, radius, background);
+        WheelDraw.filledCircle(context, centerX, centerY, radius, background);
         if (this.selectedSlot >= 0 && this.selectedSlot < slotCount) {
             this.drawWheelSection(context, centerX, centerY, radius, this.selectedSlot, slotCount);
         }
@@ -643,8 +644,8 @@ public class WheelPicker extends Module {
             }
         }
 
-        this.drawRing(context, centerX, centerY, radius, radius - 2, border);
-        this.drawRing(context, centerX, centerY, 20, 18, border);
+        WheelDraw.ring(context, centerX, centerY, radius, radius - 2, border);
+        WheelDraw.ring(context, centerX, centerY, 20, 18, border);
         float labelScale = fit * WheelPicker.Layout.density(slotCount);
 
         for (int i = 0; i < slotCount; i++) {
@@ -686,63 +687,8 @@ public class WheelPicker extends Module {
     private void drawCursor(DrawContext context, int centerX, int centerY) {
         int x = centerX + (int)Math.round(this.cursorX);
         int y = centerY + (int)Math.round(this.cursorY);
-        this.drawFilledCircle(context, x, y, 4, this.fade.apply(-16777216));
-        this.drawFilledCircle(context, x, y, 2, this.fade.apply(((SettingColor)this.textColor.get()).getPacked()));
-    }
-
-    private void drawFilledCircle(DrawContext context, int centerX, int centerY, int radius, int packedColor) {
-        int radiusSq = radius * radius;
-        int runX = -1;
-        int runTop = 0;
-
-        for (int y = -radius; y <= radius; y++) {
-            int xMax = (int)Math.sqrt(radiusSq - y * y);
-            if (xMax != runX) {
-                if (runX >= 0) {
-                    context.fill(centerX - runX, centerY + runTop, centerX + runX + 1, centerY + y, packedColor);
-                }
-
-                runX = xMax;
-                runTop = y;
-            }
-        }
-
-        if (runX >= 0) {
-            context.fill(centerX - runX, centerY + runTop, centerX + runX + 1, centerY + radius + 1, packedColor);
-        }
-    }
-
-    private void drawRing(DrawContext context, int centerX, int centerY, int outerRadius, int innerRadius, int packedColor) {
-        int outerSq = outerRadius * outerRadius;
-        int innerSq = innerRadius * innerRadius;
-        int runOuter = 0;
-        int runInner = 0;
-        int runTop = 0;
-
-        for (int y = -outerRadius; y <= outerRadius; y++) {
-            int ySq = y * y;
-            int xOuter = (int)Math.sqrt(outerSq - ySq);
-            int xInner = ySq < innerSq ? (int)Math.sqrt(innerSq - ySq) : 0;
-            if (xOuter != runOuter || xInner != runInner) {
-                this.fillRingRun(context, centerX, centerY, runOuter, runInner, runTop, y, packedColor);
-                runOuter = xOuter;
-                runInner = xInner;
-                runTop = y;
-            }
-        }
-
-        this.fillRingRun(context, centerX, centerY, runOuter, runInner, runTop, outerRadius + 1, packedColor);
-    }
-
-    private void fillRingRun(DrawContext context, int centerX, int centerY, int xOuter, int xInner, int top, int bottom, int packedColor) {
-        if (xOuter > 0) {
-            if (xInner <= 0) {
-                context.fill(centerX - xOuter, centerY + top, centerX + xOuter + 1, centerY + bottom, packedColor);
-            } else {
-                context.fill(centerX - xOuter, centerY + top, centerX - xInner, centerY + bottom, packedColor);
-                context.fill(centerX + xInner + 1, centerY + top, centerX + xOuter + 1, centerY + bottom, packedColor);
-            }
-        }
+        WheelDraw.filledCircle(context, x, y, 4, this.fade.apply(-16777216));
+        WheelDraw.filledCircle(context, x, y, 2, this.fade.apply(((SettingColor)this.textColor.get()).getPacked()));
     }
 
     private void drawWheelSection(DrawContext context, int centerX, int centerY, int radius, int sectionIndex, int slotCount) {
@@ -1083,7 +1029,7 @@ public class WheelPicker extends Module {
 
         static void migrate(NbtCompound moduleTag) {
             if (moduleTag.get("settings") instanceof NbtCompound settingsTag) {
-                NbtCompound var9 = null;
+                NbtCompound legacyGroup = null;
 
                 for (NbtElement tag : settingsTag.getList("groups", 10)) {
                     if (tag instanceof NbtCompound group) {
@@ -1093,15 +1039,15 @@ public class WheelPicker extends Module {
                         }
 
                         if (name.equals("Slot Actions")) {
-                            var9 = group;
+                            legacyGroup = group;
                         }
                     }
                 }
 
-                if (var9 != null) {
-                    var9.putString("name", "Page 1");
+                if (legacyGroup != null) {
+                    legacyGroup.putString("name", "Page 1");
 
-                    for (NbtElement tagx : var9.getList("settings", 10)) {
+                    for (NbtElement tagx : legacyGroup.getList("settings", 10)) {
                         if (tagx instanceof NbtCompound setting) {
                             String namex = setting.getString("name");
                             int dash = namex.indexOf(45);

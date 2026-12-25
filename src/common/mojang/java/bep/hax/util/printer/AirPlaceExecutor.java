@@ -89,47 +89,16 @@ public final class AirPlaceExecutor {
                     AirPlaceExecutor.Dispatch dispatch = AirPlaceExecutor.Dispatch.INSTANCE;
                     boolean predictedLocally = item == null;
 
-                    try {
-                        label241: {
-                            BlockStatePredictionHandler prediction = MeteorClient.mc.level.getBlockStatePredictionHandler().startPredicting();
+                    try (BlockStatePredictionHandler prediction = MeteorClient.mc.level.getBlockStatePredictionHandler().startPredicting()) {
+                        dispatch.sent = false;
+                        dispatch.packet = new ServerboundUseItemOnPacket(hand, hit, prediction.currentSequence());
+                        connection.send(dispatch.packet);
+                        if (!dispatch.sent) {
+                            return false;
+                        }
 
-                            boolean var12;
-                            label229: {
-                                try {
-                                    dispatch.sent = false;
-                                    dispatch.packet = new ServerboundUseItemOnPacket(hand, hit, prediction.currentSequence());
-                                    connection.send(dispatch.packet);
-                                    if (!dispatch.sent) {
-                                        var12 = false;
-                                        break label229;
-                                    }
-
-                                    if (item != null) {
-                                        predictedLocally = item.place(context).consumesAction();
-                                    }
-                                } catch (Throwable var19) {
-                                    if (prediction != null) {
-                                        try {
-                                            prediction.close();
-                                        } catch (Throwable var18) {
-                                            var19.addSuppressed(var18);
-                                        }
-                                    }
-
-                                    throw var19;
-                                }
-
-                                if (prediction != null) {
-                                    prediction.close();
-                                }
-                                break label241;
-                            }
-
-                            if (prediction != null) {
-                                prediction.close();
-                            }
-
-                            return var12;
+                        if (item != null) {
+                            predictedLocally = item.place(context).consumesAction();
                         }
                     } finally {
                         dispatch.packet = null;

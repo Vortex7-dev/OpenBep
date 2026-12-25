@@ -1,6 +1,7 @@
 package bep.hax.modules;
 
 import bep.hax.Bep;
+import bep.hax.util.BepCompat;
 import bep.hax.util.Lang;
 import bep.hax.util.MsgUtil;
 import bep.hax.util.prox.EmoteManager;
@@ -342,15 +343,15 @@ public class Proximity extends Module {
         transport.register(0, 2, this.legacyPatHandler);
         transport.register(0, 3, this.emoteHandler);
         if (this.toggling) {
-            this.info("Chat: type (highlight)%s<message>(default) to talk to nearby players.", new Object[]{this.prefix.get()});
+            this.info("Chat: type (highlight)%s<message>(default) to talk to nearby players.", this.prefix.get());
             String cmd = (String)Config.get().prefix.get() + "emote";
             int emoteCount = EmoteManager.getInstance().count();
             if (emoteCount == 0) {
-                this.info("No emotes loaded \u2014 emotes won't be sent or shown.", new Object[0]);
+                this.info("No emotes loaded \u2014 emotes won't be sent or shown.");
             } else {
                 this.info(
                     "Emotes: (highlight)%d(default) loaded \u2014 play with (highlight)%s <name>(default) or the Emote Wheel module.",
-                    new Object[]{emoteCount, cmd}
+                    emoteCount, cmd
                 );
             }
         }
@@ -410,7 +411,7 @@ public class Proximity extends Module {
                         MsgUtil.sendModuleMsg(Lang.tr("Could not send proximity message."), this.name);
                     } else {
                         if ((Boolean)this.showOwn.get() && this.mc.player != null) {
-                            this.displayMessage(this.mc.player.getGameProfile().name(), message);
+                            this.displayMessage(BepCompat.profileName(this.mc.player.getGameProfile()), message);
                         }
                     }
                 }
@@ -426,7 +427,7 @@ public class Proximity extends Module {
                 if (!message.isEmpty()) {
                     AtomicInteger count = (AtomicInteger)this.chatRate.get(sender.getUuid(), k -> new AtomicInteger());
                     if (count.incrementAndGet() <= (Integer)this.chatSpamLimit.get()) {
-                        this.displayMessage(sender.getGameProfile().name(), message);
+                        this.displayMessage(BepCompat.profileName(sender.getGameProfile()), message);
                     }
                 }
             }
@@ -464,7 +465,7 @@ public class Proximity extends Module {
             dout.writeUTF(message);
             dout.close();
             return bout.toByteArray();
-        } catch (Exception var3) {
+        } catch (Exception ignored) {
             return null;
         }
     }
@@ -472,7 +473,7 @@ public class Proximity extends Module {
     private static String decodeChat(byte[] data) {
         try {
             return new DataInputStream(new ByteArrayInputStream(data)).readUTF();
-        } catch (Exception var2) {
+        } catch (Exception ignored) {
             return null;
         }
     }
@@ -596,18 +597,7 @@ public class Proximity extends Module {
         if (ANIMATIONS.size() < 64 || ANIMATIONS.containsKey(patted.getId())) {
             ANIMATIONS.put(patted.getId(), System.currentTimeMillis());
             if ((Boolean)this.patSound.get() && this.mc.world != null) {
-                this.mc
-                    .world
-                    .playSoundClient(
-                        patted.getX(),
-                        patted.getY(),
-                        patted.getZ(),
-                        PAT_SOUND,
-                        SoundCategory.PLAYERS,
-                        ((Double)this.patVolume.get()).floatValue(),
-                        1.0F,
-                        false
-                    );
+                BepCompat.playEntitySound(this.mc.world, patted, PAT_SOUND, SoundCategory.PLAYERS, ((Double)this.patVolume.get()).floatValue(), 1.0F);
             }
         }
     }
@@ -642,7 +632,7 @@ public class Proximity extends Module {
                             NametagUtils.begin(this.pos);
                             Renderer2D.TEXTURE.begin();
                             Renderer2D.TEXTURE.texQuad(-size / 2.0, -size / 2.0, size, size, 0.0, u1, 0.0, u2, 1.0, Color.WHITE);
-                            Renderer2D.TEXTURE.render(texture.getGlTextureView(), texture.getSampler());
+                            BepCompat.render2dTexture(texture);
                             NametagUtils.end();
                         }
                     }
@@ -770,7 +760,7 @@ public class Proximity extends Module {
             dout.writeInt(tick);
             dout.close();
             return bout.toByteArray();
-        } catch (Exception var5) {
+        } catch (Exception ignored) {
             return null;
         }
     }
@@ -790,7 +780,7 @@ public class Proximity extends Module {
             } else {
                 return null;
             }
-        } catch (Exception var5) {
+        } catch (Exception ignored) {
             return null;
         }
     }

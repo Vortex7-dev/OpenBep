@@ -55,7 +55,7 @@ public abstract class EChestFarmerMixin {
     private boolean bephax$leaveSwapToBepMine(int slot, boolean swapBack, Operation<Boolean> original) {
         BepMine bepMine = bephax$delegate();
         if (bepMine == null) {
-            return (Boolean)original.call(new Object[]{slot, swapBack});
+            return (Boolean)original.call(slot, swapBack);
         } else {
             bepMine.setNoSilkTouchBlock(Blocks.ENDER_CHEST);
             return true;
@@ -76,12 +76,11 @@ public abstract class EChestFarmerMixin {
                 bephax$warnedNoBepMine = true;
                 ((EChestFarmer)(Object)this)
                     .warning(
-                        "EChest Farmer breaks through BepMine - enable BepMine in Packet mode with instant on for instant re-breaks. Falling back to Meteor's breaker for now.",
-                        new Object[0]
+                        "EChest Farmer breaks through BepMine - enable BepMine in Packet mode with instant on for instant re-breaks. Falling back to Meteor's breaker for now."
                     );
             }
 
-            return (Boolean)original.call(new Object[]{pos, swing});
+            return (Boolean)original.call(pos, swing);
         } else {
             bepMine.setFarmTarget(pos);
             bepMine.mineBlock(this, pos, BlockUtils.getDirection(pos));
@@ -137,7 +136,7 @@ public abstract class EChestFarmerMixin {
     private boolean bephax$noteReplacement(
         BlockPos pos, FindItemResult item, boolean rotate, int priority, boolean checkEntities, Operation<Boolean> original
     ) {
-        boolean placed = (Boolean)original.call(new Object[]{pos, item, rotate, priority, checkEntities});
+        boolean placed = (Boolean)original.call(pos, item, rotate, priority, checkEntities);
         BepMine bepMine = bephax$delegate();
         if (placed && bepMine != null) {
             bepMine.notePlaced(pos);

@@ -91,7 +91,7 @@ public class IrcClient implements Listener {
             if (this.webSocket != null) {
                 try {
                     this.webSocket.abort();
-                } catch (Exception var3) {
+                } catch (Exception ignored) {
                 }
             }
 
@@ -121,9 +121,9 @@ public class IrcClient implements Listener {
                         }
                     }
                 });
-            } catch (Exception var2) {
-                LOG.error("Error initiating IRC connection", var2);
-                this.handleConnectionError(var2.getMessage());
+            } catch (Exception connectError) {
+                LOG.error("Error initiating IRC connection", connectError);
+                this.handleConnectionError(connectError.getMessage());
             }
         }
     }
@@ -226,8 +226,8 @@ public class IrcClient implements Listener {
 
                         try {
                             this.processIrcMessage(line);
-                        } catch (Exception var14) {
-                            LOG.error("Error processing IRC message: {}", line, var14);
+                        } catch (Exception messageError) {
+                            LOG.error("Error processing IRC message: {}", line, messageError);
                         }
                     }
                 }
@@ -293,8 +293,8 @@ public class IrcClient implements Listener {
         LOG.debug("IRC < {}", raw);
         IrcParser.ParsedMessage parsed = IrcParser.parse(raw);
         if (parsed != null) {
-            String var3 = parsed.command;
-            switch (var3) {
+            String command = parsed.command;
+            switch (command) {
                 case "CAP":
                     this.handleCap(parsed);
                     break;
@@ -467,7 +467,7 @@ public class IrcClient implements Listener {
             long timestamp = serverTime > 0L ? serverTime : System.currentTimeMillis();
             boolean sentByMe = nick.equalsIgnoreCase(this.nickname);
             IrcMessage ircMsg = new IrcMessage(user, message, timestamp, sentByMe);
-            LOG.debug("IRC PRIVMSG from {}: {} (time={}, callback={})", new Object[]{nick, message, timestamp, this.onMessage != null});
+            LOG.debug("IRC PRIVMSG from {}: {} (time={}, callback={})", nick, message, timestamp, this.onMessage != null);
             if (this.onMessage != null) {
                 this.runOnMainThread(() -> {
                     LOG.debug("Delivering message to callback on main thread");

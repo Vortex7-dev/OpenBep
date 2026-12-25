@@ -54,14 +54,14 @@ public final class Lang {
     public static <T> T verbatim(Supplier<T> build) {
         verbatim++;
 
-        Object var1;
+        Object result;
         try {
-            var1 = build.get();
+            result = build.get();
         } finally {
             verbatim--;
         }
 
-        return (T)var1;
+        return (T)result;
     }
 
     public static String value(Object value) {
@@ -82,7 +82,7 @@ public final class Lang {
         if (t != template) {
             try {
                 return String.format(t, args);
-            } catch (IllegalFormatException var4) {
+            } catch (IllegalFormatException ignored) {
             }
         }
 
@@ -151,7 +151,7 @@ public final class Lang {
         String path = "/assets/bephax/i18n/" + code + ".json";
 
         try {
-            Map var5;
+            Map translations;
             try (InputStream in = Lang.class.getResourceAsStream(path)) {
                 if (in == null) {
                     Bep.LOG.warn("[Lang] {} not found", path);
@@ -164,12 +164,12 @@ public final class Lang {
                     return Map.of();
                 }
 
-                var5 = accept(raw);
+                translations = accept(raw);
             }
 
-            return var5;
-        } catch (Exception var8) {
-            Bep.LOG.error("[Lang] failed to load {}", path, var8);
+            return translations;
+        } catch (Exception loadError) {
+            Bep.LOG.error("[Lang] failed to load {}", path, loadError);
             return Map.of();
         }
     }

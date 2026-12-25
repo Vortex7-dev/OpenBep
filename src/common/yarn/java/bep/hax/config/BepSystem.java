@@ -258,8 +258,8 @@ public class BepSystem extends System<BepSystem> {
         } else {
             try {
                 return NbtIo.read(file.toPath());
-            } catch (CrashException | IOException var3) {
-                MeteorClient.LOG.error("BepHax settings migration could not read {}.", name, var3);
+            } catch (CrashException | IOException loadError) {
+                MeteorClient.LOG.error("BepHax settings migration could not read {}.", name, loadError);
                 return null;
             }
         }
