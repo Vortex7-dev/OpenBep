@@ -8,7 +8,7 @@ Not affiliated with the upstream project; please do not report issues with this 
 **This is absolutely vibecoded, but who cares bc Bephax is also vibecoded 😂**
 ## Feel free to make some pull requests in order to improve it, they are all welcome!!
 
-Version **1.6.1**, built for six Minecraft targets from one branch: **1.21.11**, **1.21.8**, **1.21.5**,
+Version **1.6.2**, built for six Minecraft targets from one branch: **1.21.11**, **1.21.8**, **1.21.5**,
 **1.21.4**, **26.2** and **26.3**. It registers **77 modules** (54 Bephax, 23 BepHunt; 76 on 1.21.4, 1.21.5
 and 1.21.8), **23 commands**, **10 HUD elements** and **165 mixin entries** on 1.21.11 (153 on 1.21.4 and
 1.21.5, 158 on 1.21.8), 148 on 26.2 and 149 on 26.3.
@@ -19,7 +19,7 @@ and 1.21.8), **23 commands**, **10 HUD elements** and **165 mixin entries** on 1
 ./gradlew buildAll          # every target, or :v1_21_8:build for one
 ```
 
-Each target writes its jar to `<module>/build/libs/`, e.g. `v1_21_8/build/libs/OpenBep-1.21.8-1.6.1.jar`.
+Each target writes its jar to `<module>/build/libs/`, e.g. `v1_21_8/build/libs/OpenBep-1.21.8-1.6.2.jar`.
 Copy the one matching your Minecraft version into `.minecraft/mods` and start the game with Fabric and Meteor Client.
 
 ## Requirements
