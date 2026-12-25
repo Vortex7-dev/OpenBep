@@ -25,7 +25,7 @@ public final class SpearCompat {
         return false;
     }
 
-    public static boolean chargedForSwap(ClientPlayerEntity player, ItemStack stack) {
+    public static boolean chargedForSwap(ClientPlayerEntity player, ItemStack stack, ItemStack held) {
         return false;
     }
 

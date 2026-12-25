@@ -48,26 +48,43 @@ public final class SpearCompat {
         return !player.isBelowMinimumAttackCharge(stack, 0);
     }
 
+    /** Ticks the server gives a STAB as grace on top of its attack ticker. */
+    private static final int SERVER_GRACE = 5;
+    /** Ticks the server ticker can trail the local one: the slot swap and its restore reset it after the stab. */
+    private static final int SERVER_LEAD = 3;
+
+    /** Attack-speed delay (ticks) of a stack in the main hand: base speed plus its main-hand modifiers. */
+    private static float attackDelay(ClientPlayerEntity player, ItemStack stack) {
+        double speed = stack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT)
+            .applyOperations(EntityAttributes.ATTACK_SPEED, player.getAttributeBaseValue(EntityAttributes.ATTACK_SPEED), EquipmentSlot.MAINHAND);
+        return speed <= 0.0 ? 0.0F : (float)(20.0 / speed);
+    }
+
     /**
-     * The charge the spear would have in hand once swapped in. The local attack-speed attribute belongs to
-     * the item being replaced, so the ticker is compared against the spear's own delay (base attack speed
-     * plus the spear's main-hand modifiers), with the same arithmetic the server gate does.
+     * The charge the spear would have in hand once swapped in, checked the way the server checks the STAB:
+     * against the spear's own delay and against the delay of the item the server still holds on the swap
+     * tick (its equipment attributes update in the player tick, after the slot packet), with its five tick
+     * grace and a margin for the ticker its swap and restore reset.
      */
-    public static boolean chargedForSwap(ClientPlayerEntity player, ItemStack stack) {
+    public static boolean chargedForSwap(ClientPlayerEntity player, ItemStack stack, ItemStack held) {
         float min = stack.getOrDefault(DataComponentTypes.MINIMUM_ATTACK_CHARGE, 0.0F);
         if (min <= 0.0F) {
             return true;
         }
 
-        double speed = stack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT)
-            .applyOperations(EntityAttributes.ATTACK_SPEED, player.getAttributeBaseValue(EntityAttributes.ATTACK_SPEED), EquipmentSlot.MAINHAND);
-        if (speed <= 0.0) {
+        float delay = attackDelay(player, stack);
+        float heldDelay = attackDelay(player, held);
+        if (delay <= 0.0F || heldDelay <= 0.0F) {
             return false;
         }
 
-        float delay = (float)(20.0 / speed);
         int ticks = ((VanillaCrystalAttack.LocalAttackState)player).bephax$getAttackTicks();
-        return ticks / delay >= min;
+        if (ticks / delay < min) {
+            return false;
+        }
+
+        int serverTicks = Math.max(0, ticks - SERVER_LEAD);
+        return (float)(serverTicks + SERVER_GRACE) / heldDelay >= min;
     }
 
     /**

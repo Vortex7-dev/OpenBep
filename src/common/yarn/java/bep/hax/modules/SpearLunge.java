@@ -187,7 +187,7 @@ public class SpearLunge extends Module {
 
         if (this.swap.get()) {
             int spear = this.lungeSpearSlot();
-            return spear >= 0 && spear != slot && SpearCompat.chargedForSwap(player, player.getInventory().getStack(spear));
+            return spear >= 0 && spear != slot && SpearCompat.chargedForSwap(player, player.getInventory().getStack(spear), current);
         }
 
         // No swap: the local hand must hold the charged Lunge spear. When the server's hand still holds
@@ -228,7 +228,7 @@ public class SpearLunge extends Module {
             }
 
             ItemStack stack = player.getInventory().getStack(spear);
-            if (!SpearCompat.chargedForSwap(player, stack)) {
+            if (!SpearCompat.chargedForSwap(player, stack, current)) {
                 return false;
             }
 
@@ -253,7 +253,7 @@ public class SpearLunge extends Module {
     private boolean handReady(ClientPlayerEntity player, ItemStack spear) {
         return SpearCompat.lungeLevel(player.getMainHandStack()) > 0
             ? SpearCompat.ready(player, spear)
-            : SpearCompat.chargedForSwap(player, spear);
+            : SpearCompat.chargedForSwap(player, spear, player.getMainHandStack());
     }
 
     private boolean claimLook() {
