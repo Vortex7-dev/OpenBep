@@ -87,11 +87,11 @@ public class YawLock extends Module {
             }
 
             float yawToSet = this.lockedYaw;
-            if ((Boolean)this.bypass2b2t.get()) {
+            if (this.bypass2b2t.get()) {
                 this.tickCounter++;
-                if (this.tickCounter >= (Integer)this.jitterInterval.get()) {
+                if (this.tickCounter >= this.jitterInterval.get()) {
                     this.tickCounter = 0;
-                    this.jitter = (float)((Math.random() * 2.0 - 1.0) * (Double)this.jitterAmount.get());
+                    this.jitter = (float)((Math.random() * 2.0 - 1.0) * this.jitterAmount.get());
                 }
 
                 yawToSet = this.lockedYaw + this.jitter;

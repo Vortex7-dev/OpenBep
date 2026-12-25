@@ -72,9 +72,8 @@ public final class EmoteEngine {
         EmoteInstance instance = this.active.get(player);
         if (instance == null) {
             return null;
-        } else {
-            EmotePose pose = instance.sample(partialTick);
-            return pose.weight() <= 0.0F ? null : pose;
         }
+        EmotePose pose = instance.sample(partialTick);
+        return pose.weight() <= 0.0F ? null : pose;
     }
 }

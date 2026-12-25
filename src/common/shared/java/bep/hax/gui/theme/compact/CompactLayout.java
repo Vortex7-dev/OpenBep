@@ -52,14 +52,13 @@ public final class CompactLayout {
     public static boolean toggle(List<String> open, String key, boolean singleOpen) {
         if (open.remove(key)) {
             return false;
-        } else {
-            if (singleOpen) {
-                open.clear();
-            }
-
-            open.add(key);
-            return true;
         }
+        if (singleOpen) {
+            open.clear();
+        }
+
+        open.add(key);
+        return true;
     }
 
     public static final class Result {

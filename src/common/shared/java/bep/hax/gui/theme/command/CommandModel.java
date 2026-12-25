@@ -78,9 +78,8 @@ public final class CommandModel {
             this.selected = index;
             this.follow();
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public void scroll(int rows) {
@@ -162,13 +161,12 @@ public final class CommandModel {
     public static boolean holdsModules(String clipboard) {
         if (clipboard == null) {
             return false;
-        } else {
-            try {
-                byte[] data = Base64.getDecoder().decode(clipboard.trim());
-                return data.length > 2 && data[0] == 31 && (data[1] & 255) == 139;
-            } catch (IllegalArgumentException ignored) {
-                return false;
-            }
+        }
+        try {
+            byte[] data = Base64.getDecoder().decode(clipboard.trim());
+            return data.length > 2 && data[0] == 31 && (data[1] & 255) == 139;
+        } catch (IllegalArgumentException ignored) {
+            return false;
         }
     }
 

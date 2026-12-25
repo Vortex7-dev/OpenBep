@@ -52,11 +52,11 @@ public class ChestTrackerDataManager {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null) {
             return "unknown";
-        } else if (mc.getCurrentServerEntry() != null) {
-            return mc.getCurrentServerEntry().address;
-        } else {
-            return mc.isInSingleplayer() && mc.getServer() != null ? "singleplayer_" + mc.getServer().getSaveProperties().getLevelName() : "unknown";
         }
+        if (mc.getCurrentServerEntry() != null) {
+            return mc.getCurrentServerEntry().address;
+        }
+        return mc.isInSingleplayer() && mc.getServer() != null ? "singleplayer_" + mc.getServer().getSaveProperties().getLevelName() : "unknown";
     }
 
     public static synchronized void saveData() {

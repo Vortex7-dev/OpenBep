@@ -27,7 +27,7 @@ public abstract class BepModulesScreen extends TabScreen {
 
     public final void initWidgets() {
         this.build();
-        if ((Boolean)this.bepTheme.modulesHelpText.get()) {
+        if (this.bepTheme.modulesHelpText.get()) {
             BepModulesScreen.WCorner corner = (BepModulesScreen.WCorner)this.add(new BepModulesScreen.WCorner(false)).bottom().widget();
             WVerticalList lines = (WVerticalList)corner.add(this.theme.verticalList()).widget();
             lines.add(this.theme.label("Left click - Toggle module"));
@@ -51,10 +51,9 @@ public abstract class BepModulesScreen extends TabScreen {
     public double helpHeight() {
         if (this.help == null) {
             return 0.0;
-        } else {
-            this.help.calculateSize();
-            return this.help.height;
         }
+        this.help.calculateSize();
+        return this.help.height;
     }
 
     public double bottomReserve() {
@@ -85,16 +84,18 @@ public abstract class BepModulesScreen extends TabScreen {
     public boolean keyPressed(@NonNull KeyEvent value) {
         if (this.locked) {
             return false;
-        } else if (this.keyEcho.pressed(value.key())) {
+        }
+        if (this.keyEcho.pressed(value.key())) {
             return true;
-        } else if (this.onKey(value.key(), value.modifiers(), false)) {
+        }
+        if (this.onKey(value.key(), value.modifiers(), false)) {
             return true;
-        } else if (BepPlatform.ctrlOnly(value.modifiers()) && value.key() == 70) {
+        }
+        if (BepPlatform.ctrlOnly(value.modifiers()) && value.key() == 70) {
             this.focusSearch();
             return true;
-        } else {
-            return super.keyPressed(value);
         }
+        return super.keyPressed(value);
     }
 
     public void keyRepeated(KeyEvent value) {

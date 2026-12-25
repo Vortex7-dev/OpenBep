@@ -211,9 +211,8 @@ public class InventoryManager {
             this.serverSlot = barSlot;
             this.lastSentSlot = barSlot;
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     @EventHandler
@@ -232,32 +231,33 @@ public class InventoryManager {
     public boolean setSlotForced(int barSlot) {
         if (MeteorClient.mc.getConnection() == null || !Inventory.isHotbarSlot(barSlot)) {
             return false;
-        } else if (this.serverSlot == barSlot) {
+        }
+        if (this.serverSlot == barSlot) {
             return true;
-        } else if (this.sendingPacket) {
+        }
+        if (this.sendingPacket) {
             return false;
-        } else {
-            ClientPacketListener connection = MeteorClient.mc.getConnection();
-            this.sendingPacket = true;
+        }
+        ClientPacketListener connection = MeteorClient.mc.getConnection();
+        this.sendingPacket = true;
 
-            boolean bounce;
-            try {
-                if (this.lastSentSlot == barSlot) {
-                    int bounceSlotValue = bounceSlot(barSlot, this.serverSlot);
-                    connection.send(new ServerboundSetCarriedItemPacket(bounceSlotValue));
-                    if (MeteorClient.mc.getConnection() != connection || this.lastSentSlot != bounceSlotValue) {
-                        return false;
-                    }
+        boolean bounce;
+        try {
+            if (this.lastSentSlot == barSlot) {
+                int bounceSlotValue = bounceSlot(barSlot, this.serverSlot);
+                connection.send(new ServerboundSetCarriedItemPacket(bounceSlotValue));
+                if (MeteorClient.mc.getConnection() != connection || this.lastSentSlot != bounceSlotValue) {
+                    return false;
                 }
-
-                connection.send(new ServerboundSetCarriedItemPacket(barSlot));
-                bounce = MeteorClient.mc.getConnection() == connection && this.serverSlot == barSlot;
-            } finally {
-                this.sendingPacket = false;
             }
 
-            return bounce;
+            connection.send(new ServerboundSetCarriedItemPacket(barSlot));
+            bounce = MeteorClient.mc.getConnection() == connection && this.serverSlot == barSlot;
+        } finally {
+            this.sendingPacket = false;
         }
+
+        return bounce;
     }
 
     static int bounceSlot(int barSlot, int serverSlot) {
@@ -315,9 +315,8 @@ public class InventoryManager {
             }
 
             return sent;
-        } else {
-            return false;
         }
+        return false;
     }
 
     /** True while a click on this slot is still waiting for the server's answer. */
@@ -400,10 +399,9 @@ public class InventoryManager {
     public boolean isEating() {
         if (this.isEating) {
             return true;
-        } else {
-            LocalPlayer player = MeteorClient.mc.player;
-            return player != null && player.isUsingItem() && player.getUseItem().get(DataComponents.FOOD) != null;
         }
+        LocalPlayer player = MeteorClient.mc.player;
+        return player != null && player.isUsingItem() && player.getUseItem().get(DataComponents.FOOD) != null;
     }
 
     static final class ActionWindow {

@@ -21,12 +21,11 @@ public final class GrimShulkerState {
     public synchronized boolean context(Object currentPlayer, Object currentWorld) {
         if (this.player == currentPlayer && this.world == currentWorld) {
             return false;
-        } else {
-            this.reset();
-            this.player = currentPlayer;
-            this.world = currentWorld;
-            return true;
         }
+        this.reset();
+        this.player = currentPlayer;
+        this.world = currentWorld;
+        return true;
     }
 
     public synchronized void observe(Object currentPlayer, Object currentWorld, BlockPos position, boolean closing) {
@@ -43,20 +42,19 @@ public final class GrimShulkerState {
     public synchronized boolean drain() {
         if (this.overflow) {
             return false;
-        } else {
-            while (!this.pending.isEmpty()) {
-                GrimShulkerState.Observation observation = this.pending.removeFirst();
-                if (!this.boxes.containsKey(observation.position) && this.boxes.size() >= 512) {
-                    this.overflow = true;
-                    this.pending.clear();
-                    return false;
-                }
-
-                this.boxes.put(observation.position, observation.closing ? 0 : -1);
+        }
+        while (!this.pending.isEmpty()) {
+            GrimShulkerState.Observation observation = this.pending.removeFirst();
+            if (!this.boxes.containsKey(observation.position) && this.boxes.size() >= 512) {
+                this.overflow = true;
+                this.pending.clear();
+                return false;
             }
 
-            return true;
+            this.boxes.put(observation.position, observation.closing ? 0 : -1);
         }
+
+        return true;
     }
 
     public synchronized Set<BlockPos> positions() {

@@ -162,8 +162,8 @@ public class Stripper extends Module {
                         if (recovered != this.state) {
                             this.cancelMining();
                             this.state = recovered;
-                            this.rotationTimer = (Integer)this.rotationTime.get();
-                            this.tickTimer = recovered == Stripper.State.WAIT_BEFORE_NEXT ? (Integer)this.breakDelay.get() : 0;
+                            this.rotationTimer = this.rotationTime.get();
+                            this.tickTimer = recovered == Stripper.State.WAIT_BEFORE_NEXT ? this.breakDelay.get() : 0;
                             if (recovered == Stripper.State.WAITING_FOR_FIRST_LOG) {
                                 this.targetPos = null;
                                 this.workingPos = null;
@@ -189,7 +189,7 @@ public class Stripper extends Module {
                                             this.firstLogDetected = true;
                                             this.info("Working position set");
                                             this.state = Stripper.State.ROTATING_TO_STRIP;
-                                            this.rotationTimer = (Integer)this.rotationTime.get();
+                                            this.rotationTimer = this.rotationTime.get();
                                             return;
                                         }
                                     }
@@ -254,10 +254,10 @@ public class Stripper extends Module {
                         case WAIT_AFTER_PLACE:
                             if (this.workingPos != null && LOGS.contains(this.mc.level.getBlockState(this.workingPos).getBlock())) {
                                 this.state = Stripper.State.ROTATING_TO_STRIP;
-                                this.rotationTimer = (Integer)this.rotationTime.get();
+                                this.rotationTimer = this.rotationTime.get();
                             } else {
                                 this.state = Stripper.State.ROTATING_TO_PLACE;
-                                this.rotationTimer = (Integer)this.rotationTime.get();
+                                this.rotationTimer = this.rotationTime.get();
                             }
                             break;
                         case ROTATING_TO_STRIP:
@@ -287,7 +287,7 @@ public class Stripper extends Module {
                                 return;
                             }
 
-                            int slot = (Integer)this.axeSlot.get() - 1;
+                            int slot = this.axeSlot.get() - 1;
                             ItemStack stack = this.mc.player.getInventory().getItem(slot);
                             if (stack.isEmpty() || !(stack.getItem() instanceof AxeItem)) {
                                 this.error("No axe in slot %s", this.axeSlot.get());
@@ -313,23 +313,23 @@ public class Stripper extends Module {
                             this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hitResultx);
                             this.mc.player.swing(InteractionHand.MAIN_HAND);
                             this.state = Stripper.State.WAIT_AFTER_STRIP;
-                            this.tickTimer = (Integer)this.stripDelay.get();
+                            this.tickTimer = this.stripDelay.get();
                             break;
                         case WAIT_AFTER_STRIP:
                             if (this.targetPos != null && STRIPPED_LOGS.contains(this.mc.level.getBlockState(this.targetPos).getBlock())) {
-                                if ((Boolean)this.autoMine.get()) {
+                                if (this.autoMine.get()) {
                                     this.state = Stripper.State.ROTATING_TO_BREAK;
-                                    this.rotationTimer = (Integer)this.rotationTime.get();
+                                    this.rotationTimer = this.rotationTime.get();
                                 } else {
                                     this.state = Stripper.State.WAIT_BEFORE_NEXT;
-                                    this.tickTimer = (Integer)this.breakDelay.get();
+                                    this.tickTimer = this.breakDelay.get();
                                 }
                             } else if (this.targetPos != null && LOGS.contains(this.mc.level.getBlockState(this.targetPos).getBlock())) {
                                 this.state = Stripper.State.ROTATING_TO_STRIP;
-                                this.rotationTimer = (Integer)this.rotationTime.get();
+                                this.rotationTimer = this.rotationTime.get();
                             } else {
                                 this.state = Stripper.State.WAIT_BEFORE_NEXT;
-                                this.tickTimer = (Integer)this.breakDelay.get();
+                                this.tickTimer = this.breakDelay.get();
                             }
                             break;
                         case ROTATING_TO_BREAK:
@@ -373,7 +373,7 @@ public class Stripper extends Module {
                                 return;
                             }
 
-                            MiningInput.getInstance().mine(this, this.targetPos, (Integer)this.axeSlot.get() - 1);
+                            MiningInput.getInstance().mine(this, this.targetPos, this.axeSlot.get() - 1);
                             if (this.mc.level.getBlockState(this.targetPos).canBeReplaced()) {
                                 this.state = Stripper.State.WAIT_AFTER_BREAK;
                                 this.tickTimer = 2;
@@ -390,7 +390,7 @@ public class Stripper extends Module {
                         case WAIT_BEFORE_NEXT:
                             if (this.findLogInInventory() != -1) {
                                 this.state = Stripper.State.ROTATING_TO_PLACE;
-                                this.rotationTimer = (Integer)this.rotationTime.get();
+                                this.rotationTimer = this.rotationTime.get();
                             } else {
                                 this.info("No more logs in inventory");
                                 this.toggle();
@@ -441,7 +441,7 @@ public class Stripper extends Module {
     private void finishBreak() {
         this.cancelMining();
         this.state = Stripper.State.WAIT_BEFORE_NEXT;
-        this.tickTimer = (Integer)this.breakDelay.get();
+        this.tickTimer = this.breakDelay.get();
     }
 
     private boolean aimedAt(Vec3 point, BlockPos pos) {

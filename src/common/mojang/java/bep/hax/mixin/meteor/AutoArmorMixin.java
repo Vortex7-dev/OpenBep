@@ -149,7 +149,7 @@ public abstract class AutoArmorMixin extends Module {
                                 }
                             } else if (Utils.hasEnchantment(equipped, Enchantments.MENDING)) {
                                 double durabilityPercent = this.bephax$getDurabilityPercent(equipped);
-                                if (durabilityPercent >= (Double)this.bephax$durabilityThreshold.get()) {
+                                if (durabilityPercent >= this.bephax$durabilityThreshold.get()) {
                                     int bestSlot = this.bephax$findLowestDurabilitySlot(slot);
                                     if (bestSlot != -1) {
                                         ItemStack candidate = this.mc.player.getInventory().getItem(bestSlot);
@@ -174,57 +174,53 @@ public abstract class AutoArmorMixin extends Module {
             int maxDamage = stack.getMaxDamage();
             if (maxDamage == 0) {
                 return 100.0;
-            } else {
-                int currentDamage = stack.getDamageValue();
-                return (double)(maxDamage - currentDamage) / maxDamage * 100.0;
             }
-        } else {
-            return 100.0;
+            int currentDamage = stack.getDamageValue();
+            return (double)(maxDamage - currentDamage) / maxDamage * 100.0;
         }
+        return 100.0;
     }
 
     @Unique
     private int bephax$findLowestDurabilitySlot(EquipmentSlot targetSlot) {
         if (this.mc.player == null) {
             return -1;
-        } else {
-            int bestSlot = -1;
-            double lowestDurability = 100.0;
-            int targetSlotId = targetSlot.getIndex();
-            int pair = ChestSwapGlide.reservedPairSlot();
+        }
+        int bestSlot = -1;
+        double lowestDurability = 100.0;
+        int targetSlotId = targetSlot.getIndex();
+        int pair = ChestSwapGlide.reservedPairSlot();
 
-            for (int i = 0; i < 36; i++) {
-                ItemStack stack = this.mc.player.getInventory().getItem(i);
-                if (!stack.isEmpty() && i != pair) {
-                    int itemSlotId = this.bephax$getItemSlotId(stack);
-                    if (itemSlotId == targetSlotId && Utils.hasEnchantment(stack, Enchantments.MENDING) && stack.getDamageValue() != 0) {
-                        double durability = this.bephax$getDurabilityPercent(stack);
-                        if (durability < lowestDurability) {
-                            lowestDurability = durability;
-                            bestSlot = i;
-                        }
+        for (int i = 0; i < 36; i++) {
+            ItemStack stack = this.mc.player.getInventory().getItem(i);
+            if (!stack.isEmpty() && i != pair) {
+                int itemSlotId = this.bephax$getItemSlotId(stack);
+                if (itemSlotId == targetSlotId && Utils.hasEnchantment(stack, Enchantments.MENDING) && stack.getDamageValue() != 0) {
+                    double durability = this.bephax$getDurabilityPercent(stack);
+                    if (durability < lowestDurability) {
+                        lowestDurability = durability;
+                        bestSlot = i;
                     }
                 }
             }
-
-            return bestSlot;
         }
+
+        return bestSlot;
     }
 
     @Unique
     private int bephax$getItemSlotId(ItemStack stack) {
         if (stack.has(DataComponents.GLIDER)) {
             return 2;
-        } else {
-            if (stack.has(DataComponents.EQUIPPABLE)) {
-                EquipmentSlot slot = ((Equippable)stack.get(DataComponents.EQUIPPABLE)).slot();
-                if (slot.getType() == Type.HUMANOID_ARMOR) {
-                    return slot.getIndex();
-                }
-            }
-
-            return -1;
         }
+        if (stack.has(DataComponents.EQUIPPABLE)) {
+            EquipmentSlot slot = ((Equippable)stack.get(DataComponents.EQUIPPABLE)).slot();
+            if (slot.getType() == Type.HUMANOID_ARMOR) {
+                return slot.getIndex();
+            }
+        }
+
+        return -1;
     }
 
     @Unique
@@ -238,12 +234,12 @@ public abstract class AutoArmorMixin extends Module {
         };
         if (armorIndex != -1) {
             if (inventorySlot == this.bephax$lastSwappedSlot) {
-                this.bephax$cooldownTicks = Math.max((Integer)this.bephax$swapCooldown.get() * 2, 40);
+                this.bephax$cooldownTicks = Math.max(this.bephax$swapCooldown.get() * 2, 40);
                 this.bephax$lastSwappedSlot = -1;
             } else if (DeepSwapManager.getInstance().reserveInventoryClick(false)) {
                 InvUtils.move().from(inventorySlot).toArmor(armorIndex);
                 this.bephax$lastSwappedSlot = inventorySlot;
-                this.bephax$cooldownTicks = (Integer)this.bephax$swapCooldown.get();
+                this.bephax$cooldownTicks = this.bephax$swapCooldown.get();
             }
         }
     }

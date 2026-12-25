@@ -61,7 +61,7 @@ public class WheelPicker extends Module {
                                 .name("remember-page"))
                             .description("Open the wheel on the page you used last instead of the first page."))
                         .defaultValue(false))
-                    .visible(() -> (Integer)this.pages.get() > 1))
+                    .visible(() -> this.pages.get() > 1))
                 .build()
         );
     private final Setting<Boolean> clickToRun = this.sgGeneral
@@ -270,7 +270,7 @@ public class WheelPicker extends Module {
     public static void onWheelClick(int button) {
         if (wheelActive && button == 0) {
             WheelPicker wheel = (WheelPicker)Modules.get().get(WheelPicker.class);
-            if (wheel != null && (Boolean)wheel.clickToRun.get() && wheel.selectedSlot >= 0) {
+            if (wheel != null && wheel.clickToRun.get() && wheel.selectedSlot >= 0) {
                 wheel.pendingActions.add(wheel.pageConfigs[wheel.page].slots[wheel.selectedSlot]);
                 wheel.ranPage = wheel.page;
                 wheel.ranSlot = wheel.selectedSlot;
@@ -338,7 +338,7 @@ public class WheelPicker extends Module {
                     this.selectedSlot = -1;
                     this.ranSlot = -1;
                     this.scrollRemainder = 0.0;
-                    if (!(Boolean)this.rememberPage.get() || this.page >= this.pageCount()) {
+                    if (!this.rememberPage.get() || this.page >= this.pageCount()) {
                         this.setPage(0);
                     }
 
@@ -381,11 +381,11 @@ public class WheelPicker extends Module {
     }
 
     private int pageCount() {
-        return (Integer)this.pages.get();
+        return this.pages.get();
     }
 
     private int slotCount() {
-        return (Integer)this.pageConfigs[this.page].slotCount.get();
+        return this.pageConfigs[this.page].slotCount.get();
     }
 
     private void setPage(int newPage) {
@@ -415,7 +415,7 @@ public class WheelPicker extends Module {
         this.lastRawX = rawX;
         this.lastRawY = rawY;
         double distance = Math.sqrt(this.cursorX * this.cursorX + this.cursorY * this.cursorY);
-        double radius = ((Integer)this.wheelRadius.get()).intValue() * this.fitScale();
+        double radius = (this.wheelRadius.get()).intValue() * this.fitScale();
         if (distance > radius) {
             this.cursorX = this.cursorX / distance * radius;
             this.cursorY = this.cursorY / distance * radius;
@@ -430,16 +430,16 @@ public class WheelPicker extends Module {
     private float fitScale() {
         int width = this.mc.getWindow().getGuiScaledWidth();
         int height = this.mc.getWindow().getGuiScaledHeight();
-        int centerX = width / 2 + (Integer)this.wheelX.get();
-        int centerY = height / 2 + (Integer)this.wheelY.get();
+        int centerX = width / 2 + this.wheelX.get();
+        int centerY = height / 2 + this.wheelY.get();
         double line = 9.0F * this.infoScale() + 6.0F;
         double above = centerY - (this.showDetails.get() ? line : 0.0);
         double below = height - centerY - (this.pageCount() > 1 ? line + 24.0 : 0.0);
-        return WheelPicker.Layout.fit((Integer)this.wheelRadius.get(), Math.min(centerX, width - centerX), Math.min(above, below));
+        return WheelPicker.Layout.fit(this.wheelRadius.get(), Math.min(centerX, width - centerX), Math.min(above, below));
     }
 
     private float infoScale() {
-        return Math.max(1.0F, ((Double)this.textScale.get()).floatValue() / 2.0F);
+        return Math.max(1.0F, (this.textScale.get()).floatValue() / 2.0F);
     }
 
     private void executeSlotAction(WheelPicker.SlotConfig slot) {
@@ -509,7 +509,7 @@ public class WheelPicker extends Module {
                             return;
                         }
 
-                        if ((Boolean)this.spamProtection.get()) {
+                        if (this.spamProtection.get()) {
                             command = this.applyRandomPlaceholderOnly(command);
                         }
 
@@ -525,9 +525,9 @@ public class WheelPicker extends Module {
             if (restriction != null) {
                 this.warning("%s", Lang.tr(restriction));
             } else {
-                if ((Boolean)this.spamProtection.get()) {
+                if (this.spamProtection.get()) {
                     long currentTime = System.currentTimeMillis();
-                    if (currentTime - this.lastMessageTime < ((Integer)this.messageDelay.get()).intValue()) {
+                    if (currentTime - this.lastMessageTime < (this.messageDelay.get()).intValue()) {
                         this.warning("Message blocked by spam protection.");
                         return;
                     }
@@ -562,7 +562,7 @@ public class WheelPicker extends Module {
             text = text.replaceFirst("\\[RANDOM\\]", randomString);
         }
 
-        if ((Boolean)this.insertRandomBrackets.get()) {
+        if (this.insertRandomBrackets.get()) {
             StringBuilder result = new StringBuilder();
             int lastEnd = 0;
 
@@ -601,7 +601,7 @@ public class WheelPicker extends Module {
 
     @EventHandler
     private void onRender2D(Render2DEvent event) {
-        this.fade.update(wheelActive, (Double)this.fadeDuration.get(), (Boolean)this.fadeAnimation.get());
+        this.fade.update(wheelActive, this.fadeDuration.get(), this.fadeAnimation.get());
         if (wheelActive || this.fade.rendering()) {
             if (wheelActive) {
                 this.updateCursor();
@@ -610,17 +610,17 @@ public class WheelPicker extends Module {
             GuiGraphicsExtractor context = event.graphics;
             int scaledWidth = this.mc.getWindow().getGuiScaledWidth();
             int scaledHeight = this.mc.getWindow().getGuiScaledHeight();
-            int centerX = scaledWidth / 2 + (Integer)this.wheelX.get();
-            int centerY = scaledHeight / 2 + (Integer)this.wheelY.get();
+            int centerX = scaledWidth / 2 + this.wheelX.get();
+            int centerY = scaledHeight / 2 + this.wheelY.get();
             float fit = this.fitScale();
-            this.renderWheel(context, centerX, centerY, Math.round(((Integer)this.wheelRadius.get()).intValue() * fit), fit);
+            this.renderWheel(context, centerX, centerY, Math.round((this.wheelRadius.get()).intValue() * fit), fit);
         }
     }
 
     private void renderWheel(GuiGraphicsExtractor context, int centerX, int centerY, int radius, float fit) {
         this.updateModuleCache();
         WheelPicker.PageConfig config = this.pageConfigs[this.page];
-        int slotCount = (Integer)config.slotCount.get();
+        int slotCount = config.slotCount.get();
         int background = this.fade.apply(((SettingColor)this.backgroundColor.get()).getPacked());
         int border = this.fade.apply(-1879048192);
         WheelDraw.filledCircle(context, centerX, centerY, radius, background);
@@ -628,7 +628,7 @@ public class WheelPicker extends Module {
             this.drawWheelSection(context, centerX, centerY, radius, this.selectedSlot, slotCount);
         }
 
-        if ((Boolean)this.sliceDividers.get()) {
+        if (this.sliceDividers.get()) {
             for (int i = 0; i < slotCount; i++) {
                 double edgeAngle = Math.toRadians((i + 0.5) * 360.0 / slotCount - 90.0);
                 this.drawDivider(context, centerX, centerY, edgeAngle, 21, radius - 2 - 1, border);
@@ -658,7 +658,7 @@ public class WheelPicker extends Module {
             this.drawInfoLine(context, label, centerX, centerY + radius + 6, scale, color);
         }
 
-        if ((Boolean)this.showDetails.get() && this.selectedSlot >= 0 && this.selectedSlot < slotCount) {
+        if (this.showDetails.get() && this.selectedSlot >= 0 && this.selectedSlot < slotCount) {
             String detail = this.getSlotDetail(config.slots[this.selectedSlot]);
             if (!detail.isEmpty()) {
                 this.drawInfoLine(context, detail, centerX, centerY - radius - 6 - (int)(9.0F * scale), scale, color);
@@ -780,7 +780,7 @@ public class WheelPicker extends Module {
         if (currentTime - this.lastModuleCacheUpdate >= 100L) {
             this.lastModuleCacheUpdate = currentTime;
             WheelPicker.PageConfig config = this.pageConfigs[this.page];
-            int slotCount = (Integer)config.slotCount.get();
+            int slotCount = config.slotCount.get();
 
             for (int i = 0; i < slotCount; i++) {
                 config.slots[i].refreshCache();
@@ -798,11 +798,11 @@ public class WheelPicker extends Module {
         boolean isModuleActive = slot.majorityActive;
         ItemStack icon = slot.iconStack;
         String label = this.showText.get() ? this.getSlotLabel(slot) : "";
-        boolean hasIcon = (Boolean)this.showIcons.get() && icon != null;
+        boolean hasIcon = this.showIcons.get() && icon != null;
         boolean hasText = !label.isEmpty();
         if (hasIcon || hasText) {
-            float iconScaleValue = ((Double)this.iconScale.get()).floatValue() * scale;
-            float textScaleValue = ((Double)this.textScale.get()).floatValue() * scale;
+            float iconScaleValue = (this.iconScale.get()).floatValue() * scale;
+            float textScaleValue = (this.textScale.get()).floatValue() * scale;
             int spacing = 2;
             if (slotCount > 8) {
                 int rim = radius - 2;
@@ -864,44 +864,41 @@ public class WheelPicker extends Module {
         WheelPicker.MacroAction action = (WheelPicker.MacroAction)slot.action.get();
         if (action == WheelPicker.MacroAction.NONE) {
             return "";
-        } else {
-            String custom = (String)slot.customText.get();
-            if (!custom.isEmpty()) {
-                return custom;
-            } else {
-                switch (action) {
-                    case TOGGLE_MODULE:
-                        String moduleStr = (String)slot.moduleName.get();
-                        if (moduleStr.isEmpty()) {
-                            return "";
-                        } else {
-                            if (!slot.modules.isEmpty()) {
-                                int total = slot.modules.size();
-                                int active = slot.activeCount;
-                                String state = total > 1 ? " (" + active + "/" + total + ")" : (slot.majorityActive ? " \u2713" : "");
-                                String displayName;
-                                if (total > 1) {
-                                    displayName = Lang.f("%s modules", total);
-                                } else {
-                                    String firstModule = slot.modules.get(0).name;
-                                    displayName = firstModule.length() > 8 ? firstModule.substring(0, 8) : firstModule;
-                                }
-
-                                return displayName + state;
-                            }
-
-                            return moduleStr.length() > 10 ? moduleStr.substring(0, 8) + ".." : moduleStr;
-                        }
-                    case SEND_MESSAGE:
-                        String msg = (String)slot.message.get();
-                        return msg.isEmpty() ? "" : (msg.length() > 10 ? msg.substring(0, 8) + ".." : msg);
-                    case RUN_COMMAND:
-                        String cmd = (String)slot.command.get();
-                        return cmd.isEmpty() ? "" : "/" + (cmd.length() > 9 ? cmd.substring(0, 7) + ".." : cmd);
-                    default:
-                        return "";
+        }
+        String custom = (String)slot.customText.get();
+        if (!custom.isEmpty()) {
+            return custom;
+        }
+        switch (action) {
+            case TOGGLE_MODULE:
+                String moduleStr = (String)slot.moduleName.get();
+                if (moduleStr.isEmpty()) {
+                    return "";
                 }
-            }
+                if (!slot.modules.isEmpty()) {
+                    int total = slot.modules.size();
+                    int active = slot.activeCount;
+                    String state = total > 1 ? " (" + active + "/" + total + ")" : (slot.majorityActive ? " \u2713" : "");
+                    String displayName;
+                    if (total > 1) {
+                        displayName = Lang.f("%s modules", total);
+                    } else {
+                        String firstModule = slot.modules.get(0).name;
+                        displayName = firstModule.length() > 8 ? firstModule.substring(0, 8) : firstModule;
+                    }
+
+                    return displayName + state;
+                }
+
+                return moduleStr.length() > 10 ? moduleStr.substring(0, 8) + ".." : moduleStr;
+            case SEND_MESSAGE:
+                String msg = (String)slot.message.get();
+                return msg.isEmpty() ? "" : (msg.length() > 10 ? msg.substring(0, 8) + ".." : msg);
+            case RUN_COMMAND:
+                String cmd = (String)slot.command.get();
+                return cmd.isEmpty() ? "" : "/" + (cmd.length() > 9 ? cmd.substring(0, 7) + ".." : cmd);
+            default:
+                return "";
         }
     }
 
@@ -924,13 +921,12 @@ public class WheelPicker extends Module {
 
         if (detail.isEmpty()) {
             return "";
-        } else {
-            if (detail.length() > 48) {
-                detail = detail.substring(0, 46) + "..";
-            }
-
-            return Lang.tr(action.toString()) + ": " + detail;
         }
+        if (detail.length() > 48) {
+            detail = detail.substring(0, 46) + "..";
+        }
+
+        return Lang.tr(action.toString()) + ": " + detail;
     }
 
     static final class Layout {
@@ -945,16 +941,15 @@ public class WheelPicker extends Module {
         static int slotAt(double x, double y, int slots) {
             if (Math.sqrt(x * x + y * y) < 20.0) {
                 return -1;
-            } else {
-                double slice = 360.0 / slots;
-                double degrees = Math.toDegrees(Math.atan2(y, x));
-                if (degrees < 0.0) {
-                    degrees += 360.0;
-                }
-
-                degrees = (degrees + 90.0) % 360.0;
-                return (int)((degrees + slice / 2.0) / slice) % slots;
             }
+            double slice = 360.0 / slots;
+            double degrees = Math.toDegrees(Math.atan2(y, x));
+            if (degrees < 0.0) {
+                degrees += 360.0;
+            }
+
+            degrees = (degrees + 90.0) % 360.0;
+            return (int)((degrees + slice / 2.0) / slice) % slots;
         }
 
         static float density(int slots) {
@@ -964,41 +959,39 @@ public class WheelPicker extends Module {
         static double lineRoom(double x, double y, int slot, int slots, double innerRadius, double outerRadius) {
             if (Math.abs(y) >= outerRadius) {
                 return 0.0;
-            } else {
-                double reach = Math.sqrt(outerRadius * outerRadius - y * y);
-                double left = -reach;
-                double right = reach;
-                if (Math.abs(y) < innerRadius) {
-                    double hub = Math.sqrt(innerRadius * innerRadius - y * y);
-                    if (x >= 0.0) {
-                        left = Math.max(left, hub);
-                    } else {
-                        right = Math.min(reach, -hub);
-                    }
-                }
-
-                double mid = slot * 2 * Math.PI / slots - (Math.PI / 2);
-                double half = Math.PI / slots;
-                double off = Math.atan2(y, x) - mid;
-                if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > half + 1.0E-9) {
-                    return 0.0;
+            }
+            double reach = Math.sqrt(outerRadius * outerRadius - y * y);
+            double left = -reach;
+            double right = reach;
+            if (Math.abs(y) < innerRadius) {
+                double hub = Math.sqrt(innerRadius * innerRadius - y * y);
+                if (x >= 0.0) {
+                    left = Math.max(left, hub);
                 } else {
-                    for (int side = -1; side <= 1; side += 2) {
-                        double edge = mid + side * half;
-                        double sin = Math.sin(edge);
-                        if (!(Math.abs(sin) < 1.0E-9) && !(y / sin <= 0.0)) {
-                            double edgeX = y / sin * Math.cos(edge);
-                            if (edgeX < x) {
-                                left = Math.max(left, edgeX);
-                            } else {
-                                right = Math.min(right, edgeX);
-                            }
-                        }
-                    }
-
-                    return Math.max(0.0, 2.0 * Math.min(x - left, right - x));
+                    right = Math.min(reach, -hub);
                 }
             }
+
+            double mid = slot * 2 * Math.PI / slots - (Math.PI / 2);
+            double half = Math.PI / slots;
+            double off = Math.atan2(y, x) - mid;
+            if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > half + 1.0E-9) {
+                return 0.0;
+            }
+            for (int side = -1; side <= 1; side += 2) {
+                double edge = mid + side * half;
+                double sin = Math.sin(edge);
+                if (!(Math.abs(sin) < 1.0E-9) && !(y / sin <= 0.0)) {
+                    double edgeX = y / sin * Math.cos(edge);
+                    if (edgeX < x) {
+                        left = Math.max(left, edgeX);
+                    } else {
+                        right = Math.min(right, edgeX);
+                    }
+                }
+            }
+
+            return Math.max(0.0, 2.0 * Math.min(x - left, right - x));
         }
 
         static float shrinkToRoom(float scale, int width, double room) {
@@ -1087,7 +1080,7 @@ public class WheelPicker extends Module {
                                     .name("page-name"))
                                 .description("Name shown with the page number under the wheel (leave empty for none)."))
                             .defaultValue(""))
-                        .visible(() -> page < (Integer)WheelPicker.this.pages.get() && (Integer)WheelPicker.this.pages.get() > 1))
+                        .visible(() -> page < WheelPicker.this.pages.get() && WheelPicker.this.pages.get() > 1))
                     .build()
             );
             this.slotCount = group.add(
@@ -1098,14 +1091,14 @@ public class WheelPicker extends Module {
                         .min(2)
                         .max(12)
                         .sliderRange(2, 12)
-                        .visible(() -> page < (Integer)WheelPicker.this.pages.get()))
+                        .visible(() -> page < WheelPicker.this.pages.get()))
                     .build()
             );
 
             for (int i = 0; i < 12; i++) {
                 int index = i;
                 this.slots[i] = WheelPicker.this.new SlotConfig(
-                    group, index, () -> page < (Integer)WheelPicker.this.pages.get() && index < (Integer)this.slotCount.get()
+                    group, index, () -> page < WheelPicker.this.pages.get() && index < this.slotCount.get()
                 );
             }
         }

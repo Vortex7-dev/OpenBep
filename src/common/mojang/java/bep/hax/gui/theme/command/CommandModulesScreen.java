@@ -90,31 +90,29 @@ public class CommandModulesScreen extends BepModulesScreen {
             boolean enter = key == 257 || key == 335;
             if (!enter && key != 258) {
                 return false;
-            } else {
-                Module module = this.slab.list.selectedModule();
-                if (repeat || module == null) {
-                    return true;
-                } else if (this.slab.list.reveal()) {
-                    return true;
-                } else {
-                    this.used(module);
-                    if (enter) {
-                        module.toggle();
-                        this.slab.list.pulse();
-                        if ((Boolean)this.command.closeOnEnter.get()) {
-                            this.onClose();
-                        }
-                    } else {
-                        BepPlatform.open(this.theme.moduleScreen(module));
-                    }
-
-                    return true;
-                }
             }
-        } else {
-            this.slab.list.advance(key == 264 ? 1 : -1);
+            Module module = this.slab.list.selectedModule();
+            if (repeat || module == null) {
+                return true;
+            }
+            if (this.slab.list.reveal()) {
+                return true;
+            }
+            this.used(module);
+            if (enter) {
+                module.toggle();
+                this.slab.list.pulse();
+                if (this.command.closeOnEnter.get()) {
+                    this.onClose();
+                }
+            } else {
+                BepPlatform.open(this.theme.moduleScreen(module));
+            }
+
             return true;
         }
+        this.slab.list.advance(key == 264 ? 1 : -1);
+        return true;
     }
 
     void used(Module module) {
@@ -248,7 +246,7 @@ public class CommandModulesScreen extends BepModulesScreen {
             this.order = new int[count];
         }
 
-        boolean useAliases = (Boolean)Config.get().moduleAliases.get();
+        boolean useAliases = Config.get().moduleAliases.get();
 
         for (int i = 0; i < count; i++) {
             Module module = pool.get(i);
@@ -287,7 +285,7 @@ public class CommandModulesScreen extends BepModulesScreen {
         }
 
         Set<Module> inPool = new HashSet<>(pool);
-        int cap = (Integer)Config.get().moduleSearchCount.get();
+        int cap = Config.get().moduleSearchCount.get();
         int settings = 0;
 
         for (Module module : Modules.get().searchSettingTitles(query)) {

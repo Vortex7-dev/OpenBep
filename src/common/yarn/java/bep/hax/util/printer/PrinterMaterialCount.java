@@ -139,7 +139,7 @@ public final class PrinterMaterialCount {
             BlockPos at = MeteorClient.mc.player.getBlockPos();
             int px = at.getX() >> 4;
             int pz = at.getZ() >> 4;
-            int radius = (Integer)MeteorClient.mc.options.getViewDistance().getValue() + 1;
+            int radius = MeteorClient.mc.options.getViewDistance().getValue() + 1;
             List<PrinterMaterialCount.Column> columns = columns(regions, world.getBottomY(), world.getTopYInclusive(), px, pz, radius);
             int outside = columnsOutside(regions, world.getBottomY(), world.getTopYInclusive(), px, pz, radius);
             if (columns.isEmpty() && outside == 0) {

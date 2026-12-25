@@ -76,66 +76,63 @@ public final class ChestNavigator {
             if (this.openHit(canonical) != null) {
                 this.stop();
                 return ChestNavigator.Status.ARRIVED;
-            } else {
-                IBaritone b = baritone();
-                if (b == null) {
-                    this.failure = "Baritone is unavailable";
-                    return ChestNavigator.Status.UNREACHABLE;
-                } else {
-                    this.sinceIssue++;
-                    boolean precise = regionLoaded(canonical);
-                    boolean phaseChanged = this.issued != null && precise != this.issuedPrecise;
-                    boolean idle = this.issued != null
-                        && !phaseChanged
-                        && this.sinceIssue > 20
-                        && !b.getPathingBehavior().isPathing()
-                        && !b.getCustomGoalProcess().isActive();
-                    if (this.issued == null || phaseChanged || idle) {
-                        if (phaseChanged) {
-                            this.attempts = 0;
-                        }
+            }
+            IBaritone b = baritone();
+            if (b == null) {
+                this.failure = "Baritone is unavailable";
+                return ChestNavigator.Status.UNREACHABLE;
+            }
+            this.sinceIssue++;
+            boolean precise = regionLoaded(canonical);
+            boolean phaseChanged = this.issued != null && precise != this.issuedPrecise;
+            boolean idle = this.issued != null
+                && !phaseChanged
+                && this.sinceIssue > 20
+                && !b.getPathingBehavior().isPathing()
+                && !b.getCustomGoalProcess().isActive();
+            if (this.issued == null || phaseChanged || idle) {
+                if (phaseChanged) {
+                    this.attempts = 0;
+                }
 
-                        if (idle) {
-                            BlockPos feet = MeteorClient.mc.player.getBlockPos();
-                            if (this.issuedPrecise && this.issued.isInGoal(feet.getX(), feet.getY(), feet.getZ())) {
-                                this.failure = "reached it but there's no clear click from the only spots near it";
-                                return ChestNavigator.Status.UNREACHABLE;
-                            }
-
-                            if (++this.attempts > 3) {
-                                this.failure = "Baritone couldn't find a way there";
-                                return ChestNavigator.Status.UNREACHABLE;
-                            }
-                        }
-
-                        Goal goal = (Goal)(precise ? this.preciseGoal(canonical) : new GoalNear(canonical, 3));
-                        if (goal == null) {
-                            this.failure = "nowhere to stand within reach of it";
-                            return ChestNavigator.Status.UNREACHABLE;
-                        }
-
-                        this.issued = goal;
-                        this.issuedPrecise = precise;
-                        this.sinceIssue = 0;
-                        b.getCustomGoalProcess().setGoalAndPath(goal);
-                    }
-
-                    double dist = BepCompat.pos(MeteorClient.mc.player).distanceTo(Vec3d.ofCenter(canonical));
-                    if (dist < this.bestDist - 0.5) {
-                        this.bestDist = dist;
-                        this.stallTicks = 0;
-                    } else if (++this.stallTicks > 400) {
-                        this.failure = "stopped making progress towards it";
+                if (idle) {
+                    BlockPos feet = MeteorClient.mc.player.getBlockPos();
+                    if (this.issuedPrecise && this.issued.isInGoal(feet.getX(), feet.getY(), feet.getZ())) {
+                        this.failure = "reached it but there's no clear click from the only spots near it";
                         return ChestNavigator.Status.UNREACHABLE;
                     }
 
-                    return ChestNavigator.Status.TRAVELLING;
+                    if (++this.attempts > 3) {
+                        this.failure = "Baritone couldn't find a way there";
+                        return ChestNavigator.Status.UNREACHABLE;
+                    }
                 }
+
+                Goal goal = (Goal)(precise ? this.preciseGoal(canonical) : new GoalNear(canonical, 3));
+                if (goal == null) {
+                    this.failure = "nowhere to stand within reach of it";
+                    return ChestNavigator.Status.UNREACHABLE;
+                }
+
+                this.issued = goal;
+                this.issuedPrecise = precise;
+                this.sinceIssue = 0;
+                b.getCustomGoalProcess().setGoalAndPath(goal);
             }
-        } else {
-            this.failure = "not in a world";
-            return ChestNavigator.Status.UNREACHABLE;
+
+            double dist = BepCompat.pos(MeteorClient.mc.player).distanceTo(Vec3d.ofCenter(canonical));
+            if (dist < this.bestDist - 0.5) {
+                this.bestDist = dist;
+                this.stallTicks = 0;
+            } else if (++this.stallTicks > 400) {
+                this.failure = "stopped making progress towards it";
+                return ChestNavigator.Status.UNREACHABLE;
+            }
+
+            return ChestNavigator.Status.TRAVELLING;
         }
+        this.failure = "not in a world";
+        return ChestNavigator.Status.UNREACHABLE;
     }
 
     public void stop() {
@@ -171,9 +168,8 @@ public final class ChestNavigator {
             }
 
             return best;
-        } else {
-            return null;
         }
+        return null;
     }
 
     public void setSafePathing(boolean on) {
@@ -183,8 +179,8 @@ public final class ChestNavigator {
             try {
                 Settings s = BaritoneAPI.getSettings();
                 if (this.savedAllowBreak == null) {
-                    this.savedAllowBreak = (Boolean)s.allowBreak.value;
-                    this.savedAllowPlace = (Boolean)s.allowPlace.value;
+                    this.savedAllowBreak = s.allowBreak.value;
+                    this.savedAllowPlace = s.allowPlace.value;
                 }
 
                 s.allowBreak.value = false;
@@ -213,17 +209,17 @@ public final class ChestNavigator {
         List<BlockPos> spots = this.standSpots(canonical);
         if (spots.isEmpty()) {
             return null;
-        } else if (spots.size() == 1) {
-            return new GoalBlock(spots.get(0));
-        } else {
-            Goal[] goals = new Goal[spots.size()];
-
-            for (int i = 0; i < goals.length; i++) {
-                goals[i] = new GoalBlock(spots.get(i));
-            }
-
-            return new GoalComposite(goals);
         }
+        if (spots.size() == 1) {
+            return new GoalBlock(spots.get(0));
+        }
+        Goal[] goals = new Goal[spots.size()];
+
+        for (int i = 0; i < goals.length; i++) {
+            goals[i] = new GoalBlock(spots.get(i));
+        }
+
+        return new GoalComposite(goals);
     }
 
     private List<BlockPos> standSpots(BlockPos canonical) {
@@ -246,34 +242,32 @@ public final class ChestNavigator {
 
         if (candidates.isEmpty()) {
             return List.of();
-        } else {
-            Vec3d me = BepCompat.pos(MeteorClient.mc.player);
-            candidates.sort(Comparator.comparingDouble(px -> me.squaredDistanceTo(Vec3d.ofCenter(px))));
-            List<BlockPos> visible = new ArrayList<>();
-            int traced = 0;
+        }
+        Vec3d me = BepCompat.pos(MeteorClient.mc.player);
+        candidates.sort(Comparator.comparingDouble(px -> me.squaredDistanceTo(Vec3d.ofCenter(px))));
+        List<BlockPos> visible = new ArrayList<>();
+        int traced = 0;
 
-            for (BlockPos p : candidates) {
-                if (visible.size() >= 16 || traced >= 64) {
+        for (BlockPos p : candidates) {
+            if (visible.size() >= 16 || traced >= 64) {
+                break;
+            }
+
+            traced++;
+            Vec3d eye = eyeAt(p);
+
+            for (BlockPos half : halves) {
+                if (cubeDistance(eye, half) <= 3.8 && trace(eye, half) != null) {
+                    visible.add(p);
                     break;
                 }
-
-                traced++;
-                Vec3d eye = eyeAt(p);
-
-                for (BlockPos half : halves) {
-                    if (cubeDistance(eye, half) <= 3.8 && trace(eye, half) != null) {
-                        visible.add(p);
-                        break;
-                    }
-                }
-            }
-
-            if (!visible.isEmpty()) {
-                return visible;
-            } else {
-                return candidates.size() <= 16 ? candidates : candidates.subList(0, 16);
             }
         }
+
+        if (!visible.isEmpty()) {
+            return visible;
+        }
+        return candidates.size() <= 16 ? candidates : candidates.subList(0, 16);
     }
 
     private static List<BlockPos> halves(BlockPos canonical) {
@@ -315,13 +309,12 @@ public final class ChestNavigator {
         double len = dir.length();
         if (len < 1.0E-4) {
             return null;
-        } else {
-            Vec3d end = aim.add(dir.multiply(0.1 / len));
-            BlockHitResult hit = MeteorClient.mc
-                .world
-                .raycast(new RaycastContext(eye, end, ShapeType.OUTLINE, FluidHandling.NONE, MeteorClient.mc.player));
-            return hit.getType() == Type.BLOCK && hit.getBlockPos().equals(pos) ? hit : null;
         }
+        Vec3d end = aim.add(dir.multiply(0.1 / len));
+        BlockHitResult hit = MeteorClient.mc
+            .world
+            .raycast(new RaycastContext(eye, end, ShapeType.OUTLINE, FluidHandling.NONE, MeteorClient.mc.player));
+        return hit.getType() == Type.BLOCK && hit.getBlockPos().equals(pos) ? hit : null;
     }
 
     private static boolean regionLoaded(BlockPos pos) {

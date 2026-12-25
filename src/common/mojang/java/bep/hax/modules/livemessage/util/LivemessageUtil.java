@@ -162,10 +162,9 @@ public class LivemessageUtil {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getConnection() == null) {
             return false;
-        } else {
-            PlayerInfo entry = mc.getConnection().getPlayerInfo(uuid);
-            return entry != null;
         }
+        PlayerInfo entry = mc.getConnection().getPlayerInfo(uuid);
+        return entry != null;
     }
 
     public static class ChatSettings {

@@ -31,12 +31,14 @@ final class AutoRegearEquipmentExchange {
     AutoRegearEquipmentExchange.Result tick() {
         if (this.failure != null) {
             return AutoRegearEquipmentExchange.Result.FAILED;
-        } else if (MeteorClient.mc.player != this.player
+        }
+        if (MeteorClient.mc.player != this.player
             || MeteorClient.mc.level != this.level
             || !this.player.isAlive()
             || this.player.containerMenu != this.menu) {
             return this.fail("Player or inventory menu changed during the equipment exchange.");
-        } else if (this.sourceSlot >= 0 && !this.incoming.isEmpty()) {
+        }
+        if (this.sourceSlot >= 0 && !this.incoming.isEmpty()) {
             ItemStack chest = this.menu.getSlot(6).getItem();
             if (this.step < 2 && equipmentMatches(chest, this.outgoing)) {
                 this.outgoing = chest.copy();
@@ -55,15 +57,19 @@ final class AutoRegearEquipmentExchange {
                 this.outgoing
             )) {
                 return this.fail("Equipment slots or cursor changed during the exchange.");
-            } else if (this.delay > 0) {
+            }
+            if (this.delay > 0) {
                 this.delay--;
                 return AutoRegearEquipmentExchange.Result.WAITING;
-            } else if (this.step == 3) {
+            }
+            if (this.step == 3) {
                 return AutoRegearEquipmentExchange.Result.COMPLETE;
-            } else if (this.step == 2 && this.outgoing.isEmpty()) {
+            }
+            if (this.step == 2 && this.outgoing.isEmpty()) {
                 this.step = 3;
                 return AutoRegearEquipmentExchange.Result.WAITING;
-            } else if (!this.player.isUsingItem() && InventoryManager.getInstance().inventoryClickClean()) {
+            }
+            if (!this.player.isUsingItem() && InventoryManager.getInstance().inventoryClickClean()) {
                 if (this.step >= 2
                     || this.menu.getSlot(this.sourceSlot).mayPickup(this.player)
                         && this.menu.getSlot(6).mayPickup(this.player)
@@ -71,32 +77,27 @@ final class AutoRegearEquipmentExchange {
                         && (this.outgoing.isEmpty() || this.menu.getSlot(this.sourceSlot).mayPlace(this.outgoing))) {
                     if (!DeepSwapManager.getInstance().reserveInventoryClick(false)) {
                         return AutoRegearEquipmentExchange.Result.WAITING;
-                    } else {
-                        int slot = this.step == 1 ? 6 : this.sourceSlot;
-                        ItemStack beforeSlot = this.menu.getSlot(slot).getItem().copy();
-                        ItemStack beforeCursor = this.menu.getCarried().copy();
-                        if (!InventoryManager.getInstance().click(this.menu, slot, 0, ContainerInput.PICKUP)) {
-                            if (MeteorClient.mc.player == this.player && this.player.containerMenu == this.menu) {
-                                this.menu.getSlot(slot).setByPlayer(beforeSlot);
-                                this.menu.setCarried(beforeCursor);
-                            }
-
-                            return this.fail("Equipment click was not dispatched.");
-                        } else {
-                            this.step++;
-                            this.delay = Math.max(1, BepSettings.containerClickDelay());
-                            return AutoRegearEquipmentExchange.Result.WAITING;
-                        }
                     }
-                } else {
-                    return this.fail("Equipment cannot be exchanged in these slots.");
+                    int slot = this.step == 1 ? 6 : this.sourceSlot;
+                    ItemStack beforeSlot = this.menu.getSlot(slot).getItem().copy();
+                    ItemStack beforeCursor = this.menu.getCarried().copy();
+                    if (!InventoryManager.getInstance().click(this.menu, slot, 0, ContainerInput.PICKUP)) {
+                        if (MeteorClient.mc.player == this.player && this.player.containerMenu == this.menu) {
+                            this.menu.getSlot(slot).setByPlayer(beforeSlot);
+                            this.menu.setCarried(beforeCursor);
+                        }
+
+                        return this.fail("Equipment click was not dispatched.");
+                    }
+                    this.step++;
+                    this.delay = Math.max(1, BepSettings.containerClickDelay());
+                    return AutoRegearEquipmentExchange.Result.WAITING;
                 }
-            } else {
-                return AutoRegearEquipmentExchange.Result.WAITING;
+                return this.fail("Equipment cannot be exchanged in these slots.");
             }
-        } else {
-            return this.fail("Equipment source is unavailable.");
+            return AutoRegearEquipmentExchange.Result.WAITING;
         }
+        return this.fail("Equipment source is unavailable.");
     }
 
     String failure() {
@@ -111,11 +112,11 @@ final class AutoRegearEquipmentExchange {
     static int menuSlot(int inventorySlot) {
         if (inventorySlot >= 0 && inventorySlot < 9) {
             return inventorySlot + 36;
-        } else if (inventorySlot >= 9 && inventorySlot < 36) {
-            return inventorySlot;
-        } else {
-            return inventorySlot == 40 ? 45 : -1;
         }
+        if (inventorySlot >= 9 && inventorySlot < 36) {
+            return inventorySlot;
+        }
+        return inventorySlot == 40 ? 45 : -1;
     }
 
     static boolean equipmentMatches(ItemStack actual, ItemStack expected) {
@@ -123,9 +124,8 @@ final class AutoRegearEquipmentExchange {
             ItemStack copy = actual.copy();
             copy.setDamageValue(expected.getDamageValue());
             return ItemStack.matches(copy, expected);
-        } else {
-            return ItemStack.matches(actual, expected);
         }
+        return ItemStack.matches(actual, expected);
     }
 
     static boolean matches(int step, ItemStack source, ItemStack chest, ItemStack cursor, ItemStack incoming, ItemStack outgoing) {

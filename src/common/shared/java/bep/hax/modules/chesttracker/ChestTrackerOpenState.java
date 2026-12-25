@@ -11,18 +11,16 @@ final class ChestTrackerOpenState {
         if (!clean) {
             this.reset();
             return false;
-        } else {
-            return ++this.settledTicks >= 2;
         }
+        return ++this.settledTicks >= 2;
     }
 
     boolean aim(boolean cameraAndSentRayHit) {
         if (this.settledTicks >= 2 && cameraAndSentRayHit) {
             return this.aimedTicks++ >= 1;
-        } else {
-            this.aimedTicks = 0;
-            return false;
         }
+        this.aimedTicks = 0;
+        return false;
     }
 
     void reset() {

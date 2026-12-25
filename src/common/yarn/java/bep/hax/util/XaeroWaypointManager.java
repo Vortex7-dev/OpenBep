@@ -26,23 +26,20 @@ public class XaeroWaypointManager {
     ) {
         if (!isAvailable()) {
             return false;
-        } else {
-            XaeroWaypointManager.WaypointKey key = new XaeroWaypointManager.WaypointKey(
-                pos.getX(), pos.getY(), pos.getZ(), category, dimension
-            );
-            Set<XaeroWaypointManager.WaypointKey> existing = categoryWaypoints.computeIfAbsent(category, k -> new HashSet<>());
-            if (existing.contains(key)) {
-                return false;
-            } else {
-                String fullName = category + " - " + name;
-                if (!MapUtil.addWaypoint(pos, fullName, initials, MapUtil.Purpose.Normal, color, temporary, dimension)) {
-                    return false;
-                } else {
-                    existing.add(key);
-                    return true;
-                }
-            }
         }
+        XaeroWaypointManager.WaypointKey key = new XaeroWaypointManager.WaypointKey(
+            pos.getX(), pos.getY(), pos.getZ(), category, dimension
+        );
+        Set<XaeroWaypointManager.WaypointKey> existing = categoryWaypoints.computeIfAbsent(category, k -> new HashSet<>());
+        if (existing.contains(key)) {
+            return false;
+        }
+        String fullName = category + " - " + name;
+        if (!MapUtil.addWaypoint(pos, fullName, initials, MapUtil.Purpose.Normal, color, temporary, dimension)) {
+            return false;
+        }
+        existing.add(key);
+        return true;
     }
 
     public static boolean addWaypoint(String category, BlockPos pos, String name, String initials, MapUtil.WpColor color, boolean temporary) {
@@ -94,16 +91,16 @@ public class XaeroWaypointManager {
         public boolean equals(Object o) {
             if (this == o) {
                 return true;
-            } else if (o != null && this.getClass() == o.getClass()) {
+            }
+            if (o != null && this.getClass() == o.getClass()) {
                 XaeroWaypointManager.WaypointKey that = (XaeroWaypointManager.WaypointKey)o;
                 return this.x == that.x
                     && this.y == that.y
                     && this.z == that.z
                     && Objects.equals(this.category, that.category)
                     && Objects.equals(this.dimension, that.dimension);
-            } else {
-                return false;
             }
+            return false;
         }
 
         @Override

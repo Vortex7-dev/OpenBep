@@ -174,13 +174,11 @@ public class BepSystem extends System<BepSystem> {
             NbtCompound mode = findSetting(velocity, "mode");
             if (mode == null) {
                 return true;
-            } else {
-                String value = mode.getString("value", "");
-                return value.equals("GRIM") || value.equals("GRIM_V3");
             }
-        } else {
-            return false;
+            String value = mode.getString("value", "");
+            return value.equals("GRIM") || value.equals("GRIM_V3");
         }
+        return false;
     }
 
     private void adopt(NbtCompound modulesTag, String ourName, String theirName, String... moduleNames) {
@@ -203,7 +201,7 @@ public class BepSystem extends System<BepSystem> {
 
     private void adoptMax(NbtCompound modulesTag, String ourName, String... sources) {
         if (this.settings.get(ourName) instanceof IntSetting ours) {
-            ours.set(maxClamped((Integer)ours.get(), ours.min, ours.max, savedInts(modulesTag, sources)));
+            ours.set(maxClamped(ours.get(), ours.min, ours.max, savedInts(modulesTag, sources)));
         }
     }
 
@@ -255,13 +253,12 @@ public class BepSystem extends System<BepSystem> {
         File file = new File(MeteorClient.FOLDER, name);
         if (!file.exists()) {
             return null;
-        } else {
-            try {
-                return NbtIo.read(file.toPath());
-            } catch (CrashException | IOException loadError) {
-                MeteorClient.LOG.error("BepHax settings migration could not read {}.", name, loadError);
-                return null;
-            }
+        }
+        try {
+            return NbtIo.read(file.toPath());
+        } catch (CrashException | IOException loadError) {
+            MeteorClient.LOG.error("BepHax settings migration could not read {}.", name, loadError);
+            return null;
         }
     }
 }

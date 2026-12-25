@@ -333,7 +333,7 @@ public class RocketBoost extends Module {
             && !this.mc.player.isPassenger()
             && !this.mc.player.isInWater()
             && !this.mc.player.isInLava();
-        boolean armed = (Boolean)this.chestSwap.get() && gliding && !this.flownByModule();
+        boolean armed = this.chestSwap.get() && gliding && !this.flownByModule();
         if (armed) {
             TickPacer.arm();
         }
@@ -368,37 +368,32 @@ public class RocketBoost extends Module {
         ControlFly controlFly = (ControlFly)modules.get(ControlFly.class);
         if (controlFly != null && controlFly.isActive()) {
             return true;
-        } else {
-            Pitch40 pitch40 = (Pitch40)modules.get(Pitch40.class);
-            if (pitch40 != null && pitch40.isActive()) {
-                return true;
-            } else {
-                RocketFly rocketFly = (RocketFly)modules.get(RocketFly.class);
-                if (rocketFly != null && rocketFly.isActive()) {
-                    return true;
-                } else {
-                    TridentFly tridentFly = (TridentFly)modules.get(TridentFly.class);
-                    if (tridentFly != null && tridentFly.isActive()) {
-                        return true;
-                    } else if (BaritoneFlight.isFlying()) {
-                        return true;
-                    } else {
-                        ElytraBounce bounce = (ElytraBounce)modules.get(ElytraBounce.class);
-                        if (bounce != null && bounce.isActive() && bounce.enabled() && bounce.shouldAutoJump()) {
-                            return true;
-                        } else {
-                            ElytraMace mace = (ElytraMace)modules.get(ElytraMace.class);
-                            if (mace != null && mace.isActive() && mace.isFlying()) {
-                                return true;
-                            } else {
-                                ElytraRecast recast = (ElytraRecast)modules.get(ElytraRecast.class);
-                                return recast != null && recast.isActive() && recast.isRecovering();
-                            }
-                        }
-                    }
-                }
-            }
         }
+        Pitch40 pitch40 = (Pitch40)modules.get(Pitch40.class);
+        if (pitch40 != null && pitch40.isActive()) {
+            return true;
+        }
+        RocketFly rocketFly = (RocketFly)modules.get(RocketFly.class);
+        if (rocketFly != null && rocketFly.isActive()) {
+            return true;
+        }
+        TridentFly tridentFly = (TridentFly)modules.get(TridentFly.class);
+        if (tridentFly != null && tridentFly.isActive()) {
+            return true;
+        }
+        if (BaritoneFlight.isFlying()) {
+            return true;
+        }
+        ElytraBounce bounce = (ElytraBounce)modules.get(ElytraBounce.class);
+        if (bounce != null && bounce.isActive() && bounce.enabled() && bounce.shouldAutoJump()) {
+            return true;
+        }
+        ElytraMace mace = (ElytraMace)modules.get(ElytraMace.class);
+        if (mace != null && mace.isActive() && mace.isFlying()) {
+            return true;
+        }
+        ElytraRecast recast = (ElytraRecast)modules.get(ElytraRecast.class);
+        return recast != null && recast.isActive() && recast.isRecovering();
     }
 
     private String flightContext() {
@@ -413,9 +408,8 @@ public class RocketBoost extends Module {
                 this.windowOpen ? "a rocket attached" : "no rocket",
                 this.state
             );
-        } else {
-            return null;
         }
+        return null;
     }
 
     public String getInfoString() {
@@ -446,7 +440,7 @@ public class RocketBoost extends Module {
                 } else if (this.latchGraceTicks > 0) {
                     this.latchGraceTicks--;
                     this.windowOpen = true;
-                } else if ((Boolean)this.persistAfterPortal.get() && GrimFireworkCharge.get().isCharged()) {
+                } else if (this.persistAfterPortal.get() && GrimFireworkCharge.get().isCharged()) {
                     this.windowOpen = true;
                     this.latchedRocketId = -1;
                 } else {
@@ -526,66 +520,69 @@ public class RocketBoost extends Module {
             this.lastGlidePos = pos;
             if (this.externalVelocity) {
                 return this.note("taking external velocity");
-            } else if (desynced) {
+            }
+            if (desynced) {
                 return this.note("resyncing after a teleport");
-            } else if (calibrating) {
+            }
+            if (calibrating) {
                 return this.note("calibrating glide displacement");
-            } else if (!canUseDisplacement(this.mc.player.horizontalCollision, this.mc.player.verticalCollision, this.hasBlockEffects(previous, pos))) {
+            }
+            if (!canUseDisplacement(this.mc.player.horizontalCollision, this.mc.player.verticalCollision, this.hasBlockEffects(previous, pos))) {
                 this.lastGlidePos = null;
                 return this.note("resampling after collision or block effects");
-            } else if (!this.mc.player.isFallFlying()) {
+            }
+            if (!this.mc.player.isFallFlying()) {
                 return this.note("not gliding");
-            } else if (!this.allowed()) {
+            }
+            if (!this.allowed()) {
                 return this.note("holding still - press a movement key");
-            } else if (!this.windowOpen) {
+            }
+            if (!this.windowOpen) {
                 return this.note("no live rocket");
-            } else if ((Boolean)this.guardedFlight.get() && !this.observedWindow()) {
+            }
+            if (this.guardedFlight.get() && !this.observedWindow()) {
                 return this.note("waiting for observed rocket");
-            } else if (!(Boolean)this.pauseInFluid.get() || !this.mc.player.isInWater() && !this.mc.player.isInLava()) {
+            }
+            if (!this.pauseInFluid.get() || !this.mc.player.isInWater() && !this.mc.player.isInLava()) {
                 if (this.windowThreshold() <= 0.0) {
                     return this.note("invalid firework allowance");
-                } else {
-                    RotationUtils rotations = RotationUtils.getInstance();
-                    float pitch = rotations.getSentPitch();
-                    Vec3 look = Vec3.directionFromRotation(pitch, rotations.getSentYaw());
-                    if (look.lengthSqr() < 1.0E-9) {
-                        return this.note("no look direction");
-                    } else {
-                        Vec3 velocity = this.rideBox(start, look, pitch, (Double)this.speed.get());
-                        if (velocity == null) {
-                            return this.note("no room in the window");
-                        } else {
-                            double flown = velocity.length();
-                            if (flown > 1.0E-9) {
-                                double cap = this.throttledSpeed(velocity.scale(1.0 / flown));
-                                if (cap < flown) {
-                                    velocity = this.rideBox(start, look, pitch, cap);
-                                }
-                            }
-
-                            if (velocity == null) {
-                                return this.note("no modeled velocity within the terrain cap");
-                            } else if (velocity.dot(look) <= vanilla.dot(look)) {
-                                return this.note("vanilla is faster on this heading");
-                            } else {
-                                this.state = "boosting";
-                                this.syncedToBaritone = (Boolean)this.baritoneSync.get() && BaritoneFlight.isFlying();
-                                this.appliedSpeed = velocity.length();
-                                this.appliedOffAim = Math.toDegrees(
-                                    Math.acos(Mth.clamp(velocity.dot(look) / Math.max(this.appliedSpeed, 1.0E-9), -1.0, 1.0))
-                                );
-                                this.appliedInWindow++;
-                                return velocity;
-                            }
-                        }
+                }
+                RotationUtils rotations = RotationUtils.getInstance();
+                float pitch = rotations.getSentPitch();
+                Vec3 look = Vec3.directionFromRotation(pitch, rotations.getSentYaw());
+                if (look.lengthSqr() < 1.0E-9) {
+                    return this.note("no look direction");
+                }
+                Vec3 velocity = this.rideBox(start, look, pitch, this.speed.get());
+                if (velocity == null) {
+                    return this.note("no room in the window");
+                }
+                double flown = velocity.length();
+                if (flown > 1.0E-9) {
+                    double cap = this.throttledSpeed(velocity.scale(1.0 / flown));
+                    if (cap < flown) {
+                        velocity = this.rideBox(start, look, pitch, cap);
                     }
                 }
-            } else {
-                return this.note("in fluid");
+
+                if (velocity == null) {
+                    return this.note("no modeled velocity within the terrain cap");
+                }
+                if (velocity.dot(look) <= vanilla.dot(look)) {
+                    return this.note("vanilla is faster on this heading");
+                }
+                this.state = "boosting";
+                this.syncedToBaritone = this.baritoneSync.get() && BaritoneFlight.isFlying();
+                this.appliedSpeed = velocity.length();
+                this.appliedOffAim = Math.toDegrees(
+                    Math.acos(Mth.clamp(velocity.dot(look) / Math.max(this.appliedSpeed, 1.0E-9), -1.0, 1.0))
+                );
+                this.appliedInWindow++;
+                return velocity;
             }
-        } else {
-            return null;
+            return this.note("in fluid");
         }
+        return null;
     }
 
     private Vec3 note(String why) {
@@ -654,12 +651,12 @@ public class RocketBoost extends Module {
     }
 
     private double throttledSpeed(Vec3 dir) {
-        double capped = (Double)this.speed.get();
-        int ticks = (Integer)this.lookahead.get();
+        double capped = this.speed.get();
+        int ticks = this.lookahead.get();
         double reach = Math.max(4.0, capped * ticks);
         Vec3 eye = this.mc.player.getEyePosition();
         this.limiter = "speed";
-        if ((Boolean)this.wallCheck.get()) {
+        if (this.wallCheck.get()) {
             Vec3 end = eye.add(dir.scale(reach));
             HitResult hit = this.mc.level.clip(new ClipContext(eye, end, Block.COLLIDER, Fluid.NONE, this.mc.player));
             if (hit.getType() != Type.MISS) {
@@ -671,7 +668,7 @@ public class RocketBoost extends Module {
             }
         }
 
-        if ((Boolean)this.chunkCheck.get()) {
+        if (this.chunkCheck.get()) {
             for (double d = 16.0; d <= reach; d += 16.0) {
                 Vec3 at = eye.add(dir.scale(d));
                 if (!this.mc.level.getChunkSource().hasChunk(SectionPos.posToSectionCoord(at.x), SectionPos.posToSectionCoord(at.z))) {
@@ -690,20 +687,21 @@ public class RocketBoost extends Module {
     private boolean allowed() {
         if (this.suppressTicks > 0) {
             return false;
-        } else if (!(Boolean)this.requireInput.get()) {
-            return true;
-        } else if (this.travellingTicks > 0) {
-            return true;
-        } else {
-            return this.baritoneSync.get() && BaritoneFlight.isFlying()
-                ? true
-                : this.mc.options.keyUp.isDown()
-                    || this.mc.options.keyDown.isDown()
-                    || this.mc.options.keyLeft.isDown()
-                    || this.mc.options.keyRight.isDown()
-                    || this.mc.options.keyJump.isDown()
-                    || this.mc.options.keyShift.isDown();
         }
+        if (!this.requireInput.get()) {
+            return true;
+        }
+        if (this.travellingTicks > 0) {
+            return true;
+        }
+        return this.baritoneSync.get() && BaritoneFlight.isFlying()
+            ? true
+            : this.mc.options.keyUp.isDown()
+                || this.mc.options.keyDown.isDown()
+                || this.mc.options.keyLeft.isDown()
+                || this.mc.options.keyRight.isDown()
+                || this.mc.options.keyJump.isDown()
+                || this.mc.options.keyShift.isDown();
     }
 
     public void suppress() {
@@ -721,17 +719,15 @@ public class RocketBoost extends Module {
     private double effectiveAlignment() {
         if (this.headingPinnedTicks > 0) {
             return 0.0;
-        } else {
-            return this.baritoneSync.get() && BaritoneFlight.isFlying() ? 0.0 : (Double)this.alignment.get();
         }
+        return this.baritoneSync.get() && BaritoneFlight.isFlying() ? 0.0 : this.alignment.get();
     }
 
     private double pitchAlignment() {
-        if ((Boolean)this.baritoneSync.get() && BaritoneFlight.isFlying()) {
+        if (this.baritoneSync.get() && BaritoneFlight.isFlying()) {
             return 0.0;
-        } else {
-            return this.pitchFreeTicks > 0 ? 90.0 : (Double)this.alignment.get();
         }
+        return this.pitchFreeTicks > 0 ? 90.0 : this.alignment.get();
     }
 
     public double alignmentDegrees() {
@@ -751,7 +747,7 @@ public class RocketBoost extends Module {
     }
 
     public double windowThreshold() {
-        return boundedAmount((Double)this.amount.get());
+        return boundedAmount(this.amount.get());
     }
 
     static double boundedAmount(double configured) {
@@ -763,11 +759,11 @@ public class RocketBoost extends Module {
     }
 
     public boolean guardedFlight() {
-        return (Boolean)this.guardedFlight.get();
+        return this.guardedFlight.get();
     }
 
     public double speedCap() {
-        return (Double)this.speed.get();
+        return this.speed.get();
     }
 
     public boolean observedWindow() {

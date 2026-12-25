@@ -169,38 +169,36 @@ public class LoreLocator extends Module {
     public boolean shouldHighlightSlot(ItemStack stack) {
         if (this.mc.player == null) {
             return false;
-        } else if (!stack.isEmpty() && !ScreenHandlerGuard.shouldIgnore(this.mc, this.mc.player, (Boolean)this.ownInventory.get())) {
+        }
+        if (!stack.isEmpty() && !ScreenHandlerGuard.shouldIgnore(this.mc, this.mc.player, this.ownInventory.get())) {
             this.refreshCache();
             Boolean cached = this.highlightCache.get(stack);
             if (cached != null) {
                 return cached;
-            } else {
-                boolean result = this.computeHighlight(stack);
-                this.highlightCache.put(stack, result);
-                return result;
             }
-        } else {
-            return false;
+            boolean result = this.computeHighlight(stack);
+            this.highlightCache.put(stack, result);
+            return result;
         }
+        return false;
     }
 
     private boolean computeHighlight(ItemStack stack) {
         if (this.matchesItemDirect(stack)) {
             return true;
-        } else {
-            if (Utils.hasItems(stack)) {
-                ItemStack[] stacks = new ItemStack[27];
-                Utils.getItemsInContainerItem(stack, stacks);
+        }
+        if (Utils.hasItems(stack)) {
+            ItemStack[] stacks = new ItemStack[27];
+            Utils.getItemsInContainerItem(stack, stacks);
 
-                for (ItemStack s : stacks) {
-                    if (s != null && !s.isEmpty() && this.computeHighlight(s)) {
-                        return true;
-                    }
+            for (ItemStack s : stacks) {
+                if (s != null && !s.isEmpty() && this.computeHighlight(s)) {
+                    return true;
                 }
             }
-
-            return false;
         }
+
+        return false;
     }
 
     private boolean matchesMetadataSearch(ItemStack stack) {
@@ -230,76 +228,77 @@ public class LoreLocator extends Module {
     private boolean matchesItemDirect(ItemStack stack) {
         if (this.cachedQueries.length > 0 && this.matchesMetadataSearch(stack)) {
             return true;
-        } else {
-            if ((Boolean)this.lagRockets.get() && stack.has(DataComponents.FIREWORKS)) {
-                Fireworks firework = (Fireworks)stack.get(DataComponents.FIREWORKS);
-                if (firework.explosions().size() > 7) {
-                    return true;
-                }
-            }
-
-            if ((Boolean)this.illegalFish.get() && stack.is(Items.TROPICAL_FISH_BUCKET)) {
-                Pattern pattern = (Pattern)stack.get(DataComponents.TROPICAL_FISH_PATTERN);
-                DyeColor baseColor = (DyeColor)stack.get(DataComponents.TROPICAL_FISH_BASE_COLOR);
-                DyeColor patternColor = (DyeColor)stack.get(DataComponents.TROPICAL_FISH_PATTERN_COLOR);
-                if (pattern != null
-                    && baseColor != null
-                    && patternColor != null
-                    && !TropicalFish.COMMON_VARIANTS.contains(new Variant(pattern, baseColor, patternColor))
-                    && (baseColor == DyeColor.BLACK || patternColor == DyeColor.BLACK)) {
-                    return true;
-                }
-            }
-
-            if ((Boolean)this.writtenBooks.get() && stack.getItem() == Items.WRITTEN_BOOK) {
+        }
+        if (this.lagRockets.get() && stack.has(DataComponents.FIREWORKS)) {
+            Fireworks firework = (Fireworks)stack.get(DataComponents.FIREWORKS);
+            if (firework.explosions().size() > 7) {
                 return true;
-            } else if ((Boolean)this.petrifiedSlabs.get() && stack.getItem() == Items.PETRIFIED_OAK_SLAB) {
-                return true;
-            } else if ((Boolean)this.renamedItems.get() && stack.has(DataComponents.CUSTOM_NAME)) {
-                return true;
-            } else if ((Boolean)this.negativeDurability.get()
-                && stack.isDamageableItem()
-                && (Integer)stack.getOrDefault(DataComponents.DAMAGE, stack.getDamageValue()) >= stack.getMaxDamage()) {
-                return true;
-            } else {
-                if ((Boolean)this.illegalEnchants.get() && (stack.getItem() == Items.ENCHANTED_BOOK || stack.isEnchanted())) {
-                    int enchantmentsCount = this.enchantmentsCount(stack);
-                    if (stack.getItem() == Items.SHEARS && Utils.hasEnchantment(stack, Enchantments.SILK_TOUCH)) {
-                        return enchantmentsCount == 1 || !(Boolean)this.onlySilkyShears.get();
-                    }
-
-                    if (stack.getItem() == Items.ENCHANTED_BOOK && (enchantmentsCount == 0 || enchantmentsCount > 7)) {
-                        return true;
-                    }
-
-                    boolean hasProtection = Utils.hasEnchantment(stack, Enchantments.PROTECTION);
-                    if (Utils.hasEnchantment(stack, Enchantments.FIRE_PROTECTION)) {
-                        if (hasProtection) {
-                            return true;
-                        }
-
-                        hasProtection = true;
-                    }
-
-                    if (Utils.hasEnchantment(stack, Enchantments.BLAST_PROTECTION)) {
-                        if (hasProtection) {
-                            return true;
-                        }
-
-                        hasProtection = true;
-                    }
-
-                    if (Utils.hasEnchantment(stack, Enchantments.PROJECTILE_PROTECTION) && hasProtection) {
-                        return true;
-                    }
-
-                    if (Utils.hasEnchantment(stack, Enchantments.INFINITY) && Utils.hasEnchantment(stack, Enchantments.MENDING)) {
-                        return enchantmentsCount == 2 || !(Boolean)this.onlyInfinityMending.get();
-                    }
-                }
-
-                return false;
             }
         }
+
+        if (this.illegalFish.get() && stack.is(Items.TROPICAL_FISH_BUCKET)) {
+            Pattern pattern = (Pattern)stack.get(DataComponents.TROPICAL_FISH_PATTERN);
+            DyeColor baseColor = (DyeColor)stack.get(DataComponents.TROPICAL_FISH_BASE_COLOR);
+            DyeColor patternColor = (DyeColor)stack.get(DataComponents.TROPICAL_FISH_PATTERN_COLOR);
+            if (pattern != null
+                && baseColor != null
+                && patternColor != null
+                && !TropicalFish.COMMON_VARIANTS.contains(new Variant(pattern, baseColor, patternColor))
+                && (baseColor == DyeColor.BLACK || patternColor == DyeColor.BLACK)) {
+                return true;
+            }
+        }
+
+        if (this.writtenBooks.get() && stack.getItem() == Items.WRITTEN_BOOK) {
+            return true;
+        }
+        if (this.petrifiedSlabs.get() && stack.getItem() == Items.PETRIFIED_OAK_SLAB) {
+            return true;
+        }
+        if (this.renamedItems.get() && stack.has(DataComponents.CUSTOM_NAME)) {
+            return true;
+        }
+        if (this.negativeDurability.get()
+            && stack.isDamageableItem()
+            && stack.getOrDefault(DataComponents.DAMAGE, stack.getDamageValue()) >= stack.getMaxDamage()) {
+            return true;
+        }
+        if (this.illegalEnchants.get() && (stack.getItem() == Items.ENCHANTED_BOOK || stack.isEnchanted())) {
+            int enchantmentsCount = this.enchantmentsCount(stack);
+            if (stack.getItem() == Items.SHEARS && Utils.hasEnchantment(stack, Enchantments.SILK_TOUCH)) {
+                return enchantmentsCount == 1 || !this.onlySilkyShears.get();
+            }
+
+            if (stack.getItem() == Items.ENCHANTED_BOOK && (enchantmentsCount == 0 || enchantmentsCount > 7)) {
+                return true;
+            }
+
+            boolean hasProtection = Utils.hasEnchantment(stack, Enchantments.PROTECTION);
+            if (Utils.hasEnchantment(stack, Enchantments.FIRE_PROTECTION)) {
+                if (hasProtection) {
+                    return true;
+                }
+
+                hasProtection = true;
+            }
+
+            if (Utils.hasEnchantment(stack, Enchantments.BLAST_PROTECTION)) {
+                if (hasProtection) {
+                    return true;
+                }
+
+                hasProtection = true;
+            }
+
+            if (Utils.hasEnchantment(stack, Enchantments.PROJECTILE_PROTECTION) && hasProtection) {
+                return true;
+            }
+
+            if (Utils.hasEnchantment(stack, Enchantments.INFINITY) && Utils.hasEnchantment(stack, Enchantments.MENDING)) {
+                return enchantmentsCount == 2 || !this.onlyInfinityMending.get();
+            }
+        }
+
+        return false;
     }
 }

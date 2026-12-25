@@ -13,16 +13,15 @@ final class EquipmentInventorySwap {
     static boolean available(Object owner, int slot) {
         if (MeteorClient.mc.player == null) {
             return false;
-        } else {
-            SwapManager swap = SwapManager.getInstance();
-            return slotAvailable(
-                slot,
-                BepCompat.selectedSlot(MeteorClient.mc.player.getInventory()),
-                swap.getServerSlot(),
-                swap.referenceSlot(),
-                DeepSwapManager.getInstance().isReservedByOther(owner, slot) || slot == ChestSwapGlide.reservedPairSlot()
-            );
         }
+        SwapManager swap = SwapManager.getInstance();
+        return slotAvailable(
+            slot,
+            BepCompat.selectedSlot(MeteorClient.mc.player.getInventory()),
+            swap.getServerSlot(),
+            swap.referenceSlot(),
+            DeepSwapManager.getInstance().isReservedByOther(owner, slot) || slot == ChestSwapGlide.reservedPairSlot()
+        );
     }
 
     static boolean slotAvailable(int slot, int selected, int server, int reference, boolean reserved) {

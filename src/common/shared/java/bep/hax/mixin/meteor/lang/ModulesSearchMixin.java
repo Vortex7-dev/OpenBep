@@ -23,8 +23,8 @@ public abstract class ModulesSearchMixin {
         )}
     )
     private int bephax$searchTranslated(String title, String text, boolean caseSensitive, Operation<Integer> original) {
-        int score = (Integer)original.call(title, text, caseSensitive);
+        int score = original.call(title, text, caseSensitive);
         String translated = Lang.tr(title);
-        return translated == title ? score : Math.min(score, (Integer)original.call(translated, text, caseSensitive));
+        return translated == title ? score : Math.min(score, original.call(translated, text, caseSensitive));
     }
 }

@@ -21,55 +21,54 @@ public class EmojiShortcodes {
 
         if (first == -1) {
             return message;
-        } else {
-            StringBuilder out = new StringBuilder(message.length() + 16);
-            out.append(message, 0, first);
-            int ix = first;
+        }
+        StringBuilder out = new StringBuilder(message.length() + 16);
+        out.append(message, 0, first);
+        int ix = first;
 
-            while (ix < message.length()) {
-                char c = message.charAt(ix);
-                if (c < 8192) {
+        while (ix < message.length()) {
+            char c = message.charAt(ix);
+            if (c < 8192) {
+                out.append(c);
+                ix++;
+            } else {
+                String name = null;
+                int end = ix + 1;
+                if (ix + 2 <= message.length()) {
+                    name = EMOJI.get(message.substring(ix, ix + 2));
+                    if (name != null) {
+                        end = ix + 2;
+                    }
+                }
+
+                if (name == null) {
+                    name = EMOJI.get(String.valueOf(c));
+                }
+
+                if (name == null) {
                     out.append(c);
                     ix++;
                 } else {
-                    String name = null;
-                    int end = ix + 1;
-                    if (ix + 2 <= message.length()) {
-                        name = EMOJI.get(message.substring(ix, ix + 2));
-                        if (name != null) {
-                            end = ix + 2;
-                        }
-                    }
+                    out.append(':').append(name).append(':');
+                    ix = end;
 
-                    if (name == null) {
-                        name = EMOJI.get(String.valueOf(c));
-                    }
-
-                    if (name == null) {
-                        out.append(c);
-                        ix++;
-                    } else {
-                        out.append(':').append(name).append(':');
-                        ix = end;
-
-                        while (ix < message.length()) {
-                            char m = message.charAt(ix);
-                            if (m != '\ufe0f' && m != 8205) {
-                                if (m != '\ud83c' || ix + 1 >= message.length() || message.charAt(ix + 1) < '\udffb' || message.charAt(ix + 1) > '\udfff') {
-                                    break;
-                                }
-
-                                ix += 2;
-                            } else {
-                                ix++;
+                    while (ix < message.length()) {
+                        char m = message.charAt(ix);
+                        if (m != '\ufe0f' && m != 8205) {
+                            if (m != '\ud83c' || ix + 1 >= message.length() || message.charAt(ix + 1) < '\udffb' || message.charAt(ix + 1) > '\udfff') {
+                                break;
                             }
+
+                            ix += 2;
+                        } else {
+                            ix++;
                         }
                     }
                 }
             }
-
-            return out.toString();
         }
+
+        return out.toString();
     }
 
     private static void put(String emoji, String name) {

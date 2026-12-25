@@ -40,12 +40,12 @@ public class IrcUser {
     public boolean equals(Object o) {
         if (this == o) {
             return true;
-        } else if (o != null && this.getClass() == o.getClass()) {
+        }
+        if (o != null && this.getClass() == o.getClass()) {
             IrcUser ircUser = (IrcUser)o;
             return this.nickname.equalsIgnoreCase(ircUser.nickname);
-        } else {
-            return false;
         }
+        return false;
     }
 
     @Override

@@ -247,8 +247,8 @@ public class GrimScaffold extends Module {
                 this.renderedBlocks.values().removeIf(placed -> now - placed >= 400000000L);
             }
 
-            boolean towering = (Boolean)this.tower.get() && this.shouldTower();
-            if ((Boolean)this.onlyOnClick.get() && !this.mc.options.useKey.isPressed() && !towering) {
+            boolean towering = this.tower.get() && this.shouldTower();
+            if (this.onlyOnClick.get() && !this.mc.options.useKey.isPressed() && !towering) {
                 this.dropAim();
             } else {
                 this.tickDelay++;
@@ -385,53 +385,47 @@ public class GrimScaffold extends Module {
             if (predicted == null) {
                 this.cooldown.put(pos.toImmutable(), this.tick + 6);
                 return false;
-            } else {
-                Hand hand = blockItem.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND;
-                if (hand == Hand.MAIN_HAND && !SwapManager.getInstance().hold(this, blockItem.slot(), 35, BepSettings.silentSwap(), 2)) {
-                    return false;
-                } else if (!AirPlaceExecutor.place(hit, pos, hand, predicted)) {
-                    return false;
-                } else {
-                    this.cooldown.put(pos.toImmutable(), this.tick + 6);
-                    this.window.addLast(this.tick);
-                    if ((Boolean)this.render.get()) {
-                        this.renderedBlocks.put(pos.toImmutable(), System.nanoTime());
-                    }
-
-                    this.tickDelay = 0;
-                    return true;
-                }
             }
-        } else {
-            return false;
+            Hand hand = blockItem.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND;
+            if (hand == Hand.MAIN_HAND && !SwapManager.getInstance().hold(this, blockItem.slot(), 35, BepSettings.silentSwap(), 2)) {
+                return false;
+            }
+            if (!AirPlaceExecutor.place(hit, pos, hand, predicted)) {
+                return false;
+            }
+            this.cooldown.put(pos.toImmutable(), this.tick + 6);
+            this.window.addLast(this.tick);
+            if (this.render.get()) {
+                this.renderedBlocks.put(pos.toImmutable(), System.nanoTime());
+            }
+
+            this.tickDelay = 0;
+            return true;
         }
+        return false;
     }
 
     private BlockState predictedState(BlockPos pos, BlockHitResult hit, FindItemResult blockItem) {
         if (!this.mc.world.getWorldBorder().contains(hit.getBlockPos())) {
             return null;
-        } else {
-            Hand hand = blockItem.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND;
-            ItemStack stack = blockItem.isOffhand() ? this.mc.player.getOffHandStack() : this.mc.player.getInventory().getStack(blockItem.slot());
-            if (stack.getItem() instanceof BlockItem item && !stack.isEmpty()) {
-                BlockHitResult wireHit = new BlockHitResult(hit.getPos(), hit.getSide(), hit.getBlockPos(), false);
-                RotationUtils rot = RotationUtils.getInstance();
-                ItemPlacementContext context = new PlacementContextSim(this.mc.player, hand, stack, wireHit, rot.getServerYaw(), rot.getServerPitch());
-                if (!context.canPlace()) {
-                    return null;
-                } else {
-                    context = item.getPlacementContext(context);
-                    if (context != null && context.getBlockPos().equals(pos)) {
-                        BlockState state = item.getPlacementState(context);
-                        return state != null && Block.isShapeFullCube(state.getCollisionShape(this.mc.world, pos)) ? state : null;
-                    } else {
-                        return null;
-                    }
-                }
-            } else {
+        }
+        Hand hand = blockItem.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND;
+        ItemStack stack = blockItem.isOffhand() ? this.mc.player.getOffHandStack() : this.mc.player.getInventory().getStack(blockItem.slot());
+        if (stack.getItem() instanceof BlockItem item && !stack.isEmpty()) {
+            BlockHitResult wireHit = new BlockHitResult(hit.getPos(), hit.getSide(), hit.getBlockPos(), false);
+            RotationUtils rot = RotationUtils.getInstance();
+            ItemPlacementContext context = new PlacementContextSim(this.mc.player, hand, stack, wireHit, rot.getServerYaw(), rot.getServerPitch());
+            if (!context.canPlace()) {
                 return null;
             }
+            context = item.getPlacementContext(context);
+            if (context != null && context.getBlockPos().equals(pos)) {
+                BlockState state = item.getPlacementState(context);
+                return state != null && Block.isShapeFullCube(state.getCollisionShape(this.mc.world, pos)) ? state : null;
+            }
+            return null;
         }
+        return null;
     }
 
     private boolean rotationUnsafe() {
@@ -456,16 +450,14 @@ public class GrimScaffold extends Module {
     }
 
     private int getBlocksPerTick() {
-        if (!(Boolean)this.adaptiveSpeed.get()) {
+        if (!this.adaptiveSpeed.get()) {
             return 1;
-        } else {
-            double velocity = Math.abs(this.mc.player.getVelocity().y);
-            if (velocity > 0.5) {
-                return (Integer)this.maxBlocksPerTick.get();
-            } else {
-                return velocity > 0.3 ? Math.min(2, (Integer)this.maxBlocksPerTick.get()) : 1;
-            }
         }
+        double velocity = Math.abs(this.mc.player.getVelocity().y);
+        if (velocity > 0.5) {
+            return this.maxBlocksPerTick.get();
+        }
+        return velocity > 0.3 ? Math.min(2, this.maxBlocksPerTick.get()) : 1;
     }
 
     private List<BlockPos> getPlacementPositions() {
@@ -473,14 +465,14 @@ public class GrimScaffold extends Module {
         Vec3d playerPos = BepCompat.pos(this.mc.player);
         Vec3d velocity = this.mc.player.getVelocity();
         Vec3d predictedPos = playerPos;
-        if ((Boolean)this.velocityPredict.get() && Math.abs(velocity.y) > 0.1) {
-            double multiplier = (Double)this.velocityMultiplier.get();
+        if (this.velocityPredict.get() && Math.abs(velocity.y) > 0.1) {
+            double multiplier = this.velocityMultiplier.get();
             predictedPos = playerPos.add(velocity.x * multiplier, velocity.y * multiplier, velocity.z * multiplier);
         }
 
-        if (this.isMovingHorizontally() && (Double)this.extendDistance.get() > 0.0) {
+        if (this.isMovingHorizontally() && this.extendDistance.get() > 0.0) {
             Vec3d moveVec = this.getMovementVector();
-            predictedPos = predictedPos.add(moveVec.multiply((Double)this.extendDistance.get()));
+            predictedPos = predictedPos.add(moveVec.multiply(this.extendDistance.get()));
         }
 
         this.targetPos.set(predictedPos.x, playerPos.y - 1.0, predictedPos.z);
@@ -501,13 +493,14 @@ public class GrimScaffold extends Module {
     private boolean canPlace(BlockPos pos) {
         if (this.cooldown.containsKey(pos)) {
             return false;
-        } else if (this.mc.world.isOutOfHeightLimit(pos)) {
-            return false;
-        } else if (!this.mc.world.getWorldBorder().contains(pos)) {
-            return false;
-        } else {
-            return !this.mc.world.getBlockState(pos).isReplaceable() ? false : !this.mc.player.getBoundingBox().intersects(new Box(pos));
         }
+        if (this.mc.world.isOutOfHeightLimit(pos)) {
+            return false;
+        }
+        if (!this.mc.world.getWorldBorder().contains(pos)) {
+            return false;
+        }
+        return !this.mc.world.getBlockState(pos).isReplaceable() ? false : !this.mc.player.getBoundingBox().intersects(new Box(pos));
     }
 
     private Vec3d getMovementVector() {
@@ -549,16 +542,15 @@ public class GrimScaffold extends Module {
                 Block block = blockItem.getBlock();
                 if (this.blocksFilter.get() == GrimScaffold.ListMode.Blacklist && ((List)this.blocks.get()).contains(block)) {
                     return false;
-                } else if (this.blocksFilter.get() == GrimScaffold.ListMode.Whitelist && !((List)this.blocks.get()).contains(block)) {
-                    return false;
-                } else {
-                    return !Block.isShapeFullCube(block.getDefaultState().getCollisionShape(this.mc.world, target))
-                        ? false
-                        : !(block instanceof FallingBlock) || !FallingBlock.canFallThrough(this.mc.world.getBlockState(target.down()));
                 }
-            } else {
-                return false;
+                if (this.blocksFilter.get() == GrimScaffold.ListMode.Whitelist && !((List)this.blocks.get()).contains(block)) {
+                    return false;
+                }
+                return !Block.isShapeFullCube(block.getDefaultState().getCollisionShape(this.mc.world, target))
+                    ? false
+                    : !(block instanceof FallingBlock) || !FallingBlock.canFallThrough(this.mc.world.getBlockState(target.down()));
             }
+            return false;
         };
         FindItemResult hotbar = InvUtils.findInHotbar(isScaffoldBlock);
         if (hotbar.found()) {
@@ -567,17 +559,17 @@ public class GrimScaffold extends Module {
             }
 
             return hotbar;
-        } else if (!BepSettings.deepSwap()) {
-            return hotbar;
-        } else {
-            int slot = DeepSwapManager.getInstance().reach(this, isScaffoldBlock, 35, 2, true);
-            return slot == -1 ? hotbar : new FindItemResult(slot, this.mc.player.getInventory().getStack(slot).getCount());
         }
+        if (!BepSettings.deepSwap()) {
+            return hotbar;
+        }
+        int slot = DeepSwapManager.getInstance().reach(this, isScaffoldBlock, 35, 2, true);
+        return slot == -1 ? hotbar : new FindItemResult(slot, this.mc.player.getInventory().getStack(slot).getCount());
     }
 
     @EventHandler
     private void onRender(Render3DEvent event) {
-        if ((Boolean)this.render.get() && !this.renderedBlocks.isEmpty()) {
+        if (this.render.get() && !this.renderedBlocks.isEmpty()) {
             long now = System.nanoTime();
             this.renderedBlocks.values().removeIf(placed -> now - placed >= 400000000L);
             SettingColor side = (SettingColor)this.sideColor.get();
@@ -595,7 +587,7 @@ public class GrimScaffold extends Module {
 
     public boolean isSafeWalking() {
         return this.isActive()
-            && (Boolean)this.safeWalk.get()
+            && this.safeWalk.get()
             && this.mc.player != null
             && !this.mc.player.isGliding()
             && !this.mc.player.isSwimming()

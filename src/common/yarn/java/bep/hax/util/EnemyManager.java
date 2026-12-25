@@ -27,13 +27,13 @@ public class EnemyManager extends System<EnemyManager> implements Iterable<Enemy
     public boolean add(Enemy enemy) {
         if (enemy.name.isEmpty() || enemy.name.contains(" ")) {
             return false;
-        } else if (!this.enemies.contains(enemy)) {
+        }
+        if (!this.enemies.contains(enemy)) {
             this.enemies.add(enemy);
             this.save();
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public boolean add(String name) {
@@ -44,18 +44,16 @@ public class EnemyManager extends System<EnemyManager> implements Iterable<Enemy
         if (this.enemies.remove(enemy)) {
             this.save();
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public boolean remove(String name) {
         if (name != null && !name.isEmpty()) {
             Enemy enemy = this.get(name);
             return enemy != null ? this.remove(enemy) : false;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public Enemy get(String name) {

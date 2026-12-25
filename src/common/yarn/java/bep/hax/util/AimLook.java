@@ -28,11 +28,11 @@ public final class AimLook {
         double az = Math.abs(dz);
         if (ax >= ay && ax >= az) {
             return dx > 0.0 ? Direction.EAST : Direction.WEST;
-        } else if (az >= ay) {
-            return dz > 0.0 ? Direction.SOUTH : Direction.NORTH;
-        } else {
-            return dy > 0.0 ? Direction.UP : Direction.DOWN;
         }
+        if (az >= ay) {
+            return dz > 0.0 ? Direction.SOUTH : Direction.NORTH;
+        }
+        return dy > 0.0 ? Direction.UP : Direction.DOWN;
     }
 
     /** Turns the player toward the angles by one rotation step; true when both are within 3 degrees. */

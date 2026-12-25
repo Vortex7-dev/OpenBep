@@ -165,12 +165,11 @@ public final class EmoteManager {
         EmoteAnimation animation = EmoteLoader.load(bytes, fallbackName);
         if (animation.bones().isEmpty()) {
             throw new IOException("file contains no animation");
-        } else {
-            String name = sanitizeName(animation.name(), fallbackName);
-            EmoteManager.Emote emote = new EmoteManager.Emote(name, animation.uuid(), animation);
-            this.byName.put(name.toLowerCase(Locale.ROOT), emote);
-            this.byUuid.put(animation.uuid(), emote);
         }
+        String name = sanitizeName(animation.name(), fallbackName);
+        EmoteManager.Emote emote = new EmoteManager.Emote(name, animation.uuid(), animation);
+        this.byName.put(name.toLowerCase(Locale.ROOT), emote);
+        this.byUuid.put(animation.uuid(), emote);
     }
 
     private static String sanitizeName(String name, String fallback) {
@@ -197,23 +196,20 @@ public final class EmoteManager {
             EmoteManager.Emote emote = this.byUuid.get(emoteUuid);
             if (emote == null) {
                 return false;
-            } else {
-                EmoteEngine.get().play(player.getUuid(), emote.animation(), startTick);
-                this.lastRefresh.put(player.getUuid(), System.currentTimeMillis());
-                return true;
             }
-        } else {
-            return false;
+            EmoteEngine.get().play(player.getUuid(), emote.animation(), startTick);
+            this.lastRefresh.put(player.getUuid(), System.currentTimeMillis());
+            return true;
         }
+        return false;
     }
 
     public boolean isPlaying(PlayerEntity player, UUID emoteUuid) {
         if (player != null && emoteUuid != null) {
             EmoteAnimation playing = EmoteEngine.get().playing(player.getUuid());
             return playing != null && emoteUuid.equals(playing.uuid());
-        } else {
-            return false;
         }
+        return false;
     }
 
     public boolean loops(UUID emoteUuid) {
@@ -268,22 +264,19 @@ public final class EmoteManager {
             EmoteManager.Emote emote = this.byName.get(name.trim().toLowerCase(Locale.ROOT));
             if (emote == null) {
                 return null;
-            } else {
-                return this.play(MeteorClient.mc.player, emote.uuid()) ? emote.uuid() : null;
             }
-        } else {
-            return null;
+            return this.play(MeteorClient.mc.player, emote.uuid()) ? emote.uuid() : null;
         }
+        return null;
     }
 
     public UUID stopLocal() {
         if (MeteorClient.mc.player == null) {
             return null;
-        } else {
-            EmoteAnimation current = EmoteEngine.get().playing(MeteorClient.mc.player.getUuid());
-            this.stop(MeteorClient.mc.player, null);
-            return current == null ? null : current.uuid();
         }
+        EmoteAnimation current = EmoteEngine.get().playing(MeteorClient.mc.player.getUuid());
+        this.stop(MeteorClient.mc.player, null);
+        return current == null ? null : current.uuid();
     }
 
     public boolean hasEmote(String name) {
@@ -304,10 +297,9 @@ public final class EmoteManager {
     public UUID localPlaying() {
         if (MeteorClient.mc.player == null) {
             return null;
-        } else {
-            EmoteAnimation animation = EmoteEngine.get().playing(MeteorClient.mc.player.getUuid());
-            return animation == null ? null : animation.uuid();
         }
+        EmoteAnimation animation = EmoteEngine.get().playing(MeteorClient.mc.player.getUuid());
+        return animation == null ? null : animation.uuid();
     }
 
     public float localTicks() {

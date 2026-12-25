@@ -14,8 +14,7 @@ final class AnvilNamePolicy {
             }
 
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 }

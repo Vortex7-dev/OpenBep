@@ -675,7 +675,7 @@ public class MountFly extends Module {
             return;
         }
 
-        if ((Boolean)this.noFall.get()) {
+        if (this.noFall.get()) {
             this.mc.player.fallDistance = 0.0;
             mount.fallDistance = 0.0;
         }
@@ -798,7 +798,7 @@ public class MountFly extends Module {
         this.riptideVelocity = dash;
         this.riptideDriving = true;
         // slow-interval is extra wait on top of the 10 charge ticks: release at tick T, next charge at T + N, next release at T + N + 10.
-        this.riptideCooldown = slow ? Math.max(1, (Integer)this.slowInterval.get()) : 0;
+        this.riptideCooldown = slow ? Math.max(1, this.slowInterval.get()) : 0;
     }
 
     /**
@@ -807,7 +807,7 @@ public class MountFly extends Module {
      * support and each landing on it adds a push. Climbs and descents fly as before.
      */
     private boolean armRiptideHop(Entity mount) {
-        if (!(Boolean)this.iceHops.get() || !(mount instanceof AbstractHorseEntity)) {
+        if (!this.iceHops.get() || !(mount instanceof AbstractHorseEntity)) {
             this.riptideHopArmed = false;
             return false;
         }
@@ -842,7 +842,7 @@ public class MountFly extends Module {
         double lookY = -Math.sin(pitchRad);
         float strength = EnchantmentHelper.getTridentSpinAttackStrength(player.getInventory().getStack(tridentSlot), player);
         double speed = 1.0 + Math.max(1.0F, strength) * 0.4;
-        double climb = (Double)this.maxClimb.get();
+        double climb = this.maxClimb.get();
         double vy;
         if (this.vertical.get() == MountFly.RiptideVertical.Look) {
             vy = lookY * speed;
@@ -923,19 +923,18 @@ public class MountFly extends Module {
             || !drivable(e)
             || !this.riptideDriving) {
             return false;
-        } else {
-            e.setVelocity(this.riptideVelocity);
-            e.move(MovementType.SELF, this.riptideVelocity);
-            e.onLanding();
-            if (this.riptideHopArmed && System.currentTimeMillis() < this.riptideHopUntil && e.isOnGround()) {
-                // Each landing on the pad adds a push: the hop restarts the dash instead of stalling.
-                this.riptideHopArmed = false;
-                e.setVelocity(this.riptideVelocity.add(0.0, RIPTIDE_HOP_LIFT, 0.0));
-                e.move(MovementType.SELF, new Vec3d(0.0, RIPTIDE_HOP_LIFT, 0.0));
-            }
-
-            return true;
         }
+        e.setVelocity(this.riptideVelocity);
+        e.move(MovementType.SELF, this.riptideVelocity);
+        e.onLanding();
+        if (this.riptideHopArmed && System.currentTimeMillis() < this.riptideHopUntil && e.isOnGround()) {
+            // Each landing on the pad adds a push: the hop restarts the dash instead of stalling.
+            this.riptideHopArmed = false;
+            e.setVelocity(this.riptideVelocity.add(0.0, RIPTIDE_HOP_LIFT, 0.0));
+            e.move(MovementType.SELF, new Vec3d(0.0, RIPTIDE_HOP_LIFT, 0.0));
+        }
+
+        return true;
     }
 
     private int findIceSlot() {
@@ -1091,7 +1090,7 @@ public class MountFly extends Module {
             this.iceVelocity = this.iceVelocity.multiply(Math.pow(ICE_CHUNK_EASE, unloaded));
         }
 
-        int budget = Math.max(1, (int)Math.floor((Integer)this.packetLimit.get() / 20.0));
+        int budget = Math.max(1, (int)Math.floor(this.packetLimit.get() / 20.0));
         if (this.boatMode.get() == MountFly.IceBoatMode.Fast) {
             // Fast is paced by the ice itself, not by the server's packet limit: Quiet keeps that budget.
             budget = Math.max(budget, (int)Math.ceil(this.fastSpeed.get() / 20.0));
@@ -1201,8 +1200,8 @@ public class MountFly extends Module {
             return;
         }
 
-        double speed = (double)(this.boatMode.get() == MountFly.IceBoatMode.Fast ? (Integer)this.fastSpeed.get() : (Integer)this.quietSpeed.get()) / 20.0;
-        float turn = ((Double)this.turnRate.get()).floatValue();
+        double speed = (double)(this.boatMode.get() == MountFly.IceBoatMode.Fast ? this.fastSpeed.get() : this.quietSpeed.get()) / 20.0;
+        float turn = (this.turnRate.get()).floatValue();
         // Keys once per tick: AutoWalk's settings lookup is not free.
         boolean left = this.keyLeft();
         boolean right = this.keyRight();
@@ -1308,7 +1307,7 @@ public class MountFly extends Module {
         double dz = Math.cos(rad);
         double perpX = -dz;
         double perpZ = dx;
-        int width = (Integer)this.roadWidth.get();
+        int width = this.roadWidth.get();
 
         for (int s = 0; s < stations && used < budget; s++) {
             double dist = start + s + 1.0;
@@ -1340,7 +1339,7 @@ public class MountFly extends Module {
     }
 
     private void applyIceAntiKick(AbstractBoatEntity boat) {
-        if (!(Boolean)this.antiKick.get()) {
+        if (!this.antiKick.get()) {
             return;
         }
 
@@ -1348,7 +1347,7 @@ public class MountFly extends Module {
             boat.setPosition(boat.getX(), boat.getY() - ICE_LIFT, boat.getZ());
             this.iceAntiKickRaised = false;
             this.iceAntiKickTicks = 0;
-        } else if (++this.iceAntiKickTicks >= (Integer)this.antiKickDelay.get()) {
+        } else if (++this.iceAntiKickTicks >= this.antiKickDelay.get()) {
             boat.setPosition(boat.getX(), boat.getY() + ICE_LIFT, boat.getZ());
             this.iceAntiKickRaised = true;
         }
@@ -1363,31 +1362,29 @@ public class MountFly extends Module {
     private Vec3d pathVelocity(Entity e) {
         if (!MountPathing.isPathing()) {
             return null;
-        } else {
-            Vec3d direction = MountPathing.direction(BepCompat.pos(e), Math.max((Double)this.pathLookahead.get(), (Double)this.speed.get() * 4.0));
-            if (direction == null) {
-                return null;
-            } else {
-                if ((Boolean)this.pathLook.get() && direction.horizontalLength() > 0.1) {
-                    float yaw = (float)Math.toDegrees(Math.atan2(-direction.x, direction.z));
-                    // turnToward goes the short way round: wrapping first keeps the target within +/-180
-                    // of the current look, so the delta never crosses the 360 seam.
-                    this.mc.player.setYaw(turnToward(this.mc.player.getYaw(), MathHelper.wrapDegrees(yaw)));
-                    if (e instanceof AbstractBoatEntity) {
-                        e.setYaw(turnToward(e.getYaw(), MathHelper.wrapDegrees(yaw)));
-                    }
-                }
-
-                double y = MathHelper.clamp(
-                    direction.y * (Double)this.speed.get(), -(Double)this.verticalSpeed.get(), (Double)this.verticalSpeed.get()
-                );
-                if (Math.abs(y) < (Double)this.glide.get()) {
-                    y = -(Double)this.glide.get();
-                }
-
-                return new Vec3d(direction.x * (Double)this.speed.get(), y, direction.z * (Double)this.speed.get());
+        }
+        Vec3d direction = MountPathing.direction(BepCompat.pos(e), Math.max(this.pathLookahead.get(), this.speed.get() * 4.0));
+        if (direction == null) {
+            return null;
+        }
+        if (this.pathLook.get() && direction.horizontalLength() > 0.1) {
+            float yaw = (float)Math.toDegrees(Math.atan2(-direction.x, direction.z));
+            // turnToward goes the short way round: wrapping first keeps the target within +/-180
+            // of the current look, so the delta never crosses the 360 seam.
+            this.mc.player.setYaw(turnToward(this.mc.player.getYaw(), MathHelper.wrapDegrees(yaw)));
+            if (e instanceof AbstractBoatEntity) {
+                e.setYaw(turnToward(e.getYaw(), MathHelper.wrapDegrees(yaw)));
             }
         }
+
+        double y = MathHelper.clamp(
+            direction.y * this.speed.get(), -this.verticalSpeed.get(), this.verticalSpeed.get()
+        );
+        if (Math.abs(y) < this.glide.get()) {
+            y = -this.glide.get();
+        }
+
+        return new Vec3d(direction.x * this.speed.get(), y, direction.z * this.speed.get());
     }
 
     private static float turnToward(float from, float to) {
@@ -1400,125 +1397,122 @@ public class MountFly extends Module {
             this.lastDescent = now;
             this.dipTicks = 0;
             return y;
-        } else if (this.dipTicks == 0 && y <= -0.03125) {
+        }
+        if (this.dipTicks == 0 && y <= -0.03125) {
             this.lastDescent = now;
             return y;
-        } else if (this.dipTicks <= 0 && now - this.lastDescent < 2000L) {
-            return y;
-        } else {
-            if (this.dipTicks == 0) {
-                this.dipTicks = 2;
-            }
-
-            if (--this.dipTicks == 0) {
-                this.lastDescent = now;
-            }
-
-            return Math.min(y, -0.0625);
         }
+        if (this.dipTicks <= 0 && now - this.lastDescent < 2000L) {
+            return y;
+        }
+        if (this.dipTicks == 0) {
+            this.dipTicks = 2;
+        }
+
+        if (--this.dipTicks == 0) {
+            this.lastDescent = now;
+        }
+
+        return Math.min(y, -0.0625);
     }
 
     public boolean travel(Entity e) {
         if (this.bypass.get() == MountFly.Bypass.Riptide) {
             return this.travelRiptide(e);
-        } else if (!this.controlsMount(e)) {
+        }
+        if (!this.controlsMount(e)) {
             return false;
+        }
+        Vec3d path = this.pathVelocity(e);
+        double x;
+        double y;
+        double z;
+        if (path != null) {
+            x = path.x;
+            y = path.y;
+            z = path.z;
         } else {
-            Vec3d path = this.pathVelocity(e);
-            double x;
-            double y;
-            double z;
-            if (path != null) {
-                x = path.x;
-                y = path.y;
-                z = path.z;
-            } else {
-                Vec2f in = this.mc.player.input.getMovementInput();
-                double s = in.x;
-                double f = in.y;
-                double speed = (Double)this.speed.get();
-                x = 0.0;
-                z = 0.0;
-                double len = Math.sqrt(s * s + f * f);
-                if (len > 1.0E-4) {
-                    s /= len;
-                    f /= len;
-                    double yaw = Math.toRadians(this.mc.player.getYaw());
-                    double sin = Math.sin(yaw);
-                    double cos = Math.cos(yaw);
-                    x = (s * cos - f * sin) * speed;
-                    z = (f * cos + s * sin) * speed;
-                }
-
-                y = this.vertical();
+            Vec2f in = this.mc.player.input.getMovementInput();
+            double s = in.x;
+            double f = in.y;
+            double speed = this.speed.get();
+            x = 0.0;
+            z = 0.0;
+            double len = Math.sqrt(s * s + f * f);
+            if (len > 1.0E-4) {
+                s /= len;
+                f /= len;
+                double yaw = Math.toRadians(this.mc.player.getYaw());
+                double sin = Math.sin(yaw);
+                double cos = Math.cos(yaw);
+                x = (s * cos - f * sin) * speed;
+                z = (f * cos + s * sin) * speed;
             }
 
-            e.setVelocity(this.budget(x, this.floatReset(e, y), z));
-            e.move(MovementType.SELF, e.getVelocity());
-            e.onLanding();
-            return true;
+            y = this.vertical();
         }
+
+        e.setVelocity(this.budget(x, this.floatReset(e, y), z));
+        e.move(MovementType.SELF, e.getVelocity());
+        e.onLanding();
+        return true;
     }
 
     public boolean driveBoat(Entity e) {
         if (!this.controlsBoat(e)) {
             return false;
-        } else if (this.bypass.get() == MountFly.Bypass.IceRoad) {
+        }
+        if (this.bypass.get() == MountFly.Bypass.IceRoad) {
             if (this.steer.get() == MountFly.IceSteer.Keys) {
                 return false;
-            } else {
-                e.setVelocity(this.iceVelocity);
-                e.move(MovementType.SELF, this.iceVelocity);
-                e.onLanding();
-                return true;
             }
-        } else {
-            boolean stack = this.bypass.get() == MountFly.Bypass.PigStack;
-            if (stack && this.stackTicks < 5) {
-                this.stackDriving = false;
-                return false;
-            } else {
-                if (stack && !this.stackDriving) {
-                    this.lastDescent = System.currentTimeMillis();
-                    this.dipTicks = 0;
-                }
-
-                Vec3d path = this.pathVelocity(e);
-                double x;
-                double y;
-                double z;
-                if (path != null) {
-                    x = path.x;
-                    y = path.y;
-                    z = path.z;
-                } else {
-                    double f = Math.signum(this.mc.player.input.getMovementInput().y);
-                    double yaw = Math.toRadians(e.getYaw());
-                    x = -Math.sin(yaw) * f * (Double)this.speed.get();
-                    z = Math.cos(yaw) * f * (Double)this.speed.get();
-                    y = this.vertical();
-                }
-
-                if (stack) {
-                    return this.driveStack(e, this.budget(x, this.stackVertical(e, y), z));
-                } else {
-                    e.setVelocity(this.budget(x, this.floatReset(e, y), z));
-                    e.move(MovementType.SELF, e.getVelocity());
-                    e.onLanding();
-                    return true;
-                }
-            }
+            e.setVelocity(this.iceVelocity);
+            e.move(MovementType.SELF, this.iceVelocity);
+            e.onLanding();
+            return true;
         }
+        boolean stack = this.bypass.get() == MountFly.Bypass.PigStack;
+        if (stack && this.stackTicks < 5) {
+            this.stackDriving = false;
+            return false;
+        }
+        if (stack && !this.stackDriving) {
+            this.lastDescent = System.currentTimeMillis();
+            this.dipTicks = 0;
+        }
+
+        Vec3d path = this.pathVelocity(e);
+        double x;
+        double y;
+        double z;
+        if (path != null) {
+            x = path.x;
+            y = path.y;
+            z = path.z;
+        } else {
+            double f = Math.signum(this.mc.player.input.getMovementInput().y);
+            double yaw = Math.toRadians(e.getYaw());
+            x = -Math.sin(yaw) * f * this.speed.get();
+            z = Math.cos(yaw) * f * this.speed.get();
+            y = this.vertical();
+        }
+
+        if (stack) {
+            return this.driveStack(e, this.budget(x, this.stackVertical(e, y), z));
+        }
+        e.setVelocity(this.budget(x, this.floatReset(e, y), z));
+        e.move(MovementType.SELF, e.getVelocity());
+        e.onLanding();
+        return true;
     }
 
     private double stackVertical(Entity e, double y) {
         if (!e.isTouchingWater()) {
             return this.floatReset(e, y);
-        } else {
-            this.lastDescent = System.currentTimeMillis();
-            this.dipTicks = 0;
-            return y > 0.0 ? y : e.getVelocity().y;
         }
+        this.lastDescent = System.currentTimeMillis();
+        this.dipTicks = 0;
+        return y > 0.0 ? y : e.getVelocity().y;
     }
 
     private boolean driveStack(Entity e, Vec3d want) {
@@ -1531,17 +1525,16 @@ public class MountFly extends Module {
         GrimPigStack.Plan plan = GrimPigStack.plan(want, predicted, v -> Entity.adjustMovementForCollisions(e, v, hull, this.mc.world, NO_SHAPES));
         if (plan == null) {
             return false;
-        } else {
-            Vec3d from = BepCompat.pos(e);
-            e.setVelocity(plan.carried());
-            e.move(MovementType.SELF, plan.move());
-            e.onLanding();
-            this.stackDriving = true;
-            this.stackSpeed = BepCompat.pos(e).distanceTo(from);
-            this.stackBoatId = e.getId();
-            this.stackDroveAt = System.currentTimeMillis();
-            return true;
         }
+        Vec3d from = BepCompat.pos(e);
+        e.setVelocity(plan.carried());
+        e.move(MovementType.SELF, plan.move());
+        e.onLanding();
+        this.stackDriving = true;
+        this.stackSpeed = BepCompat.pos(e).distanceTo(from);
+        this.stackBoatId = e.getId();
+        this.stackDroveAt = System.currentTimeMillis();
+        return true;
     }
 
     private boolean columnLoaded(Vec3d at) {
@@ -1549,7 +1542,7 @@ public class MountFly extends Module {
     }
 
     private Vec3d budget(double x, double y, double z) {
-        double max = (Double)this.speed.get();
+        double max = this.speed.get();
         if (Math.abs(y) > max) {
             y = Math.copySign(max, y);
         }
@@ -1576,25 +1569,23 @@ public class MountFly extends Module {
             }
 
             return path;
-        } else {
-            String stack = this.stackDesc == null ? "no stack" : this.stackDesc;
-            return path == null ? stack : stack + " | " + path;
         }
+        String stack = this.stackDesc == null ? "no stack" : this.stackDesc;
+        return path == null ? stack : stack + " | " + path;
     }
 
     private String pathInfo() {
         if (!MountPathing.isPathing()) {
             return null;
-        } else {
-            double remaining = MountPathing.remaining();
-            return remaining >= 1000.0 ? String.format("path %.1fk", remaining / 1000.0) : String.format("path %dm", (int)remaining);
         }
+        double remaining = MountPathing.remaining();
+        return remaining >= 1000.0 ? String.format("path %.1fk", remaining / 1000.0) : String.format("path %dm", (int)remaining);
     }
 
     private double vertical() {
         boolean up = this.mc.options.jumpKey.isPressed();
         boolean down = this.mc.options.sprintKey.isPressed();
-        return up == down ? -(Double)this.glide.get() : (up ? (Double)this.verticalSpeed.get() : -(Double)this.verticalSpeed.get());
+        return up == down ? -this.glide.get() : (up ? this.verticalSpeed.get() : -this.verticalSpeed.get());
     }
 
     public static enum Bypass {

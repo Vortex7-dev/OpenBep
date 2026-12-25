@@ -96,50 +96,46 @@ public class PlacementUtils {
                 InteractionHand hand = block.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
                 if (hand == InteractionHand.MAIN_HAND && !SwapManager.getInstance().hold(PlacementUtils.class, block.slot(), 35, BepSettings.silentSwap(), 2)) {
                     return false;
-                } else {
-                    BlockState predicted = item.getBlock().defaultBlockState();
-                    BlockHitResult placeHit = hit;
-                    ItemStack expected = stack.copy();
-                    LocalPlayer player = MeteorClient.mc.player;
-                    ClientLevel level = MeteorClient.mc.level;
-                    ClientPacketListener connection = MeteorClient.mc.getConnection();
-                    BooleanSupplier send = () -> {
-                        if (MeteorClient.mc.player == player && MeteorClient.mc.level == level && MeteorClient.mc.getConnection() == connection) {
-                            SwapManager swaps = SwapManager.getInstance();
-                            ItemStack actual = hand == InteractionHand.OFF_HAND
-                                ? MeteorClient.mc.player.getOffhandItem()
-                                : (
-                                    swaps.isHolding(PlacementUtils.class) && swaps.getServerSlot() == block.slot()
-                                        ? MeteorClient.mc.player.getInventory().getItem(block.slot())
-                                        : ItemStack.EMPTY
-                                );
-                            if (actual.isEmpty() || !ItemStack.isSameItemSameComponents(expected, actual)) {
-                                return false;
-                            } else if (!placeHit.isInside()) {
-                                return AirPlaceExecutor.silentPlace(placeHit, pos, predicted, hand, swing);
-                            } else if (hand == InteractionHand.OFF_HAND) {
-                                BlockHitResult wireHit = new BlockHitResult(placeHit.getLocation(), placeHit.getDirection(), placeHit.getBlockPos(), false);
-                                return AirPlaceExecutor.silentPlace(wireHit, pos, predicted, hand, swing);
-                            } else {
-                                return AirPlaceExecutor.airPlace(placeHit, predicted);
-                            }
-                        } else {
+                }
+                BlockState predicted = item.getBlock().defaultBlockState();
+                BlockHitResult placeHit = hit;
+                ItemStack expected = stack.copy();
+                LocalPlayer player = MeteorClient.mc.player;
+                ClientLevel level = MeteorClient.mc.level;
+                ClientPacketListener connection = MeteorClient.mc.getConnection();
+                BooleanSupplier send = () -> {
+                    if (MeteorClient.mc.player == player && MeteorClient.mc.level == level && MeteorClient.mc.getConnection() == connection) {
+                        SwapManager swaps = SwapManager.getInstance();
+                        ItemStack actual = hand == InteractionHand.OFF_HAND
+                            ? MeteorClient.mc.player.getOffhandItem()
+                            : (
+                                swaps.isHolding(PlacementUtils.class) && swaps.getServerSlot() == block.slot()
+                                    ? MeteorClient.mc.player.getInventory().getItem(block.slot())
+                                    : ItemStack.EMPTY
+                            );
+                        if (actual.isEmpty() || !ItemStack.isSameItemSameComponents(expected, actual)) {
                             return false;
                         }
-                    };
-                    if (!rotate) {
-                        return send.getAsBoolean();
-                    } else {
-                        Rotations.rotate(Rotations.getYaw(hit.getLocation()), Rotations.getPitch(hit.getLocation()), 50, send::getAsBoolean);
-                        return true;
+                        if (!placeHit.isInside()) {
+                            return AirPlaceExecutor.silentPlace(placeHit, pos, predicted, hand, swing);
+                        }
+                        if (hand == InteractionHand.OFF_HAND) {
+                            BlockHitResult wireHit = new BlockHitResult(placeHit.getLocation(), placeHit.getDirection(), placeHit.getBlockPos(), false);
+                            return AirPlaceExecutor.silentPlace(wireHit, pos, predicted, hand, swing);
+                        }
+                        return AirPlaceExecutor.airPlace(placeHit, predicted);
                     }
+                    return false;
+                };
+                if (!rotate) {
+                    return send.getAsBoolean();
                 }
-            } else {
-                return false;
+                Rotations.rotate(Rotations.getYaw(hit.getLocation()), Rotations.getPitch(hit.getLocation()), 50, send::getAsBoolean);
+                return true;
             }
-        } else {
             return false;
         }
+        return false;
     }
 
     public static BlockHitResult getAirPlaceHit(BlockPos pos, double reach) {
@@ -199,9 +195,8 @@ public class PlacementUtils {
             }
 
             return best;
-        } else {
-            return null;
         }
+        return null;
     }
 
     private static double clamp(double v, double min, double max) {
@@ -272,9 +267,8 @@ public class PlacementUtils {
             }
 
             return bestAimed != null ? bestAimed : bestSeen != null ? bestSeen : best;
-        } else {
-            return null;
         }
+        return null;
     }
 
     static boolean faceIndependent(Block placed) {
@@ -311,9 +305,8 @@ public class PlacementUtils {
             Vec3 eye = MeteorClient.mc.player.getEyePosition();
             VoxelShape shape = MeteorClient.mc.level.getBlockState(pos).getShape(MeteorClient.mc.level, pos);
             return getBlockHit(shape, pos, eye, reach);
-        } else {
-            return null;
         }
+        return null;
     }
 
     static BlockHitResult getBlockHit(VoxelShape shape, BlockPos pos, Vec3 eye, double reach) {
@@ -354,12 +347,10 @@ public class PlacementUtils {
                     maxEye,
                     face
                 );
-            } else {
-                return true;
             }
-        } else {
-            return false;
+            return true;
         }
+        return false;
     }
 
     static boolean isBreakFaceVisible(VoxelShape shape, Vec3 feet, double minEye, double maxEye, Direction face) {
@@ -388,61 +379,56 @@ public class PlacementUtils {
             && eyeMaxY - 1.0E-7 > minY
             && eyeMinY + 1.0E-7 < maxY) {
             return true;
-        } else {
-            return switch (face) {
-                case DOWN -> eyeMinY <= minY;
-                case UP -> eyeMaxY >= maxY;
-                case NORTH -> feet.z <= minZ;
-                case SOUTH -> feet.z >= maxZ;
-                case WEST -> feet.x <= minX;
-                case EAST -> feet.x >= maxX;
-                default -> throw new MatchException(null, null);
-            };
         }
+        return switch (face) {
+            case DOWN -> eyeMinY <= minY;
+            case UP -> eyeMaxY >= maxY;
+            case NORTH -> feet.z <= minZ;
+            case SOUTH -> feet.z >= maxZ;
+            case WEST -> feet.x <= minX;
+            case EAST -> feet.x >= maxX;
+            default -> throw new MatchException(null, null);
+        };
     }
 
     public static boolean canPlace(BlockPos pos, boolean strictDirection) {
         if (!MeteorClient.mc.level.getBlockState(pos).canBeReplaced()) {
             return false;
-        } else {
-            return !MeteorClient.mc.level.isUnobstructed(Blocks.OBSIDIAN.defaultBlockState(), pos, CollisionContext.empty())
-                ? false
-                : !strictDirection || getPlaceSide(pos) != null;
         }
+        return !MeteorClient.mc.level.isUnobstructed(Blocks.OBSIDIAN.defaultBlockState(), pos, CollisionContext.empty())
+            ? false
+            : !strictDirection || getPlaceSide(pos) != null;
     }
 
     public static Direction getPlaceSide(BlockPos pos) {
         if (!MeteorClient.mc.level.getBlockState(pos.below()).canBeReplaced()) {
             return Direction.DOWN;
-        } else {
-            for (Direction side : Plane.HORIZONTAL) {
-                BlockPos neighbor = pos.relative(side);
-                if (!MeteorClient.mc.level.getBlockState(neighbor).canBeReplaced()) {
-                    return side;
-                }
-            }
-
-            return !MeteorClient.mc.level.getBlockState(pos.above()).canBeReplaced() ? Direction.UP : null;
         }
+        for (Direction side : Plane.HORIZONTAL) {
+            BlockPos neighbor = pos.relative(side);
+            if (!MeteorClient.mc.level.getBlockState(neighbor).canBeReplaced()) {
+                return side;
+            }
+        }
+
+        return !MeteorClient.mc.level.getBlockState(pos.above()).canBeReplaced() ? Direction.UP : null;
     }
 
     public static int getEnderPearlSlot() {
         if (MeteorClient.mc.player == null) {
             return -1;
-        } else {
-            FindItemResult held = InvUtils.findInHotbar(new Item[]{Items.ENDER_PEARL});
-            if (held.found()) {
-                return held.slot();
-            } else {
-                for (int i = 9; i < 36; i++) {
-                    ItemStack stack = MeteorClient.mc.player.getInventory().getItem(i);
-                    if (stack.getItem() == Items.ENDER_PEARL) {
-                        return i;
-                    }
-                }
-
-                return -1;
+        }
+        FindItemResult held = InvUtils.findInHotbar(new Item[]{Items.ENDER_PEARL});
+        if (held.found()) {
+            return held.slot();
+        }
+        for (int i = 9; i < 36; i++) {
+            ItemStack stack = MeteorClient.mc.player.getInventory().getItem(i);
+            if (stack.getItem() == Items.ENDER_PEARL) {
+                return i;
             }
         }
+
+        return -1;
     }
 }

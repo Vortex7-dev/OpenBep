@@ -10,8 +10,7 @@ public final class MouseBindRepair {
         if (!bind.isKey() && !bind.equals(defaultBind)) {
             int button = bind.getValue();
             return button == 0 || button == 1;
-        } else {
-            return false;
         }
+        return false;
     }
 }

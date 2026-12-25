@@ -124,66 +124,63 @@ public final class PlacementSolver {
     public static PlacementSolver.Solution solve(BlockPos target, BlockState desired, ItemStack stack, double reach, boolean allowFace, boolean allowAir) {
         if (MeteorClient.mc.player == null || MeteorClient.mc.level == null) {
             return null;
-        } else if (!(stack.getItem() instanceof BlockItem)) {
+        }
+        if (!(stack.getItem() instanceof BlockItem)) {
             return null;
-        } else {
-            Vec3 eye = MeteorClient.mc.player.getEyePosition();
-            double reachSq = reach * reach;
-            if (allowFace) {
-                BlockState ws = MeteorClient.mc.level.getBlockState(target);
-                if (!ws.isAir() && !PlacementUtils.clickTriggersAction(ws.getBlock())) {
-                    PlacementSolver.Solution self = solveFaces(target, desired, stack, eye, reachSq, target, false);
-                    if (self != null) {
-                        return self;
-                    }
-                }
-
-                PlacementSolver.Solution real = solveAgainstFace(target, desired, stack, eye, reachSq);
-                if (real != null) {
-                    return real;
+        }
+        Vec3 eye = MeteorClient.mc.player.getEyePosition();
+        double reachSq = reach * reach;
+        if (allowFace) {
+            BlockState ws = MeteorClient.mc.level.getBlockState(target);
+            if (!ws.isAir() && !PlacementUtils.clickTriggersAction(ws.getBlock())) {
+                PlacementSolver.Solution self = solveFaces(target, desired, stack, eye, reachSq, target, false);
+                if (self != null) {
+                    return self;
                 }
             }
 
-            return allowAir ? solveFaces(target, desired, stack, eye, reachSq, target, true) : null;
+            PlacementSolver.Solution real = solveAgainstFace(target, desired, stack, eye, reachSq);
+            if (real != null) {
+                return real;
+            }
         }
+
+        return allowAir ? solveFaces(target, desired, stack, eye, reachSq, target, true) : null;
     }
 
     public static PlacementSolver.Solution solveAnyRotation(BlockPos target, BlockState desired, ItemStack stack, double reach) {
         if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             if (!(stack.getItem() instanceof BlockItem)) {
                 return null;
-            } else {
-                Vec3 eye = MeteorClient.mc.player.getEyePosition();
-                double reachSq = reach * reach;
-                latticeBudget = 400;
-                BlockState ws = MeteorClient.mc.level.getBlockState(target);
-                if (!ws.isAir() && PlacementUtils.clickTriggersAction(ws.getBlock())) {
-                    return null;
-                } else {
-                    for (Direction face : Direction.values()) {
-                        Vec3 faceCenter = Vec3.atCenterOf(target).add(normal(face).scale(0.5));
+            }
+            Vec3 eye = MeteorClient.mc.player.getEyePosition();
+            double reachSq = reach * reach;
+            latticeBudget = 400;
+            BlockState ws = MeteorClient.mc.level.getBlockState(target);
+            if (!ws.isAir() && PlacementUtils.clickTriggersAction(ws.getBlock())) {
+                return null;
+            }
+            for (Direction face : Direction.values()) {
+                Vec3 faceCenter = Vec3.atCenterOf(target).add(normal(face).scale(0.5));
 
-                        for (double u : LATTICE_SAMPLES) {
-                            for (double v : LATTICE_SAMPLES) {
-                                if (latticeBudget <= 0) {
-                                    return null;
-                                }
+                for (double u : LATTICE_SAMPLES) {
+                    for (double v : LATTICE_SAMPLES) {
+                        if (latticeBudget <= 0) {
+                            return null;
+                        }
 
-                                Vec3 sample = faceOffset(faceCenter, face, u - 0.5, v - 0.5);
-                                PlacementSolver.Solution s = tryAnyRotation(target, desired, stack, eye, reachSq, target, face, sample);
-                                if (s != null) {
-                                    return s;
-                                }
-                            }
+                        Vec3 sample = faceOffset(faceCenter, face, u - 0.5, v - 0.5);
+                        PlacementSolver.Solution s = tryAnyRotation(target, desired, stack, eye, reachSq, target, face, sample);
+                        if (s != null) {
+                            return s;
                         }
                     }
-
-                    return null;
                 }
             }
-        } else {
+
             return null;
         }
+        return null;
     }
 
     private static PlacementSolver.Solution tryAnyRotation(
@@ -191,28 +188,29 @@ public final class PlacementSolver {
     ) {
         if (!faceVisible(eye, hitBlock, clickFace)) {
             return null;
-        } else if (sample.subtract(eye).lengthSqr() < 1.0E-6) {
-            return null;
-        } else if (eye.distanceToSqr(sample) > reachSq) {
-            return null;
-        } else {
-            BlockHitResult hit = new BlockHitResult(sample, clickFace, hitBlock, true);
-            BlockState result = null;
-
-            for (float[] look : ANY_ROTATION_GRID) {
-                latticeBudget--;
-                result = simulate(hit, stack, look[0], look[1], target);
-                if (result == null || !placementMatches(desired, result, target)) {
-                    return null;
-                }
-            }
-
-            return !cursorIndependent(hit, stack, MeteorClient.mc.player.getYRot(), MeteorClient.mc.player.getXRot(), target, result)
-                ? null
-                : new PlacementSolver.Solution(
-                    hit, InteractionHand.MAIN_HAND, MeteorClient.mc.player.getYRot(), MeteorClient.mc.player.getXRot(), result, null, true
-                );
         }
+        if (sample.subtract(eye).lengthSqr() < 1.0E-6) {
+            return null;
+        }
+        if (eye.distanceToSqr(sample) > reachSq) {
+            return null;
+        }
+        BlockHitResult hit = new BlockHitResult(sample, clickFace, hitBlock, true);
+        BlockState result = null;
+
+        for (float[] look : ANY_ROTATION_GRID) {
+            latticeBudget--;
+            result = simulate(hit, stack, look[0], look[1], target);
+            if (result == null || !placementMatches(desired, result, target)) {
+                return null;
+            }
+        }
+
+        return !cursorIndependent(hit, stack, MeteorClient.mc.player.getYRot(), MeteorClient.mc.player.getXRot(), target, result)
+            ? null
+            : new PlacementSolver.Solution(
+                hit, InteractionHand.MAIN_HAND, MeteorClient.mc.player.getYRot(), MeteorClient.mc.player.getXRot(), result, null, true
+            );
     }
 
     public static PlacementSolver.Solution solveMoving(
@@ -221,60 +219,58 @@ public final class PlacementSolver {
         if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             if (!(stack.getItem() instanceof BlockItem)) {
                 return null;
-            } else {
-                Vec3 eye = MeteorClient.mc.player.getEyePosition();
-                double reachSq = reach * reach;
-                float realYaw = MeteorClient.mc.player.getYRot();
-                latticeBudget = 800;
+            }
+            Vec3 eye = MeteorClient.mc.player.getEyePosition();
+            double reachSq = reach * reach;
+            float realYaw = MeteorClient.mc.player.getYRot();
+            latticeBudget = 800;
 
-                for (int k : K_ORDER) {
-                    if (PlacementRules.allowsLattice(k, sprinting, slow)) {
-                        for (float pitch : LATTICE_PITCHES) {
-                            float yaw = realYaw + k * 45.0F;
-                            if (allowFace) {
-                                BlockState ws = MeteorClient.mc.level.getBlockState(target);
-                                if (!ws.isAir() && !PlacementUtils.clickTriggersAction(ws.getBlock())) {
-                                    PlacementSolver.Solution self = latticeFaces(target, desired, stack, eye, reachSq, target, false, yaw, pitch, k);
-                                    if (self != null) {
-                                        return self;
+            for (int k : K_ORDER) {
+                if (PlacementRules.allowsLattice(k, sprinting, slow)) {
+                    for (float pitch : LATTICE_PITCHES) {
+                        float yaw = realYaw + k * 45.0F;
+                        if (allowFace) {
+                            BlockState ws = MeteorClient.mc.level.getBlockState(target);
+                            if (!ws.isAir() && !PlacementUtils.clickTriggersAction(ws.getBlock())) {
+                                PlacementSolver.Solution self = latticeFaces(target, desired, stack, eye, reachSq, target, false, yaw, pitch, k);
+                                if (self != null) {
+                                    return self;
+                                }
+                            }
+
+                            for (Direction face : Direction.values()) {
+                                BlockPos neighbor = target.relative(face);
+                                BlockState neighborState = MeteorClient.mc.level.getBlockState(neighbor);
+                                if (!neighborState.canBeReplaced()
+                                    && !neighborState.getCollisionShape(MeteorClient.mc.level, neighbor).isEmpty()
+                                    && !PlacementUtils.clickTriggersAction(neighborState.getBlock())) {
+                                    PlacementSolver.Solution s = latticeSamples(
+                                        target, desired, stack, eye, reachSq, neighbor, face.getOpposite(), false, yaw, pitch, k
+                                    );
+                                    if (s != null) {
+                                        return s;
                                     }
                                 }
-
-                                for (Direction face : Direction.values()) {
-                                    BlockPos neighbor = target.relative(face);
-                                    BlockState neighborState = MeteorClient.mc.level.getBlockState(neighbor);
-                                    if (!neighborState.canBeReplaced()
-                                        && !neighborState.getCollisionShape(MeteorClient.mc.level, neighbor).isEmpty()
-                                        && !PlacementUtils.clickTriggersAction(neighborState.getBlock())) {
-                                        PlacementSolver.Solution s = latticeSamples(
-                                            target, desired, stack, eye, reachSq, neighbor, face.getOpposite(), false, yaw, pitch, k
-                                        );
-                                        if (s != null) {
-                                            return s;
-                                        }
-                                    }
-                                }
                             }
+                        }
 
-                            if (allowAir) {
-                                PlacementSolver.Solution s = latticeFaces(target, desired, stack, eye, reachSq, target, true, yaw, pitch, k);
-                                if (s != null) {
-                                    return s;
-                                }
+                        if (allowAir) {
+                            PlacementSolver.Solution s = latticeFaces(target, desired, stack, eye, reachSq, target, true, yaw, pitch, k);
+                            if (s != null) {
+                                return s;
                             }
+                        }
 
-                            if (latticeBudget <= 0) {
-                                return null;
-                            }
+                        if (latticeBudget <= 0) {
+                            return null;
                         }
                     }
                 }
-
-                return null;
             }
-        } else {
+
             return null;
         }
+        return null;
     }
 
     private static PlacementSolver.Solution latticeFaces(
@@ -343,51 +339,51 @@ public final class PlacementSolver {
     ) {
         if (latticeBudget <= 0) {
             return null;
-        } else if (inside && !faceVisible(eye, hitBlock, clickFace)) {
+        }
+        if (inside && !faceVisible(eye, hitBlock, clickFace)) {
             return null;
-        } else if (sample.subtract(eye).lengthSqr() < 1.0E-6) {
+        }
+        if (sample.subtract(eye).lengthSqr() < 1.0E-6) {
             return null;
-        } else if (eye.distanceToSqr(sample) > reachSq) {
+        }
+        if (eye.distanceToSqr(sample) > reachSq) {
             return null;
-        } else {
-            Vec3 hitVec = validateRay(eye, sample, hitBlock, clickFace, inside);
-            if (hitVec != null && !(eye.distanceToSqr(hitVec) > reachSq)) {
-                BlockHitResult hit = new BlockHitResult(hitVec, clickFace, hitBlock, inside);
-                latticeBudget -= 3;
-                BlockState result = simulate(hit, stack, yaw, pitch, target);
-                if (result != null && placementMatches(desired, result, target)) {
-                    if (!inside) {
-                        latticeBudget -= 8;
-                        if (!cursorIndependent(hit, stack, yaw, pitch, target, result)) {
-                            BlockHitResult traced = traceLook(yaw, pitch, Math.sqrt(reachSq));
-                            if (!sameFace(hit, traced)) {
-                                return null;
-                            }
-
-                            hit = traced;
-                            result = simulate(traced, stack, yaw, pitch, target);
-                            if (result == null || !placementMatches(desired, result, target)) {
-                                return null;
-                            }
+        }
+        Vec3 hitVec = validateRay(eye, sample, hitBlock, clickFace, inside);
+        if (hitVec != null && !(eye.distanceToSqr(hitVec) > reachSq)) {
+            BlockHitResult hit = new BlockHitResult(hitVec, clickFace, hitBlock, inside);
+            latticeBudget -= 3;
+            BlockState result = simulate(hit, stack, yaw, pitch, target);
+            if (result != null && placementMatches(desired, result, target)) {
+                if (!inside) {
+                    latticeBudget -= 8;
+                    if (!cursorIndependent(hit, stack, yaw, pitch, target, result)) {
+                        BlockHitResult traced = traceLook(yaw, pitch, Math.sqrt(reachSq));
+                        if (!sameFace(hit, traced)) {
+                            return null;
                         }
-                    }
 
-                    for (float dy : new float[]{-1.0F, 1.0F}) {
-                        BlockState drifted = simulate(hit, stack, yaw + dy, pitch, target);
-                        if (drifted == null || !placementMatches(desired, drifted, target)) {
+                        hit = traced;
+                        result = simulate(traced, stack, yaw, pitch, target);
+                        if (result == null || !placementMatches(desired, result, target)) {
                             return null;
                         }
                     }
-
-                    PlacementSolver.Solution candidate = new PlacementSolver.Solution(hit, InteractionHand.MAIN_HAND, yaw, pitch, result, k, false);
-                    return confirmLook(candidate, target, desired, stack, yaw, pitch) ? candidate : null;
-                } else {
-                    return null;
                 }
-            } else {
-                return null;
+
+                for (float dy : new float[]{-1.0F, 1.0F}) {
+                    BlockState drifted = simulate(hit, stack, yaw + dy, pitch, target);
+                    if (drifted == null || !placementMatches(desired, drifted, target)) {
+                        return null;
+                    }
+                }
+
+                PlacementSolver.Solution candidate = new PlacementSolver.Solution(hit, InteractionHand.MAIN_HAND, yaw, pitch, result, k, false);
+                return confirmLook(candidate, target, desired, stack, yaw, pitch) ? candidate : null;
             }
+            return null;
         }
+        return null;
     }
 
     public static PlacementSolver.Solution prepareSent(PlacementSolver.Solution s, BlockPos target, BlockState desired, ItemStack stack, double reach) {
@@ -413,12 +409,10 @@ public final class PlacementSolver {
             if (result != null && placementMatches(desired, result, target)) {
                 PlacementSolver.Solution prepared = new PlacementSolver.Solution(hit, s.hand(), s.yaw(), s.pitch(), result, s.latticeK(), s.anyRotation());
                 return confirmSent(prepared, target, desired, stack) ? prepared : null;
-            } else {
-                return null;
             }
-        } else {
             return null;
         }
+        return null;
     }
 
     public static boolean confirmSent(PlacementSolver.Solution s, BlockPos target, BlockState desired, ItemStack stack) {
@@ -426,9 +420,8 @@ public final class PlacementSolver {
             RotationUtils rot = RotationUtils.getInstance();
             return confirmLook(s, target, desired, stack, rot.getServerYaw(), rot.getServerPitch())
                 && confirmLook(s, target, desired, stack, rot.getSentYaw(), rot.getSentPitch());
-        } else {
-            return false;
         }
+        return false;
     }
 
     private static boolean confirmLook(PlacementSolver.Solution s, BlockPos target, BlockState desired, ItemStack stack, float yaw, float pitch) {
@@ -455,9 +448,8 @@ public final class PlacementSolver {
 
             BlockHitResult reconstructed = new BlockHitResult(cursor, s.hit().getDirection(), s.hit().getBlockPos(), false);
             return result.equals(simulate(reconstructed, stack, yaw, pitch, target));
-        } else {
-            return false;
         }
+        return false;
     }
 
     private static boolean cursorIndependent(BlockHitResult hit, ItemStack stack, float yaw, float pitch, BlockPos target, BlockState result) {
@@ -498,41 +490,40 @@ public final class PlacementSolver {
             if (s.anyRotation()) {
                 latticeBudget = 400;
                 return tryAnyRotation(target, desired, stack, eye, reachSq, h.getBlockPos(), h.getDirection(), h.getLocation());
-            } else if (s.latticeK() == null) {
+            }
+            if (s.latticeK() == null) {
                 return tryCandidate(target, desired, stack, eye, reachSq, h.getBlockPos(), h.getDirection(), h.getLocation(), h.isInside());
-            } else {
-                float realYaw = MeteorClient.mc.player.getYRot();
-                latticeBudget = 800;
+            }
+            float realYaw = MeteorClient.mc.player.getYRot();
+            latticeBudget = 800;
 
-                for (int k : K_ORDER) {
-                    if (PlacementRules.allowsLattice(k, sprinting, slow)) {
-                        for (float pitch : LATTICE_PITCHES) {
-                            PlacementSolver.Solution r = tryLattice(
-                                target,
-                                desired,
-                                stack,
-                                eye,
-                                reachSq,
-                                h.getBlockPos(),
-                                h.getDirection(),
-                                h.getLocation(),
-                                h.isInside(),
-                                realYaw + k * 45.0F,
-                                pitch,
-                                k
-                            );
-                            if (r != null) {
-                                return r;
-                            }
+            for (int k : K_ORDER) {
+                if (PlacementRules.allowsLattice(k, sprinting, slow)) {
+                    for (float pitch : LATTICE_PITCHES) {
+                        PlacementSolver.Solution r = tryLattice(
+                            target,
+                            desired,
+                            stack,
+                            eye,
+                            reachSq,
+                            h.getBlockPos(),
+                            h.getDirection(),
+                            h.getLocation(),
+                            h.isInside(),
+                            realYaw + k * 45.0F,
+                            pitch,
+                            k
+                        );
+                        if (r != null) {
+                            return r;
                         }
                     }
                 }
-
-                return null;
             }
-        } else {
+
             return null;
         }
+        return null;
     }
 
     private static PlacementSolver.Solution solveAgainstFace(BlockPos target, BlockState desired, ItemStack stack, Vec3 eye, double reachSq) {
@@ -596,63 +587,60 @@ public final class PlacementSolver {
     ) {
         if (inside && !faceVisible(eye, hitBlock, clickFace)) {
             return null;
-        } else if (sample.subtract(eye).lengthSqr() < 1.0E-6) {
+        }
+        if (sample.subtract(eye).lengthSqr() < 1.0E-6) {
             return null;
-        } else if (eye.distanceToSqr(sample) > reachSq) {
+        }
+        if (eye.distanceToSqr(sample) > reachSq) {
             return null;
-        } else {
-            Vec3 hitVec = validateRay(eye, sample, hitBlock, clickFace, inside);
-            if (hitVec != null && !(eye.distanceToSqr(hitVec) > reachSq)) {
-                float[] rot = RotationUtils.getRotationsTo(eye, hitVec);
-                BlockHitResult hit = new BlockHitResult(hitVec, clickFace, hitBlock, inside);
-                BlockState result = simulate(hit, stack, rot[0], rot[1], target);
-                if (result != null && placementMatches(desired, result, target)) {
-                    float[] candidate = new float[]{-0.25F, 0.25F};
-                    int candidateCount = candidate.length;
-                    int candidateIndex = 0;
+        }
+        Vec3 hitVec = validateRay(eye, sample, hitBlock, clickFace, inside);
+        if (hitVec != null && !(eye.distanceToSqr(hitVec) > reachSq)) {
+            float[] rot = RotationUtils.getRotationsTo(eye, hitVec);
+            BlockHitResult hit = new BlockHitResult(hitVec, clickFace, hitBlock, inside);
+            BlockState result = simulate(hit, stack, rot[0], rot[1], target);
+            if (result != null && placementMatches(desired, result, target)) {
+                float[] candidate = new float[]{-0.25F, 0.25F};
+                int candidateCount = candidate.length;
+                int candidateIndex = 0;
 
-                    while (candidateIndex < candidateCount) {
-                        float d = candidate[candidateIndex];
-                        BlockState jitteredYaw = simulate(hit, stack, rot[0] + d, rot[1], target);
-                        if (jitteredYaw != null && placementMatches(desired, jitteredYaw, target)) {
-                            BlockState jitteredPitch = simulate(hit, stack, rot[0], Math.clamp(rot[1] + d, -90.0F, 90.0F), target);
-                            if (jitteredPitch != null && placementMatches(desired, jitteredPitch, target)) {
-                                candidateIndex++;
-                                continue;
-                            }
-
-                            return null;
+                while (candidateIndex < candidateCount) {
+                    float d = candidate[candidateIndex];
+                    BlockState jitteredYaw = simulate(hit, stack, rot[0] + d, rot[1], target);
+                    if (jitteredYaw != null && placementMatches(desired, jitteredYaw, target)) {
+                        BlockState jitteredPitch = simulate(hit, stack, rot[0], Math.clamp(rot[1] + d, -90.0F, 90.0F), target);
+                        if (jitteredPitch != null && placementMatches(desired, jitteredPitch, target)) {
+                            candidateIndex++;
+                            continue;
                         }
 
                         return null;
                     }
 
-                    PlacementSolver.Solution candidatex = new PlacementSolver.Solution(hit, InteractionHand.MAIN_HAND, rot[0], rot[1], result, null, false);
-                    return confirmLook(candidatex, target, desired, stack, rot[0], rot[1]) ? candidatex : null;
-                } else {
                     return null;
                 }
-            } else {
-                return null;
+
+                PlacementSolver.Solution candidatex = new PlacementSolver.Solution(hit, InteractionHand.MAIN_HAND, rot[0], rot[1], result, null, false);
+                return confirmLook(candidatex, target, desired, stack, rot[0], rot[1]) ? candidatex : null;
             }
+            return null;
         }
+        return null;
     }
 
     private static Vec3 validateRay(Vec3 eye, Vec3 sample, BlockPos hitBlock, Direction clickFace, boolean inside) {
         if (inside) {
             return sample;
-        } else {
-            Vec3 dir = sample.subtract(eye);
-            Vec3 end = eye.add(dir.scale(1.0 + 0.01 / dir.length()));
-            BlockHitResult clip = MeteorClient.mc
-                .level
-                .clip(new ClipContext(eye, end, Block.OUTLINE, Fluid.NONE, MeteorClient.mc.player));
-            if (clip.getType() != Type.BLOCK) {
-                return null;
-            } else {
-                return clip.getBlockPos().equals(hitBlock) && clip.getDirection() == clickFace ? clip.getLocation() : null;
-            }
         }
+        Vec3 dir = sample.subtract(eye);
+        Vec3 end = eye.add(dir.scale(1.0 + 0.01 / dir.length()));
+        BlockHitResult clip = MeteorClient.mc
+            .level
+            .clip(new ClipContext(eye, end, Block.OUTLINE, Fluid.NONE, MeteorClient.mc.player));
+        if (clip.getType() != Type.BLOCK) {
+            return null;
+        }
+        return clip.getBlockPos().equals(hitBlock) && clip.getDirection() == clickFace ? clip.getLocation() : null;
     }
 
     private static boolean faceVisible(Vec3 eye, BlockPos pos, Direction face) {
@@ -697,13 +685,11 @@ public final class PlacementSolver {
             BlockPlaceContext ctx = new PlacementContextSim(MeteorClient.mc.player, InteractionHand.MAIN_HAND, stack, hit, yaw, pitch);
             if (!ctx.canPlace()) {
                 return null;
-            } else {
-                ctx = blockItem.updatePlacementContext(ctx);
-                return ctx != null && ctx.getClickedPos().equals(target) ? blockItem.getPlacementState(ctx) : null;
             }
-        } else {
-            return null;
+            ctx = blockItem.updatePlacementContext(ctx);
+            return ctx != null && ctx.getClickedPos().equals(target) ? blockItem.getPlacementState(ctx) : null;
         }
+        return null;
     }
 
     public static boolean statesMatch(BlockState desired, BlockState actual, BlockPos pos) {
@@ -717,44 +703,43 @@ public final class PlacementSolver {
     private static boolean matches(BlockState desired, BlockState actual, BlockPos pos, boolean partial) {
         if (desired.getBlock() != actual.getBlock()) {
             return false;
-        } else {
-            boolean faces = faceDefinedByPlacement(desired);
+        }
+        boolean faces = faceDefinedByPlacement(desired);
 
-            for (Property<?> prop : desired.getProperties()) {
-                String name = prop.getName();
-                if (!IGNORED.contains(name) && (faces || !CONNECTION.contains(name)) && !volatileFor(desired.getBlock(), name)) {
-                    Comparable<?> want = desired.getValue(prop);
-                    Comparable<?> have = actual.getValue(prop);
-                    if (!want.equals(have)
-                        && (
-                            !partial
-                                || prop != BlockStateProperties.SLAB_TYPE
-                                || want != SlabType.DOUBLE
-                                || have != SlabType.TOP && have != SlabType.BOTTOM
-                        )) {
-                        if (prop == BlockStateProperties.CHEST_TYPE) {
-                            if (have != ChestType.SINGLE || partnerPresent(desired, pos)) {
-                                return false;
-                            }
-                        } else if (partial && COUNT.contains(name)) {
-                            if ((Integer)have >= (Integer)want) {
-                                return false;
-                            }
-                        } else {
-                            if (!partial || !faces || !CONNECTION.contains(name)) {
-                                return false;
-                            }
+        for (Property<?> prop : desired.getProperties()) {
+            String name = prop.getName();
+            if (!IGNORED.contains(name) && (faces || !CONNECTION.contains(name)) && !volatileFor(desired.getBlock(), name)) {
+                Comparable<?> want = desired.getValue(prop);
+                Comparable<?> have = actual.getValue(prop);
+                if (!want.equals(have)
+                    && (
+                        !partial
+                            || prop != BlockStateProperties.SLAB_TYPE
+                            || want != SlabType.DOUBLE
+                            || have != SlabType.TOP && have != SlabType.BOTTOM
+                    )) {
+                    if (prop == BlockStateProperties.CHEST_TYPE) {
+                        if (have != ChestType.SINGLE || partnerPresent(desired, pos)) {
+                            return false;
+                        }
+                    } else if (partial && COUNT.contains(name)) {
+                        if ((Integer)have >= (Integer)want) {
+                            return false;
+                        }
+                    } else {
+                        if (!partial || !faces || !CONNECTION.contains(name)) {
+                            return false;
+                        }
 
-                            if (!Boolean.FALSE.equals(have)) {
-                                return false;
-                            }
+                        if (!Boolean.FALSE.equals(have)) {
+                            return false;
                         }
                     }
                 }
             }
-
-            return true;
         }
+
+        return true;
     }
 
     private static boolean volatileFor(net.minecraft.world.level.block.Block block, String name) {

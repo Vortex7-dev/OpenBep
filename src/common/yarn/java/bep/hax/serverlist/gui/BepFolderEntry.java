@@ -91,9 +91,8 @@ public class BepFolderEntry extends Entry {
             }
 
             return this.countServersRecursive(organizer, this.folder.getId(), listed);
-        } else {
-            return this.entries.size();
         }
+        return this.entries.size();
     }
 
     private int countServersRecursive(ServerOrganizer organizer, String folderId, Map<String, Integer> listed) {
@@ -163,7 +162,7 @@ public class BepFolderEntry extends Entry {
             size = widgetAccessor.bep$getCurrentEntries().size();
         }
 
-        if (!(Boolean)this.client.options.getTouchscreen().getValue() && !hovered) {
+        if (!this.client.options.getTouchscreen().getValue() && !hovered) {
             context.fill(x, y, x + 32, y + 32, -12566464);
             context.fill(x + 1, y + 1, x + 31, y + 31, -10461088);
             context.fill(x + 4, y + 4, x + 14, y + 8, -2841228);

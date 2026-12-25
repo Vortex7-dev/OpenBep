@@ -107,9 +107,8 @@ public final class AttackCooldownTracker {
     static boolean resetsCharge(Packet<?> packet) {
         if (isAttack(packet) || packet instanceof HandSwingC2SPacket) {
             return true;
-        } else {
-            return packet instanceof PlayerActionC2SPacket action ? resetsCharge(action.getAction(), action.getDirection()) : false;
         }
+        return packet instanceof PlayerActionC2SPacket action ? resetsCharge(action.getAction(), action.getDirection()) : false;
     }
 
     static boolean spendsServerCharge(Packet<?> packet) {

@@ -118,7 +118,7 @@ public abstract class AutoTotemMixin extends Module {
     )
     private void bephax$onTickHead(Pre event) {
         if (this.mc.player != null && this.mc.level != null && this.mc.player.isAlive()) {
-            if ((Boolean)this.bephax$atomicSwap.get()) {
+            if (this.bephax$atomicSwap.get()) {
                 this.bephax$updateLock();
             }
 
@@ -136,12 +136,12 @@ public abstract class AutoTotemMixin extends Module {
             if (this.bephax$refillPending) {
                 ci.cancel();
                 this.bephax$tryRefill(true);
-                if (this.bephax$refillPending || !(Boolean)this.bephax$atomicSwap.get()) {
+                if (this.bephax$refillPending || !this.bephax$atomicSwap.get()) {
                     return;
                 }
             }
 
-            if ((Boolean)this.bephax$atomicSwap.get()) {
+            if (this.bephax$atomicSwap.get()) {
                 ci.cancel();
             }
         } else {
@@ -156,12 +156,12 @@ public abstract class AutoTotemMixin extends Module {
         this.totems = result.count();
         if (this.totems <= 0) {
             this.locked = false;
-        } else if (this.ticks >= (Integer)this.delay.get()) {
+        } else if (this.ticks >= this.delay.get()) {
             boolean low = this.mc.player.getHealth()
                     + this.mc.player.getAbsorptionAmount()
-                    - PlayerUtils.possibleHealthReductions((Boolean)this.explosion.get(), (Boolean)this.fall.get())
-                <= ((Integer)this.health.get()).intValue();
-            boolean ely = (Boolean)this.elytra.get() && this.mc.player.isFallFlying();
+                    - PlayerUtils.possibleHealthReductions(this.explosion.get(), this.fall.get())
+                <= (this.health.get()).intValue();
+            boolean ely = this.elytra.get() && this.mc.player.isFallFlying();
             this.locked = this.mode.get() == Mode.Strict || this.mode.get() == Mode.Smart && (low || ely);
             if (this.locked && !this.mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING) && !this.bephax$unanswered(40)) {
                 this.bephax$refillPending = true;
@@ -181,7 +181,7 @@ public abstract class AutoTotemMixin extends Module {
         priority = 200
     )
     private void bephax$onPop(Receive event) {
-        if (this.isActive() && (Boolean)this.bephax$popRefill.get()) {
+        if (this.isActive() && this.bephax$popRefill.get()) {
             if (event.packet instanceof ClientboundEntityEventPacket p && p.getEventId() == 35) {
                 LocalPlayer player = this.mc.player;
                 ClientLevel world = this.mc.level;
@@ -190,7 +190,7 @@ public abstract class AutoTotemMixin extends Module {
                         .execute(
                             () -> {
                                 if (this.isActive()
-                                    && (Boolean)this.bephax$popRefill.get()
+                                    && this.bephax$popRefill.get()
                                     && this.mc.player == player
                                     && this.mc.level == world
                                     && p.getEntity(world) == player) {
@@ -326,12 +326,12 @@ public abstract class AutoTotemMixin extends Module {
     private int bephax$clickSlot(int invSlot) {
         if (this.mc.gameMode == null) {
             return -1;
-        } else if (this.mc.player.isUsingItem() && this.mc.player.getUsedItemHand() == InteractionHand.OFF_HAND) {
-            return -1;
-        } else {
-            AbstractContainerMenu menu = this.mc.player.containerMenu;
-            return !menu.getCarried().isEmpty() ? -1 : this.bephax$containerSlotId(menu, invSlot);
         }
+        if (this.mc.player.isUsingItem() && this.mc.player.getUsedItemHand() == InteractionHand.OFF_HAND) {
+            return -1;
+        }
+        AbstractContainerMenu menu = this.mc.player.containerMenu;
+        return !menu.getCarried().isEmpty() ? -1 : this.bephax$containerSlotId(menu, invSlot);
     }
 
     @Unique
@@ -340,27 +340,24 @@ public abstract class AutoTotemMixin extends Module {
         if (slotId >= 0 && DeepSwapManager.getInstance().reserveUrgentClick()) {
             if (!InventoryManager.getInstance().click(this.mc.player.containerMenu, slotId, 40, ContainerInput.SWAP)) {
                 return false;
-            } else {
-                this.bephax$answeredAt[invSlot] = this.bephax$answeredAt[40] = TickPacer.clientTick() + this.bephax$roundTripTicks();
-                return true;
             }
-        } else {
-            return false;
+            this.bephax$answeredAt[invSlot] = this.bephax$answeredAt[40] = TickPacer.clientTick() + this.bephax$roundTripTicks();
+            return true;
         }
+        return false;
     }
 
     @Unique
     private int bephax$containerSlotId(AbstractContainerMenu menu, int invSlot) {
         if (menu instanceof InventoryMenu) {
             return SlotUtils.indexToId(invSlot);
-        } else {
-            for (Slot slot : menu.slots) {
-                if (slot.container == this.mc.player.getInventory() && slot.getContainerSlot() == invSlot) {
-                    return slot.index;
-                }
-            }
-
-            return -1;
         }
+        for (Slot slot : menu.slots) {
+            if (slot.container == this.mc.player.getInventory() && slot.getContainerSlot() == invSlot) {
+                return slot.index;
+            }
+        }
+
+        return -1;
     }
 }

@@ -100,23 +100,21 @@ public class ShulkerDataParser {
         String id = itemTag.getString("id", "");
         if (id.isEmpty()) {
             return ItemStack.EMPTY;
-        } else {
-            int count = 1;
-            if (itemTag.contains("count")) {
-                count = itemTag.getInt("count", 1);
-            } else if (itemTag.contains("Count")) {
-                count = itemTag.getByte("Count", (byte)1);
-            }
-
-            Identifier itemId = Identifier.tryParse(id);
-            if (itemId == null) {
-                return ItemStack.EMPTY;
-            } else {
-                Item item = (Item)Registries.ITEM.get(itemId);
-                return item != null && item != Registries.ITEM.get(Registries.ITEM.getDefaultId())
-                    ? new ItemStack(item, count)
-                    : ItemStack.EMPTY;
-            }
         }
+        int count = 1;
+        if (itemTag.contains("count")) {
+            count = itemTag.getInt("count", 1);
+        } else if (itemTag.contains("Count")) {
+            count = itemTag.getByte("Count", (byte)1);
+        }
+
+        Identifier itemId = Identifier.tryParse(id);
+        if (itemId == null) {
+            return ItemStack.EMPTY;
+        }
+        Item item = (Item)Registries.ITEM.get(itemId);
+        return item != null && item != Registries.ITEM.get(Registries.ITEM.getDefaultId())
+            ? new ItemStack(item, count)
+            : ItemStack.EMPTY;
     }
 }

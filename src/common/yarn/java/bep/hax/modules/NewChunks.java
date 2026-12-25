@@ -114,7 +114,7 @@ public class NewChunks extends Module {
         }
 
         boolean fresh = NewChunkUtils.isFreshlyGenerated(event.chunk());
-        if (!fresh && !(Boolean)this.oldChunks.get()) {
+        if (!fresh && !this.oldChunks.get()) {
             return;
         }
 
@@ -140,10 +140,10 @@ public class NewChunks extends Module {
 
         int playerChunkX = this.mc.player.getBlockX() >> 4;
         int playerChunkZ = this.mc.player.getBlockZ() >> 4;
-        int maxChunks = (Integer)this.distance.get();
-        double tileY = (Boolean)this.followPlayer.get()
+        int maxChunks = this.distance.get();
+        double tileY = this.followPlayer.get()
             ? this.mc.player.getY()
-            : (double)(this.mc.world.getBottomY() + (Integer)this.height.get());
+            : (double)(this.mc.world.getBottomY() + this.height.get());
         ShapeMode shape = (ShapeMode)this.shapeMode.get();
         SettingColor newFill = (SettingColor)this.newFill.get();
         SettingColor newLine = (SettingColor)this.newLine.get();

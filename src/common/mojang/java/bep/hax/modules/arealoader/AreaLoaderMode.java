@@ -133,7 +133,7 @@ public abstract class AreaLoaderMode {
     }
 
     protected void updateGoalWaypoint(BlockPos target) {
-        if (!(Boolean)this.searchArea.showGoalWaypoint.get()) {
+        if (!this.searchArea.showGoalWaypoint.get()) {
             this.clearGoalWaypoint();
         } else if (target == null) {
             this.clearGoalWaypoint();
@@ -172,11 +172,11 @@ public abstract class AreaLoaderMode {
     protected AreaLoaderMode.CurrentDimension getDimension() {
         if (this.mc.level == null) {
             return AreaLoaderMode.CurrentDimension.UNKNOWN;
-        } else if (this.isNether()) {
-            return AreaLoaderMode.CurrentDimension.NETHER;
-        } else {
-            return this.isEnd() ? AreaLoaderMode.CurrentDimension.END : AreaLoaderMode.CurrentDimension.OVERWORLD;
         }
+        if (this.isNether()) {
+            return AreaLoaderMode.CurrentDimension.NETHER;
+        }
+        return this.isEnd() ? AreaLoaderMode.CurrentDimension.END : AreaLoaderMode.CurrentDimension.OVERWORLD;
     }
 
     protected boolean checkDimensionChange() {
@@ -193,16 +193,14 @@ public abstract class AreaLoaderMode {
                 );
                 this.disable();
                 return false;
-            } else {
-                if (!this.flightModesInitialized) {
-                    this.initializeFlightModes();
-                }
-
-                return true;
             }
-        } else {
-            return false;
+            if (!this.flightModesInitialized) {
+                this.initializeFlightModes();
+            }
+
+            return true;
         }
+        return false;
     }
 
     private boolean isWorldReady() {
@@ -261,14 +259,14 @@ public abstract class AreaLoaderMode {
                                     this.debugInfo("AreaLoader: Pitch40 enabled.");
                                 }
 
-                                if ((Boolean)this.searchArea.pitch40AutoFirework.get() && pitch40Module.rockets.get() == Pitch40.Rockets.Off) {
+                                if (this.searchArea.pitch40AutoFirework.get() && pitch40Module.rockets.get() == Pitch40.Rockets.Off) {
                                     pitch40Module.rockets.set(Pitch40.Rockets.Keep);
                                     this.pitch40FireworkModified = true;
                                 }
 
                                 Setting<Boolean> autoBoundAdjustSetting = (Setting<Boolean>)pitch40Module.settings.get("auto-bound-adjust");
                                 if (autoBoundAdjustSetting != null) {
-                                    this.oldAutoBoundAdjustValue = (Boolean)autoBoundAdjustSetting.get();
+                                    this.oldAutoBoundAdjustValue = autoBoundAdjustSetting.get();
                                     autoBoundAdjustSetting.set(false);
                                     this.pitch40BoundAdjustModified = true;
                                 }
@@ -407,20 +405,19 @@ public abstract class AreaLoaderMode {
 
     protected boolean hasReachedBaritoneGoal() {
         return this.currentBaritoneGoal != null && this.mc.player != null
-            ? this.horizontalDistanceTo(this.currentBaritoneGoal) < ((Integer)this.searchArea.netherWaypointReachDistance.get()).intValue()
+            ? this.horizontalDistanceTo(this.currentBaritoneGoal) < (this.searchArea.netherWaypointReachDistance.get()).intValue()
             : false;
     }
 
     protected boolean isBaritoneIdle() {
         if (!BaritoneHelper.hasElytraProcess()) {
             return true;
-        } else {
-            try {
-                IElytraProcess elytraProcess = BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess();
-                return elytraProcess.currentDestination() == null;
-            } catch (Exception ignored) {
-                return true;
-            }
+        }
+        try {
+            IElytraProcess elytraProcess = BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess();
+            return elytraProcess.currentDestination() == null;
+        } catch (Exception ignored) {
+            return true;
         }
     }
 
@@ -430,48 +427,47 @@ public abstract class AreaLoaderMode {
             BlockPos currentPos = this.mc.player.blockPosition();
             if (now - this.lastMovementCheckTime < 1000L) {
                 return false;
-            } else {
-                this.lastMovementCheckTime = now;
-                if (this.lastPlayerPos != null) {
-                    double movedDistance = Math.sqrt(currentPos.distSqr(this.lastPlayerPos));
-                    if (movedDistance < 5.0) {
-                        this.stuckCounter++;
-                        if (this.stuckCounter >= 10) {
-                            this.debugInfo("Baritone appears stuck (no progress for %d checks)", this.stuckCounter);
-                            return true;
-                        }
-                    } else {
-                        this.stuckCounter = 0;
-                    }
-                }
-
-                this.lastPlayerPos = currentPos;
-                return false;
             }
-        } else {
+            this.lastMovementCheckTime = now;
+            if (this.lastPlayerPos != null) {
+                double movedDistance = Math.sqrt(currentPos.distSqr(this.lastPlayerPos));
+                if (movedDistance < 5.0) {
+                    this.stuckCounter++;
+                    if (this.stuckCounter >= 10) {
+                        this.debugInfo("Baritone appears stuck (no progress for %d checks)", this.stuckCounter);
+                        return true;
+                    }
+                } else {
+                    this.stuckCounter = 0;
+                }
+            }
+
+            this.lastPlayerPos = currentPos;
             return false;
         }
+        return false;
     }
 
     protected boolean needsNewGoal() {
         if (this.currentBaritoneGoal == null) {
             return true;
-        } else if (this.hasReachedBaritoneGoal()) {
-            return true;
-        } else {
-            long now = System.currentTimeMillis();
-            if (now - this.lastGoalSetTime < 2000L) {
-                return false;
-            } else if (this.isBaritoneIdle()) {
-                this.debugInfo("Baritone idle, needs new goal");
-                return true;
-            } else if (this.isStuck()) {
-                this.stuckCounter = 0;
-                return true;
-            } else {
-                return false;
-            }
         }
+        if (this.hasReachedBaritoneGoal()) {
+            return true;
+        }
+        long now = System.currentTimeMillis();
+        if (now - this.lastGoalSetTime < 2000L) {
+            return false;
+        }
+        if (this.isBaritoneIdle()) {
+            this.debugInfo("Baritone idle, needs new goal");
+            return true;
+        }
+        if (this.isStuck()) {
+            this.stuckCounter = 0;
+            return true;
+        }
+        return false;
     }
 
     private void trackWorldChange() {
@@ -620,74 +616,71 @@ public abstract class AreaLoaderMode {
             }
 
             return true;
-        } else {
-            this.lastTickPos = currentPos;
-            if (this.teleportPaused) {
-                Utils.setPressed(this.mc.options.keyUp, false);
-                if (tickDistance > 100.0) {
-                    this.teleportStableTicks = 0;
-                } else {
-                    this.teleportStableTicks++;
-                }
-
-                if (this.teleportJumpDistance < 5000.0 && this.teleportStableTicks >= 100) {
-                    this.teleportPaused = false;
-                    this.goingToStart = true;
-                    this.clearLegTargets();
-                    this.resetDriftDetectors();
-                    ChatUtils.info(
-                        "Position stable again. Auto-resuming: navigating back to saved position X=%d Z=%d.",
-                        pd.currPos.getX(), pd.currPos.getZ()
-                    );
-                }
-
-                return true;
-            } else {
-                return false;
-            }
         }
+        this.lastTickPos = currentPos;
+        if (this.teleportPaused) {
+            Utils.setPressed(this.mc.options.keyUp, false);
+            if (tickDistance > 100.0) {
+                this.teleportStableTicks = 0;
+            } else {
+                this.teleportStableTicks++;
+            }
+
+            if (this.teleportJumpDistance < 5000.0 && this.teleportStableTicks >= 100) {
+                this.teleportPaused = false;
+                this.goingToStart = true;
+                this.clearLegTargets();
+                this.resetDriftDetectors();
+                ChatUtils.info(
+                    "Position stable again. Auto-resuming: navigating back to saved position X=%d Z=%d.",
+                    pd.currPos.getX(), pd.currPos.getZ()
+                );
+            }
+
+            return true;
+        }
+        return false;
     }
 
     protected boolean tickOverworldGoToStart() {
         if (!this.goingToStart) {
             return false;
-        } else {
-            AreaLoaderMode.PathingData pd = this.pathingData();
-            this.updateGoalWaypoint(pd.currPos);
-            if (this.reachedPoint(pd.currPos, 5.0)) {
-                this.goingToStart = false;
-                this.clearLegTargets();
-                this.resetDriftDetectors();
-            } else {
-                this.mc.player.setYRot((float)Rotations.getYaw(net.minecraft.world.phys.Vec3.atCenterOf(pd.currPos)));
-                Utils.setPressed(this.mc.options.keyUp, true);
-            }
-
-            return true;
         }
+        AreaLoaderMode.PathingData pd = this.pathingData();
+        this.updateGoalWaypoint(pd.currPos);
+        if (this.reachedPoint(pd.currPos, 5.0)) {
+            this.goingToStart = false;
+            this.clearLegTargets();
+            this.resetDriftDetectors();
+        } else {
+            this.mc.player.setYRot((float)Rotations.getYaw(net.minecraft.world.phys.Vec3.atCenterOf(pd.currPos)));
+            Utils.setPressed(this.mc.options.keyUp, true);
+        }
+
+        return true;
     }
 
     protected boolean tickOverworldRecovery() {
         if (!this.recovering) {
             return false;
-        } else if (this.recoveryTarget == null) {
+        }
+        if (this.recoveryTarget == null) {
             this.recovering = false;
             return true;
-        } else {
-            if (this.reachedPoint(this.recoveryTarget, 20.0)) {
-                this.debugInfo("Recovery complete. Resuming path at X=%d Z=%d", this.recoveryTarget.getX(), this.recoveryTarget.getZ());
-                this.recovering = false;
-                this.recoveryTarget = null;
-                this.clearLegTargets();
-                this.resetDriftDetectors();
-            } else {
-                this.updateGoalWaypoint(this.recoveryTarget);
-                this.mc.player.setYRot((float)Rotations.getYaw(net.minecraft.world.phys.Vec3.atCenterOf(this.recoveryTarget)));
-                Utils.setPressed(this.mc.options.keyUp, true);
-            }
-
-            return true;
         }
+        if (this.reachedPoint(this.recoveryTarget, 20.0)) {
+            this.debugInfo("Recovery complete. Resuming path at X=%d Z=%d", this.recoveryTarget.getX(), this.recoveryTarget.getZ());
+            this.recovering = false;
+            this.recoveryTarget = null;
+            this.clearLegTargets();
+            this.resetDriftDetectors();
+        } else {
+            this.updateGoalWaypoint(this.recoveryTarget);
+            this.mc.player.setYRot((float)Rotations.getYaw(net.minecraft.world.phys.Vec3.atCenterOf(this.recoveryTarget)));
+            Utils.setPressed(this.mc.options.keyUp, true);
+        }
+
+        return true;
     }
 
     protected void startRecovery(BlockPos target) {
@@ -705,18 +698,17 @@ public abstract class AreaLoaderMode {
         double distance = this.horizontalDistanceTo(target);
         if (distance < reach) {
             return true;
-        } else if (distance >= 60.0) {
-            return false;
-        } else {
-            Vec3 vel = this.mc.player.getDeltaMovement();
-            if (vel.x * vel.x + vel.z * vel.z < 0.04) {
-                return false;
-            } else {
-                double dx = target.getX() + 0.5 - this.mc.player.getX();
-                double dz = target.getZ() + 0.5 - this.mc.player.getZ();
-                return vel.x * dx + vel.z * dz < 0.0;
-            }
         }
+        if (distance >= 60.0) {
+            return false;
+        }
+        Vec3 vel = this.mc.player.getDeltaMovement();
+        if (vel.x * vel.x + vel.z * vel.z < 0.04) {
+            return false;
+        }
+        double dx = target.getX() + 0.5 - this.mc.player.getX();
+        double dz = target.getZ() + 0.5 - this.mc.player.getZ();
+        return vel.x * dx + vel.z * dz < 0.0;
     }
 
     protected void resetDriftDetectors() {
@@ -727,7 +719,7 @@ public abstract class AreaLoaderMode {
     }
 
     protected void checkTurnDrift(double offTrackDistance, BlockPos expectedPos) {
-        double overshootTrip = Math.max(60, (Integer)this.searchArea.spiralCornerReachDistance.get() * 3);
+        double overshootTrip = Math.max(60, this.searchArea.spiralCornerReachDistance.get() * 3);
         if (offTrackDistance > overshootTrip && offTrackDistance > this.lastOffTrackDistance + 0.25) {
             this.overshootGrowTicks++;
         } else {
@@ -766,47 +758,47 @@ public abstract class AreaLoaderMode {
     protected boolean tickNetherGoToStart(int reachDist) {
         if (!this.goingToStart) {
             return false;
-        } else {
-            AreaLoaderMode.PathingData pd = this.pathingData();
-            if (this.horizontalDistanceTo(pd.currPos) < reachDist) {
-                this.goingToStart = false;
-                this.lastKnownGoodPosition = pd.currPos;
-                this.clearLegTargets();
-                this.debugInfo("%s: Reached saved position X=%d Z=%d. Resuming.", this.type, pd.currPos.getX(), pd.currPos.getZ());
-            } else if (this.needsNewGoal()) {
-                this.setBaritoneGoal(pd.currPos);
-            }
-
-            return true;
         }
+        AreaLoaderMode.PathingData pd = this.pathingData();
+        if (this.horizontalDistanceTo(pd.currPos) < reachDist) {
+            this.goingToStart = false;
+            this.lastKnownGoodPosition = pd.currPos;
+            this.clearLegTargets();
+            this.debugInfo("%s: Reached saved position X=%d Z=%d. Resuming.", this.type, pd.currPos.getX(), pd.currPos.getZ());
+        } else if (this.needsNewGoal()) {
+            this.setBaritoneGoal(pd.currPos);
+        }
+
+        return true;
     }
 
     protected boolean tickNetherRecovery(int reachDist) {
         if (!this.recovering) {
             return false;
-        } else if (this.recoveryTarget == null) {
+        }
+        if (this.recoveryTarget == null) {
             this.recovering = false;
             return false;
-        } else if (this.isElytraRecastRecovering()) {
+        }
+        if (this.isElytraRecastRecovering()) {
             this.debugInfo("%s: Waiting for ElytraRecast recovery to complete...", this.type);
             return true;
-        } else {
-            if (this.horizontalDistanceTo(this.recoveryTarget) < reachDist) {
-                this.debugInfo(
-                    "%s: Recovery complete. Resuming from X=%d Z=%d", this.type, this.recoveryTarget.getX(), this.recoveryTarget.getZ()
-                );
-                this.recovering = false;
-                this.recoveryTarget = null;
-                this.offTrackCounter = 0;
-                this.recoveryCompletedTime = System.currentTimeMillis();
-                this.lastKnownGoodPosition = this.mc.player.blockPosition();
-                this.clearLegTargets();
-            } else if (this.needsNewGoal()) {
-                this.setBaritoneGoal(this.recoveryTarget);
-            }
-
-            return true;
         }
+        if (this.horizontalDistanceTo(this.recoveryTarget) < reachDist) {
+            this.debugInfo(
+                "%s: Recovery complete. Resuming from X=%d Z=%d", this.type, this.recoveryTarget.getX(), this.recoveryTarget.getZ()
+            );
+            this.recovering = false;
+            this.recoveryTarget = null;
+            this.offTrackCounter = 0;
+            this.recoveryCompletedTime = System.currentTimeMillis();
+            this.lastKnownGoodPosition = this.mc.player.blockPosition();
+            this.clearLegTargets();
+        } else if (this.needsNewGoal()) {
+            this.setBaritoneGoal(this.recoveryTarget);
+        }
+
+        return true;
     }
 
     protected boolean inNetherRecoveryCooldown(BlockPos currentTarget) {
@@ -816,9 +808,8 @@ public abstract class AreaLoaderMode {
             }
 
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     protected boolean tickNetherOffTrack(double offTrackDist, int reachDist) {
@@ -861,22 +852,21 @@ public abstract class AreaLoaderMode {
     protected String getDimensionSuffix() {
         if (this.mc.level == null) {
             return this.lastKnownDimensionSuffix != null ? this.lastKnownDimensionSuffix : null;
-        } else {
-            try {
-                String suffix;
-                if (this.mc.level.dimension().equals(Level.NETHER)) {
-                    suffix = "_nether";
-                } else if (this.mc.level.dimension().equals(Level.END)) {
-                    suffix = "_end";
-                } else {
-                    suffix = "_overworld";
-                }
-
-                this.lastKnownDimensionSuffix = suffix;
-                return suffix;
-            } catch (Exception ignored) {
-                return this.lastKnownDimensionSuffix != null ? this.lastKnownDimensionSuffix : null;
+        }
+        try {
+            String suffix;
+            if (this.mc.level.dimension().equals(Level.NETHER)) {
+                suffix = "_nether";
+            } else if (this.mc.level.dimension().equals(Level.END)) {
+                suffix = "_end";
+            } else {
+                suffix = "_overworld";
             }
+
+            this.lastKnownDimensionSuffix = suffix;
+            return suffix;
+        } catch (Exception ignored) {
+            return this.lastKnownDimensionSuffix != null ? this.lastKnownDimensionSuffix : null;
         }
     }
 
@@ -884,15 +874,13 @@ public abstract class AreaLoaderMode {
         try {
             if (this.activeDimension != null) {
                 return this.activeSaveFile;
-            } else {
-                String dimensionSuffix = this.getDimensionSuffix();
-                if (dimensionSuffix == null) {
-                    this.debugInfo("Cannot determine dimension for save file - skipping save to prevent corruption");
-                    return null;
-                } else {
-                    return this.getJsonFileForDimension(fileName, dimensionSuffix);
-                }
             }
+            String dimensionSuffix = this.getDimensionSuffix();
+            if (dimensionSuffix == null) {
+                this.debugInfo("Cannot determine dimension for save file - skipping save to prevent corruption");
+                return null;
+            }
+            return this.getJsonFileForDimension(fileName, dimensionSuffix);
         } catch (Exception fileError) {
             fileError.printStackTrace();
             return null;
@@ -955,9 +943,8 @@ public abstract class AreaLoaderMode {
         if (file == null) {
             ChatUtils.error("Cannot determine the save file: no dimension known (join a world first).");
             return false;
-        } else {
-            return writeJson(file, pd);
         }
+        return writeJson(file, pd);
     }
 
     JsonObject readSavedJson() {
@@ -983,25 +970,24 @@ public abstract class AreaLoaderMode {
         if (dir != null && !dir.exists() && !dir.mkdirs()) {
             ChatUtils.error("Failed to create save directory: %s", dir.getAbsolutePath());
             return false;
-        } else {
-            File tmp = new File(dir, file.getName() + ".tmp");
+        }
+        File tmp = new File(dir, file.getName() + ".tmp");
+
+        try {
+            try (Writer writer = new FileWriter(tmp, StandardCharsets.UTF_8)) {
+                GSON.toJson(data, writer);
+            }
 
             try {
-                try (Writer writer = new FileWriter(tmp, StandardCharsets.UTF_8)) {
-                    GSON.toJson(data, writer);
-                }
-
-                try {
-                    Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-                } catch (IOException ignored) {
-                    Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                }
-
-                return true;
-            } catch (Exception saveError) {
-                ChatUtils.error("Failed to save %s: %s", file.getName(), saveError.getMessage());
-                return false;
+                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (IOException ignored) {
+                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
+
+            return true;
+        } catch (Exception saveError) {
+            ChatUtils.error("Failed to save %s: %s", file.getName(), saveError.getMessage());
+            return false;
         }
     }
 

@@ -34,7 +34,7 @@ public class YCamCameraMixin {
         if (yCam != null && yCam.isActive() && focusedEntity != null) {
             double x = MathHelper.lerp(tickDelta, focusedEntity.lastRenderX, focusedEntity.getX());
             double z = MathHelper.lerp(tickDelta, focusedEntity.lastRenderZ, focusedEntity.getZ());
-            double y = (Double)yCam.yLevel.get();
+            double y = yCam.yLevel.get();
             args.set(0, x);
             args.set(1, y);
             args.set(2, z);

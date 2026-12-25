@@ -176,22 +176,22 @@ public class ElytraSwap extends Module {
                 && this.mc.player.isAlive()
                 && !this.mc.player.isSpectator()) {
                 if (this.newElytraOriginalSlot >= 9) {
-                    DeepSwapManager.getInstance().scheduleRestore(this, (Integer)this.stageDelay.get() + 2);
+                    DeepSwapManager.getInstance().scheduleRestore(this, this.stageDelay.get() + 2);
                 }
 
-                if (!(Boolean)this.pauseInInventory.get() || this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler) {
+                if (!this.pauseInInventory.get() || this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler) {
                     if (!ChestSwapGlide.ownsChestSlot() && ChestSwapReconciler.get().ready()) {
                         if (this.needsSwap) {
                             this.processSwapStages();
                         } else if (this.needsChestplateSwap) {
-                            if ((Boolean)this.swapOnHit.get() && this.mc.player.hurtTime > this.lastHurtTime) {
-                                this.protectionTimer = (Integer)this.hitProtectionDuration.get();
+                            if (this.swapOnHit.get() && this.mc.player.hurtTime > this.lastHurtTime) {
+                                this.protectionTimer = this.hitProtectionDuration.get();
                             }
 
                             this.lastHurtTime = this.mc.player.hurtTime;
                             this.processChestplateSwap();
                         } else {
-                            if ((Boolean)this.swapOnHit.get()) {
+                            if (this.swapOnHit.get()) {
                                 this.handleCombatProtection();
                             } else if (this.protectionActive || this.needsChestplateSwap) {
                                 this.resetSwapState();
@@ -203,9 +203,9 @@ public class ElytraSwap extends Module {
                                 ItemStack chestItem = this.mc.player.getEquippedStack(EquipmentSlot.CHEST);
                                 if (!this.protectionActive) {
                                     if (chestItem.getItem().equals(Items.ELYTRA)) {
-                                        if (!(Boolean)this.onlyWhileFlying.get() || this.mc.player.isGliding()) {
+                                        if (!this.onlyWhileFlying.get() || this.mc.player.isGliding()) {
                                             int currentDurability = chestItem.getMaxDamage() - chestItem.getDamage();
-                                            if (currentDurability <= (Integer)this.durabilityThreshold.get()) {
+                                            if (currentDurability <= this.durabilityThreshold.get()) {
                                                 this.initiateSwap();
                                             }
                                         }
@@ -223,7 +223,7 @@ public class ElytraSwap extends Module {
 
     private void initiateSwap() {
         int bestSlot = -1;
-        int bestDurability = (Integer)this.durabilityThreshold.get();
+        int bestDurability = this.durabilityThreshold.get();
 
         for (int i = 0; i < 36; i++) {
             ItemStack stack = this.mc.player.getInventory().getStack(i);
@@ -245,7 +245,7 @@ public class ElytraSwap extends Module {
     }
 
     private void processSwapStages() {
-        if (++this.stageTimer >= (Integer)this.stageDelay.get()) {
+        if (++this.stageTimer >= this.stageDelay.get()) {
             switch (this.swapStage) {
                 case 1:
                     if (!this.mc.player.getInventory().getStack(this.targetSlot).isOf(Items.ELYTRA)) {
@@ -275,7 +275,7 @@ public class ElytraSwap extends Module {
                         return;
                     }
 
-                    if ((Boolean)this.notifySwap.get()) {
+                    if (this.notifySwap.get()) {
                         ItemStack newChest = this.mc.player.getEquippedStack(EquipmentSlot.CHEST);
                         if (newChest.isOf(Items.ELYTRA)) {
                             int newDurability = newChest.getMaxDamage() - newChest.getDamage();
@@ -287,7 +287,7 @@ public class ElytraSwap extends Module {
                     this.swapStage = 0;
                     this.stageTimer = 0;
                     this.targetSlot = -1;
-                    this.cooldownTimer = (Integer)this.swapCooldown.get();
+                    this.cooldownTimer = this.swapCooldown.get();
             }
         }
     }
@@ -297,33 +297,31 @@ public class ElytraSwap extends Module {
         if (!ChestPieces.isChestEquippable(equipment)) {
             this.cancelSwap("The equipment moved before it could be staged.");
             return -1;
-        } else {
-            int hotbar = slot < 9 ? slot : this.stagingSlot();
+        }
+        int hotbar = slot < 9 ? slot : this.stagingSlot();
+        if (hotbar < 0) {
+            return -1;
+        }
+        ItemStack wanted = equipment.copy();
+        if (slot >= 9) {
+            DeepSwapManager deep = DeepSwapManager.getInstance();
+            if (!deep.stageEquipment(
+                this, slot, 35, this.stageDelay.get() + 2, false, hotbar, this.mc.player.getEquippedStack(EquipmentSlot.CHEST)
+            )) {
+                return -1;
+            }
+
+            hotbar = deep.stagedSlot(this);
             if (hotbar < 0) {
                 return -1;
-            } else {
-                ItemStack wanted = equipment.copy();
-                if (slot >= 9) {
-                    DeepSwapManager deep = DeepSwapManager.getInstance();
-                    if (!deep.stageEquipment(
-                        this, slot, 35, (Integer)this.stageDelay.get() + 2, false, hotbar, this.mc.player.getEquippedStack(EquipmentSlot.CHEST)
-                    )) {
-                        return -1;
-                    }
-
-                    hotbar = deep.stagedSlot(this);
-                    if (hotbar < 0) {
-                        return -1;
-                    }
-                }
-
-                this.newElytraOriginalSlot = slot;
-                this.hotbarSlotUsed = hotbar;
-                this.hotbarOriginalItem = slot >= 9 ? this.mc.player.getInventory().getStack(slot).copy() : ItemStack.EMPTY;
-                this.equipmentToEquip = wanted;
-                return hotbar;
             }
         }
+
+        this.newElytraOriginalSlot = slot;
+        this.hotbarSlotUsed = hotbar;
+        this.hotbarOriginalItem = slot >= 9 ? this.mc.player.getInventory().getStack(slot).copy() : ItemStack.EMPTY;
+        this.equipmentToEquip = wanted;
+        return hotbar;
     }
 
     private int stagingSlot() {
@@ -349,87 +347,83 @@ public class ElytraSwap extends Module {
         ChestSwapReconciler equipment = ChestSwapReconciler.get();
         if (!equipment.ready()) {
             return false;
-        } else if (!ItemStack.areEqual(this.mc.player.getInventory().getStack(slot), this.equipmentToEquip)) {
+        }
+        if (!ItemStack.areEqual(this.mc.player.getInventory().getStack(slot), this.equipmentToEquip)) {
             this.cancelSwap("The staged equipment changed; the swap was stopped.");
             return false;
-        } else if (this.mc.interactionManager != null && this.mc.getNetworkHandler() != null && !this.mc.player.isUsingItem()) {
+        }
+        if (this.mc.interactionManager != null && this.mc.getNetworkHandler() != null && !this.mc.player.isUsingItem()) {
             if (!ChestSwapReconciler.canEquip(this.mc.player.getInventory().getStack(slot))) {
                 this.cancelSwap("The equipment cannot be put on in the current state; the swap was stopped.");
                 return false;
-            } else {
-                SwapManager swap = SwapManager.getInstance();
-                if (!swap.isActionConflictTick() && swap.hold(this, slot, 35, true, 2)) {
-                    this.equipmentTakenOff = this.mc.player.getEquippedStack(EquipmentSlot.CHEST).copy();
-
-                    boolean swapApplied;
-                    try {
-                        swapApplied = swap.actAsHeld(slot, () -> {
-                            if (equipment.swap(Hand.MAIN_HAND, message -> this.warning(message)) < 0) {
-                                return false;
-                            } else {
-                                DeepSwapManager.getInstance().equipmentUsed(this, this.equipmentTakenOff);
-                                this.mc.player.swingHand(Hand.MAIN_HAND);
-                                return true;
-                            }
-                        });
-                    } finally {
-                        swap.scheduleRelease(this, 1);
-                    }
-
-                    return swapApplied;
-                } else {
-                    return false;
-                }
             }
-        } else {
+            SwapManager swap = SwapManager.getInstance();
+            if (!swap.isActionConflictTick() && swap.hold(this, slot, 35, true, 2)) {
+                this.equipmentTakenOff = this.mc.player.getEquippedStack(EquipmentSlot.CHEST).copy();
+
+                boolean swapApplied;
+                try {
+                    swapApplied = swap.actAsHeld(slot, () -> {
+                        if (equipment.swap(Hand.MAIN_HAND, message -> this.warning(message)) < 0) {
+                            return false;
+                        }
+                        DeepSwapManager.getInstance().equipmentUsed(this, this.equipmentTakenOff);
+                        this.mc.player.swingHand(Hand.MAIN_HAND);
+                        return true;
+                    });
+                } finally {
+                    swap.scheduleRelease(this, 1);
+                }
+
+                return swapApplied;
+            }
             return false;
         }
+        return false;
     }
 
     private boolean restoreEquipment() {
         if (!ChestSwapReconciler.get().ready()) {
             return false;
-        } else {
-            DeepSwapManager deep = DeepSwapManager.getInstance();
-            if (this.newElytraOriginalSlot >= 9 && !deep.hasStage(this)) {
-                if (ItemStack.areEqual(this.mc.player.getInventory().getStack(this.hotbarSlotUsed), this.hotbarOriginalItem)
-                    && ItemStack.areItemsEqual(
-                        this.mc.player.getInventory().getStack(this.newElytraOriginalSlot).copyWithCount(1),
-                        this.equipmentTakenOff.copyWithCount(1)
-                    )
-                    && returnedDurabilityMatches(
-                        this.mc.player.getInventory().getStack(this.newElytraOriginalSlot).getDamage(), this.equipmentTakenOff.getDamage()
-                    )
-                    && ItemStack.areItemsEqual(
-                        this.mc.player.getEquippedStack(EquipmentSlot.CHEST).copyWithCount(1), this.equipmentToEquip.copyWithCount(1)
-                    )) {
-                    this.clearEquipmentStage();
-                    return true;
-                } else {
-                    this.cancelSwap("The staged inventory changed; restoration could not be verified.");
-                    return false;
-                }
-            } else {
-                ItemStack returned = this.mc.player.getInventory().getStack(this.hotbarSlotUsed);
-                if (!ItemStack.areItemsEqual(
-                        this.mc.player.getEquippedStack(EquipmentSlot.CHEST).copyWithCount(1), this.equipmentToEquip.copyWithCount(1)
-                    )
-                    || !ItemStack.areItemsEqual(returned.copyWithCount(1), this.equipmentTakenOff.copyWithCount(1))
-                    || !returnedDurabilityMatches(returned.getDamage(), this.equipmentTakenOff.getDamage())) {
-                    this.cancelSwap("The equipped or returned item changed; inventory restoration was stopped.");
-                    return false;
-                } else if (this.newElytraOriginalSlot < 9) {
-                    this.clearEquipmentStage();
-                    return true;
-                } else if (!ItemStack.areEqual(this.mc.player.getInventory().getStack(this.newElytraOriginalSlot), this.hotbarOriginalItem)) {
-                    this.cancelSwap("The displaced hotbar stack moved; inventory restoration was stopped.");
-                    return false;
-                } else {
-                    deep.restoreNow(this);
-                    return false;
-                }
-            }
         }
+        DeepSwapManager deep = DeepSwapManager.getInstance();
+        if (this.newElytraOriginalSlot >= 9 && !deep.hasStage(this)) {
+            if (ItemStack.areEqual(this.mc.player.getInventory().getStack(this.hotbarSlotUsed), this.hotbarOriginalItem)
+                && ItemStack.areItemsEqual(
+                    this.mc.player.getInventory().getStack(this.newElytraOriginalSlot).copyWithCount(1),
+                    this.equipmentTakenOff.copyWithCount(1)
+                )
+                && returnedDurabilityMatches(
+                    this.mc.player.getInventory().getStack(this.newElytraOriginalSlot).getDamage(), this.equipmentTakenOff.getDamage()
+                )
+                && ItemStack.areItemsEqual(
+                    this.mc.player.getEquippedStack(EquipmentSlot.CHEST).copyWithCount(1), this.equipmentToEquip.copyWithCount(1)
+                )) {
+                this.clearEquipmentStage();
+                return true;
+            }
+            this.cancelSwap("The staged inventory changed; restoration could not be verified.");
+            return false;
+        }
+        ItemStack returned = this.mc.player.getInventory().getStack(this.hotbarSlotUsed);
+        if (!ItemStack.areItemsEqual(
+                this.mc.player.getEquippedStack(EquipmentSlot.CHEST).copyWithCount(1), this.equipmentToEquip.copyWithCount(1)
+            )
+            || !ItemStack.areItemsEqual(returned.copyWithCount(1), this.equipmentTakenOff.copyWithCount(1))
+            || !returnedDurabilityMatches(returned.getDamage(), this.equipmentTakenOff.getDamage())) {
+            this.cancelSwap("The equipped or returned item changed; inventory restoration was stopped.");
+            return false;
+        }
+        if (this.newElytraOriginalSlot < 9) {
+            this.clearEquipmentStage();
+            return true;
+        }
+        if (!ItemStack.areEqual(this.mc.player.getInventory().getStack(this.newElytraOriginalSlot), this.hotbarOriginalItem)) {
+            this.cancelSwap("The displaced hotbar stack moved; inventory restoration was stopped.");
+            return false;
+        }
+        deep.restoreNow(this);
+        return false;
     }
 
     private void clearEquipmentStage() {
@@ -468,13 +462,13 @@ public class ElytraSwap extends Module {
                         this.chestplateSwapStage = 1;
                         this.stageTimer = 0;
                         this.protectionActive = true;
-                        this.protectionTimer = (Integer)this.hitProtectionDuration.get();
-                        if ((Boolean)this.notifySwap.get()) {
+                        this.protectionTimer = this.hitProtectionDuration.get();
+                        if (this.notifySwap.get()) {
                             this.info("Swapping to chestplate for protection!");
                         }
                     }
                 } else if (this.protectionActive) {
-                    this.protectionTimer = (Integer)this.hitProtectionDuration.get();
+                    this.protectionTimer = this.hitProtectionDuration.get();
                 }
             }
 
@@ -489,7 +483,7 @@ public class ElytraSwap extends Module {
                     this.protectionTimer--;
                     if (this.protectionTimer <= 0) {
                         ItemStack chestItem = this.mc.player.getEquippedStack(EquipmentSlot.CHEST);
-                        if (!protectionOver((Boolean)this.autoSwapBack.get(), chestItem.getItem().equals(Items.ELYTRA))
+                        if (!protectionOver(this.autoSwapBack.get(), chestItem.getItem().equals(Items.ELYTRA))
                             && !this.storedElytra.isEmpty()) {
                             int elytraSlot = this.findStoredElytra();
                             if (elytraSlot != -1) {
@@ -497,7 +491,7 @@ public class ElytraSwap extends Module {
                                 this.needsChestplateSwap = true;
                                 this.chestplateSwapStage = 1;
                                 this.stageTimer = 0;
-                                if ((Boolean)this.notifySwap.get()) {
+                                if (this.notifySwap.get()) {
                                     this.info("Protection period ended, swapping back to elytra.");
                                 }
                             } else {
@@ -519,7 +513,7 @@ public class ElytraSwap extends Module {
     }
 
     private void processChestplateSwap() {
-        if (++this.stageTimer >= (Integer)this.stageDelay.get()) {
+        if (++this.stageTimer >= this.stageDelay.get()) {
             switch (this.chestplateSwapStage) {
                 case 1:
                     int staged = this.stageEquipment(this.chestplateSlot);

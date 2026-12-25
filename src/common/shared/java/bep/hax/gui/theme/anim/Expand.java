@@ -25,8 +25,7 @@ public final class Expand {
     public static double drive(double eased, boolean expanded, double delta) {
         if (expanded) {
             return eased >= 1.0 ? 1.0 : eased - delta * 14.0;
-        } else {
-            return eased <= 0.0 ? 0.0 : eased + delta * 14.0;
         }
+        return eased <= 0.0 ? 0.0 : eased + delta * 14.0;
     }
 }

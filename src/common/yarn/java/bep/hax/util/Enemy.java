@@ -40,12 +40,12 @@ public class Enemy implements ISerializable<Enemy>, Comparable<Enemy> {
     public boolean equals(Object o) {
         if (this == o) {
             return true;
-        } else if (o != null && this.getClass() == o.getClass()) {
+        }
+        if (o != null && this.getClass() == o.getClass()) {
             Enemy enemy = (Enemy)o;
             return Objects.equals(this.name, enemy.name);
-        } else {
-            return false;
         }
+        return false;
     }
 
     @Override

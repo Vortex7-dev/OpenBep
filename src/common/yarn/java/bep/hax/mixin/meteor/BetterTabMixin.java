@@ -98,7 +98,7 @@ public class BetterTabMixin {
                         .defaultValue(0.2)
                         .min(0.0)
                         .sliderRange(0.0, 1.0)
-                        .visible(() -> (Boolean)this.bephax$fade.get()))
+                        .visible(() -> this.bephax$fade.get()))
                     .build()
             );
         BetterTabConfigHolder.setFadeDurationSetting(this.bephax$fadeDuration);
@@ -126,7 +126,7 @@ public class BetterTabMixin {
                             .defaultValue(90))
                         .min(20)
                         .sliderRange(20, 240)
-                        .visible(() -> (Boolean)this.bephax$fixedSectionWidth.get()))
+                        .visible(() -> this.bephax$fixedSectionWidth.get()))
                     .build()
             );
         BetterTabConfigHolder.setSectionWidthSetting(this.bephax$sectionWidth);

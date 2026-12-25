@@ -95,15 +95,14 @@ public final class BepPlatform {
     public static boolean deferredFill(GuiRenderer renderer, WWidget widget, Color color) {
         if (FILL == null) {
             return false;
-        } else {
-            try {
-                FILL.invokeExact((GuiRenderer)renderer, (WWidget)widget, (Color)color);
-                return true;
-            } catch (Error | RuntimeException failure) {
-                throw failure;
-            } catch (Throwable unexpected) {
-                throw new IllegalStateException(unexpected);
-            }
+        }
+        try {
+            FILL.invokeExact((GuiRenderer)renderer, (WWidget)widget, (Color)color);
+            return true;
+        } catch (Error | RuntimeException failure) {
+            throw failure;
+        } catch (Throwable unexpected) {
+            throw new IllegalStateException(unexpected);
         }
     }
 

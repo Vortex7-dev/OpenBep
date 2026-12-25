@@ -332,7 +332,7 @@ public abstract class AutoLogMixin extends Module {
     }
 
     public void onDeactivate() {
-        if (this.didLog && ((Boolean)this.toggleOff.get() || (Boolean)this.smartToggle.get()) && !this.bephaxKeptSubscribed) {
+        if (this.didLog && (this.toggleOff.get() || this.smartToggle.get()) && !this.bephaxKeptSubscribed) {
             this.bephaxKeptSubscribed = true;
             MeteorClient.EVENT_BUS.subscribe(this);
         }
@@ -359,7 +359,7 @@ public abstract class AutoLogMixin extends Module {
                                     "Stay connected until the server kicks you instead of disconnecting yourself. Leaves you in the world up to 1.5 seconds longer while already in danger."
                                 ))
                             .defaultValue(false))
-                        .visible(() -> this.forceKick != null && (Boolean)this.forceKick.get()))
+                        .visible(() -> this.forceKick != null && this.forceKick.get()))
                     .build()
             );
         this.bephaxGroup = this.settings.createGroup("BepHax Extended");
@@ -547,7 +547,7 @@ public abstract class AutoLogMixin extends Module {
                         .defaultValue(60.0)
                         .min(10.0)
                         .sliderMax(300.0)
-                        .visible(() -> (Boolean)this.reconnectAfterNotResponding.get() && (Boolean)this.serverNotResponding.get()))
+                        .visible(() -> this.reconnectAfterNotResponding.get() && this.serverNotResponding.get()))
                     .build()
             );
         this.bephaxTriggerGroup = this.settings.createGroup("BepHax Triggers");
@@ -604,7 +604,7 @@ public abstract class AutoLogMixin extends Module {
                 ((Builder)((Builder)((Builder)((Builder)new Builder().name("crystal-ignore-friends"))
                                 .description("Do not count friends as someone who would set a crystal off."))
                             .defaultValue(false))
-                        .visible(() -> (Boolean)this.logCrystals.get() && (Boolean)this.playerNearCrystal.get()))
+                        .visible(() -> this.logCrystals.get() && this.playerNearCrystal.get()))
                     .build()
             );
         this.crystalsSmart = this.bephaxTriggerGroup
@@ -735,16 +735,16 @@ public abstract class AutoLogMixin extends Module {
                 () -> {
                     if (this.mc.player == null) {
                         return null;
-                    } else if (this.mc.player.fallDistance <= ((Integer)this.fallDistance.get()).intValue()) {
-                        return null;
-                    } else {
-                        float damage = DamageUtils.fallDamage(this.mc.player);
-                        return damage < this.mc.player.getHealth() + this.mc.player.getAbsorptionAmount()
-                            ? null
-                            : Lang.f(
-                                "A %s block fall would deal %s damage.", String.format("%.1f", this.mc.player.fallDistance), String.format("%.1f", damage)
-                            );
                     }
+                    if (this.mc.player.fallDistance <= (this.fallDistance.get()).intValue()) {
+                        return null;
+                    }
+                    float damage = DamageUtils.fallDamage(this.mc.player);
+                    return damage < this.mc.player.getHealth() + this.mc.player.getAbsorptionAmount()
+                        ? null
+                        : Lang.f(
+                            "A %s block fall would deal %s damage.", String.format("%.1f", this.mc.player.fallDistance), String.format("%.1f", damage)
+                        );
                 },
                 () -> this.mc.player != null && this.mc.player.onGround()
             ),
@@ -755,14 +755,13 @@ public abstract class AutoLogMixin extends Module {
                 () -> {
                     if (this.bephaxCrystal == null) {
                         return null;
-                    } else {
-                        String dist = String.format("%.1f", this.bephaxCrystalDist);
-                        return this.bephaxCrystalTriggerer == null
-                            ? Lang.f("An End Crystal was %s blocks away.", dist)
-                            : Lang.f(
-                                "An End Crystal was %s blocks away and could be set off by %s.", dist, this.bephaxCrystalTriggerer.getName().getString()
-                            );
                     }
+                    String dist = String.format("%.1f", this.bephaxCrystalDist);
+                    return this.bephaxCrystalTriggerer == null
+                        ? Lang.f("An End Crystal was %s blocks away.", dist)
+                        : Lang.f(
+                            "An End Crystal was %s blocks away and could be set off by %s.", dist, this.bephaxCrystalTriggerer.getName().getString()
+                        );
                 }
             ),
             new AutoLogTrigger(
@@ -809,10 +808,9 @@ public abstract class AutoLogMixin extends Module {
             new AutoLogTrigger("position", this.logPosition::get, this.positionSmart::get, () -> {
                 if (this.mc.player == null) {
                     return null;
-                } else {
-                    double d = this.bephaxHorizontalDistanceToTarget();
-                    return d >= this.distance.get() ? null : Lang.f("Player was within %s blocks of the target position.", String.format("%.1f", d));
                 }
+                double d = this.bephaxHorizontalDistanceToTarget();
+                return d >= this.distance.get() ? null : Lang.f("Player was within %s blocks of the target position.", String.format("%.1f", d));
             }),
             new AutoLogTrigger(
                 "portal",
@@ -869,17 +867,17 @@ public abstract class AutoLogMixin extends Module {
                             this.bephaxUpdatePortalTicks();
                             this.bephaxSweepHazards();
                             if (this.serverNotResponding != null
-                                && (Boolean)this.serverNotResponding.get()
+                                && this.serverNotResponding.get()
                                 && !this.waitingForReconnection
-                                && TickRate.INSTANCE.getTimeSinceLastTick() > (Double)this.serverNotRespondingSecs.get()) {
-                                if (this.reconnectAfterNotResponding != null && (Boolean)this.reconnectAfterNotResponding.get()) {
+                                && TickRate.INSTANCE.getTimeSinceLastTick() > this.serverNotRespondingSecs.get()) {
+                                if (this.reconnectAfterNotResponding != null && this.reconnectAfterNotResponding.get()) {
                                     AutoReconnect autoReconnect = (AutoReconnect)Modules.get().get(AutoReconnect.class);
                                     if (autoReconnect != null) {
                                         this.autoReconnectEnabled = autoReconnect.isActive();
                                         Setting<Double> delay = (Setting<Double>)autoReconnect.settings.get("delay");
                                         if (delay != null) {
-                                            this.oldDelay = (Double)delay.get();
-                                            delay.set((Double)this.secondsToReconnect.get());
+                                            this.oldDelay = delay.get();
+                                            delay.set(this.secondsToReconnect.get());
                                         }
 
                                         if (!this.autoReconnectEnabled) {
@@ -898,7 +896,7 @@ public abstract class AutoLogMixin extends Module {
 
                                 this.bephaxDisconnect(
                                     Lang.f("Server was not responding for %s seconds.", this.serverNotRespondingSecs.get()),
-                                    this.reconnectAfterNotResponding == null || !(Boolean)this.reconnectAfterNotResponding.get(),
+                                    this.reconnectAfterNotResponding == null || !this.reconnectAfterNotResponding.get(),
                                     true
                                 );
                             } else {
@@ -931,7 +929,7 @@ public abstract class AutoLogMixin extends Module {
     private void bephaxUpdatePortalTicks() {
         if (this.mc.player != null) {
             if (this.logPortal != null
-                && (Boolean)this.logPortal.get()
+                && this.logPortal.get()
                 && this.mc.player.portalProcess != null
                 && this.mc.player.portalProcess.isInsidePortalThisTick()) {
                 this.currPortalTicks++;
@@ -945,13 +943,13 @@ public abstract class AutoLogMixin extends Module {
     private void bephaxSweepHazards() {
         this.bephaxClearSweep();
         if (this.mc.player != null && this.mc.level != null) {
-            boolean wantCreeper = this.logCreepers != null && (Boolean)this.logCreepers.get();
-            boolean wantPlayer = this.logPlayers != null && (Boolean)this.logPlayers.get();
-            boolean wantCrystal = this.logCrystals != null && (Boolean)this.logCrystals.get();
-            boolean wantEntity = this.logEntities != null && (Boolean)this.logEntities.get() && !((Set)this.entityTypes.get()).isEmpty();
+            boolean wantCreeper = this.logCreepers != null && this.logCreepers.get();
+            boolean wantPlayer = this.logPlayers != null && this.logPlayers.get();
+            boolean wantCrystal = this.logCrystals != null && this.logCrystals.get();
+            boolean wantEntity = this.logEntities != null && this.logEntities.get() && !((Set)this.entityTypes.get()).isEmpty();
             if (wantCreeper || wantPlayer || wantCrystal || wantEntity) {
-                double playerRange = wantPlayer ? ((Integer)this.playerDistance.get()).intValue() : 0.0;
-                double entRange = wantEntity ? (Double)this.entityRange.get() : 0.0;
+                double playerRange = wantPlayer ? (this.playerDistance.get()).intValue() : 0.0;
+                double entRange = wantEntity ? this.entityRange.get() : 0.0;
 
                 for (Entity entity : this.mc.level.entitiesForRendering()) {
                     if (entity != this.mc.player && !entity.isRemoved()) {
@@ -969,7 +967,7 @@ public abstract class AutoLogMixin extends Module {
                             && this.bephaxPlayer == null
                             && entity instanceof Player other
                             && dist <= playerRange
-                            && (!(Boolean)this.playersIgnoreFriends.get() || !Friends.get().isFriend(other))) {
+                            && (!this.playersIgnoreFriends.get() || !Friends.get().isFriend(other))) {
                             this.bephaxPlayer = other;
                             this.bephaxPlayerDist = dist;
                         }
@@ -980,7 +978,7 @@ public abstract class AutoLogMixin extends Module {
                             && dist <= 12.0
                             && DamageUtils.crystalDamage(this.mc.player, crystal.position()) > 0.0F) {
                             Entity triggerer = this.bephaxFindCrystalTriggerer(crystal);
-                            boolean needsTriggerer = (Boolean)this.playerNearCrystal.get() || (Boolean)this.projectileNearCrystal.get();
+                            boolean needsTriggerer = this.playerNearCrystal.get() || this.projectileNearCrystal.get();
                             if (!needsTriggerer || triggerer != null) {
                                 this.bephaxCrystal = crystal;
                                 this.bephaxCrystalTriggerer = triggerer;
@@ -1003,27 +1001,25 @@ public abstract class AutoLogMixin extends Module {
     private Entity bephaxFindCrystalTriggerer(EndCrystal crystal) {
         if (this.mc.level == null) {
             return null;
-        } else {
-            boolean wantPlayers = (Boolean)this.playerNearCrystal.get();
-            boolean wantProjectiles = (Boolean)this.projectileNearCrystal.get();
-            if (!wantPlayers && !wantProjectiles) {
-                return null;
-            } else {
-                for (Entity entity : this.mc.level.entitiesForRendering()) {
-                    if (entity != crystal && entity != this.mc.player && !entity.isRemoved() && !(entity.distanceTo(crystal) > 6.0)) {
-                        if (wantPlayers && entity instanceof Player player) {
-                            if (!(Boolean)this.crystalIgnoreFriends.get() || !Friends.get().isFriend(player)) {
-                                return player;
-                            }
-                        } else if (wantProjectiles && entity instanceof Projectile) {
-                            return entity;
-                        }
+        }
+        boolean wantPlayers = this.playerNearCrystal.get();
+        boolean wantProjectiles = this.projectileNearCrystal.get();
+        if (!wantPlayers && !wantProjectiles) {
+            return null;
+        }
+        for (Entity entity : this.mc.level.entitiesForRendering()) {
+            if (entity != crystal && entity != this.mc.player && !entity.isRemoved() && !(entity.distanceTo(crystal) > 6.0)) {
+                if (wantPlayers && entity instanceof Player player) {
+                    if (!this.crystalIgnoreFriends.get() || !Friends.get().isFriend(player)) {
+                        return player;
                     }
+                } else if (wantProjectiles && entity instanceof Projectile) {
+                    return entity;
                 }
-
-                return null;
             }
         }
+
+        return null;
     }
 
     @Unique
@@ -1092,12 +1088,12 @@ public abstract class AutoLogMixin extends Module {
         if (this.mc.player != null && this.armorPercent != null) {
             for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD}) {
                 ItemStack armorPiece = this.mc.player.getItemBySlot(slot);
-                if ((this.ignoreElytra == null || !(Boolean)this.ignoreElytra.get() || armorPiece.getItem() != Items.ELYTRA)
+                if ((this.ignoreElytra == null || !this.ignoreElytra.get() || armorPiece.getItem() != Items.ELYTRA)
                     && armorPiece.isDamageableItem()) {
                     int max = armorPiece.getMaxDamage();
                     if (max > 0) {
                         double percentUndamaged = 100.0 - (double)armorPiece.getDamageValue() / max * 100.0;
-                        if (percentUndamaged < (Double)this.armorPercent.get()) {
+                        if (percentUndamaged < this.armorPercent.get()) {
                             return Lang.f("%s was down to %s%% durability.", armorPiece.getHoverName().getString(), String.format("%.1f", percentUndamaged));
                         }
                     }
@@ -1105,9 +1101,8 @@ public abstract class AutoLogMixin extends Module {
             }
 
             return null;
-        } else {
-            return null;
         }
+        return null;
     }
 
     @Unique
@@ -1116,32 +1111,30 @@ public abstract class AutoLogMixin extends Module {
             Vec3 target = net.minecraft.world.phys.Vec3.atCenterOf((BlockPos)this.position.get());
             return new Vec3(this.mc.player.getX(), 0.0, this.mc.player.getZ())
                 .distanceTo(new Vec3(target.x, 0.0, target.z));
-        } else {
-            return Double.MAX_VALUE;
         }
+        return Double.MAX_VALUE;
     }
 
     @Unique
     private int bephaxCountItem(Item item) {
         if (this.mc.player == null) {
             return 0;
-        } else {
-            int count = 0;
-
-            for (int i = 0; i < this.mc.player.getInventory().getContainerSize(); i++) {
-                ItemStack stack = this.mc.player.getInventory().getItem(i);
-                if (stack.getItem() == item) {
-                    count += stack.getCount();
-                }
-            }
-
-            ItemStack carried = this.mc.player.containerMenu.getCarried();
-            if (carried.getItem() == item) {
-                count += carried.getCount();
-            }
-
-            return count;
         }
+        int count = 0;
+
+        for (int i = 0; i < this.mc.player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = this.mc.player.getInventory().getItem(i);
+            if (stack.getItem() == item) {
+                count += stack.getCount();
+            }
+        }
+
+        ItemStack carried = this.mc.player.containerMenu.getCarried();
+        if (carried.getItem() == item) {
+            count += carried.getCount();
+        }
+
+        return count;
     }
 
     @Unique
@@ -1157,7 +1150,7 @@ public abstract class AutoLogMixin extends Module {
                     if (maxDurability > 0) {
                         int currentDurability = maxDurability - stack.getDamageValue();
                         double percent = (double)currentDurability / maxDurability * 100.0;
-                        if (percent >= ((Integer)this.elytraDurabilityPercent.get()).intValue()) {
+                        if (percent >= (this.elytraDurabilityPercent.get()).intValue()) {
                             count++;
                         }
                     }
@@ -1165,9 +1158,8 @@ public abstract class AutoLogMixin extends Module {
             }
 
             return count;
-        } else {
-            return 0;
         }
+        return 0;
     }
 
     @Unique
@@ -1181,7 +1173,7 @@ public abstract class AutoLogMixin extends Module {
                 }
             }
 
-            if (this.forceKick != null && (Boolean)this.forceKick.get()) {
+            if (this.forceKick != null && this.forceKick.get()) {
                 this.requestedDcAt = System.currentTimeMillis();
                 this.bephaxDcNetHandler = this.mc.getConnection();
                 this.disconnectReason = Component.literal("\u00a78[\u00a7a\u00a7oAutoLog\u00a78] \u00a7f" + reason);
@@ -1189,13 +1181,13 @@ public abstract class AutoLogMixin extends Module {
                 Utils.illegalDisconnect(
                     turnOffReconnect,
                     (Utils.IllegalDisconnectMethod)BepConfig.illegalDisconnectMethodSetting.get(),
-                    this.bephax$waitForKick != null && (Boolean)this.bephax$waitForKick.get()
+                    this.bephax$waitForKick != null && this.bephax$waitForKick.get()
                 );
             } else {
                 this.mc.player.connection.handleDisconnect(new ClientboundDisconnectPacket(Component.literal("[AutoLog] " + reason)));
             }
 
-            if (allowToggleOff && (Boolean)this.toggleOff.get() && this.isActive()) {
+            if (allowToggleOff && this.toggleOff.get() && this.isActive()) {
                 this.toggle();
             }
         }
@@ -1208,7 +1200,7 @@ public abstract class AutoLogMixin extends Module {
         remap = true
     )
     private void maybeIllegalDisconnect(Component reason, CallbackInfo ci) {
-        if (this.forceKick != null && (Boolean)this.forceKick.get()) {
+        if (this.forceKick != null && this.forceKick.get()) {
             ci.cancel();
             this.requestedDcAt = System.currentTimeMillis();
             this.bephaxDcNetHandler = this.mc.getConnection();
@@ -1218,7 +1210,7 @@ public abstract class AutoLogMixin extends Module {
             Utils.illegalDisconnect(
                 true,
                 (Utils.IllegalDisconnectMethod)BepConfig.illegalDisconnectMethodSetting.get(),
-                this.bephax$waitForKick != null && (Boolean)this.bephax$waitForKick.get()
+                this.bephax$waitForKick != null && this.bephax$waitForKick.get()
             );
         }
     }

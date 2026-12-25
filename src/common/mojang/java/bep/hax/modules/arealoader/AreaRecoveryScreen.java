@@ -63,9 +63,9 @@ public class AreaRecoveryScreen extends WindowScreen {
         super(theme, "Area Recovery");
         this.searchArea = searchArea;
         this.mode = (AreaLoaderModes)searchArea.chunkLoadMode.get();
-        this.gap = (Integer)searchArea.rowGap.get();
-        this.zigzagLeg = (Integer)searchArea.zigzagLegLength.get();
-        this.zigzagRow = (Integer)searchArea.zigzagRowGap.get();
+        this.gap = searchArea.rowGap.get();
+        this.zigzagLeg = searchArea.zigzagLegLength.get();
+        this.zigzagRow = searchArea.zigzagRowGap.get();
         if (MeteorClient.mc.player != null) {
             this.resumeX = MeteorClient.mc.player.getBlockX();
             this.resumeZ = MeteorClient.mc.player.getBlockZ();
@@ -242,17 +242,16 @@ public class AreaRecoveryScreen extends WindowScreen {
     private BlockPos readPos(JsonObject saved, String key) {
         if (saved == null) {
             return null;
-        } else {
-            JsonElement element = saved.get(key);
-            if (element != null && !element.isJsonNull()) {
-                try {
-                    return (BlockPos)AreaLoaderMode.GSON.fromJson(element, BlockPos.class);
-                } catch (Exception ignored) {
-                    return null;
-                }
-            } else {
+        }
+        JsonElement element = saved.get(key);
+        if (element != null && !element.isJsonNull()) {
+            try {
+                return (BlockPos)AreaLoaderMode.GSON.fromJson(element, BlockPos.class);
+            } catch (Exception ignored) {
                 return null;
             }
+        } else {
+            return null;
         }
     }
 
@@ -523,10 +522,9 @@ public class AreaRecoveryScreen extends WindowScreen {
     private boolean disableModuleForApply() {
         if (!this.searchArea.isActive()) {
             return false;
-        } else {
-            this.searchArea.toggle();
-            return true;
         }
+        this.searchArea.toggle();
+        return true;
     }
 
     private boolean saveRectangle() {

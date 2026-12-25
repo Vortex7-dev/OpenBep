@@ -210,13 +210,11 @@ public abstract class AutoTrapMixin extends Module {
             DeepSwapManager deep = DeepSwapManager.getInstance();
             if (hotbar.found() && deep.stagedSlot(this) != hotbar.slot()) {
                 return hotbar;
-            } else {
-                int slot = deep.reach(this, isGood, 35, 20, true);
-                return slot == -1 ? hotbar : new FindItemResult(slot, this.mc.player.getInventory().getItem(slot).getCount());
             }
-        } else {
-            return hotbar;
+            int slot = deep.reach(this, isGood, 35, 20, true);
+            return slot == -1 ? hotbar : new FindItemResult(slot, this.mc.player.getInventory().getItem(slot).getCount());
         }
+        return hotbar;
     }
 
     @Redirect(
@@ -238,96 +236,92 @@ public abstract class AutoTrapMixin extends Module {
     private boolean bephax$grimPlace(BlockPos pos, FindItemResult item, SurroundPlaceMode mode) {
         if (this.mc.player == null || this.mc.level == null) {
             return false;
-        } else if (item.found() && BlockUtils.canPlace(pos)) {
+        }
+        if (item.found() && BlockUtils.canPlace(pos)) {
             Integer retryAt = this.bephax$cooldown.get(pos);
             if (retryAt != null && this.bephax$tick < retryAt) {
                 return false;
-            } else {
-                ItemStack stack = item.isOffhand() ? this.mc.player.getOffhandItem() : this.mc.player.getInventory().getItem(item.slot());
-                if (!(stack.getItem() instanceof BlockItem blockItem)) {
-                    return false;
-                } else {
-                    BlockState placeState = blockItem.getBlock().defaultBlockState();
-                    double reach = Math.min(4.5, this.mc.player.blockInteractionRange());
-                    BlockHitResult support = PlacementUtils.getSupportHit(pos, reach, blockItem.getBlock());
-                    boolean exploit = mode == SurroundPlaceMode.AirPlaceAll || mode == SurroundPlaceMode.AirPlace && support == null;
-                    if (exploit) {
-                        BlockHitResult hit = PlacementUtils.getAirPlaceHit(pos, reach);
-                        if (hit != null) {
-                            if (!this.bephax$hold(item)) {
-                                return false;
-                            }
-
-                            if (!AirPlaceExecutor.place(hit, pos, item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, placeState)) {
-                                return false;
-                            }
-
-                            this.bephax$cooldown.put(pos, this.bephax$tick + 6);
-                            return true;
-                        }
+            }
+            ItemStack stack = item.isOffhand() ? this.mc.player.getOffhandItem() : this.mc.player.getInventory().getItem(item.slot());
+            if (!(stack.getItem() instanceof BlockItem blockItem)) {
+                return false;
+            }
+            BlockState placeState = blockItem.getBlock().defaultBlockState();
+            double reach = Math.min(4.5, this.mc.player.blockInteractionRange());
+            BlockHitResult support = PlacementUtils.getSupportHit(pos, reach, blockItem.getBlock());
+            boolean exploit = mode == SurroundPlaceMode.AirPlaceAll || mode == SurroundPlaceMode.AirPlace && support == null;
+            if (exploit) {
+                BlockHitResult hit = PlacementUtils.getAirPlaceHit(pos, reach);
+                if (hit != null) {
+                    if (!this.bephax$hold(item)) {
+                        return false;
                     }
 
-                    if (support == null) {
+                    if (!AirPlaceExecutor.place(hit, pos, item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, placeState)) {
                         return false;
-                    } else if (this.bephax$realPlacesThisTick >= 1) {
-                        return false;
-                    } else {
-                        if ((Boolean)this.rotate.get()) {
-                            RotationUtils rot = RotationUtils.getInstance();
-                            if (!this.bephax$aimedThisTick) {
-                                float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), support.getLocation());
-                                boolean claimed = BepSettings.snapPlaceAim()
-                                    ? rot.setRotationSilentDirect(this, 35, aim[0], aim[1], BepSettings.aimTurnSpeed())
-                                    : rot.setRotationSilent(this, 35, aim[0], aim[1], BepSettings.aimTurnSpeed());
-                                if (!claimed) {
-                                    return false;
-                                }
-
-                                this.bephax$pending = pos;
-                                this.bephax$aimedThisTick = true;
-                            } else if (!pos.equals(this.bephax$pending)) {
-                                return false;
-                            }
-
-                            if (!rot.isRotating()
-                                || !rot.isAlignedFor(this, (Double)this.bephax$alignTolerance.get())
-                                || (Boolean)this.bephax$waitForSentAim.get() && !GrimUtils.sentAimHitsBlock(support.getBlockPos())) {
-                                return false;
-                            }
-                        }
-
-                        if (!this.bephax$hold(item)) {
-                            return false;
-                        } else {
-                            InteractionHand hand = item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-                            if (!AirPlaceExecutor.silentPlace(support, pos, placeState, hand, true)) {
-                                return false;
-                            } else {
-                                this.bephax$cooldown.put(pos, this.bephax$tick + 6);
-                                this.bephax$realPlacesThisTick++;
-                                this.bephax$pending = null;
-                                return true;
-                            }
-                        }
                     }
+
+                    this.bephax$cooldown.put(pos, this.bephax$tick + 6);
+                    return true;
                 }
             }
-        } else {
-            return false;
+
+            if (support == null) {
+                return false;
+            }
+            if (this.bephax$realPlacesThisTick >= 1) {
+                return false;
+            }
+            if (this.rotate.get()) {
+                RotationUtils rot = RotationUtils.getInstance();
+                if (!this.bephax$aimedThisTick) {
+                    float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), support.getLocation());
+                    boolean claimed = BepSettings.snapPlaceAim()
+                        ? rot.setRotationSilentDirect(this, 35, aim[0], aim[1], BepSettings.aimTurnSpeed())
+                        : rot.setRotationSilent(this, 35, aim[0], aim[1], BepSettings.aimTurnSpeed());
+                    if (!claimed) {
+                        return false;
+                    }
+
+                    this.bephax$pending = pos;
+                    this.bephax$aimedThisTick = true;
+                } else if (!pos.equals(this.bephax$pending)) {
+                    return false;
+                }
+
+                if (!rot.isRotating()
+                    || !rot.isAlignedFor(this, this.bephax$alignTolerance.get())
+                    || this.bephax$waitForSentAim.get() && !GrimUtils.sentAimHitsBlock(support.getBlockPos())) {
+                    return false;
+                }
+            }
+
+            if (!this.bephax$hold(item)) {
+                return false;
+            }
+            InteractionHand hand = item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+            if (!AirPlaceExecutor.silentPlace(support, pos, placeState, hand, true)) {
+                return false;
+            }
+            this.bephax$cooldown.put(pos, this.bephax$tick + 6);
+            this.bephax$realPlacesThisTick++;
+            this.bephax$pending = null;
+            return true;
         }
+        return false;
     }
 
     @Unique
     private boolean bephax$hold(FindItemResult item) {
         if (item.isOffhand()) {
             return true;
-        } else if (!item.isHotbar()) {
-            return false;
-        } else {
-            return !BepSettings.swapEnabled() && item.slot() != ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot()
-                ? false
-                : SwapManager.getInstance().hold(this, item.slot(), 35, BepSettings.silentSwap(), 2);
         }
+        if (!item.isHotbar()) {
+            return false;
+        }
+        return !BepSettings.swapEnabled() && item.slot() != ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot()
+            ? false
+            : SwapManager.getInstance().hold(this, item.slot(), 35, BepSettings.silentSwap(), 2);
     }
 
     @Unique

@@ -183,7 +183,7 @@ public class ODMob extends Module {
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("temporary-waypoints"))
                             .description("Temporary waypoints are removed when you disconnect."))
                         .defaultValue(true))
-                    .visible(() -> Utils.XAERO_AVAILABLE && (Boolean)this.addWaypoints.get()))
+                    .visible(() -> Utils.XAERO_AVAILABLE && this.addWaypoints.get()))
                 .build()
         );
     private final Setting<String> waypointEmoji = this.sgWaypoints
@@ -192,7 +192,7 @@ public class ODMob extends Module {
                                 .name("waypoint-emoji"))
                             .description("Emoji/symbol to use for waypoint display."))
                         .defaultValue("\ud83c\udf00"))
-                    .visible(() -> Utils.XAERO_AVAILABLE && (Boolean)this.addWaypoints.get()))
+                    .visible(() -> Utils.XAERO_AVAILABLE && this.addWaypoints.get()))
                 .build()
         );
     private final Setting<MapUtil.WpColor> waypointColor = this.sgWaypoints
@@ -201,7 +201,7 @@ public class ODMob extends Module {
                                 .name("waypoint-color"))
                             .description("Color of out-of-dimension mob waypoints."))
                         .defaultValue(MapUtil.WpColor.Purple))
-                    .visible(() -> Utils.XAERO_AVAILABLE && (Boolean)this.addWaypoints.get()))
+                    .visible(() -> Utils.XAERO_AVAILABLE && this.addWaypoints.get()))
                 .build()
         );
     private final Setting<SettingColor> fillColor = this.sgRender
@@ -264,13 +264,13 @@ public class ODMob extends Module {
         if (this.mc.world != null && this.mc.player != null) {
             ShapeMode shapeMode = this.getShapeMode();
             RegistryKey<World> currentDimension = this.mc.world.getRegistryKey();
-            if (currentDimension != World.NETHER || (Boolean)this.detectInNether.get()) {
-                if (currentDimension != World.OVERWORLD || (Boolean)this.detectInOverworld.get()) {
-                    if (currentDimension != World.END || (Boolean)this.detectInEnd.get()) {
+            if (currentDimension != World.NETHER || this.detectInNether.get()) {
+                if (currentDimension != World.OVERWORLD || this.detectInOverworld.get()) {
+                    if (currentDimension != World.END || this.detectInEnd.get()) {
                         Set<Integer> currentODMobs = new HashSet<>();
                         SettingColor fill = (SettingColor)this.fillColor.get();
                         SettingColor outline = (SettingColor)this.outlineColor.get();
-                        boolean tracer = (Boolean)this.renderTracer.get();
+                        boolean tracer = this.renderTracer.get();
                         SettingColor tracerCol = (SettingColor)this.tracerColor.get();
 
                         for (Entity entity : this.mc.world.getEntities()) {
@@ -347,9 +347,9 @@ public class ODMob extends Module {
                                     if (!this.notifiedEntities.contains(entity.getId())) {
                                         this.notifiedEntities.add(entity.getId());
                                         String entityName = this.getEntityDisplayName(type);
-                                        if ((Boolean)this.chatNotification.get()) {
+                                        if (this.chatNotification.get()) {
                                             String message;
-                                            if ((Boolean)this.showCoords.get()) {
+                                            if (this.showCoords.get()) {
                                                 BlockPos pos = entity.getBlockPos();
                                                 message = Lang.f(
                                                     "\u00a7d\u00a7oFound %s from %s at \u00a78[\u00a77\u00a7o%d\u00a78, \u00a77\u00a7o%d\u00a78, \u00a77\u00a7o%d\u00a78]",
@@ -366,13 +366,13 @@ public class ODMob extends Module {
                                             MsgUtil.sendModuleMsg(message, this.name);
                                         }
 
-                                        if ((Boolean)this.soundNotification.get()) {
+                                        if (this.soundNotification.get()) {
                                             this.mc
                                                 .player
-                                                .playSound((SoundEvent)SoundEvents.BLOCK_NOTE_BLOCK_BELL.value(), ((Double)this.soundVolume.get()).floatValue(), 1.5F);
+                                                .playSound((SoundEvent)SoundEvents.BLOCK_NOTE_BLOCK_BELL.value(), (this.soundVolume.get()).floatValue(), 1.5F);
                                         }
 
-                                        if (Utils.XAERO_AVAILABLE && (Boolean)this.addWaypoints.get()) {
+                                        if (Utils.XAERO_AVAILABLE && this.addWaypoints.get()) {
                                             BlockPos pos = entity.getBlockPos();
                                             boolean hasNearbyWaypoint = this.waypointPositions
                                                 .keySet()
@@ -386,7 +386,7 @@ public class ODMob extends Module {
                                                     wpName,
                                                     (String)this.waypointEmoji.get(),
                                                     (MapUtil.WpColor)this.waypointColor.get(),
-                                                    (Boolean)this.tempWaypoints.get()
+                                                    this.tempWaypoints.get()
                                                 );
                                                 this.waypointPositions.put(pos, wpName);
                                             }
@@ -418,9 +418,8 @@ public class ODMob extends Module {
             }
 
             return result.toString().trim();
-        } else {
-            return translationKey;
         }
+        return translationKey;
     }
 
     private boolean isNaturalChickenJockey(Entity chicken) {
@@ -434,6 +433,6 @@ public class ODMob extends Module {
     }
 
     private ShapeMode getShapeMode() {
-        return BepRenderUtils.shapeMode((Boolean)this.renderFill.get(), (Boolean)this.renderOutline.get());
+        return BepRenderUtils.shapeMode(this.renderFill.get(), this.renderOutline.get());
     }
 }

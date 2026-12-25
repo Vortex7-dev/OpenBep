@@ -109,8 +109,8 @@ public class ZigZag extends AreaLoaderMode {
     @Override
     protected void onTickOverworld() {
         if (!this.tickOverworldGoToStart()) {
-            int legLength = (Integer)this.searchArea.zigzagLegLength.get();
-            int rowGap = (Integer)this.searchArea.zigzagRowGap.get();
+            int legLength = this.searchArea.zigzagLegLength.get();
+            int rowGap = this.searchArea.zigzagRowGap.get();
             if (this.nextWaypointTarget == null) {
                 this.calculateNextWaypoint(legLength, rowGap);
             }
@@ -128,18 +128,17 @@ public class ZigZag extends AreaLoaderMode {
     private boolean hasReachedOverworldWaypoint() {
         if (this.horizontalDistanceTo(this.nextWaypointTarget) < 10.0) {
             return true;
-        } else {
-            float yaw = normalizeYaw(this.pd.yawDirection);
-            if (yaw >= 315.0F || yaw < 45.0F) {
-                return this.mc.player.getZ() >= this.nextWaypointTarget.getZ();
-            } else if (yaw < 135.0F) {
-                return this.mc.player.getX() <= this.nextWaypointTarget.getX();
-            } else {
-                return yaw < 225.0F
-                    ? this.mc.player.getZ() <= this.nextWaypointTarget.getZ()
-                    : this.mc.player.getX() >= this.nextWaypointTarget.getX();
-            }
         }
+        float yaw = normalizeYaw(this.pd.yawDirection);
+        if (yaw >= 315.0F || yaw < 45.0F) {
+            return this.mc.player.getZ() >= this.nextWaypointTarget.getZ();
+        }
+        if (yaw < 135.0F) {
+            return this.mc.player.getX() <= this.nextWaypointTarget.getX();
+        }
+        return yaw < 225.0F
+            ? this.mc.player.getZ() <= this.nextWaypointTarget.getZ()
+            : this.mc.player.getX() >= this.nextWaypointTarget.getX();
     }
 
     private void turnAtWaypoint(BlockPos waypoint) {
@@ -168,9 +167,9 @@ public class ZigZag extends AreaLoaderMode {
         if (this.searchArea.netherPathMode.get() != AreaLoader.NetherPathMode.BARITONE_ELYTRA) {
             this.mc.player.setYRot(this.pd.yawDirection);
         } else {
-            int legLength = (Integer)this.searchArea.zigzagLegLength.get();
-            int rowGap = (Integer)this.searchArea.zigzagRowGap.get();
-            int reachDist = (Integer)this.searchArea.netherWaypointReachDistance.get();
+            int legLength = this.searchArea.zigzagLegLength.get();
+            int rowGap = this.searchArea.zigzagRowGap.get();
+            int reachDist = this.searchArea.netherWaypointReachDistance.get();
             if (!this.tickNetherRecovery(reachDist)) {
                 if (!this.tickNetherGoToStart(reachDist)) {
                     if (this.nextWaypointTarget == null) {
@@ -249,11 +248,11 @@ public class ZigZag extends AreaLoaderMode {
         yaw = normalizeYaw(yaw);
         if (yaw >= 315.0F || yaw < 45.0F) {
             return 0.0F;
-        } else if (yaw >= 45.0F && yaw < 135.0F) {
-            return 90.0F;
-        } else {
-            return yaw >= 135.0F && yaw < 225.0F ? 180.0F : 270.0F;
         }
+        if (yaw >= 45.0F && yaw < 135.0F) {
+            return 90.0F;
+        }
+        return yaw >= 135.0F && yaw < 225.0F ? 180.0F : 270.0F;
     }
 
     private double getZigZagOffTrackDistance() {
@@ -264,9 +263,8 @@ public class ZigZag extends AreaLoaderMode {
             return movingNS
                 ? Math.abs(currentPos.getX() - this.pd.legStartPos.getX())
                 : Math.abs(currentPos.getZ() - this.pd.legStartPos.getZ());
-        } else {
-            return 0.0;
         }
+        return 0.0;
     }
 
     public static class PathingDataZigZag extends AreaLoaderMode.PathingData {

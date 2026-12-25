@@ -16,17 +16,15 @@ public final class TravelForecast {
         double gravity = model.gravity(velocity);
         if (!powered) {
             return RideWindow.predictGliding(velocity, look, pitch, gravity);
-        } else {
-            Vec3d vanilla = RideWindow.vanillaGlide(velocity, look, pitch, gravity);
-            if (!ride) {
-                return vanilla;
-            } else {
-                Vec3d candidate = RideWindow.rideAligned(
-                    velocity, look, lastLook, pitch, gravity, Math.min(model.threshold, 1.7), model.anti, model.yawAlignment, model.pitchAlignment, model.cap
-                );
-                return candidate != null && candidate.dotProduct(look) > vanilla.dotProduct(look) ? candidate : vanilla;
-            }
         }
+        Vec3d vanilla = RideWindow.vanillaGlide(velocity, look, pitch, gravity);
+        if (!ride) {
+            return vanilla;
+        }
+        Vec3d candidate = RideWindow.rideAligned(
+            velocity, look, lastLook, pitch, gravity, Math.min(model.threshold, 1.7), model.anti, model.yawAlignment, model.pitchAlignment, model.cap
+        );
+        return candidate != null && candidate.dotProduct(look) > vanilla.dotProduct(look) ? candidate : vanilla;
     }
 
     public static double score(
@@ -99,9 +97,8 @@ public final class TravelForecast {
             }
 
             return score;
-        } else {
-            return Double.NEGATIVE_INFINITY;
         }
+        return Double.NEGATIVE_INFINITY;
     }
 
     public static float[] held(float pitch) {

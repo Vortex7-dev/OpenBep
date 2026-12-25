@@ -162,10 +162,9 @@ public class LivemessageUtil {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.getNetworkHandler() == null) {
             return false;
-        } else {
-            PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(uuid);
-            return entry != null;
         }
+        PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(uuid);
+        return entry != null;
     }
 
     public static class ChatSettings {

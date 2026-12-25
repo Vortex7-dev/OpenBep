@@ -75,12 +75,11 @@ public class MinecraftClientMixin {
     private int bephax$paceCatchUp(int ticksToDo, @Local(argsOnly = true) boolean tick) {
         if (!tick) {
             return ticksToDo;
-        } else {
-            int wanted = Math.min(10, ticksToDo + this.bephax$deferredTicks);
-            int allowed = TickPacer.allow(wanted);
-            this.bephax$deferredTicks = wanted - allowed;
-            return allowed;
         }
+        int wanted = Math.min(10, ticksToDo + this.bephax$deferredTicks);
+        int allowed = TickPacer.allow(wanted);
+        this.bephax$deferredTicks = wanted - allowed;
+        return allowed;
     }
 
     @Inject(

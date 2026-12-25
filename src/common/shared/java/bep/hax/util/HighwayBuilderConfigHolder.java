@@ -13,6 +13,6 @@ public class HighwayBuilderConfigHolder {
     }
 
     public static boolean grimAirPlaceEnabled() {
-        return grimAirPlaceSetting != null && (Boolean)grimAirPlaceSetting.get();
+        return grimAirPlaceSetting != null && grimAirPlaceSetting.get();
     }
 }

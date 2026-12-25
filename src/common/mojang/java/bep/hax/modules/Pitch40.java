@@ -268,7 +268,7 @@ public class Pitch40 extends Module {
             info = info + " " + Lang.tr("ride");
         }
 
-        if ((Boolean)this.guardedEconomy.get()) {
+        if (this.guardedEconomy.get()) {
             info = info + " | " + Lang.tr(this.economyStatus);
         }
 
@@ -280,7 +280,7 @@ public class Pitch40 extends Module {
             info = info + " | " + Lang.tr("rocket unconfirmed");
         }
 
-        if ((Boolean)this.chestSwap.get() && this.glideSwap.isEngaged()) {
+        if (this.chestSwap.get() && this.glideSwap.isEngaged()) {
             info = info + " | " + Lang.f("swap %s", this.glideSwap.bursts());
         }
 
@@ -302,7 +302,7 @@ public class Pitch40 extends Module {
 
     private void syncBoost() {
         if (this.isActive()) {
-            if ((Boolean)this.rocketBoost.get() && this.rockets.get() != Pitch40.Rockets.Off) {
+            if (this.rocketBoost.get() && this.rockets.get() != Pitch40.Rockets.Off) {
                 this.enableBoost();
             } else {
                 this.disableBoost();
@@ -333,9 +333,8 @@ public class Pitch40 extends Module {
             this.boostToggledByUs = false;
             this.resumeBoostAfterConflict = true;
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     boolean reclaimBoostOwnership(RocketBoost boost) {
@@ -346,14 +345,13 @@ public class Pitch40 extends Module {
             && boost.isActive()
             && this.isActive()
             && this.oldValue != null
-            && (Boolean)this.rocketBoost.get()
+            && this.rocketBoost.get()
             && this.rockets.get() != Pitch40.Rockets.Off) {
             this.boostToggledByUs = true;
             this.resumeBoostAfterConflict = false;
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     private void driveBoost() {
@@ -427,11 +425,11 @@ public class Pitch40 extends Module {
             } else {
                 if (this.conflictPaused) {
                     this.conflictPaused = false;
-                    if (this.resumeBoostAfterConflict && (Boolean)this.rocketBoost.get() && this.rockets.get() != Pitch40.Rockets.Off) {
+                    if (this.resumeBoostAfterConflict && this.rocketBoost.get() && this.rockets.get() != Pitch40.Rockets.Off) {
                         this.enableBoost();
                     }
 
-                    if (this.resumeRecastAfterConflict && (Boolean)this.autoRecast.get()) {
+                    if (this.resumeRecastAfterConflict && this.autoRecast.get()) {
                         this.enableRecast();
                     }
 
@@ -457,9 +455,8 @@ public class Pitch40 extends Module {
             this.resumeRecastAfterConflict = false;
             this.resetFlightState();
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     private boolean movementConflict() {
@@ -469,10 +466,9 @@ public class Pitch40 extends Module {
 
         if (this.elytraBounce != null && this.elytraBounce.isActive() && this.elytraBounce.shouldAutoJump()) {
             return true;
-        } else {
-            ControlFly control = (ControlFly)Modules.get().get(ControlFly.class);
-            return control != null && control.isActive() && this.mc.player != null && this.mc.player.isFallFlying();
         }
+        ControlFly control = (ControlFly)Modules.get().get(ControlFly.class);
+        return control != null && control.isActive() && this.mc.player != null && this.mc.player.isFallFlying();
     }
 
     private void suspendElytraFly(Module fly) {
@@ -516,7 +512,7 @@ public class Pitch40 extends Module {
         if (this.canSyncBounds() && value != null) {
             Setting<Double> elytraLower = (Setting<Double>)this.getElytraFly().settings.get("pitch40-lower-bounds");
             if (elytraLower != null) {
-                this.lowerBound.capture((Double)elytraLower.get(), value);
+                this.lowerBound.capture(elytraLower.get(), value);
                 elytraLower.set(value);
             }
         }
@@ -526,7 +522,7 @@ public class Pitch40 extends Module {
         if (this.canSyncBounds() && value != null) {
             Setting<Double> elytraUpper = (Setting<Double>)this.getElytraFly().settings.get("pitch40-upper-bounds");
             if (elytraUpper != null) {
-                this.upperBound.capture((Double)elytraUpper.get(), value);
+                this.upperBound.capture(elytraUpper.get(), value);
                 elytraUpper.set(value);
             }
         }
@@ -543,11 +539,11 @@ public class Pitch40 extends Module {
             Setting<Double> lower = (Setting<Double>)fly.settings.get("pitch40-lower-bounds");
             Setting<Double> upper = (Setting<Double>)fly.settings.get("pitch40-upper-bounds");
             if (lower != null) {
-                lower.set(this.lowerBound.release((Double)lower.get()));
+                lower.set(this.lowerBound.release(lower.get()));
             }
 
             if (upper != null) {
-                upper.set(this.upperBound.release((Double)upper.get()));
+                upper.set(this.upperBound.release(upper.get()));
             }
         }
     }
@@ -583,10 +579,10 @@ public class Pitch40 extends Module {
             this.inputBlockedNoticeShown = false;
             this.wasElytraFlyActive = fly.isActive();
             this.glideSwap.reset();
-            this.syncLowerBoundsToElytraFly((Double)this.pitch40LowerBounds.get());
-            this.syncUpperBoundsToElytraFly((Double)this.pitch40UpperBounds.get());
+            this.syncLowerBoundsToElytraFly(this.pitch40LowerBounds.get());
+            this.syncUpperBoundsToElytraFly(this.pitch40UpperBounds.get());
             this.syncBoost();
-            if ((Boolean)this.autoRecast.get()) {
+            if (this.autoRecast.get()) {
                 this.enableRecast();
             }
         } else {
@@ -667,8 +663,8 @@ public class Pitch40 extends Module {
                             this.clickBlockedTicks = 0;
                             this.inputBlockedNoticeShown = false;
                             this.elytraFlyRetryDelay = 0;
-                            this.syncLowerBoundsToElytraFly((Double)this.pitch40LowerBounds.get());
-                            this.syncUpperBoundsToElytraFly((Double)this.pitch40UpperBounds.get());
+                            this.syncLowerBoundsToElytraFly(this.pitch40LowerBounds.get());
+                            this.syncUpperBoundsToElytraFly(this.pitch40UpperBounds.get());
                             this.resetGlideTracking();
                         } else {
                             this.lastDimension = currentDimension;
@@ -693,7 +689,7 @@ public class Pitch40 extends Module {
                                 && this.rockets.get() != Pitch40.Rockets.Off
                                 && !this.rocketInFlight()
                                 && Utils.fireworkAtHand(this.mc);
-                            boolean economyFirst = (Boolean)this.guardedEconomy.get() && elytraFlyActive && supportedGlide && !elytraRecastRecovering;
+                            boolean economyFirst = this.guardedEconomy.get() && elytraFlyActive && supportedGlide && !elytraRecastRecovering;
                             boolean economyReady = false;
                             if (economyFirst) {
                                 this.trackGlideCycle();
@@ -703,7 +699,7 @@ public class Pitch40 extends Module {
                                 this.releaseEconomyAim();
                             }
 
-                            this.glideSwap.tick((Boolean)this.chestSwap.get() && elytraFlyActive && supportedGlide && !elytraRecastRecovering, rocketBurst);
+                            this.glideSwap.tick(this.chestSwap.get() && elytraFlyActive && supportedGlide && !elytraRecastRecovering, rocketBurst);
                             if (!elytraFlyActive) {
                                 this.resetGlideTracking();
                                 boolean isValidDimension = Level.OVERWORLD.equals(currentDimension) || Level.END.equals(currentDimension);
@@ -722,8 +718,8 @@ public class Pitch40 extends Module {
                                             return;
                                         }
 
-                                        this.syncLowerBoundsToElytraFly((Double)this.pitch40LowerBounds.get());
-                                        this.syncUpperBoundsToElytraFly((Double)this.pitch40UpperBounds.get());
+                                        this.syncLowerBoundsToElytraFly(this.pitch40LowerBounds.get());
+                                        this.syncUpperBoundsToElytraFly(this.pitch40UpperBounds.get());
                                         if (this.elytraFlySuspended) {
                                             fly.settings.onActivated();
                                             fly.onActivate();
@@ -779,84 +775,80 @@ public class Pitch40 extends Module {
                 this.economyStatus = "enable guarded-flight";
                 this.releaseEconomyAim();
                 return false;
-            } else {
-                double gravity = this.mc.player.getAttributeValue(Attributes.GRAVITY);
-                if (Double.isFinite(gravity)
-                    && !(gravity < 0.0)
-                    && !this.mc.player.onClimbable()
-                    && !this.mc.player.hasEffect(MobEffects.LEVITATION)
-                    && !this.mc.player.noPhysics) {
-                    double y = position.y;
-                    double lower = (Double)this.pitch40LowerBounds.get();
-                    double upper = (Double)this.pitch40UpperBounds.get();
-                    this.economyEmergency = this.waypointRocket || y + Math.min(0.0, velocity.y) * 8.0 < lower + 8.0;
-                    this.economyNeedsRocket = this.economyEmergency || this.cycle.needsRocket;
-                    boolean spending = this.rockets.get() != Pitch40.Rockets.Off
-                        && this.economyNeedsRocket
-                        && TravelForecast.maySpend(this.rocketCount(), (Integer)this.rocketReserve.get(), this.economyEmergency);
-                    boolean powered = this.isRocketBoosting() || this.riding() && boost.observedWindow();
-                    boolean possible = powered || this.rocket.pending() || spending;
-                    TravelForecast.Model model = new TravelForecast.Model(
-                        gravity,
-                        this.mc.player.hasEffect(MobEffects.SLOW_FALLING),
-                        this.riding() ? boost.windowThreshold() : 0.0,
-                        RocketBoost.antiTickSkipping(),
-                        0.0,
-                        this.riding() ? boost.pitchAlignmentDegrees() : 0.0,
-                        this.riding() ? boost.speedCap() : 0.1
-                    );
-                    RotationUtils rotation = RotationUtils.getInstance();
-                    if (!rotation.isOwner(null) && !rotation.isOwner(this)) {
-                        this.economyStatus = "movement owner";
-                        return false;
-                    } else {
-                        Vec3 lastLook = Vec3.directionFromRotation(rotation.getServerPitch(), rotation.getServerYaw());
-                        float yaw = this.mc.player.getYRot();
-                        float preferred = !this.economyEmergency && !spending
-                            ? (y >= upper - 8.0 ? 20.0F : (velocity.y > 0.02 ? -5.0F : 10.0F))
-                            : -30.0F;
-
-                        for (float pitch : new float[]{preferred, 0.0F, -15.0F, 30.0F}) {
-                            double score = TravelForecast.score(
-                                velocity,
-                                lastLook,
-                                yaw,
-                                TravelForecast.held(pitch),
-                                model,
-                                possible,
-                                Math.min(0.0, lower - 8.0 - y),
-                                Math.max(0.0, upper + 8.0 - y),
-                                (offset, step) -> FlightPathClearance.isClear(this.mc.player, this.mc.level, offset, step)
-                            );
-                            if (Double.isFinite(score)) {
-                                if (!rotation.setRotationFullInstant(this, 0, yaw, pitch)) {
-                                    return false;
-                                }
-
-                                this.economyStatus = powered ? "observed burn" : (spending ? "recovery burn" : "coast / reserve");
-                                return true;
-                            }
-                        }
-
-                        this.economyStatus = "preview blocked";
-                        this.releaseEconomyAim();
-                        if (this.riding()) {
-                            boost.suppress();
-                        }
-
-                        return false;
-                    }
-                } else {
-                    this.economyStatus = "unsupported movement";
-                    this.releaseEconomyAim();
+            }
+            double gravity = this.mc.player.getAttributeValue(Attributes.GRAVITY);
+            if (Double.isFinite(gravity)
+                && !(gravity < 0.0)
+                && !this.mc.player.onClimbable()
+                && !this.mc.player.hasEffect(MobEffects.LEVITATION)
+                && !this.mc.player.noPhysics) {
+                double y = position.y;
+                double lower = this.pitch40LowerBounds.get();
+                double upper = this.pitch40UpperBounds.get();
+                this.economyEmergency = this.waypointRocket || y + Math.min(0.0, velocity.y) * 8.0 < lower + 8.0;
+                this.economyNeedsRocket = this.economyEmergency || this.cycle.needsRocket;
+                boolean spending = this.rockets.get() != Pitch40.Rockets.Off
+                    && this.economyNeedsRocket
+                    && TravelForecast.maySpend(this.rocketCount(), this.rocketReserve.get(), this.economyEmergency);
+                boolean powered = this.isRocketBoosting() || this.riding() && boost.observedWindow();
+                boolean possible = powered || this.rocket.pending() || spending;
+                TravelForecast.Model model = new TravelForecast.Model(
+                    gravity,
+                    this.mc.player.hasEffect(MobEffects.SLOW_FALLING),
+                    this.riding() ? boost.windowThreshold() : 0.0,
+                    RocketBoost.antiTickSkipping(),
+                    0.0,
+                    this.riding() ? boost.pitchAlignmentDegrees() : 0.0,
+                    this.riding() ? boost.speedCap() : 0.1
+                );
+                RotationUtils rotation = RotationUtils.getInstance();
+                if (!rotation.isOwner(null) && !rotation.isOwner(this)) {
+                    this.economyStatus = "movement owner";
                     return false;
                 }
+                Vec3 lastLook = Vec3.directionFromRotation(rotation.getServerPitch(), rotation.getServerYaw());
+                float yaw = this.mc.player.getYRot();
+                float preferred = !this.economyEmergency && !spending
+                    ? (y >= upper - 8.0 ? 20.0F : (velocity.y > 0.02 ? -5.0F : 10.0F))
+                    : -30.0F;
+
+                for (float pitch : new float[]{preferred, 0.0F, -15.0F, 30.0F}) {
+                    double score = TravelForecast.score(
+                        velocity,
+                        lastLook,
+                        yaw,
+                        TravelForecast.held(pitch),
+                        model,
+                        possible,
+                        Math.min(0.0, lower - 8.0 - y),
+                        Math.max(0.0, upper + 8.0 - y),
+                        (offset, step) -> FlightPathClearance.isClear(this.mc.player, this.mc.level, offset, step)
+                    );
+                    if (Double.isFinite(score)) {
+                        if (!rotation.setRotationFullInstant(this, 0, yaw, pitch)) {
+                            return false;
+                        }
+
+                        this.economyStatus = powered ? "observed burn" : (spending ? "recovery burn" : "coast / reserve");
+                        return true;
+                    }
+                }
+
+                this.economyStatus = "preview blocked";
+                this.releaseEconomyAim();
+                if (this.riding()) {
+                    boost.suppress();
+                }
+
+                return false;
             }
-        } else {
-            this.economyStatus = "calibrating";
+            this.economyStatus = "unsupported movement";
             this.releaseEconomyAim();
             return false;
         }
+        this.economyStatus = "calibrating";
+        this.releaseEconomyAim();
+        return false;
     }
 
     private int rocketCount() {
@@ -880,7 +872,7 @@ public class Pitch40 extends Module {
     }
 
     private boolean meetsPitch40ModeBounds() {
-        return validStartingHeight(this.mc.player.getY(), (Double)this.pitch40UpperBounds.get(), (Double)this.pitch40LowerBounds.get());
+        return validStartingHeight(this.mc.player.getY(), this.pitch40UpperBounds.get(), this.pitch40LowerBounds.get());
     }
 
     static boolean validStartingHeight(double y, double upper, double lower) {
@@ -947,15 +939,15 @@ public class Pitch40 extends Module {
                 playerY,
                 velocityY,
                 (Pitch40.Rockets)this.rockets.get(),
-                (Double)this.pitch40UpperBounds.get(),
-                (Double)this.heightTolerance.get(),
-                (Integer)this.climbsPerRocket.get(),
+                this.pitch40UpperBounds.get(),
+                this.heightTolerance.get(),
+                this.climbsPerRocket.get(),
                 this.riding()
             );
         if (shortApex && BepSettings.debug()) {
             this.info(
                 "Top of the climb at Y %.0f, %.0f short of the upper bounds: a rocket on the next climb.",
-                this.cycle.peakY, (Double)this.pitch40UpperBounds.get() - this.cycle.peakY
+                this.cycle.peakY, this.pitch40UpperBounds.get() - this.cycle.peakY
             );
         }
     }
@@ -1006,11 +998,11 @@ public class Pitch40 extends Module {
                 } else {
                     double playerY = this.mc.player.getY();
                     Vec3 velocity = this.mc.player.getDeltaMovement();
-                    double floor = (Double)this.pitch40LowerBounds.get();
+                    double floor = this.pitch40LowerBounds.get();
                     boolean emergency = this.waypointRocket || playerY < floor - 10.0 && (velocity.length() < 0.8 || playerY < floor - 30.0);
-                    if ((Boolean)this.guardedEconomy.get()) {
+                    if (this.guardedEconomy.get()) {
                         emergency = this.economyEmergency;
-                        if (!this.economyNeedsRocket || !TravelForecast.maySpend(this.rocketCount(), (Integer)this.rocketReserve.get(), emergency)) {
+                        if (!this.economyNeedsRocket || !TravelForecast.maySpend(this.rocketCount(), this.rocketReserve.get(), emergency)) {
                             return;
                         }
 
@@ -1025,11 +1017,11 @@ public class Pitch40 extends Module {
                         }
                     }
 
-                    if ((Boolean)this.guardedEconomy.get() || this.cycle.needsRocket || emergency) {
+                    if (this.guardedEconomy.get() || this.cycle.needsRocket || emergency) {
                         if (this.rocketInFlight()) {
                             this.waypointRocket = false;
                         } else {
-                            if (!emergency && !(Boolean)this.guardedEconomy.get()) {
+                            if (!emergency && !this.guardedEconomy.get()) {
                                 if (this.riding()) {
                                     if (this.cycle.goingUp && this.mc.player.getXRot() >= 5.0F) {
                                         this.cycle.rideArmed = true;
@@ -1105,22 +1097,21 @@ public class Pitch40 extends Module {
     private String flightContext() {
         if (this.mc.player == null) {
             return "no player";
-        } else {
-            Vec3 velocity = this.mc.player.getDeltaMovement();
-            String rocketStatus = this.rocket.pending()
-                ? "rocket requested " + this.rocket.age() + " ticks ago, attachment unconfirmed"
-                : (this.isRocketBoosting() ? "a rocket attached" : "no rocket");
-            return String.format(
-                "%s at %.0f b/s (%.1f vertical), pitch %.0f, Y %.0f, %s%s",
-                this.cycle.goingUp ? "climb" : "dive",
-                velocity.horizontalDistance() * 20.0,
-                velocity.y * 20.0,
-                this.mc.player.getXRot(),
-                this.mc.player.getY(),
-                rocketStatus,
-                this.riding() ? ", RocketBoost riding" : ""
-            );
         }
+        Vec3 velocity = this.mc.player.getDeltaMovement();
+        String rocketStatus = this.rocket.pending()
+            ? "rocket requested " + this.rocket.age() + " ticks ago, attachment unconfirmed"
+            : (this.isRocketBoosting() ? "a rocket attached" : "no rocket");
+        return String.format(
+            "%s at %.0f b/s (%.1f vertical), pitch %.0f, Y %.0f, %s%s",
+            this.cycle.goingUp ? "climb" : "dive",
+            velocity.horizontalDistance() * 20.0,
+            velocity.y * 20.0,
+            this.mc.player.getXRot(),
+            this.mc.player.getY(),
+            rocketStatus,
+            this.riding() ? ", RocketBoost riding" : ""
+        );
     }
 
     private void debugLine() {
@@ -1208,13 +1199,11 @@ public class Pitch40 extends Module {
                     }
 
                     return shortApex;
-                } else {
-                    return false;
                 }
-            } else {
-                this.reset();
                 return false;
             }
+            this.reset();
+            return false;
         }
     }
 

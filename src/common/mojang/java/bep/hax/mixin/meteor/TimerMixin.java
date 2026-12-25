@@ -103,7 +103,7 @@ public abstract class TimerMixin extends Module {
                         .defaultValue(30.0)
                         .min(1.0)
                         .sliderRange(1.0, 100.0)
-                        .visible(() -> (Boolean)this.autoAdjust.get() && (Boolean)this.onlyWhenTraveling.get()))
+                        .visible(() -> this.autoAdjust.get() && this.onlyWhenTraveling.get()))
                     .build()
             );
         this.minSpeed = this.sgGeneral
@@ -193,8 +193,8 @@ public abstract class TimerMixin extends Module {
     }
 
     public void onActivate() {
-        this.currentAutoSpeed = (Double)this.multiplier.get();
-        this.targetSpeed = (Double)this.multiplier.get();
+        this.currentAutoSpeed = this.multiplier.get();
+        this.targetSpeed = this.multiplier.get();
         this.tickCounter = 0;
         this.lastPlayerPos = null;
         this.currentSpeed = 0.0;
@@ -219,12 +219,12 @@ public abstract class TimerMixin extends Module {
             return;
         }
 
-        if (this.groundOnly != null && (Boolean)this.groundOnly.get()) {
-            cir.setReturnValue(onGround ? (Double)this.groundSpeed.get() : 1.0);
+        if (this.groundOnly != null && this.groundOnly.get()) {
+            cir.setReturnValue(onGround ? this.groundSpeed.get() : 1.0);
             return;
         }
 
-        if (this.autoAdjust != null && (Boolean)this.autoAdjust.get() && !Double.isNaN(this.bephax$autoMultiplier)) {
+        if (this.autoAdjust != null && this.autoAdjust.get() && !Double.isNaN(this.bephax$autoMultiplier)) {
             cir.setReturnValue(this.bephax$autoMultiplier);
         }
     }
@@ -232,7 +232,7 @@ public abstract class TimerMixin extends Module {
     @Unique
     @EventHandler
     private void onTick(Pre event) {
-        if (Utils.canUpdate() && (Boolean)this.autoAdjust.get() && this.mc.player != null) {
+        if (Utils.canUpdate() && this.autoAdjust.get() && this.mc.player != null) {
             if (this.lastPlayerPos != null) {
                 Vec3 currentPos = this.mc.player.position();
                 double distanceTraveled = currentPos.subtract(this.lastPlayerPos).multiply(1.0, 0.0, 1.0).length();
@@ -242,25 +242,25 @@ public abstract class TimerMixin extends Module {
 
             this.lastPlayerPos = this.mc.player.position();
             this.tickCounter++;
-            if (this.tickCounter >= (Integer)this.checkInterval.get()) {
+            if (this.tickCounter >= this.checkInterval.get()) {
                 this.tickCounter = 0;
-                if ((Boolean)this.onlyWhenTraveling.get() && this.currentSpeed < (Double)this.travelSpeedThreshold.get()) {
+                if (this.onlyWhenTraveling.get() && this.currentSpeed < this.travelSpeedThreshold.get()) {
                     this.targetSpeed = 1.0;
                     this.currentAutoSpeed = 1.0;
                     this.bephax$autoMultiplier = 1.0;
                 } else {
                     int unloadedChunks = this.countUnloadedChunks();
-                    if (unloadedChunks > (Integer)this.unloadedThreshold.get()) {
-                        double severity = Math.min(1.0, unloadedChunks / (((Integer)this.unloadedThreshold.get()).intValue() * 2.0));
-                        this.targetSpeed = (Double)this.minSpeed.get() + ((Double)this.maxSpeed.get() - (Double)this.minSpeed.get()) * (1.0 - severity);
+                    if (unloadedChunks > this.unloadedThreshold.get()) {
+                        double severity = Math.min(1.0, unloadedChunks / ((this.unloadedThreshold.get()).intValue() * 2.0));
+                        this.targetSpeed = this.minSpeed.get() + (this.maxSpeed.get() - this.minSpeed.get()) * (1.0 - severity);
                     } else {
-                        this.targetSpeed = (Double)this.maxSpeed.get();
+                        this.targetSpeed = this.maxSpeed.get();
                     }
 
                     double diff = this.targetSpeed - this.currentAutoSpeed;
                     if (Math.abs(diff) > 0.01) {
-                        this.currentAutoSpeed = this.currentAutoSpeed + diff * (Double)this.adjustSpeed.get();
-                        this.bephax$autoMultiplier = Math.max((Double)this.minSpeed.get(), Math.min((Double)this.maxSpeed.get(), this.currentAutoSpeed));
+                        this.currentAutoSpeed = this.currentAutoSpeed + diff * this.adjustSpeed.get();
+                        this.bephax$autoMultiplier = Math.max(this.minSpeed.get(), Math.min(this.maxSpeed.get(), this.currentAutoSpeed));
                     }
                 }
             }
@@ -272,7 +272,7 @@ public abstract class TimerMixin extends Module {
         if (this.mc.player != null && this.mc.level != null) {
             ClientChunkCache chunkManager = this.mc.level.getChunkSource();
             ChunkPos playerChunkPos = this.mc.player.chunkPosition();
-            int radius = (Integer)this.checkRadius.get();
+            int radius = this.checkRadius.get();
             int unloadedCount = 0;
 
             for (int x = -radius; x <= radius; x++) {
@@ -287,8 +287,7 @@ public abstract class TimerMixin extends Module {
             }
 
             return unloadedCount;
-        } else {
-            return 0;
         }
+        return 0;
     }
 }

@@ -74,9 +74,8 @@ public final class VanillaCrystalAttack {
             }
 
             return false;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public static boolean attack(Entity target) {
@@ -146,12 +145,10 @@ public final class VanillaCrystalAttack {
                 }
 
                 return attacked;
-            } else {
-                return false;
             }
-        } else {
             return false;
         }
+        return false;
     }
 
     private static boolean permitted(ItemStack stack, Entity target) {
@@ -159,23 +156,20 @@ public final class VanillaCrystalAttack {
             AttackRange range = (AttackRange)stack.get(DataComponents.ATTACK_RANGE);
             if (range == null) {
                 return true;
-            } else {
-                RotationUtils rotation = RotationUtils.getInstance();
-                Vec3 eye = MeteorClient.mc.player.getEyePosition();
-                AABB box = target.getBoundingBox();
-                if (box.contains(eye)) {
-                    return range.isInRange(MeteorClient.mc.player, eye);
-                } else {
-                    Vec3 end = eye.add(
-                        RotationUtils.getRotationVector(rotation.getServerPitch(), rotation.getServerYaw())
-                            .scale(range.effectiveMaxRange(MeteorClient.mc.player) + 1.0F)
-                    );
-                    return box.clip(eye, end).map(hit -> range.isInRange(MeteorClient.mc.player, hit)).orElse(false);
-                }
             }
-        } else {
-            return false;
+            RotationUtils rotation = RotationUtils.getInstance();
+            Vec3 eye = MeteorClient.mc.player.getEyePosition();
+            AABB box = target.getBoundingBox();
+            if (box.contains(eye)) {
+                return range.isInRange(MeteorClient.mc.player, eye);
+            }
+            Vec3 end = eye.add(
+                RotationUtils.getRotationVector(rotation.getServerPitch(), rotation.getServerYaw())
+                    .scale(range.effectiveMaxRange(MeteorClient.mc.player) + 1.0F)
+            );
+            return box.clip(eye, end).map(hit -> range.isInRange(MeteorClient.mc.player, hit)).orElse(false);
         }
+        return false;
     }
 
     public interface LocalAttackState {

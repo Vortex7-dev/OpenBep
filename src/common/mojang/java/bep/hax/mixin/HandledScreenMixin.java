@@ -76,14 +76,14 @@ public abstract class HandledScreenMixin extends Screen {
     private void bephax$addGhostButton(CallbackInfo ci) {
         GhostContainer ghost = (GhostContainer)Modules.get().get(GhostContainer.class);
         if (ghost != null && ghost.isActive() && ghost.canGhost()) {
-            int bx = this.leftPos + (Integer)ghost.offsetX.get();
-            int by = this.topPos + (Integer)ghost.offsetY.get();
+            int bx = this.leftPos + ghost.offsetX.get();
+            int by = this.topPos + ghost.offsetY.get();
             this.bephax$ghostButton = Button.builder(Component.nullToEmpty((String)ghost.buttonText.get()), b -> {
                 GhostContainer g = (GhostContainer)Modules.get().get(GhostContainer.class);
                 if (g != null && g.isActive()) {
                     g.ghostClose();
                 }
-            }).bounds(bx, by, (Integer)ghost.buttonWidth.get(), 20).build();
+            }).bounds(bx, by, ghost.buttonWidth.get(), 20).build();
             this.addRenderableWidget(this.bephax$ghostButton);
         }
     }

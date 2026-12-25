@@ -109,7 +109,7 @@ public abstract class AutoSignMixin extends Module {
                                     .name("line-1"))
                                 .description("First line of the sign. Use %r% for random chars (e.g., %rrr% = 3 random)."))
                             .defaultValue(""))
-                        .visible(() -> this.useCustomText != null && (Boolean)this.useCustomText.get()))
+                        .visible(() -> this.useCustomText != null && this.useCustomText.get()))
                     .build()
             );
         this.line2 = this.bephaxGroup
@@ -118,7 +118,7 @@ public abstract class AutoSignMixin extends Module {
                                     .name("line-2"))
                                 .description("Second line of the sign."))
                             .defaultValue(""))
-                        .visible(() -> this.useCustomText != null && (Boolean)this.useCustomText.get()))
+                        .visible(() -> this.useCustomText != null && this.useCustomText.get()))
                     .build()
             );
         this.line3 = this.bephaxGroup
@@ -127,7 +127,7 @@ public abstract class AutoSignMixin extends Module {
                                     .name("line-3"))
                                 .description("Third line of the sign."))
                             .defaultValue(""))
-                        .visible(() -> this.useCustomText != null && (Boolean)this.useCustomText.get()))
+                        .visible(() -> this.useCustomText != null && this.useCustomText.get()))
                     .build()
             );
         this.line4 = this.bephaxGroup
@@ -136,7 +136,7 @@ public abstract class AutoSignMixin extends Module {
                                     .name("line-4"))
                                 .description("Fourth line of the sign."))
                             .defaultValue(""))
-                        .visible(() -> this.useCustomText != null && (Boolean)this.useCustomText.get()))
+                        .visible(() -> this.useCustomText != null && this.useCustomText.get()))
                     .build()
             );
         this.realisticMode = this.bephaxGroup
@@ -153,7 +153,7 @@ public abstract class AutoSignMixin extends Module {
                             .defaultValue(15))
                         .range(5, 60)
                         .sliderRange(5, 60)
-                        .visible(() -> this.realisticMode != null && (Boolean)this.realisticMode.get()))
+                        .visible(() -> this.realisticMode != null && this.realisticMode.get()))
                     .build()
             );
         this.maxRandomDelay = this.bephaxGroup
@@ -164,7 +164,7 @@ public abstract class AutoSignMixin extends Module {
                             .defaultValue(10))
                         .range(0, 30)
                         .sliderRange(0, 30)
-                        .visible(() -> this.realisticMode != null && (Boolean)this.realisticMode.get()))
+                        .visible(() -> this.realisticMode != null && this.realisticMode.get()))
                     .build()
             );
         this.randomTextEnabled = this.bephaxGroup
@@ -178,14 +178,14 @@ public abstract class AutoSignMixin extends Module {
             .add(
                 ((Builder)((Builder)((Builder)((Builder)new Builder().name("include-letters")).description("Include letters in random text generation."))
                             .defaultValue(true))
-                        .visible(() -> this.randomTextEnabled != null && (Boolean)this.randomTextEnabled.get()))
+                        .visible(() -> this.randomTextEnabled != null && this.randomTextEnabled.get()))
                     .build()
             );
         this.includeNumbers = this.bephaxGroup
             .add(
                 ((Builder)((Builder)((Builder)((Builder)new Builder().name("include-numbers")).description("Include numbers in random text generation."))
                             .defaultValue(true))
-                        .visible(() -> this.randomTextEnabled != null && (Boolean)this.randomTextEnabled.get()))
+                        .visible(() -> this.randomTextEnabled != null && this.randomTextEnabled.get()))
                     .build()
             );
     }
@@ -204,11 +204,11 @@ public abstract class AutoSignMixin extends Module {
     @Unique
     private String buildCharacterSet() {
         StringBuilder chars = new StringBuilder();
-        if (this.includeLetters != null && (Boolean)this.includeLetters.get()) {
+        if (this.includeLetters != null && this.includeLetters.get()) {
             chars.append("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ");
         }
 
-        if (this.includeNumbers != null && (Boolean)this.includeNumbers.get()) {
+        if (this.includeNumbers != null && this.includeNumbers.get()) {
             chars.append("0123456789");
         }
 
@@ -233,23 +233,23 @@ public abstract class AutoSignMixin extends Module {
 
     @Unique
     private String processRandomPlaceholders(String input) {
-        if (this.randomTextEnabled == null || !(Boolean)this.randomTextEnabled.get()) {
+        if (this.randomTextEnabled == null || !this.randomTextEnabled.get()) {
             return input;
-        } else if (input == null) {
-            return "";
-        } else {
-            Matcher matcher = RANDOM_PATTERN.matcher(input);
-            StringBuilder result = new StringBuilder();
-
-            while (matcher.find()) {
-                int count = matcher.group(1).length();
-                String replacement = this.generateRandomString(count);
-                matcher.appendReplacement(result, replacement);
-            }
-
-            matcher.appendTail(result);
-            return result.toString();
         }
+        if (input == null) {
+            return "";
+        }
+        Matcher matcher = RANDOM_PATTERN.matcher(input);
+        StringBuilder result = new StringBuilder();
+
+        while (matcher.find()) {
+            int count = matcher.group(1).length();
+            String replacement = this.generateRandomString(count);
+            matcher.appendReplacement(result, replacement);
+        }
+
+        matcher.appendTail(result);
+        return result.toString();
     }
 
     @Unique
@@ -282,14 +282,13 @@ public abstract class AutoSignMixin extends Module {
 
     @Unique
     private int calculateDelay() {
-        if (this.realisticMode != null && (Boolean)this.realisticMode.get()) {
-            int base = this.baseDelay != null ? (Integer)this.baseDelay.get() : 15;
-            int maxRandom = this.maxRandomDelay != null ? (Integer)this.maxRandomDelay.get() : 10;
+        if (this.realisticMode != null && this.realisticMode.get()) {
+            int base = this.baseDelay != null ? this.baseDelay.get() : 15;
+            int maxRandom = this.maxRandomDelay != null ? this.maxRandomDelay.get() : 10;
             int randomExtra = maxRandom > 0 ? this.random.nextInt(maxRandom + 1) : 0;
             return base + randomExtra;
-        } else {
-            return 10;
         }
+        return 10;
     }
 
     @Inject(
@@ -309,7 +308,7 @@ public abstract class AutoSignMixin extends Module {
                     ((AbstractSignEditScreenAccessor)this.bephax$pendingEditor).setMessages((String[])pending.text.clone());
                     String[] template = this.text;
                     this.mc.setScreen(null);
-                    if (this.useCustomText == null || !(Boolean)this.useCustomText.get()) {
+                    if (this.useCustomText == null || !this.useCustomText.get()) {
                         this.text = template;
                     }
                 }
@@ -331,7 +330,7 @@ public abstract class AutoSignMixin extends Module {
     private void onOpenScreenRealistic(OpenScreenEvent event, CallbackInfo ci) {
         if (event.screen instanceof AbstractSignEditScreen) {
             String[] signText = this.getSignText();
-            if (this.useCustomText != null && (Boolean)this.useCustomText.get() || signText != null) {
+            if (this.useCustomText != null && this.useCustomText.get() || signText != null) {
                 AbstractSignEditScreen signScreen = (AbstractSignEditScreen)event.screen;
                 String[] processedText = this.processText(signText);
                 int delay = this.calculateDelay();

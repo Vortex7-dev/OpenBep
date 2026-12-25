@@ -49,10 +49,9 @@ public final class TickPacer {
             deferred = deferred + Math.max(0, wanted - Math.max(allowed, carried));
             carried = wanted - allowed;
             return allowed;
-        } else {
-            carried = 0;
-            return wanted;
         }
+        carried = 0;
+        return wanted;
     }
 
     public static int takeDeferred() {

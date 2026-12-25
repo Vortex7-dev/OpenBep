@@ -78,15 +78,15 @@ public class InventoryTweaksConfigHolder {
     }
 
     public static boolean hoverEffectEnabled() {
-        return moduleActive() && hoverEffect != null && (Boolean)hoverEffect.get();
+        return moduleActive() && hoverEffect != null && hoverEffect.get();
     }
 
     public static float hoverEffectScale() {
-        return hoverEffectScale != null ? ((Double)hoverEffectScale.get()).floatValue() : 1.4F;
+        return hoverEffectScale != null ? (hoverEffectScale.get()).floatValue() : 1.4F;
     }
 
     public static boolean isFadeActive() {
-        return moduleActive() && fade != null && (Boolean)fade.get();
+        return moduleActive() && fade != null && fade.get();
     }
 
     public static void resetFade() {
@@ -103,7 +103,7 @@ public class InventoryTweaksConfigHolder {
             fadeAlpha = targetVisible ? 1.0F : 0.0F;
         } else {
             float target = targetVisible ? 1.0F : 0.0F;
-            double duration = fadeDuration != null ? (Double)fadeDuration.get() : 0.15;
+            double duration = fadeDuration != null ? fadeDuration.get() : 0.15;
             float step = duration <= 0.0 ? 1.0F : (float)(dt / duration);
             if (fadeAlpha < target) {
                 fadeAlpha = Math.min(target, fadeAlpha + step);
@@ -118,19 +118,19 @@ public class InventoryTweaksConfigHolder {
     }
 
     public static boolean layoutButtonsEnabled() {
-        return moduleActive() && layoutButtons != null && (Boolean)layoutButtons.get();
+        return moduleActive() && layoutButtons != null && layoutButtons.get();
     }
 
     public static boolean layoutButtonsInInventory() {
-        return layoutButtonsInInventory != null && (Boolean)layoutButtonsInInventory.get();
+        return layoutButtonsInInventory != null && layoutButtonsInInventory.get();
     }
 
     public static int layoutOffsetX() {
-        return layoutOffsetX != null ? (Integer)layoutOffsetX.get() : 0;
+        return layoutOffsetX != null ? layoutOffsetX.get() : 0;
     }
 
     public static int layoutOffsetY() {
-        return layoutOffsetY != null ? (Integer)layoutOffsetY.get() : 0;
+        return layoutOffsetY != null ? layoutOffsetY.get() : 0;
     }
 
     public static InventoryLayout.RestockMode restockMode() {
@@ -138,14 +138,14 @@ public class InventoryTweaksConfigHolder {
     }
 
     public static int restockVerify() {
-        return restockVerify != null ? (Integer)restockVerify.get() : 10;
+        return restockVerify != null ? restockVerify.get() : 10;
     }
 
     public static boolean restockArmor() {
-        return restockArmor == null || (Boolean)restockArmor.get();
+        return restockArmor == null || restockArmor.get();
     }
 
     public static boolean restockAutoClose() {
-        return restockAutoClose != null && (Boolean)restockAutoClose.get();
+        return restockAutoClose != null && restockAutoClose.get();
     }
 }

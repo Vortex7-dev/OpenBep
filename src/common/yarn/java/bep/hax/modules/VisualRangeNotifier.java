@@ -183,7 +183,7 @@ public class VisualRangeNotifier extends Module {
     private final Setting<Boolean> discordItems = this.sgDiscord
         .add(
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("discord-items")).description("Send ground item events to Discord.")).defaultValue(true))
-                    .visible(() -> (Boolean)this.discordEnabled.get() && (Boolean)this.itemNotify.get()))
+                    .visible(() -> this.discordEnabled.get() && this.itemNotify.get()))
                 .build()
         );
     private final SettingGroup sgPvp = this.settings.createGroup("PvP Activity");
@@ -275,11 +275,11 @@ public class VisualRangeNotifier extends Module {
     @EventHandler
     private void onTick(Pre event) {
         if (this.mc.player != null && this.mc.world != null) {
-            if ((Boolean)this.playerEnter.get() || (Boolean)this.playerLeave.get()) {
+            if (this.playerEnter.get() || this.playerLeave.get()) {
                 this.tickPlayers();
             }
 
-            if ((Boolean)this.itemNotify.get()) {
+            if (this.itemNotify.get()) {
                 this.tickItems();
             }
 
@@ -335,18 +335,18 @@ public class VisualRangeNotifier extends Module {
                 UUID uuid = player.getUuid();
                 currentPlayers.add(uuid);
                 this.uuidNameCache.put(uuid, player.getGameProfile().name());
-                if ((Boolean)this.playerEnter.get()
+                if (this.playerEnter.get()
                     && !this.trackedPlayers.contains(uuid)
-                    && (!(Boolean)this.ignoreFriends.get() || !Friends.get().isFriend(player))) {
+                    && (!this.ignoreFriends.get() || !Friends.get().isFriend(player))) {
                     String name = player.getGameProfile().name();
                     int x = MathHelper.floor(player.getX());
                     int y = MathHelper.floor(player.getY());
                     int z = MathHelper.floor(player.getZ());
                     String equipStr = this.playerEquipment.get() ? this.getEquipmentString(player, false) : null;
-                    if ((Boolean)this.chatNotify.get()) {
+                    if (this.chatNotify.get()) {
                         StringBuilder msg = new StringBuilder();
                         msg.append(Lang.f("\u00a7a%s \u00a77entered visual range", name));
-                        if ((Boolean)this.playerCoords.get()) {
+                        if (this.playerCoords.get()) {
                             msg.append(Lang.f(" at \u00a7f%s %s %s", x, y, z));
                         }
 
@@ -358,7 +358,7 @@ public class VisualRangeNotifier extends Module {
                     }
 
                     this.playNotifSound();
-                    if ((Boolean)this.discordEnabled.get() && (Boolean)this.discordPlayers.get() && !BepSettings.discordWebhookUrl().isEmpty()) {
+                    if (this.discordEnabled.get() && this.discordPlayers.get() && !BepSettings.discordWebhookUrl().isEmpty()) {
                         this.sendDiscordAsync("Player Entered Visual Range", this.buildPlayerMessage(name, "entered", x, y, z, equipStr));
                     }
 
@@ -367,10 +367,10 @@ public class VisualRangeNotifier extends Module {
             }
         }
 
-        if ((Boolean)this.playerLeave.get()) {
+        if (this.playerLeave.get()) {
             for (UUID uuid : this.trackedPlayers) {
                 if (!currentPlayers.contains(uuid)) {
-                    if ((Boolean)this.ignoreFriends.get()) {
+                    if (this.ignoreFriends.get()) {
                         PlayerListEntry entry = this.mc.getNetworkHandler() != null ? this.mc.getNetworkHandler().getPlayerListEntry(uuid) : null;
                         if (entry != null) {
                             GameProfile profile = entry.getProfile();
@@ -381,11 +381,11 @@ public class VisualRangeNotifier extends Module {
                     }
 
                     String namex = this.getNameFromUuid(uuid);
-                    if ((Boolean)this.chatNotify.get()) {
+                    if (this.chatNotify.get()) {
                         MsgUtil.sendMsg(Lang.f("\u00a7c%s \u00a77left visual range.", namex));
                     }
 
-                    if ((Boolean)this.discordEnabled.get() && (Boolean)this.discordPlayers.get() && !BepSettings.discordWebhookUrl().isEmpty()) {
+                    if (this.discordEnabled.get() && this.discordPlayers.get() && !BepSettings.discordWebhookUrl().isEmpty()) {
                         this.sendDiscordAsync("Player Left Visual Range", "**" + namex + "** left visual range\\nDimension: " + this.getDimension());
                     }
 
@@ -401,7 +401,7 @@ public class VisualRangeNotifier extends Module {
 
     private void tickItems() {
         long now = System.currentTimeMillis();
-        long cooldownMs = ((Integer)this.itemCooldown.get()).intValue() * 1000L;
+        long cooldownMs = (this.itemCooldown.get()).intValue() * 1000L;
         this.notifiedItems.entrySet().removeIf(e -> now - e.getValue() > cooldownMs);
         List<Item> watchList = (List<Item>)this.trackedItems.get();
         if (!watchList.isEmpty()) {
@@ -417,13 +417,13 @@ public class VisualRangeNotifier extends Module {
                             int x = MathHelper.floor(itemEntity.getX());
                             int y = MathHelper.floor(itemEntity.getY());
                             int z = MathHelper.floor(itemEntity.getZ());
-                            if ((Boolean)this.chatNotify.get()) {
+                            if (this.chatNotify.get()) {
                                 String countStr = count > 1 ? " x" + count : "";
                                 MsgUtil.sendMsg(Lang.f("\u00a7d%s%s \u00a77found on ground at \u00a7f%s %s %s", itemName, countStr, x, y, z));
                             }
 
                             this.playNotifSound();
-                            if ((Boolean)this.discordEnabled.get() && (Boolean)this.discordItems.get() && !BepSettings.discordWebhookUrl().isEmpty()) {
+                            if (this.discordEnabled.get() && this.discordItems.get() && !BepSettings.discordWebhookUrl().isEmpty()) {
                                 String countStr = count > 1 ? " x" + count : "";
                                 String message = "**"
                                     + itemName
@@ -448,7 +448,7 @@ public class VisualRangeNotifier extends Module {
     }
 
     private void handleCrystalSpawn(EntitySpawnS2CPacket packet) {
-        if ((Boolean)this.crystalPlace.get()) {
+        if (this.crystalPlace.get()) {
             Vec3d pos = new Vec3d(packet.getX(), packet.getY(), packet.getZ());
             PlayerEntity nearest = this.findNearestPlayer(pos);
             if (nearest != null) {
@@ -456,14 +456,14 @@ public class VisualRangeNotifier extends Module {
                 int x = MathHelper.floor(pos.x);
                 int y = MathHelper.floor(pos.y);
                 int z = MathHelper.floor(pos.z);
-                if ((Boolean)this.chatNotify.get()) {
+                if (this.chatNotify.get()) {
                     MsgUtil.sendMsg(
                         Lang.f("\u00a7d%s \u00a77placed an \u00a7dEnd Crystal \u00a77at \u00a7f%s %s %s", nearest != null ? name : Lang.tr("Unknown"), x, y, z)
                     );
                 }
 
                 this.playNotifSound();
-                if ((Boolean)this.discordEnabled.get() && (Boolean)this.discordPvp.get() && !BepSettings.discordWebhookUrl().isEmpty()) {
+                if (this.discordEnabled.get() && this.discordPvp.get() && !BepSettings.discordWebhookUrl().isEmpty()) {
                     this.sendDiscordAsync(
                         "End Crystal Placed",
                         "**" + name + "** placed an End Crystal\nCoords: " + x + " " + y + " " + z + "\nDimension: " + this.getDimension()
@@ -476,13 +476,13 @@ public class VisualRangeNotifier extends Module {
     }
 
     private void handleEntitiesDestroy(EntitiesDestroyS2CPacket packet) {
-        if ((Boolean)this.crystalPop.get()) {
+        if (this.crystalPop.get()) {
             long now = this.mc.world.getTime();
             this.pendingPops.removeIf(pending -> pending.expiresAt() < now);
             IntListIterator entityIds = packet.getEntityIds().iterator();
 
             while (entityIds.hasNext()) {
-                int id = (Integer)entityIds.next();
+                int id = entityIds.next();
                 Entity entity = this.mc.world.getEntityById(id);
                 if (entity instanceof EndCrystalEntity) {
                     this.pendingPops.add(new VisualRangeNotifier.PendingPop(entity.getEntityPos(), now + 20L));
@@ -507,14 +507,14 @@ public class VisualRangeNotifier extends Module {
                 int x = MathHelper.floor(pos.x);
                 int y = MathHelper.floor(pos.y);
                 int z = MathHelper.floor(pos.z);
-                if ((Boolean)this.chatNotify.get()) {
+                if (this.chatNotify.get()) {
                     MsgUtil.sendMsg(
                         Lang.f("\u00a7c%s \u00a77popped an \u00a7cEnd Crystal \u00a77at \u00a7f%s %s %s", nearest != null ? name : Lang.tr("Unknown"), x, y, z)
                     );
                 }
 
                 this.playNotifSound();
-                if ((Boolean)this.discordEnabled.get() && (Boolean)this.discordPvp.get() && !BepSettings.discordWebhookUrl().isEmpty()) {
+                if (this.discordEnabled.get() && this.discordPvp.get() && !BepSettings.discordWebhookUrl().isEmpty()) {
                     this.sendDiscordAsync(
                         "End Crystal Popped",
                         "**" + name + "** popped an End Crystal\nCoords: " + x + " " + y + " " + z + "\nDimension: " + this.getDimension()
@@ -532,11 +532,11 @@ public class VisualRangeNotifier extends Module {
         boolean isAnchor = packet.getState().getBlock() instanceof RespawnAnchorBlock;
         if (isAnchor && !this.trackedAnchors.contains(pos)) {
             this.trackedAnchors.add(pos);
-            if ((Boolean)this.anchorPlace.get()) {
+            if (this.anchorPlace.get()) {
                 Vec3d center = Vec3d.ofCenter(pos);
                 PlayerEntity nearest = this.findNearestPlayer(center);
                 String name = nearest != null ? nearest.getGameProfile().name() : "Unknown";
-                if ((Boolean)this.chatNotify.get()) {
+                if (this.chatNotify.get()) {
                     MsgUtil.sendMsg(
                         Lang.f(
                             "\u00a7d%s \u00a77placed a \u00a7dRespawn Anchor \u00a77at \u00a7f%s %s %s",
@@ -549,7 +549,7 @@ public class VisualRangeNotifier extends Module {
                 }
 
                 this.playNotifSound();
-                if ((Boolean)this.discordEnabled.get() && (Boolean)this.discordPvp.get() && !BepSettings.discordWebhookUrl().isEmpty()) {
+                if (this.discordEnabled.get() && this.discordPvp.get() && !BepSettings.discordWebhookUrl().isEmpty()) {
                     this.sendDiscordAsync(
                         "Respawn Anchor Placed",
                         "**"
@@ -567,11 +567,11 @@ public class VisualRangeNotifier extends Module {
 
                 LogUtil.info("Anchor placed by " + name + " at " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
             }
-        } else if (!isAnchor && this.trackedAnchors.remove(pos) && (Boolean)this.anchorPop.get()) {
+        } else if (!isAnchor && this.trackedAnchors.remove(pos) && this.anchorPop.get()) {
             Vec3d centerx = Vec3d.ofCenter(pos);
             PlayerEntity nearestx = this.findNearestPlayer(centerx);
             String namex = nearestx != null ? nearestx.getGameProfile().name() : "Unknown";
-            if ((Boolean)this.chatNotify.get()) {
+            if (this.chatNotify.get()) {
                 MsgUtil.sendMsg(
                     Lang.f(
                         "\u00a7c%s \u00a77popped a \u00a7cRespawn Anchor \u00a77at \u00a7f%s %s %s",
@@ -584,7 +584,7 @@ public class VisualRangeNotifier extends Module {
             }
 
             this.playNotifSound();
-            if ((Boolean)this.discordEnabled.get() && (Boolean)this.discordPvp.get() && !BepSettings.discordWebhookUrl().isEmpty()) {
+            if (this.discordEnabled.get() && this.discordPvp.get() && !BepSettings.discordWebhookUrl().isEmpty()) {
                 this.sendDiscordAsync(
                     "Respawn Anchor Exploded",
                     "**"
@@ -609,14 +609,14 @@ public class VisualRangeNotifier extends Module {
     }
 
     private PlayerEntity findNearestPlayer(Vec3d pos) {
-        double maxRange = ((Integer)this.pvpRange.get()).intValue();
+        double maxRange = (this.pvpRange.get()).intValue();
         PlayerEntity nearest = null;
         double nearestDist = Double.MAX_VALUE;
 
         for (Entity entity : this.mc.world.getEntities()) {
             if (entity instanceof PlayerEntity player
-                && (!(Boolean)this.pvpIgnoreSelf.get() || player != this.mc.player)
-                && (!(Boolean)this.ignoreFriends.get() || !Friends.get().isFriend(player))) {
+                && (!this.pvpIgnoreSelf.get() || player != this.mc.player)
+                && (!this.ignoreFriends.get() || !Friends.get().isFriend(player))) {
                 double dist = player.getEntityPos().distanceTo(pos);
                 if (dist <= maxRange && dist < nearestDist) {
                     nearest = player;
@@ -631,7 +631,7 @@ public class VisualRangeNotifier extends Module {
     private String buildPlayerMessage(String name, String action, int x, int y, int z, String equipment) {
         StringBuilder sb = new StringBuilder();
         sb.append("**").append(name).append("** ").append(action).append(" visual range");
-        if ((Boolean)this.playerCoords.get()) {
+        if (this.playerCoords.get()) {
             sb.append("\\nCoords: ").append(x).append(" ").append(y).append(" ").append(z);
         }
 
@@ -679,14 +679,14 @@ public class VisualRangeNotifier extends Module {
     }
 
     private void playNotifSound() {
-        if ((Boolean)this.soundEnabled.get() && !((List)this.sound.get()).isEmpty()) {
+        if (this.soundEnabled.get() && !((List)this.sound.get()).isEmpty()) {
             this.mc
                 .getSoundManager()
                 .play(
                     PositionedSoundInstance.ui(
                         (SoundEvent)((List)this.sound.get()).getFirst(),
-                        ((Double)this.soundPitch.get()).floatValue(),
-                        ((Double)this.soundVolume.get()).floatValue()
+                        (this.soundPitch.get()).floatValue(),
+                        (this.soundVolume.get()).floatValue()
                     )
                 );
         }
@@ -702,16 +702,15 @@ public class VisualRangeNotifier extends Module {
     private String getDimension() {
         if (this.mc.world == null) {
             return "Unknown";
-        } else {
-            String dim = this.mc.world.getRegistryKey().getValue().getPath();
-
-            return switch (dim) {
-                case "overworld" -> "Overworld";
-                case "the_nether" -> "Nether";
-                case "the_end" -> "The End";
-                default -> dim;
-            };
         }
+        String dim = this.mc.world.getRegistryKey().getValue().getPath();
+
+        return switch (dim) {
+            case "overworld" -> "Overworld";
+            case "the_nether" -> "Nether";
+            case "the_end" -> "The End";
+            default -> dim;
+        };
     }
 
     private String getNameFromUuid(UUID uuid) {

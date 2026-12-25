@@ -117,13 +117,13 @@ public class TracersMixin {
             renderer.line(x1, y1, z1, x2, y2, z2, color);
         } else {
             double scale = TracerRenderer.guiScale();
-            double width = (Double)this.bephax$thickness.get() * scale;
+            double width = this.bephax$thickness.get() * scale;
             Vec3d center = RenderUtils.center;
             if (center != null && x1 == center.x && y1 == center.y && z1 == center.z) {
                 this.bephax$endY = y2;
                 this.bephax$skipStem = !this.bephax$shouldDraw(x2, y2, z2);
                 if (!this.bephax$skipStem) {
-                    TracerRenderer.tracer(renderer, x2, y2, z2, color, width, (Double)this.bephax$centerGap.get() * scale, this.bephax$fade.get() ? 12 : 1);
+                    TracerRenderer.tracer(renderer, x2, y2, z2, color, width, this.bephax$centerGap.get() * scale, this.bephax$fade.get() ? 12 : 1);
                 }
             } else if (!this.bephax$skipStem) {
                 double height = y2 - y1;
@@ -135,22 +135,21 @@ public class TracersMixin {
 
     @Unique
     private boolean bephax$shouldDraw(double x, double y, double z) {
-        if ((Boolean)this.bephax$hideBehind.get() && TracerRenderer.isBehindCamera(x, y, z)) {
+        if (this.bephax$hideBehind.get() && TracerRenderer.isBehindCamera(x, y, z)) {
             return false;
-        } else {
-            double min = (Double)this.bephax$minDistance.get();
-            return min <= 0.0 ? true : BepCompat.cameraPos(MeteorClient.mc.gameRenderer.getCamera()).squaredDistanceTo(x, y, z) >= min * min;
         }
+        double min = this.bephax$minDistance.get();
+        return min <= 0.0 ? true : BepCompat.cameraPos(MeteorClient.mc.gameRenderer.getCamera()).squaredDistanceTo(x, y, z) >= min * min;
     }
 
     @Unique
     private double bephax$stemFeet(double rawFeet, double height) {
         if (!(this.bephax$target != null && this.bephax$target.get() instanceof Target target)) {
             return rawFeet;
-        } else if (target == Target.Head) {
-            return this.bephax$endY - height;
-        } else {
-            return target == Target.Body ? this.bephax$endY - height / 2.0 : this.bephax$endY;
         }
+        if (target == Target.Head) {
+            return this.bephax$endY - height;
+        }
+        return target == Target.Body ? this.bephax$endY - height / 2.0 : this.bephax$endY;
     }
 }

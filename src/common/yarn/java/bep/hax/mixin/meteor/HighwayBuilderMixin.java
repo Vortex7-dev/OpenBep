@@ -150,7 +150,7 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
         cancellable = true
     )
     private void bephax$widthLeft(CallbackInfoReturnable<Integer> cir) {
-        cir.setReturnValue((Integer)this.width.get() / 2);
+        cir.setReturnValue(this.width.get() / 2);
     }
 
     @Inject(
@@ -159,7 +159,7 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
         cancellable = true
     )
     private void bephax$widthRight(CallbackInfoReturnable<Integer> cir) {
-        cir.setReturnValue(((Integer)this.width.get() - 1) / 2);
+        cir.setReturnValue((this.width.get() - 1) / 2);
     }
 
     @Inject(
@@ -324,7 +324,7 @@ public abstract class HighwayBuilderMixin implements IHighwayBuilder {
         if (MeteorClient.mc.player != null && MeteorClient.mc.world != null) {
             if (!this.bephax$stateTicked) {
                 this.bephax$pauseBaritone();
-            } else if (this.bephax$baritoneMovement != null && (Boolean)this.bephax$baritoneMovement.get() && BaritoneHelper.isAvailable()) {
+            } else if (this.bephax$baritoneMovement != null && this.bephax$baritoneMovement.get() && BaritoneHelper.isAvailable()) {
                 this.bephax$driveWithBaritone();
             } else {
                 if (BaritoneHelper.isAvailable()) {

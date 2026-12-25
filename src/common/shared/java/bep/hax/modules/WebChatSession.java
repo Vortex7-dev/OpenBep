@@ -63,12 +63,12 @@ final class WebChatSession {
         String restriction = message.startsWith("/") ? this.commandRestriction : this.chatRestriction;
         if (restriction != null) {
             throw new WebChatSession.Rejected(409, restriction);
-        } else if (this.connection != null && this.level != null) {
+        }
+        if (this.connection != null && this.level != null) {
             if (this.queue.size() >= 32) {
                 throw new WebChatSession.Rejected(429, "Chat queue is full. Wait before sending more messages.");
-            } else {
-                this.queue.add(new WebChatSession.Pending(message, this.connection, this.level, now));
             }
+            this.queue.add(new WebChatSession.Pending(message, this.connection, this.level, now));
         } else {
             throw new WebChatSession.Rejected(409, "Minecraft is disconnected.");
         }

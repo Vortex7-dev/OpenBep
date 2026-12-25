@@ -241,9 +241,8 @@ public class InventoryLayout extends System<InventoryLayout> {
             this.pass++;
             this.timer = verifyDelay();
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     private void tickArmor() {
@@ -301,9 +300,8 @@ public class InventoryLayout extends System<InventoryLayout> {
         if (dst < 0) {
             this.abort(Lang.f("holding %s with nowhere to put it", held.getName().getString()));
             return false;
-        } else {
-            return this.click(dst);
         }
+        return this.click(dst);
     }
 
     private int destinationFor(ItemStack held) {
@@ -338,11 +336,11 @@ public class InventoryLayout extends System<InventoryLayout> {
 
         if (occupied != -1) {
             return occupied;
-        } else if (merge != -1) {
-            return merge;
-        } else {
-            return wantedOutOfReach ? this.parkSlotId() : -1;
         }
+        if (merge != -1) {
+            return merge;
+        }
+        return wantedOutOfReach ? this.parkSlotId() : -1;
     }
 
     private int dumpSlotFor(ItemStack held) {
@@ -373,7 +371,8 @@ public class InventoryLayout extends System<InventoryLayout> {
         int containerSlots = this.containerSlots();
         if (this.tryOffhandSwap(containerSlots)) {
             return true;
-        } else if (!this.dispatchBlocked && this.phase != InventoryLayout.Phase.IDLE) {
+        }
+        if (!this.dispatchBlocked && this.phase != InventoryLayout.Phase.IDLE) {
             for (int p = 0; p < 41; p++) {
                 InventoryLayout.SavedSlot target = this.layout[p];
                 if (target != null && p != 40 && !this.isSatisfied(p) && !this.blocked(p) && menuSlotFor(p) >= 0) {
@@ -417,69 +416,62 @@ public class InventoryLayout extends System<InventoryLayout> {
             }
 
             return false;
-        } else {
-            return false;
         }
+        return false;
     }
 
     private boolean tryOffhandSwap(int containerSlots) {
         InventoryLayout.SavedSlot target = this.layout[40];
         if (target == null) {
             return false;
-        } else {
-            ItemStack current = inv(40);
-            if (target.matches(current)) {
-                int key = 340;
-                if (this.blocked(key)) {
-                    return false;
-                } else if (current.getCount() < target.count() && current.getCount() < current.getMaxCount()) {
-                    int c = this.findBiggerContainerStack(current, containerSlots);
-                    return c < 0 ? false : this.swapNow(key, 40, c);
-                } else {
-                    return false;
-                }
-            } else {
-                int rearrangeKey = 40;
-                if (!this.blocked(rearrangeKey)) {
-                    int s = this.findLooseInvSource(target, 40);
-                    if (s != -1) {
-                        return this.swapNow(rearrangeKey, 40, SlotUtils.indexToId(s));
-                    }
-                }
-
-                int key = 140;
-                if (this.blocked(key)) {
-                    return false;
-                } else {
-                    int c = this.findContainerSource(target, containerSlots);
-                    if (c < 0) {
-                        return false;
-                    } else {
-                        return this.containerRefuses(current) ? this.pickUp(key, c) : this.swapNow(key, 40, c);
-                    }
-                }
+        }
+        ItemStack current = inv(40);
+        if (target.matches(current)) {
+            int key = 340;
+            if (this.blocked(key)) {
+                return false;
+            }
+            if (current.getCount() < target.count() && current.getCount() < current.getMaxCount()) {
+                int c = this.findBiggerContainerStack(current, containerSlots);
+                return c < 0 ? false : this.swapNow(key, 40, c);
+            }
+            return false;
+        }
+        int rearrangeKey = 40;
+        if (!this.blocked(rearrangeKey)) {
+            int s = this.findLooseInvSource(target, 40);
+            if (s != -1) {
+                return this.swapNow(rearrangeKey, 40, SlotUtils.indexToId(s));
             }
         }
+
+        int key = 140;
+        if (this.blocked(key)) {
+            return false;
+        }
+        int c = this.findContainerSource(target, containerSlots);
+        if (c < 0) {
+            return false;
+        }
+        return this.containerRefuses(current) ? this.pickUp(key, c) : this.swapNow(key, 40, c);
     }
 
     private boolean pickUp(int key, int slotId) {
         if (!this.click(slotId)) {
             return false;
-        } else {
-            this.attempts.merge(key, 1, Integer::sum);
-            this.looked = false;
-            return true;
         }
+        this.attempts.merge(key, 1, Integer::sum);
+        this.looked = false;
+        return true;
     }
 
     private boolean swapNow(int key, int button, int slotId) {
         if (!this.dispatch(slotId, button, SlotActionType.SWAP)) {
             return false;
-        } else {
-            this.attempts.merge(key, 1, Integer::sum);
-            this.looked = false;
-            return true;
         }
+        this.attempts.merge(key, 1, Integer::sum);
+        this.looked = false;
+        return true;
     }
 
     private boolean click(int slotId) {
@@ -495,28 +487,26 @@ public class InventoryLayout extends System<InventoryLayout> {
             || !InventoryAutomation.get().reserve(this)) {
             this.dispatchBlocked = true;
             return false;
-        } else if (!InventoryManager.getInstance().click(this.menu, slotId, button, action)) {
+        }
+        if (!InventoryManager.getInstance().click(this.menu, slotId, button, action)) {
             this.abort("click was cancelled locally; inspect the inventory");
             return false;
-        } else {
-            this.expectedCursor = this.menu.getCursorStack().copy();
-            this.moves++;
-            this.timer = clickDelay();
-            if (this.moves > 300) {
-                this.abort("too many item moves");
-                return false;
-            } else {
-                return true;
-            }
         }
+        this.expectedCursor = this.menu.getCursorStack().copy();
+        this.moves++;
+        this.timer = clickDelay();
+        if (this.moves > 300) {
+            this.abort("too many item moves");
+            return false;
+        }
+        return true;
     }
 
     private static int menuSlotFor(int index) {
         if (index >= 36 && index <= 39) {
             return open() == MeteorClient.mc.player.playerScreenHandler ? 44 - index : -1;
-        } else {
-            return SlotUtils.indexToId(index);
         }
+        return SlotUtils.indexToId(index);
     }
 
     private static ScreenHandler open() {
@@ -593,33 +583,33 @@ public class InventoryLayout extends System<InventoryLayout> {
     private boolean moveWithin(int key, int srcIndex, int dstIndex) {
         if (srcIndex == dstIndex) {
             return false;
-        } else if (srcIndex == 40) {
+        }
+        if (srcIndex == 40) {
             return this.oneSwap(key, 40, SlotUtils.indexToId(dstIndex));
-        } else if (dstIndex == 40) {
+        }
+        if (dstIndex == 40) {
             return this.oneSwap(key, 40, SlotUtils.indexToId(srcIndex));
-        } else {
-            if (mode() == InventoryLayout.RestockMode.SWAP) {
-                if (SlotUtils.isHotbar(dstIndex)) {
-                    return this.oneSwap(key, dstIndex, SlotUtils.indexToId(srcIndex));
-                }
-
-                if (SlotUtils.isHotbar(srcIndex)) {
-                    return this.oneSwap(key, srcIndex, SlotUtils.indexToId(dstIndex));
-                }
+        }
+        if (mode() == InventoryLayout.RestockMode.SWAP) {
+            if (SlotUtils.isHotbar(dstIndex)) {
+                return this.oneSwap(key, dstIndex, SlotUtils.indexToId(srcIndex));
             }
 
-            return this.moveSlotToSlot(key, SlotUtils.indexToId(srcIndex), SlotUtils.indexToId(dstIndex));
+            if (SlotUtils.isHotbar(srcIndex)) {
+                return this.oneSwap(key, srcIndex, SlotUtils.indexToId(dstIndex));
+            }
         }
+
+        return this.moveSlotToSlot(key, SlotUtils.indexToId(srcIndex), SlotUtils.indexToId(dstIndex));
     }
 
     private boolean pullInto(int key, int syncId, int dstIndex) {
         if (dstIndex == 40) {
             return this.oneSwap(key, 40, syncId);
-        } else {
-            return mode() == InventoryLayout.RestockMode.SWAP && SlotUtils.isHotbar(dstIndex)
-                ? this.oneSwap(key, dstIndex, syncId)
-                : this.moveSlotToSlot(key, syncId, SlotUtils.indexToId(dstIndex));
         }
+        return mode() == InventoryLayout.RestockMode.SWAP && SlotUtils.isHotbar(dstIndex)
+            ? this.oneSwap(key, dstIndex, syncId)
+            : this.moveSlotToSlot(key, syncId, SlotUtils.indexToId(dstIndex));
     }
 
     private boolean oneSwap(int key, int button, int slotId) {
@@ -628,9 +618,8 @@ public class InventoryLayout extends System<InventoryLayout> {
             this.addStep(button, slotId, 0);
             this.advanceJob();
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     private boolean moveSlotToSlot(int key, int srcId, int dstId) {
@@ -638,33 +627,31 @@ public class InventoryLayout extends System<InventoryLayout> {
             ItemStack moving = slotItem(srcId);
             if (moving.isEmpty()) {
                 return false;
-            } else if (mode() == InventoryLayout.RestockMode.CLICK) {
+            }
+            if (mode() == InventoryLayout.RestockMode.CLICK) {
                 this.beginJob(key, moving.getItem());
                 this.addStep(-1, srcId, 0);
                 this.addStep(-1, dstId, 1);
                 this.addStep(-1, srcId, 3);
                 this.advanceJob();
                 return true;
-            } else {
-                int h = this.scratchHotbar();
-                if (h == -1) {
-                    return false;
-                } else {
-                    boolean restore = !inv(h).isEmpty() || !slotItem(dstId).isEmpty();
-                    this.beginJob(key, moving.getItem());
-                    this.addStep(h, srcId, 0);
-                    this.addStep(h, dstId, 2);
-                    if (restore) {
-                        this.addStep(h, srcId, 0);
-                    }
-
-                    this.advanceJob();
-                    return true;
-                }
             }
-        } else {
-            return false;
+            int h = this.scratchHotbar();
+            if (h == -1) {
+                return false;
+            }
+            boolean restore = !inv(h).isEmpty() || !slotItem(dstId).isEmpty();
+            this.beginJob(key, moving.getItem());
+            this.addStep(h, srcId, 0);
+            this.addStep(h, dstId, 2);
+            if (restore) {
+                this.addStep(h, srcId, 0);
+            }
+
+            this.advanceJob();
+            return true;
         }
+        return false;
     }
 
     private void beginJob(int key, Item item) {
@@ -716,12 +703,12 @@ public class InventoryLayout extends System<InventoryLayout> {
     private boolean closeContainer() {
         if (this.menu != MeteorClient.mc.player.currentScreenHandler || !this.menu.getCursorStack().isEmpty() || !InventoryAutomation.get().clean()) {
             return false;
-        } else if (ContainerSession.closeExact(this.menu)) {
-            return true;
-        } else {
-            this.abort("container close was cancelled locally; the container stays open");
-            return false;
         }
+        if (ContainerSession.closeExact(this.menu)) {
+            return true;
+        }
+        this.abort("container close was cancelled locally; the container stays open");
+        return false;
     }
 
     private void enterArmorPhase(boolean containerCompleted) {
@@ -750,7 +737,8 @@ public class InventoryLayout extends System<InventoryLayout> {
         int containerSlots = this.containerSlots();
         if (this.tryOffhandSwap(containerSlots)) {
             return true;
-        } else if (!this.dispatchBlocked && this.phase != InventoryLayout.Phase.IDLE) {
+        }
+        if (!this.dispatchBlocked && this.phase != InventoryLayout.Phase.IDLE) {
             for (int p = 0; p <= 35; p++) {
                 InventoryLayout.SavedSlot target = this.layout[p];
                 int key = 0 + p;
@@ -812,23 +800,20 @@ public class InventoryLayout extends System<InventoryLayout> {
             }
 
             return false;
-        } else {
-            return false;
         }
+        return false;
     }
 
     private boolean makeRoom(int p) {
         if (!this.containerRefuses(inv(p))) {
             return false;
-        } else {
-            int key = 500 + p;
-            if (this.blocked(key)) {
-                return false;
-            } else {
-                int e = this.findEmptyPlayerSlot();
-                return e != -1 && e != p ? this.moveWithin(key, p, e) : false;
-            }
         }
+        int key = 500 + p;
+        if (this.blocked(key)) {
+            return false;
+        }
+        int e = this.findEmptyPlayerSlot();
+        return e != -1 && e != p ? this.moveWithin(key, p, e) : false;
     }
 
     private boolean containerRefuses(ItemStack outgoing) {
@@ -842,16 +827,14 @@ public class InventoryLayout extends System<InventoryLayout> {
         ItemStack carried = MeteorClient.mc.player.currentScreenHandler.getCursorStack();
         if (carried.isEmpty()) {
             return true;
-        } else {
-            int empty = this.findEmptyPlayerSlot();
-            if (empty == -1) {
-                this.abort(Lang.f("holding %s with no free slot to put it", carried.getName().getString()));
-                return false;
-            } else {
-                this.click(menuSlotFor(empty));
-                return false;
-            }
         }
+        int empty = this.findEmptyPlayerSlot();
+        if (empty == -1) {
+            this.abort(Lang.f("holding %s with no free slot to put it", carried.getName().getString()));
+            return false;
+        }
+        this.click(menuSlotFor(empty));
+        return false;
     }
 
     private boolean armorEquipPending() {

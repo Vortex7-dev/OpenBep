@@ -83,12 +83,12 @@ public abstract class AutoMendMixin extends Module {
     private boolean needsRepair(ItemStack stack) {
         if (stack.getDamageValue() <= 0) {
             return false;
-        } else if (this.repairThreshold != null && (Integer)this.repairThreshold.get() > 0) {
-            double damagePercent = (double)stack.getDamageValue() / stack.getMaxDamage() * 100.0;
-            return damagePercent > ((Integer)this.repairThreshold.get()).intValue();
-        } else {
-            return true;
         }
+        if (this.repairThreshold != null && this.repairThreshold.get() > 0) {
+            double damagePercent = (double)stack.getDamageValue() / stack.getMaxDamage() * 100.0;
+            return damagePercent > (this.repairThreshold.get()).intValue();
+        }
+        return true;
     }
 
     @Unique
@@ -116,10 +116,10 @@ public abstract class AutoMendMixin extends Module {
 
             if (!this.notified) {
                 if (this.mendElytrasOnly != null
-                    && (Boolean)this.mendElytrasOnly.get()
+                    && this.mendElytrasOnly.get()
                     && this.ignoreOffhand != null
-                    && (Boolean)this.ignoreOffhand.get()
-                    && (Boolean)this.autoDisable.get()
+                    && this.ignoreOffhand.get()
+                    && this.autoDisable.get()
                     && this.getDamagedElytraSlot(-1) == -1) {
                     this.toggle();
                     this.sendToggledMsg();
@@ -139,16 +139,15 @@ public abstract class AutoMendMixin extends Module {
     private int getDamagedElytraSlot(int skip) {
         if (this.mc.player == null) {
             return -1;
-        } else {
-            for (int n = 0; n < ((PlayerInventoryAccessor)this.mc.player.getInventory()).getMain().size(); n++) {
-                ItemStack stack = this.mc.player.getInventory().getItem(n);
-                if (stack.getItem() == Items.ELYTRA && n != skip && Utils.hasEnchantment(stack, Enchantments.MENDING) && this.needsRepair(stack)) {
-                    return n;
-                }
-            }
-
-            return -1;
         }
+        for (int n = 0; n < ((PlayerInventoryAccessor)this.mc.player.getInventory()).getMain().size(); n++) {
+            ItemStack stack = this.mc.player.getInventory().getItem(n);
+            if (stack.getItem() == Items.ELYTRA && n != skip && Utils.hasEnchantment(stack, Enchantments.MENDING) && this.needsRepair(stack)) {
+                return n;
+            }
+        }
+
+        return -1;
     }
 
     @Inject(
@@ -182,7 +181,7 @@ public abstract class AutoMendMixin extends Module {
             .add(
                 ((Builder)((Builder)((Builder)((Builder)new Builder().name("ignore-offhand")).description("Do not swap items into offhand for mending."))
                             .defaultValue(false))
-                        .visible(() -> this.mendElytrasOnly != null && (Boolean)this.mendElytrasOnly.get()))
+                        .visible(() -> this.mendElytrasOnly != null && this.mendElytrasOnly.get()))
                     .build()
             );
         this.disableOffhandModules = this.sgGeneral
@@ -214,20 +213,20 @@ public abstract class AutoMendMixin extends Module {
             if (ChestSwapGlide.ownsChestSlot()) {
                 ci.cancel();
             } else {
-                if (this.wearMendElytras != null && (Boolean)this.wearMendElytras.get()) {
+                if (this.wearMendElytras != null && this.wearMendElytras.get()) {
                     ItemStack chest = this.mc.player.getItemBySlot(EquipmentSlot.CHEST);
                     if (chest.isEmpty()
                         || chest.getItem() != Items.ELYTRA
                         || !Utils.hasEnchantment(chest, Enchantments.MENDING)
                         || !this.needsRepair(chest)) {
-                        if (this.auto != null && (Boolean)this.auto.get() && Modules.get().isActive(EXPThrower.class)) {
+                        if (this.auto != null && this.auto.get() && Modules.get().isActive(EXPThrower.class)) {
                             ((EXPThrower)Modules.get().get(EXPThrower.class)).toggle();
                         }
 
                         this.replaceElytra();
                     }
 
-                    if (this.auto != null && (Boolean)this.auto.get() && !Modules.get().isActive(EXPThrower.class)) {
+                    if (this.auto != null && this.auto.get() && !Modules.get().isActive(EXPThrower.class)) {
                         this.timer++;
                         if (this.timer >= 20) {
                             this.timer = 0;
@@ -236,15 +235,15 @@ public abstract class AutoMendMixin extends Module {
                     }
                 }
 
-                boolean elytrasOnly = this.mendElytrasOnly != null && (Boolean)this.mendElytrasOnly.get();
-                if (elytrasOnly && this.ignoreOffhand != null && (Boolean)this.ignoreOffhand.get()) {
+                boolean elytrasOnly = this.mendElytrasOnly != null && this.mendElytrasOnly.get();
+                if (elytrasOnly && this.ignoreOffhand != null && this.ignoreOffhand.get()) {
                     ci.cancel();
                 } else if (elytrasOnly) {
                     ci.cancel();
                     ItemStack offhand = this.mc.player.getOffhandItem();
                     if (offhand.isEmpty() || !Utils.hasEnchantment(offhand, Enchantments.MENDING) || !this.needsRepair(offhand)) {
                         if (this.getDamagedElytraSlot(-1) == -1) {
-                            if ((Boolean)this.autoDisable.get()) {
+                            if (this.autoDisable.get()) {
                                 if (this.didMove) {
                                     int emptySlot = this.getEmptySlot();
                                     if (emptySlot != -1 && !this.bephax$mayMoveGlider()) {
@@ -282,7 +281,7 @@ public abstract class AutoMendMixin extends Module {
     private void resetNotified(CallbackInfo ci) {
         this.notified = false;
         this.didWearMending = false;
-        if (this.disableOffhandModules != null && (Boolean)this.disableOffhandModules.get()) {
+        if (this.disableOffhandModules != null && this.disableOffhandModules.get()) {
             AutoTotem autoTotem = (AutoTotem)Modules.get().get(AutoTotem.class);
             Offhand offhand = (Offhand)Modules.get().get(Offhand.class);
             this.wasAutoTotemActive = autoTotem.isActive();

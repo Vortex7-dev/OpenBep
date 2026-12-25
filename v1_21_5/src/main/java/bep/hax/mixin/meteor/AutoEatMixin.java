@@ -123,7 +123,7 @@ public abstract class AutoEatMixin {
                 if (!this.isSlotValid()) {
                     this.stopEating();
                 } else {
-                    if (!this.eating && (Boolean)this.pauseBaritone.get() && PathManagers.get().isPathing() && !this.bephax$wasBaritone) {
+                    if (!this.eating && this.pauseBaritone.get() && PathManagers.get().isPathing() && !this.bephax$wasBaritone) {
                         this.bephax$wasBaritone = true;
                         PathManagers.get().pause();
                     }
@@ -206,7 +206,7 @@ public abstract class AutoEatMixin {
             MeteorClient.mc.options.useKey.setPressed(false);
         }
 
-        if ((Boolean)this.pauseBaritone.get() && this.bephax$wasBaritone) {
+        if (this.pauseBaritone.get() && this.bephax$wasBaritone) {
             this.bephax$wasBaritone = false;
             PathManagers.get().resume();
         }
@@ -284,33 +284,30 @@ public abstract class AutoEatMixin {
         if (MeteorClient.mc.world != null && MeteorClient.mc.crosshairTarget != null) {
             if (MeteorClient.mc.crosshairTarget.getType() != Type.BLOCK) {
                 return false;
-            } else {
-                BlockHitResult blockHit = (BlockHitResult)MeteorClient.mc.crosshairTarget;
-                BlockState state = MeteorClient.mc.world.getBlockState(blockHit.getBlockPos());
-                return state.createScreenHandlerFactory(MeteorClient.mc.world, blockHit.getBlockPos()) != null;
             }
-        } else {
-            return false;
+            BlockHitResult blockHit = (BlockHitResult)MeteorClient.mc.crosshairTarget;
+            BlockState state = MeteorClient.mc.world.getBlockState(blockHit.getBlockPos());
+            return state.createScreenHandlerFactory(MeteorClient.mc.world, blockHit.getBlockPos()) != null;
         }
+        return false;
     }
 
     @Unique
     private boolean isSlotValid() {
         if (MeteorClient.mc.player == null) {
             return false;
+        }
+        ItemStack stack;
+        if (this.slot == 40) {
+            stack = MeteorClient.mc.player.getOffHandStack();
         } else {
-            ItemStack stack;
-            if (this.slot == 40) {
-                stack = MeteorClient.mc.player.getOffHandStack();
-            } else {
-                if (this.slot < 0 || this.slot >= 9) {
-                    return false;
-                }
-
-                stack = MeteorClient.mc.player.getInventory().getStack(this.slot);
+            if (this.slot < 0 || this.slot >= 9) {
+                return false;
             }
 
-            return !stack.isEmpty() && stack.get(DataComponentTypes.FOOD) != null;
+            stack = MeteorClient.mc.player.getInventory().getStack(this.slot);
         }
+
+        return !stack.isEmpty() && stack.get(DataComponentTypes.FOOD) != null;
     }
 }

@@ -77,10 +77,9 @@ public final class BounceSolver {
     static float acceleration(BounceSolver.Physics physics, boolean onGround) {
         if (!onGround) {
             return physics.sprinting ? 0.025999999F : 0.02F;
-        } else {
-            float friction = physics.groundFriction;
-            return physics.movementSpeed * (0.21600002F / (friction * friction * friction));
         }
+        float friction = physics.groundFriction;
+        return physics.movementSpeed * (0.21600002F / (friction * friction * friction));
     }
 
     static double forwardInputAcceleration(BounceSolver.Physics physics, boolean onGround) {
@@ -138,11 +137,11 @@ public final class BounceSolver {
     public static double bandHeadroom(double rise) {
         if (!(rise >= 0.0)) {
             throw new IllegalArgumentException("Unsupported headroom " + rise);
-        } else if (Double.isInfinite(rise)) {
-            return rise;
-        } else {
-            return rise < 2.0 ? Math.floor(rise * 20.0 + 1.0E-9) / 20.0 : Math.floor(rise * 2.0 + 1.0E-9) / 2.0;
         }
+        if (Double.isInfinite(rise)) {
+            return rise;
+        }
+        return rise < 2.0 ? Math.floor(rise * 20.0 + 1.0E-9) / 20.0 : Math.floor(rise * 2.0 + 1.0E-9) / 2.0;
     }
 
     public static double measureHeadroom(PlayerEntity player, World world) {
@@ -296,9 +295,8 @@ public final class BounceSolver {
             }
 
             return (z - zMark) / 400.0 * 20.0;
-        } else {
-            throw new IllegalArgumentException("Unsupported bounce simulation input");
         }
+        throw new IllegalArgumentException("Unsupported bounce simulation input");
     }
 
     public static double expectedSpeed(float[] table, double headroom, int[] persistWeights) {

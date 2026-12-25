@@ -34,9 +34,8 @@ public final class AutoLogTrigger {
     public String poll() {
         if (!this.enabled.getAsBoolean()) {
             return null;
-        } else {
-            return this.smart.getAsBoolean() && !this.armed ? null : this.reason.get();
         }
+        return this.smart.getAsBoolean() && !this.armed ? null : this.reason.get();
     }
 
     public void disarm() {
@@ -48,15 +47,16 @@ public final class AutoLogTrigger {
     public boolean tryRearm() {
         if (this.armed) {
             return false;
-        } else if (!this.enabled.getAsBoolean()) {
-            this.armed = true;
-            return false;
-        } else if (this.rearm != null ? !this.rearm.getAsBoolean() : this.reason.get() != null) {
-            return false;
-        } else {
-            this.armed = true;
-            return true;
         }
+        if (!this.enabled.getAsBoolean()) {
+            this.armed = true;
+            return false;
+        }
+        if (this.rearm != null ? !this.rearm.getAsBoolean() : this.reason.get() != null) {
+            return false;
+        }
+        this.armed = true;
+        return true;
     }
 
     public void forceRearm() {

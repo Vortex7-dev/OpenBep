@@ -123,10 +123,10 @@ public class AntiCheat extends Module {
 
     private void syncSettings() {
         StrictDirection.setMode((StrictDirection.Mode)this.strictDirection.get());
-        this.packetLimiter.globalLimit = (Integer)this.globalLimit.get();
-        this.packetLimiter.globalImportantLimit = (Integer)this.globalImportantLimit.get();
-        this.packetLimiter.interactLimit = (Integer)this.interactLimit.get();
-        this.packetLimiter.interactImportantLimit = (Integer)this.interactImportantLimit.get();
+        this.packetLimiter.globalLimit = this.globalLimit.get();
+        this.packetLimiter.globalImportantLimit = this.globalImportantLimit.get();
+        this.packetLimiter.interactLimit = this.interactLimit.get();
+        this.packetLimiter.interactImportantLimit = this.interactImportantLimit.get();
     }
 
     @EventHandler
@@ -149,7 +149,7 @@ public class AntiCheat extends Module {
         }
 
         Packet<?> packet = event.packet;
-        if ((Boolean)this.swing.get() && PacketRateLimiter.isSwingPacket(packet)) {
+        if (this.swing.get() && PacketRateLimiter.isSwingPacket(packet)) {
             SwingKind kind = this.currentSwingKind();
             if (this.isSuppressed(kind)) {
                 event.cancel();
@@ -157,7 +157,7 @@ public class AntiCheat extends Module {
             }
         }
 
-        if ((Boolean)this.limiter.get()) {
+        if (this.limiter.get()) {
             this.syncSettings();
             if (this.packetLimiter.shouldCancelPacket(packet)) {
                 event.cancel();
@@ -179,11 +179,11 @@ public class AntiCheat extends Module {
     private boolean isSuppressed(SwingKind kind) {
         switch (kind) {
             case PLACE:
-                return !(Boolean)this.placeSwing.get();
+                return !this.placeSwing.get();
             case HIT:
-                return !(Boolean)this.hitSwing.get();
+                return !this.hitSwing.get();
             case MINING:
-                return !(Boolean)this.miningSwing.get();
+                return !this.miningSwing.get();
             default:
                 return false;
         }

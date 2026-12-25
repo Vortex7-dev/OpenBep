@@ -61,8 +61,7 @@ public final class GrimContactGeometry {
             boolean sameTeam = entityTeam != null && entityTeam.isEqual(playerTeam);
             return (!sameTeam || entityRule != CollisionRule.PUSH_OWN_TEAM && playerRule != CollisionRule.PUSH_OWN_TEAM)
                 && (entityRule != CollisionRule.PUSH_OTHER_TEAMS && playerRule != CollisionRule.PUSH_OTHER_TEAMS || sameTeam);
-        } else {
-            return false;
         }
+        return false;
     }
 }

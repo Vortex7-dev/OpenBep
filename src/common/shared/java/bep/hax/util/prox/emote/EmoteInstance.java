@@ -79,25 +79,24 @@ public final class EmoteInstance {
         if (this.fadingOut) {
             this.fadeAge++;
             return !(this.fadeAge >= this.fadeTicks);
-        } else {
-            if (this.fadeAge < this.fadeTicks) {
-                this.fadeAge++;
-            }
-
-            this.tick++;
-            if (this.tick >= this.animation.length()) {
-                if (!this.animation.loops()) {
-                    this.finished = true;
-                    return false;
-                }
-
-                float overshoot = this.tick - this.animation.length();
-                this.tick = this.animation.returnTick() + overshoot;
-                this.loopStarted = true;
-            }
-
-            return true;
         }
+        if (this.fadeAge < this.fadeTicks) {
+            this.fadeAge++;
+        }
+
+        this.tick++;
+        if (this.tick >= this.animation.length()) {
+            if (!this.animation.loops()) {
+                this.finished = true;
+                return false;
+            }
+
+            float overshoot = this.tick - this.animation.length();
+            this.tick = this.animation.returnTick() + overshoot;
+            this.loopStarted = true;
+        }
+
+        return true;
     }
 
     public void fadeOut() {

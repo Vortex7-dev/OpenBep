@@ -94,15 +94,16 @@ public class ChestTrackerDataV2 {
     private String getServerIdentifier() {
         if (this.mc == null) {
             return "unknown";
-        } else if (this.mc.getCurrentServerEntry() != null) {
+        }
+        if (this.mc.getCurrentServerEntry() != null) {
             String address = this.mc.getCurrentServerEntry().address;
             return this.sanitizeFileName(address);
-        } else if (this.mc.isInSingleplayer() && this.mc.getServer() != null) {
+        }
+        if (this.mc.isInSingleplayer() && this.mc.getServer() != null) {
             String worldName = this.mc.getServer().getSaveProperties().getLevelName();
             return "singleplayer_" + this.sanitizeFileName(worldName);
-        } else {
-            return "unknown";
         }
+        return "unknown";
     }
 
     private String sanitizeFileName(String name) {
@@ -158,12 +159,10 @@ public class ChestTrackerDataV2 {
                         && other.offset(ChestBlock.getFacing(otherState)).equals(pos)
                     ? other
                     : null;
-            } else {
-                return null;
             }
-        } else {
             return null;
         }
+        return null;
     }
 
     public void removeContainer(BlockPos pos, String dimension) {
@@ -501,10 +500,9 @@ public class ChestTrackerDataV2 {
     private String getCurrentDimension() {
         if (this.mc.world == null) {
             return "unknown";
-        } else {
-            RegistryKey<World> key = this.mc.world.getRegistryKey();
-            return key.getValue().toString();
         }
+        RegistryKey<World> key = this.mc.world.getRegistryKey();
+        return key.getValue().toString();
     }
 
     private record PendingSave(ChestTrackerDataV2 owner, JsonObject root, File data, File backup, File temp) {

@@ -39,21 +39,22 @@ final class MacroGuiSession {
 
         if (!this.touched && !cursorEmpty) {
             return MacroGuiSession.Gate.CURSOR_NOT_EMPTY;
-        } else if (this.touched && !cursorExpected) {
+        }
+        if (this.touched && !cursorExpected) {
             return MacroGuiSession.Gate.CURSOR_CHANGED;
-        } else if (busy) {
+        }
+        if (busy) {
             return MacroGuiSession.Gate.WAIT;
-        } else {
-            if (!this.owned) {
-                if (!this.inventory.acquire(this)) {
-                    return MacroGuiSession.Gate.WAIT;
-                }
-
-                this.owned = true;
+        }
+        if (!this.owned) {
+            if (!this.inventory.acquire(this)) {
+                return MacroGuiSession.Gate.WAIT;
             }
 
-            return this.inventory.reserve(this) ? MacroGuiSession.Gate.READY : MacroGuiSession.Gate.WAIT;
+            this.owned = true;
         }
+
+        return this.inventory.reserve(this) ? MacroGuiSession.Gate.READY : MacroGuiSession.Gate.WAIT;
     }
 
     void dispatched(Object liveMenu, boolean closed) {

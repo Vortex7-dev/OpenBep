@@ -104,9 +104,8 @@ public final class EmojiData {
             }
 
             return stripUnrenderable(text);
-        } else {
-            return text;
         }
+        return text;
     }
 
     public static String stripUnrenderable(String text) {
@@ -137,19 +136,17 @@ public final class EmojiData {
             }
 
             return out == null ? text : out.toString();
-        } else {
-            return text;
         }
+        return text;
     }
 
     public static Text expandText(Text text) {
         if (text == null) {
             return text;
-        } else {
-            String flat = text.getString();
-            boolean hasShortcodes = !MAP.isEmpty() && flat.indexOf(58) >= 0;
-            return (Text)(!hasShortcodes && stripUnrenderable(flat) == flat ? text : mapStrings(text, EmojiData::expand));
         }
+        String flat = text.getString();
+        boolean hasShortcodes = !MAP.isEmpty() && flat.indexOf(58) >= 0;
+        return (Text)(!hasShortcodes && stripUnrenderable(flat) == flat ? text : mapStrings(text, EmojiData::expand));
     }
 
     public static MutableText mapStrings(Text text, UnaryOperator<String> map) {

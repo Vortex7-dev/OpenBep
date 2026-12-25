@@ -86,87 +86,85 @@ public final class EmoteEffects {
         int wisps = json.has("wisps") ? json.get("wisps").getAsInt() : (prop != null && prop.smokes ? 8 : 0);
         if (wisps < 0) {
             throw new IllegalArgumentException("wisps must be >= 0");
-        } else {
-            float litFrom = 0.0F;
-            float litTo = Float.MAX_VALUE;
-            if (json.has("lit")) {
-                JsonElement lit = json.get("lit");
-                if (lit.isJsonArray()) {
-                    float[] range = floats(lit.getAsJsonArray(), 2);
-                    litFrom = range[0];
-                    litTo = range[1];
-                } else {
-                    litFrom = lit.getAsFloat();
-                }
-            }
-
-            float drop = json.has("drop") ? json.get("drop").getAsFloat() : -1.0F;
-            float[] toss = json.has("toss") ? floats(json.getAsJsonArray("toss"), 3) : new float[]{0.04F, 0.03F, 0.05F};
-            float gravity = json.has("gravity") ? Math.clamp(json.get("gravity").getAsFloat(), -0.2F, 0.2F) : 0.05F;
-            float spin = json.has("spin") ? Math.clamp(json.get("spin").getAsFloat(), -90.0F, 90.0F) : Float.NaN;
-            float grow = json.has("grow") ? Math.clamp(json.get("grow").getAsFloat(), 0.0F, 1.0F) : 0.0F;
-            float vanish = json.has("vanish") ? Math.max(json.get("vanish").getAsFloat(), 0.0F) : -1.0F;
-            List<EmoteEffects.Event> events = new ArrayList<>();
-            if (json.has("events")) {
-                for (JsonElement element : json.getAsJsonArray("events")) {
-                    JsonObject o = element.getAsJsonObject();
-                    if (!o.has("tick")) {
-                        throw new IllegalArgumentException("event without tick");
-                    }
-
-                    String sound = o.has("sound") ? o.get("sound").getAsString() : null;
-                    float volume = Math.clamp(o.has("volume") ? o.get("volume").getAsFloat() : 1.0F, 0.0F, 1.0F);
-                    float pitch = Math.clamp(o.has("pitch") ? o.get("pitch").getAsFloat() : 1.0F, 0.5F, 2.0F);
-                    String particle = o.has("particle") ? o.get("particle").getAsString() : null;
-                    events.add(
-                        new EmoteEffects.Event(
-                            o.get("tick").getAsFloat(),
-                            Math.clamp(o.has("puff") ? o.get("puff").getAsInt() : 0L, 0, 64),
-                            Math.clamp(o.has("cloud") ? o.get("cloud").getAsInt() : 0L, 0, 16),
-                            sound,
-                            volume,
-                            pitch,
-                            particle,
-                            Math.clamp(o.has("count") ? o.get("count").getAsInt() : 0L, 0, 64),
-                            o.has("swap") && o.get("swap").getAsBoolean()
-                        )
-                    );
-                }
-            }
-
-            return new EmoteEffects(
-                prop,
-                left,
-                upright,
-                new Vector3f(off[0], off[1], off[2]),
-                rotation,
-                appear,
-                wisps,
-                litFrom,
-                litTo,
-                drop,
-                new Vector3f(toss[0], toss[1], toss[2]),
-                gravity,
-                spin,
-                grow,
-                vanish,
-                List.copyOf(events)
-            );
         }
+        float litFrom = 0.0F;
+        float litTo = Float.MAX_VALUE;
+        if (json.has("lit")) {
+            JsonElement lit = json.get("lit");
+            if (lit.isJsonArray()) {
+                float[] range = floats(lit.getAsJsonArray(), 2);
+                litFrom = range[0];
+                litTo = range[1];
+            } else {
+                litFrom = lit.getAsFloat();
+            }
+        }
+
+        float drop = json.has("drop") ? json.get("drop").getAsFloat() : -1.0F;
+        float[] toss = json.has("toss") ? floats(json.getAsJsonArray("toss"), 3) : new float[]{0.04F, 0.03F, 0.05F};
+        float gravity = json.has("gravity") ? Math.clamp(json.get("gravity").getAsFloat(), -0.2F, 0.2F) : 0.05F;
+        float spin = json.has("spin") ? Math.clamp(json.get("spin").getAsFloat(), -90.0F, 90.0F) : Float.NaN;
+        float grow = json.has("grow") ? Math.clamp(json.get("grow").getAsFloat(), 0.0F, 1.0F) : 0.0F;
+        float vanish = json.has("vanish") ? Math.max(json.get("vanish").getAsFloat(), 0.0F) : -1.0F;
+        List<EmoteEffects.Event> events = new ArrayList<>();
+        if (json.has("events")) {
+            for (JsonElement element : json.getAsJsonArray("events")) {
+                JsonObject o = element.getAsJsonObject();
+                if (!o.has("tick")) {
+                    throw new IllegalArgumentException("event without tick");
+                }
+
+                String sound = o.has("sound") ? o.get("sound").getAsString() : null;
+                float volume = Math.clamp(o.has("volume") ? o.get("volume").getAsFloat() : 1.0F, 0.0F, 1.0F);
+                float pitch = Math.clamp(o.has("pitch") ? o.get("pitch").getAsFloat() : 1.0F, 0.5F, 2.0F);
+                String particle = o.has("particle") ? o.get("particle").getAsString() : null;
+                events.add(
+                    new EmoteEffects.Event(
+                        o.get("tick").getAsFloat(),
+                        Math.clamp(o.has("puff") ? o.get("puff").getAsInt() : 0L, 0, 64),
+                        Math.clamp(o.has("cloud") ? o.get("cloud").getAsInt() : 0L, 0, 16),
+                        sound,
+                        volume,
+                        pitch,
+                        particle,
+                        Math.clamp(o.has("count") ? o.get("count").getAsInt() : 0L, 0, 64),
+                        o.has("swap") && o.get("swap").getAsBoolean()
+                    )
+                );
+            }
+        }
+
+        return new EmoteEffects(
+            prop,
+            left,
+            upright,
+            new Vector3f(off[0], off[1], off[2]),
+            rotation,
+            appear,
+            wisps,
+            litFrom,
+            litTo,
+            drop,
+            new Vector3f(toss[0], toss[1], toss[2]),
+            gravity,
+            spin,
+            grow,
+            vanish,
+            List.copyOf(events)
+        );
     }
 
     private static float[] floats(JsonArray array, int count) {
         if (array.size() != count) {
             throw new IllegalArgumentException("expected " + count + " numbers, got " + array.size());
-        } else {
-            float[] out = new float[count];
-
-            for (int i = 0; i < count; i++) {
-                out[i] = array.get(i).getAsFloat();
-            }
-
-            return out;
         }
+        float[] out = new float[count];
+
+        for (int i = 0; i < count; i++) {
+            out[i] = array.get(i).getAsFloat();
+        }
+
+        return out;
     }
 
     public EmotePropKind prop() {

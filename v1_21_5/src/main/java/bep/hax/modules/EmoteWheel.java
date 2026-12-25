@@ -157,7 +157,7 @@ public class EmoteWheel extends Module {
                     .defaultValue(0.15)
                     .min(0.0)
                     .sliderRange(0.0, 1.0)
-                    .visible(() -> (Boolean)this.advanced.get() && (Boolean)this.fadeAnimation.get()))
+                    .visible(() -> this.advanced.get() && this.fadeAnimation.get()))
                 .build()
         );
     private final FadeAnimator fade = new FadeAnimator();
@@ -255,7 +255,7 @@ public class EmoteWheel extends Module {
     }
 
     private int emotesPerPage() {
-        return (Integer)this.slotsPerPage.get() - 1;
+        return this.slotsPerPage.get() - 1;
     }
 
     private int pageCount() {
@@ -283,7 +283,7 @@ public class EmoteWheel extends Module {
             this.cursorY = this.cursorY + (rawY - this.lastRawY) * this.mc.getWindow().getScaledHeight() / screenHeight;
         }
 
-        double radius = ((Integer)this.wheelRadius.get()).intValue();
+        double radius = (this.wheelRadius.get()).intValue();
         this.cursorX = Math.max(-radius, Math.min(radius, this.cursorX));
         this.cursorY = Math.max(-radius, Math.min(radius, this.cursorY));
         this.lastRawX = rawX;
@@ -312,16 +312,16 @@ public class EmoteWheel extends Module {
 
     @EventHandler
     private void onRender2D(Render2DEvent event) {
-        this.fade.update(wheelActive, (Double)this.fadeDuration.get(), (Boolean)this.fadeAnimation.get());
+        this.fade.update(wheelActive, this.fadeDuration.get(), this.fadeAnimation.get());
         if (wheelActive || this.fade.rendering()) {
             if (wheelActive) {
                 this.updateCursor();
             }
 
             DrawContext context = event.drawContext;
-            int centerX = this.mc.getWindow().getScaledWidth() / 2 + (Integer)this.wheelX.get();
-            int centerY = this.mc.getWindow().getScaledHeight() / 2 + (Integer)this.wheelY.get();
-            int radius = (Integer)this.wheelRadius.get();
+            int centerX = this.mc.getWindow().getScaledWidth() / 2 + this.wheelX.get();
+            int centerY = this.mc.getWindow().getScaledHeight() / 2 + this.wheelY.get();
+            int radius = this.wheelRadius.get();
             int background = this.fade.apply(((SettingColor)this.backgroundColor.get()).getPacked());
             int border = this.fade.apply(-1879048192);
             WheelDraw.filledCircle(context, centerX, centerY, radius, background);
@@ -379,11 +379,11 @@ public class EmoteWheel extends Module {
         int labelRadius = radius * 2 / 3;
         int labelX = centerX + (int)(Math.cos(midAngle) * labelRadius);
         int labelY = centerY + (int)(Math.sin(midAngle) * labelRadius);
-        this.drawCenteredLabel(context, label, labelX, labelY - (int)(9.0 * (Double)this.textScale.get() / 2.0), color);
+        this.drawCenteredLabel(context, label, labelX, labelY - (int)(9.0 * this.textScale.get() / 2.0), color);
     }
 
     private void drawCenteredLabel(DrawContext context, String label, int x, int y, int color) {
-        float scale = ((Double)this.textScale.get()).floatValue();
+        float scale = (this.textScale.get()).floatValue();
         int textWidth = this.mc.textRenderer.getWidth(label);
         context.getMatrices().push();
         context.getMatrices().translate(x, y, 0.0F);

@@ -269,16 +269,16 @@ public class RotationUtils {
     private boolean claim(Object owner, int priority) {
         if (this.itemUseAim != null) {
             return false;
-        } else if (this.owner != null && this.owner != owner && !this.decaying && priority <= this.ownerPriority) {
-            return false;
-        } else {
-            this.owner = owner;
-            this.ownerPriority = owner == null ? 0 : priority;
-            this.decayOwner = null;
-            this.inputStepsValid = false;
-            this.direct = false;
-            return true;
         }
+        if (this.owner != null && this.owner != owner && !this.decaying && priority <= this.ownerPriority) {
+            return false;
+        }
+        this.owner = owner;
+        this.ownerPriority = owner == null ? 0 : priority;
+        this.decayOwner = null;
+        this.inputStepsValid = false;
+        this.direct = false;
+        return true;
     }
 
     public boolean isOwner(Object owner) {
@@ -307,10 +307,9 @@ public class RotationUtils {
     public boolean setRotationSilentDirect(Object owner, int priority, float yaw, float pitch, double turnSpeed) {
         if (!this.setRotationSmooth(owner, priority, yaw, pitch, turnSpeed, false)) {
             return false;
-        } else {
-            this.direct = true;
-            return true;
         }
+        this.direct = true;
+        return true;
     }
 
     public boolean setRotationFull(Object owner, int priority, float yaw, float pitch, double turnSpeed) {
@@ -320,43 +319,42 @@ public class RotationUtils {
     public boolean setRotationSilentInstant(Object owner, int priority, float yaw, float pitch) {
         if (!this.claim(owner, priority)) {
             return false;
-        } else if (this.holdsAim(yaw, pitch)) {
+        }
+        if (this.holdsAim(yaw, pitch)) {
             this.keepTicks = KEEP_TICKS;
             this.syncMovement = false;
-            return true;
-        } else {
-            yaw = this.shortestYaw(yaw);
-            this.finalYaw = yaw;
-            this.finalPitch = Mth.clamp(this.varyAimPitch(yaw, pitch), -90.0F, 90.0F);
-            this.currentYaw = yaw;
-            this.currentPitch = this.finalPitch;
-            this.turnSpeed = 45.0;
-            this.syncMovement = false;
-            this.keepTicks = KEEP_TICKS;
-            this.decaying = false;
-            this.offsetK = null;
-            this.offsetKeepTicks = 0;
             return true;
         }
+        yaw = this.shortestYaw(yaw);
+        this.finalYaw = yaw;
+        this.finalPitch = Mth.clamp(this.varyAimPitch(yaw, pitch), -90.0F, 90.0F);
+        this.currentYaw = yaw;
+        this.currentPitch = this.finalPitch;
+        this.turnSpeed = 45.0;
+        this.syncMovement = false;
+        this.keepTicks = KEEP_TICKS;
+        this.decaying = false;
+        this.offsetK = null;
+        this.offsetKeepTicks = 0;
+        return true;
     }
 
     public boolean setRotationFullInstant(Object owner, int priority, float yaw, float pitch) {
         if (!this.claim(owner, priority)) {
             return false;
-        } else {
-            yaw = this.shortestYaw(yaw);
-            this.finalYaw = yaw;
-            this.finalPitch = pitch;
-            this.currentYaw = yaw;
-            this.currentPitch = Mth.clamp(pitch, -90.0F, 90.0F);
-            this.turnSpeed = 45.0;
-            this.syncMovement = true;
-            this.keepTicks = KEEP_TICKS;
-            this.decaying = false;
-            this.offsetK = null;
-            this.offsetKeepTicks = 0;
-            return true;
         }
+        yaw = this.shortestYaw(yaw);
+        this.finalYaw = yaw;
+        this.finalPitch = pitch;
+        this.currentYaw = yaw;
+        this.currentPitch = Mth.clamp(pitch, -90.0F, 90.0F);
+        this.turnSpeed = 45.0;
+        this.syncMovement = true;
+        this.keepTicks = KEEP_TICKS;
+        this.decaying = false;
+        this.offsetK = null;
+        this.offsetKeepTicks = 0;
+        return true;
     }
 
     /**
@@ -366,11 +364,10 @@ public class RotationUtils {
     private boolean holdsAim(float yaw, float pitch) {
         if (this.decaying || this.direct || this.offsetK != null || !this.isRotating() || !this.alignedNow(SAME_AIM_EPS)) {
             return false;
-        } else {
-            float aim = this.shortestYaw(yaw);
-            return Math.abs(Mth.wrapDegrees(aim - this.currentYaw)) <= SAME_AIM_EPS
-                && Math.abs(this.varyAimPitch(aim, pitch) - this.currentPitch) <= SAME_AIM_EPS;
         }
+        float aim = this.shortestYaw(yaw);
+        return Math.abs(Mth.wrapDegrees(aim - this.currentYaw)) <= SAME_AIM_EPS
+            && Math.abs(this.varyAimPitch(aim, pitch) - this.currentPitch) <= SAME_AIM_EPS;
     }
 
     /**
@@ -395,39 +392,37 @@ public class RotationUtils {
     public boolean setRotationSmooth(Object owner, int priority, float yaw, float pitch, double turnSpeed, boolean sync) {
         if (!this.claim(owner, priority)) {
             return false;
-        } else {
-            if (this.finalYaw == null && this.finalPitch == null) {
-                this.currentYaw = this.serverYaw;
-                this.currentPitch = this.serverPitch;
-            }
-
-            this.finalYaw = yaw;
-            this.finalPitch = pitch;
-            this.turnSpeed = turnSpeed;
-            this.syncMovement = sync;
-            this.keepTicks = KEEP_TICKS;
-            this.decaying = false;
-            this.offsetK = null;
-            this.offsetKeepTicks = 0;
-            return true;
         }
+        if (this.finalYaw == null && this.finalPitch == null) {
+            this.currentYaw = this.serverYaw;
+            this.currentPitch = this.serverPitch;
+        }
+
+        this.finalYaw = yaw;
+        this.finalPitch = pitch;
+        this.turnSpeed = turnSpeed;
+        this.syncMovement = sync;
+        this.keepTicks = KEEP_TICKS;
+        this.decaying = false;
+        this.offsetK = null;
+        this.offsetKeepTicks = 0;
+        return true;
     }
 
     public boolean setRotationOffset(Object owner, int priority, int k45, float pitch) {
         if (!this.claim(owner, priority)) {
             return false;
-        } else {
-            this.offsetK = k45;
-            this.offsetPitch = Mth.clamp(pitch, -90.0F, 90.0F);
-            this.offsetKeepTicks = 2;
-            this.finalYaw = null;
-            this.finalPitch = null;
-            this.syncMovement = false;
-            this.keepTicks = 0;
-            this.decaying = false;
-            this.decayTicks = 0;
-            return true;
         }
+        this.offsetK = k45;
+        this.offsetPitch = Mth.clamp(pitch, -90.0F, 90.0F);
+        this.offsetKeepTicks = 2;
+        this.finalYaw = null;
+        this.finalPitch = null;
+        this.syncMovement = false;
+        this.keepTicks = 0;
+        this.decaying = false;
+        this.decayTicks = 0;
+        return true;
     }
 
     public boolean isOffsetRotation() {
@@ -471,25 +466,25 @@ public class RotationUtils {
     public float getRotationYaw() {
         if (this.itemUseAim != null) {
             return this.itemUseAim.yaw();
-        } else if (this.offsetK != null && MeteorClient.mc.player != null) {
-            return MeteorClient.mc.player.getYRot() + this.offsetK.intValue() * 45.0F;
-        } else {
-            return this.finalYaw == null && this.finalPitch == null
-                ? (MeteorClient.mc.player != null ? MeteorClient.mc.player.getYRot() : 0.0F)
-                : this.currentYaw;
         }
+        if (this.offsetK != null && MeteorClient.mc.player != null) {
+            return MeteorClient.mc.player.getYRot() + this.offsetK.intValue() * 45.0F;
+        }
+        return this.finalYaw == null && this.finalPitch == null
+            ? (MeteorClient.mc.player != null ? MeteorClient.mc.player.getYRot() : 0.0F)
+            : this.currentYaw;
     }
 
     public float getRotationPitch() {
         if (this.itemUseAim != null) {
             return this.itemUseAim.pitch();
-        } else if (this.offsetK != null) {
-            return this.offsetPitch;
-        } else {
-            return this.finalYaw == null && this.finalPitch == null
-                ? (MeteorClient.mc.player != null ? MeteorClient.mc.player.getXRot() : 0.0F)
-                : this.currentPitch;
         }
+        if (this.offsetK != null) {
+            return this.offsetPitch;
+        }
+        return this.finalYaw == null && this.finalPitch == null
+            ? (MeteorClient.mc.player != null ? MeteorClient.mc.player.getXRot() : 0.0F)
+            : this.currentPitch;
     }
 
     public float getSentYaw() {
@@ -505,22 +500,19 @@ public class RotationUtils {
             this.itemUseTickSent = false;
             if (this.itemUseAim != null) {
                 return true;
-            } else {
-                float yaw = this.getSentYaw();
-                float pitch = this.getSentPitch();
-                boolean sync = this.syncMovement || !this.isRotating();
-                if (Float.isFinite(yaw) && Float.isFinite(pitch) && !(Math.abs(pitch) > 90.0F)) {
-                    this.itemUseAim = new RotationUtils.ItemUseAim(yaw, pitch, sync, this.offsetK);
-                    this.itemUseDispatched = false;
-                    this.inputStepsValid = false;
-                    return true;
-                } else {
-                    return false;
-                }
             }
-        } else {
+            float yaw = this.getSentYaw();
+            float pitch = this.getSentPitch();
+            boolean sync = this.syncMovement || !this.isRotating();
+            if (Float.isFinite(yaw) && Float.isFinite(pitch) && !(Math.abs(pitch) > 90.0F)) {
+                this.itemUseAim = new RotationUtils.ItemUseAim(yaw, pitch, sync, this.offsetK);
+                this.itemUseDispatched = false;
+                this.inputStepsValid = false;
+                return true;
+            }
             return false;
         }
+        return false;
     }
 
     public void finishItemUse() {
@@ -566,29 +558,27 @@ public class RotationUtils {
     private boolean alignedNow(double eps) {
         if (this.offsetK != null) {
             return true;
-        } else if (!this.isRotating()) {
-            return true;
-        } else {
-            double dy = this.finalYaw == null ? 0.0 : Math.abs(Mth.wrapDegrees(this.finalYaw - this.currentYaw));
-            double dp = this.finalPitch == null ? 0.0 : Math.abs(this.finalPitch - this.currentPitch);
-            return dy <= eps && dp <= eps;
         }
+        if (!this.isRotating()) {
+            return true;
+        }
+        double dy = this.finalYaw == null ? 0.0 : Math.abs(Mth.wrapDegrees(this.finalYaw - this.currentYaw));
+        double dp = this.finalPitch == null ? 0.0 : Math.abs(this.finalPitch - this.currentPitch);
+        return dy <= eps && dp <= eps;
     }
 
     public Float getMovementPitch() {
         if (this.itemUseAim != null) {
             return this.itemUseAim.sync() ? this.itemUseAim.pitch() : null;
-        } else {
-            return this.syncMovement && this.isRotating() ? this.currentPitch : null;
         }
+        return this.syncMovement && this.isRotating() ? this.currentPitch : null;
     }
 
     public Float getMovementYaw() {
         if (this.itemUseAim != null) {
             return this.itemUseAim.sync() ? this.itemUseAim.yaw() : null;
-        } else {
-            return this.syncMovement && this.isRotating() ? this.currentYaw : null;
         }
+        return this.syncMovement && this.isRotating() ? this.currentYaw : null;
     }
 
     public int getInputSteps() {
@@ -603,42 +593,44 @@ public class RotationUtils {
     private int computeInputSteps() {
         if (MeteorClient.mc.player == null) {
             return 0;
-        } else if (this.itemUseAim != null) {
+        }
+        if (this.itemUseAim != null) {
             if (this.itemUseAim.sync()) {
                 return 0;
-            } else if (this.itemUseAim.offset() != null) {
-                return -this.itemUseAim.offset();
-            } else {
-                float delta = Mth.wrapDegrees(MeteorClient.mc.player.getYRot() - this.itemUseAim.yaw());
-                return !MeteorClient.mc.player.isUsingItem() && !MeteorClient.mc.player.isMovingSlowly()
-                    ? Math.round(delta / 45.0F)
-                    : 2 * Math.round(delta / 90.0F);
             }
-        } else if (this.offsetK != null) {
-            return -this.offsetK;
-        } else if (this.finalYaw == null && this.finalPitch == null) {
-            return 0;
-        } else if (this.syncMovement) {
-            return 0;
-        } else {
-            float delta = Mth.wrapDegrees(MeteorClient.mc.player.getYRot() - this.currentYaw);
-            boolean scaled = MeteorClient.mc.player.isUsingItem() || MeteorClient.mc.player.isCrouching() || MeteorClient.mc.player.isVisuallyCrawling();
-            return scaled ? 2 * Math.round(delta / 90.0F) : Math.round(delta / 45.0F);
+            if (this.itemUseAim.offset() != null) {
+                return -this.itemUseAim.offset();
+            }
+            float delta = Mth.wrapDegrees(MeteorClient.mc.player.getYRot() - this.itemUseAim.yaw());
+            return !MeteorClient.mc.player.isUsingItem() && !MeteorClient.mc.player.isMovingSlowly()
+                ? Math.round(delta / 45.0F)
+                : 2 * Math.round(delta / 90.0F);
         }
+        if (this.offsetK != null) {
+            return -this.offsetK;
+        }
+        if (this.finalYaw == null && this.finalPitch == null) {
+            return 0;
+        }
+        if (this.syncMovement) {
+            return 0;
+        }
+        float delta = Mth.wrapDegrees(MeteorClient.mc.player.getYRot() - this.currentYaw);
+        boolean scaled = MeteorClient.mc.player.isUsingItem() || MeteorClient.mc.player.isCrouching() || MeteorClient.mc.player.isVisuallyCrawling();
+        return scaled ? 2 * Math.round(delta / 90.0F) : Math.round(delta / 45.0F);
     }
 
     public Float getMoveYaw() {
         if (MeteorClient.mc.player == null || !this.isRotating()) {
             return null;
-        } else if (this.itemUseAim == null) {
+        }
+        if (this.itemUseAim == null) {
             if (this.offsetK != null) {
                 return this.getSentYaw();
-            } else {
-                return this.syncMovement ? this.currentYaw : this.currentYaw + this.getInputSteps() * 45.0F;
             }
-        } else {
-            return !this.itemUseAim.sync() && this.itemUseAim.offset() == null ? this.itemUseAim.yaw() + this.getInputSteps() * 45.0F : this.itemUseAim.yaw();
+            return this.syncMovement ? this.currentYaw : this.currentYaw + this.getInputSteps() * 45.0F;
         }
+        return !this.itemUseAim.sync() && this.itemUseAim.offset() == null ? this.itemUseAim.yaw() + this.getInputSteps() * 45.0F : this.itemUseAim.yaw();
     }
 
     public Input rotateDeclaredInput(Input in) {
@@ -648,27 +640,25 @@ public class RotationUtils {
     static Input rotateInput(Input in, int k) {
         if (k == 0) {
             return in;
-        } else {
-            int s = (in.left() ? 1 : 0) - (in.right() ? 1 : 0);
-            int f = (in.forward() ? 1 : 0) - (in.backward() ? 1 : 0);
-            if (s == 0 && f == 0) {
-                return in;
-            } else {
-                int idx = 0;
+        }
+        int s = (in.left() ? 1 : 0) - (in.right() ? 1 : 0);
+        int f = (in.forward() ? 1 : 0) - (in.backward() ? 1 : 0);
+        if (s == 0 && f == 0) {
+            return in;
+        }
+        int idx = 0;
 
-                for (int i = 0; i < 8; i++) {
-                    int ds = (INPUT_DIRS[i][2] ? 1 : 0) - (INPUT_DIRS[i][3] ? 1 : 0);
-                    int df = (INPUT_DIRS[i][0] ? 1 : 0) - (INPUT_DIRS[i][1] ? 1 : 0);
-                    if (ds == s && df == f) {
-                        idx = i;
-                        break;
-                    }
-                }
-
-                boolean[] d = INPUT_DIRS[Math.floorMod(idx + k, 8)];
-                return new Input(d[0], d[1], d[2], d[3], in.jump(), in.shift(), in.sprint());
+        for (int i = 0; i < 8; i++) {
+            int ds = (INPUT_DIRS[i][2] ? 1 : 0) - (INPUT_DIRS[i][3] ? 1 : 0);
+            int df = (INPUT_DIRS[i][0] ? 1 : 0) - (INPUT_DIRS[i][1] ? 1 : 0);
+            if (ds == s && df == f) {
+                idx = i;
+                break;
             }
         }
+
+        boolean[] d = INPUT_DIRS[Math.floorMod(idx + k, 8)];
+        return new Input(d[0], d[1], d[2], d[3], in.jump(), in.shift(), in.sprint());
     }
 
     public Vec2 rotateMovementInput(Vec2 original) {
@@ -686,37 +676,33 @@ public class RotationUtils {
         if (this.itemUseAim == null || !this.itemUseAim.sync() && this.itemUseAim.offset() == null) {
             if (MeteorClient.mc.player == null || this.offsetK != null || this.syncMovement) {
                 return 1.0F;
-            } else if (this.finalYaw == null && this.finalPitch == null) {
-                return 1.0F;
-            } else {
-                int k = this.getInputSteps();
-                if ((k & 1) == 0) {
-                    return 1.0F;
-                } else {
-                    Input in = MeteorClient.mc.player.input.keyPresses;
-                    int s = (in.left() ? 1 : 0) - (in.right() ? 1 : 0);
-                    int f = (in.forward() ? 1 : 0) - (in.backward() ? 1 : 0);
-                    if (s == 0 && f == 0) {
-                        return 1.0F;
-                    } else {
-                        boolean realDiagonal = s != 0 && f != 0;
-                        return realDiagonal ? 0.98F : 1.0204082F;
-                    }
-                }
             }
-        } else {
-            return 1.0F;
+            if (this.finalYaw == null && this.finalPitch == null) {
+                return 1.0F;
+            }
+            int k = this.getInputSteps();
+            if ((k & 1) == 0) {
+                return 1.0F;
+            }
+            Input in = MeteorClient.mc.player.input.keyPresses;
+            int s = (in.left() ? 1 : 0) - (in.right() ? 1 : 0);
+            int f = (in.forward() ? 1 : 0) - (in.backward() ? 1 : 0);
+            if (s == 0 && f == 0) {
+                return 1.0F;
+            }
+            boolean realDiagonal = s != 0 && f != 0;
+            return realDiagonal ? 0.98F : 1.0204082F;
         }
+        return 1.0F;
     }
 
     public boolean isSprintBlocked() {
         if (this.itemUseAim != null && this.itemUseAim.sync()) {
             return false;
-        } else {
-            return MeteorClient.mc.player != null && !this.syncMovement && this.isRotating()
-                ? sprintBlocked(MeteorClient.mc.player.input.keyPresses, this.getInputSteps())
-                : false;
         }
+        return MeteorClient.mc.player != null && !this.syncMovement && this.isRotating()
+            ? sprintBlocked(MeteorClient.mc.player.input.keyPresses, this.getInputSteps())
+            : false;
     }
 
     static boolean sprintBlocked(Input input, int steps) {

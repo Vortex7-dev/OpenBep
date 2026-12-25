@@ -149,13 +149,13 @@ public class EntityList extends HudElement {
             double playerX = MeteorClient.mc.player.getX();
             double playerY = MeteorClient.mc.player.getY();
             double playerZ = MeteorClient.mc.player.getZ();
-            boolean useY = (Boolean)this.includeYLevel.get();
-            double maxDist = (Double)this.maxDistance.get();
-            boolean items = (Boolean)this.showItems.get();
-            boolean mobs = (Boolean)this.showMobs.get();
-            boolean players = (Boolean)this.showPlayers.get();
-            boolean projectiles = (Boolean)this.showProjectiles.get();
-            boolean rockets = (Boolean)this.showRockets.get();
+            boolean useY = this.includeYLevel.get();
+            double maxDist = this.maxDistance.get();
+            boolean items = this.showItems.get();
+            boolean mobs = this.showMobs.get();
+            boolean players = this.showPlayers.get();
+            boolean projectiles = this.showProjectiles.get();
+            boolean rockets = this.showRockets.get();
 
             for (Entity entity : MeteorClient.mc.world.getEntities()) {
                 if (entity != MeteorClient.mc.player) {
@@ -207,11 +207,11 @@ public class EntityList extends HudElement {
                 }
             }
 
-            if ((Boolean)this.sortByDistance.get()) {
+            if (this.sortByDistance.get()) {
                 this.rows.sort(BY_DISTANCE);
             }
 
-            boolean distances = (Boolean)this.showDistance.get();
+            boolean distances = this.showDistance.get();
 
             for (EntityList.Aggregated agg : this.rows) {
                 String text = agg.name;
@@ -234,20 +234,20 @@ public class EntityList extends HudElement {
             double curY = this.y;
             double maxWidth = 0.0;
             double height = 0.0;
-            double textHeight = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            double textHeight = renderer.textHeight(this.textShadow.get(), this.textScale.get());
             double spacing = 2.0;
-            if ((Boolean)this.showTitle.get()) {
+            if (this.showTitle.get()) {
                 String title = Lang.tr("Entity List");
-                double titleWidth = renderer.textWidth(title, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                renderer.text(title, curX, curY, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                double titleWidth = renderer.textWidth(title, this.textShadow.get(), this.textScale.get());
+                renderer.text(title, curX, curY, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
                 curY += textHeight + spacing;
                 height += textHeight + spacing;
                 maxWidth = Math.max(maxWidth, titleWidth);
             }
 
             for (EntityList.Aggregated agg : this.rows) {
-                double textWidth = renderer.textWidth(agg.text, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                renderer.text(agg.text, curX, curY, agg.color, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                double textWidth = renderer.textWidth(agg.text, this.textShadow.get(), this.textScale.get());
+                renderer.text(agg.text, curX, curY, agg.color, this.textShadow.get(), this.textScale.get());
                 curY += textHeight + spacing;
                 height += textHeight + spacing;
                 maxWidth = Math.max(maxWidth, textWidth);
@@ -255,8 +255,8 @@ public class EntityList extends HudElement {
 
             if (maxWidth == 0.0 && this.isInEditor()) {
                 String title = Lang.tr("Entity List");
-                renderer.text(title, curX, curY, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                this.setSize(renderer.textWidth(title, (Boolean)this.textShadow.get(), (Double)this.textScale.get()), textHeight);
+                renderer.text(title, curX, curY, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
+                this.setSize(renderer.textWidth(title, this.textShadow.get(), this.textScale.get()), textHeight);
             } else {
                 this.setSize(maxWidth, height > spacing ? height - spacing : 0.0);
             }
@@ -265,14 +265,14 @@ public class EntityList extends HudElement {
                 double curYx = this.y;
                 double maxWidthx = 0.0;
                 double heightx = 0.0;
-                double textHeightx = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                double textHeightx = renderer.textHeight(this.textShadow.get(), this.textScale.get());
                 double spacingx = 2.0;
-                if ((Boolean)this.showTitle.get()) {
+                if (this.showTitle.get()) {
                     String title = Lang.tr("Entity List");
-                    renderer.text(title, this.x, curYx, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                    renderer.text(title, this.x, curYx, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
                     curYx += textHeightx + spacingx;
                     heightx += textHeightx + spacingx;
-                    maxWidthx = Math.max(maxWidthx, renderer.textWidth(title, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+                    maxWidthx = Math.max(maxWidthx, renderer.textWidth(title, this.textShadow.get(), this.textScale.get()));
                 }
 
                 SettingColor[] previewColors = new SettingColor[]{
@@ -281,14 +281,14 @@ public class EntityList extends HudElement {
 
                 for (int i = 0; i < PREVIEW_NAMES.length; i++) {
                     String text = Lang.tr(PREVIEW_NAMES[i]);
-                    if ((Boolean)this.showDistance.get()) {
+                    if (this.showDistance.get()) {
                         text = text + " (" + PREVIEW_DISTANCES[i] + "m)";
                     }
 
-                    renderer.text(text, this.x, curYx, previewColors[i], (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                    renderer.text(text, this.x, curYx, previewColors[i], this.textShadow.get(), this.textScale.get());
                     curYx += textHeightx + spacingx;
                     heightx += textHeightx + spacingx;
-                    maxWidthx = Math.max(maxWidthx, renderer.textWidth(text, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+                    maxWidthx = Math.max(maxWidthx, renderer.textWidth(text, this.textShadow.get(), this.textScale.get()));
                 }
 
                 this.setSize(maxWidthx, heightx > spacingx ? heightx - spacingx : 0.0);
@@ -301,33 +301,38 @@ public class EntityList extends HudElement {
     private String getEntityName(Entity entity) {
         if (entity instanceof ItemEntity item) {
             return item.getStack().getName().getString();
-        } else if (entity instanceof PlayerEntity player) {
-            return player.getName().getString();
-        } else if (entity instanceof FireworkRocketEntity) {
-            return Lang.tr("Firework Rocket");
-        } else if (entity instanceof EnderPearlEntity) {
-            return Lang.tr("Ender Pearl");
-        } else if (entity instanceof TridentEntity) {
-            return Lang.tr("Trident");
-        } else {
-            return entity instanceof ProjectileEntity
-                ? PROJECTILE_NAMES.computeIfAbsent(entity.getClass(), c -> CAMEL_CASE.matcher(c.getSimpleName().replace("Entity", "")).replaceAll(" $1").trim())
-                : entity.getType().getName().getString();
         }
+        if (entity instanceof PlayerEntity player) {
+            return player.getName().getString();
+        }
+        if (entity instanceof FireworkRocketEntity) {
+            return Lang.tr("Firework Rocket");
+        }
+        if (entity instanceof EnderPearlEntity) {
+            return Lang.tr("Ender Pearl");
+        }
+        if (entity instanceof TridentEntity) {
+            return Lang.tr("Trident");
+        }
+        return entity instanceof ProjectileEntity
+            ? PROJECTILE_NAMES.computeIfAbsent(entity.getClass(), c -> CAMEL_CASE.matcher(c.getSimpleName().replace("Entity", "")).replaceAll(" $1").trim())
+            : entity.getType().getName().getString();
     }
 
     private SettingColor getEntityColor(Entity entity) {
         if (entity instanceof ItemEntity) {
             return (SettingColor)this.itemColor.get();
-        } else if (entity instanceof MobEntity) {
-            return (SettingColor)this.mobColor.get();
-        } else if (entity instanceof PlayerEntity) {
-            return (SettingColor)this.playerColor.get();
-        } else if (entity instanceof FireworkRocketEntity) {
-            return (SettingColor)this.rocketColor.get();
-        } else {
-            return !(entity instanceof ProjectileEntity) && !(entity instanceof EnderPearlEntity) ? DEFAULT_COLOR : (SettingColor)this.projectileColor.get();
         }
+        if (entity instanceof MobEntity) {
+            return (SettingColor)this.mobColor.get();
+        }
+        if (entity instanceof PlayerEntity) {
+            return (SettingColor)this.playerColor.get();
+        }
+        if (entity instanceof FireworkRocketEntity) {
+            return (SettingColor)this.rocketColor.get();
+        }
+        return !(entity instanceof ProjectileEntity) && !(entity instanceof EnderPearlEntity) ? DEFAULT_COLOR : (SettingColor)this.projectileColor.get();
     }
 
     private static class Aggregated {

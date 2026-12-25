@@ -266,7 +266,7 @@ public class AutoRegear extends Module {
                         .defaultValue(1))
                     .min(0)
                     .sliderMax(36)
-                    .visible(() -> (Boolean)this.restockTotems.get() && (Boolean)this.totemsTriggerRegear.get()))
+                    .visible(() -> this.restockTotems.get() && this.totemsTriggerRegear.get()))
                 .build()
         );
     private final Setting<Boolean> restockFood = this.sgItems
@@ -315,7 +315,7 @@ public class AutoRegear extends Module {
                         .defaultValue(8))
                     .min(0)
                     .sliderMax(128)
-                    .visible(() -> (Boolean)this.restockFood.get() && (Boolean)this.foodTriggerRegear.get()))
+                    .visible(() -> this.restockFood.get() && this.foodTriggerRegear.get()))
                 .build()
         );
     private final Setting<Integer> placeDelay = this.sgDelays
@@ -618,9 +618,8 @@ public class AutoRegear extends Module {
     private boolean isAutoEating() {
         if (this.autoEatModule == null) {
             return false;
-        } else {
-            return !this.autoEatModule.isActive() ? false : this.autoEatModule.eating;
         }
+        return !this.autoEatModule.isActive() ? false : this.autoEatModule.eating;
     }
 
     @EventHandler
@@ -875,7 +874,7 @@ public class AutoRegear extends Module {
         if (!this.startupComplete) {
             if (this.mc.interactionManager != null && this.mc.interactionManager.getCurrentGameMode() == GameMode.SURVIVAL) {
                 this.startupDelayTicks++;
-                if (this.startupDelayTicks >= (Integer)this.startupDelay.get()) {
+                if (this.startupDelayTicks >= this.startupDelay.get()) {
                     this.startupComplete = true;
                     if (BepSettings.debug()) {
                         this.info("Startup delay complete - now monitoring inventory");
@@ -894,11 +893,11 @@ public class AutoRegear extends Module {
                 this.categoriesToProcess.clear();
                 this.categoryIndex = 0;
                 this.categoriesToProcess.add(AutoRegear.RestockCategory.ELYTRA);
-                if ((Boolean)this.restockTotems.get() && this.countCategory(AutoRegear.RestockCategory.TOTEMS) < (Integer)this.goalTotems.get()) {
+                if (this.restockTotems.get() && this.countCategory(AutoRegear.RestockCategory.TOTEMS) < this.goalTotems.get()) {
                     this.categoriesToProcess.add(AutoRegear.RestockCategory.TOTEMS);
                 }
 
-                if ((Boolean)this.restockFood.get() && this.countCategory(AutoRegear.RestockCategory.FOOD) < (Integer)this.goalFood.get()) {
+                if (this.restockFood.get() && this.countCategory(AutoRegear.RestockCategory.FOOD) < this.goalFood.get()) {
                     this.categoriesToProcess.add(AutoRegear.RestockCategory.FOOD);
                 }
 
@@ -1018,14 +1017,14 @@ public class AutoRegear extends Module {
                         this.info("Solid ground at Y=" + safeGround.getY() + ", dropping onto it instead of scaffolding");
                     }
 
-                    if ((Boolean)this.swapToChestplate.get()) {
+                    if (this.swapToChestplate.get()) {
                         this.state = AutoRegear.RegearState.SWAP_TO_CHESTPLATE;
                     } else {
                         this.state = AutoRegear.RegearState.DISABLING_MODULES;
                     }
                 } else if (!isNether) {
                     int buildLimit = this.mc.world.getHeight() + this.mc.world.getBottomY();
-                    int minHeightForDrop = buildLimit - (Integer)this.targetYOffset.get() - 50;
+                    int minHeightForDrop = buildLimit - this.targetYOffset.get() - 50;
                     if (playerY < minHeightForDrop) {
                         if (BepSettings.debug()) {
                             this.warning(
@@ -1056,17 +1055,17 @@ public class AutoRegear extends Module {
                         }
 
                         this.disableAllFlightModules();
-                        if ((Boolean)this.swapToChestplate.get()) {
+                        if (this.swapToChestplate.get()) {
                             this.state = AutoRegear.RegearState.SWAP_TO_CHESTPLATE;
                         } else {
                             this.state = AutoRegear.RegearState.DISABLING_MODULES;
                         }
-                    } else if ((Boolean)this.swapToChestplate.get()) {
+                    } else if (this.swapToChestplate.get()) {
                         this.state = AutoRegear.RegearState.SWAP_TO_CHESTPLATE;
                     } else {
                         this.state = AutoRegear.RegearState.DISABLING_MODULES;
                     }
-                } else if ((Boolean)this.swapToChestplate.get()) {
+                } else if (this.swapToChestplate.get()) {
                     this.state = AutoRegear.RegearState.SWAP_TO_CHESTPLATE;
                 } else {
                     this.state = AutoRegear.RegearState.DISABLING_MODULES;
@@ -1143,7 +1142,7 @@ public class AutoRegear extends Module {
                 activationHeight = Integer.MAX_VALUE;
             } else {
                 buildLimit = this.mc.world.getHeight() + this.mc.world.getBottomY();
-                activationHeight = buildLimit - (Integer)this.targetYOffset.get();
+                activationHeight = buildLimit - this.targetYOffset.get();
                 if (playerY > activationHeight && this.stateTickCounter % 20 == 0 && BepSettings.debug()) {
                     this.info("Falling to platform level... Y=" + playerY + " (target: " + activationHeight + ")");
                 }
@@ -1153,7 +1152,7 @@ public class AutoRegear extends Module {
             if (isNether) {
                 canActivate = this.hasSpaceBelow() && yVelocity < -0.05;
             } else {
-                int minHeightForScaffold = buildLimit - (Integer)this.targetYOffset.get() - 50;
+                int minHeightForScaffold = buildLimit - this.targetYOffset.get() - 50;
                 boolean playerIsInValidRange = playerY >= minHeightForScaffold;
                 boolean playerIsAtOrBelowActivation = playerY <= activationHeight;
                 if (!playerIsInValidRange) {
@@ -1214,10 +1213,9 @@ public class AutoRegear extends Module {
     private boolean enteredState() {
         if (!this.stateEntered) {
             return false;
-        } else {
-            this.stateEntered = false;
-            return true;
         }
+        this.stateEntered = false;
+        return true;
     }
 
     private boolean hasSpaceBelow() {
@@ -1365,13 +1363,13 @@ public class AutoRegear extends Module {
                 }
 
                 this.state = this.nextStateAfterPlatform();
-                this.timer = (Integer)this.placeDelay.get();
+                this.timer = this.placeDelay.get();
             } else {
                 if (BepSettings.debug()) {
                     this.info("Need to place " + this.pendingBlocks.size() + " blocks for 2x2 platform");
                 }
 
-                this.timer = (Integer)this.placeDelay.get();
+                this.timer = this.placeDelay.get();
             }
         } else if (this.timer <= 0) {
             if (this.currentBlockIndex < this.pendingBlocks.size()) {
@@ -1388,7 +1386,7 @@ public class AutoRegear extends Module {
 
                     this.currentBlockIndex++;
                     this.placementAttempts = 0;
-                    this.timer = Math.max((Integer)this.placeDelay.get() / 4, 2);
+                    this.timer = Math.max(this.placeDelay.get() / 4, 2);
                     return;
                 }
 
@@ -1399,7 +1397,7 @@ public class AutoRegear extends Module {
 
                     this.currentBlockIndex++;
                     this.placementAttempts = 0;
-                    this.timer = (Integer)this.placeDelay.get();
+                    this.timer = this.placeDelay.get();
                     return;
                 }
 
@@ -1419,14 +1417,14 @@ public class AutoRegear extends Module {
                     }
 
                     this.placementAttempts++;
-                    this.timer = (Integer)this.placeDelay.get();
+                    this.timer = this.placeDelay.get();
                 } else {
                     if (BepSettings.debug()) {
                         this.warning("Failed to send placement packet, retrying...");
                     }
 
                     this.placementAttempts++;
-                    this.timer = Math.max((Integer)this.placeDelay.get() / 2, 5);
+                    this.timer = Math.max(this.placeDelay.get() / 2, 5);
                 }
             } else {
                 if (BepSettings.debug()) {
@@ -1467,7 +1465,7 @@ public class AutoRegear extends Module {
                     double distance = Math.sqrt(
                         Math.pow(centerTarget.x - playerPos.x, 2.0) + Math.pow(centerTarget.z - playerPos.z, 2.0)
                     );
-                    if (distance > 0.5 && (Boolean)this.createWalls.get()) {
+                    if (distance > 0.5 && this.createWalls.get()) {
                         if (BepSettings.debug()) {
                             this.info("Re-centering before walls (distance: " + String.format("%.2f", distance) + ")");
                         }
@@ -1476,7 +1474,7 @@ public class AutoRegear extends Module {
                         this.timer = 0;
                     } else {
                         this.state = this.nextStateAfterPlatform();
-                        this.timer = (Integer)this.placeDelay.get();
+                        this.timer = this.placeDelay.get();
                     }
                 } else {
                     if (BepSettings.debug()) {
@@ -1485,7 +1483,7 @@ public class AutoRegear extends Module {
 
                     this.pendingBlocks.clear();
                     this.currentBlockIndex = 0;
-                    this.timer = (Integer)this.placeDelay.get();
+                    this.timer = this.placeDelay.get();
                 }
             }
         }
@@ -1531,7 +1529,7 @@ public class AutoRegear extends Module {
                 this.platformCenter.add(0, 1, 2),
                 this.platformCenter.add(1, 1, 2)
             };
-            if (!(Boolean)this.encapsule.get()) {
+            if (!this.encapsule.get()) {
                 for (BlockPos wallPos : wallPositions) {
                     BlockState wallState = this.mc.world.getBlockState(wallPos);
                     if (wallState.isReplaceable() || wallState.isAir()) {
@@ -1545,7 +1543,7 @@ public class AutoRegear extends Module {
                     }
 
                     this.state = AutoRegear.RegearState.CLEARING_ECHEST_AREA;
-                    this.timer = (Integer)this.placeDelay.get();
+                    this.timer = this.placeDelay.get();
                     return;
                 }
             } else {
@@ -1571,7 +1569,7 @@ public class AutoRegear extends Module {
                         }
 
                         this.state = AutoRegear.RegearState.CLEARING_ECHEST_AREA;
-                        this.timer = (Integer)this.placeDelay.get();
+                        this.timer = this.placeDelay.get();
                         return;
                     }
 
@@ -1596,7 +1594,7 @@ public class AutoRegear extends Module {
                     }
 
                     this.wallLayer++;
-                    this.timer = (Integer)this.placeDelay.get();
+                    this.timer = this.placeDelay.get();
                     return;
                 }
 
@@ -1611,7 +1609,7 @@ public class AutoRegear extends Module {
                 this.info("Placing " + this.pendingBlocks.size() + " blocks");
             }
 
-            this.timer = (Integer)this.placeDelay.get();
+            this.timer = this.placeDelay.get();
         } else if (this.timer <= 0) {
             if (this.currentBlockIndex < this.pendingBlocks.size()) {
                 BlockPos pos = this.pendingBlocks.get(this.currentBlockIndex);
@@ -1628,7 +1626,7 @@ public class AutoRegear extends Module {
 
                     this.currentBlockIndex++;
                     this.placementAttempts = 0;
-                    this.timer = Math.max((Integer)this.placeDelay.get() / 3, 3);
+                    this.timer = Math.max(this.placeDelay.get() / 3, 3);
                     return;
                 }
 
@@ -1639,7 +1637,7 @@ public class AutoRegear extends Module {
 
                     this.currentBlockIndex++;
                     this.placementAttempts = 0;
-                    this.timer = (Integer)this.placeDelay.get();
+                    this.timer = this.placeDelay.get();
                     return;
                 }
 
@@ -1661,18 +1659,18 @@ public class AutoRegear extends Module {
                     }
 
                     this.placementAttempts++;
-                    this.timer = (Integer)this.placeDelay.get();
+                    this.timer = this.placeDelay.get();
                 } else {
                     if (BepSettings.debug()) {
                         this.warning("Failed block placement packet, retrying...");
                     }
 
                     this.placementAttempts++;
-                    this.timer = Math.max((Integer)this.placeDelay.get() / 2, 5);
+                    this.timer = Math.max(this.placeDelay.get() / 2, 5);
                 }
             } else {
                 this.placementAttempts = 0;
-                if ((Boolean)this.encapsule.get() && this.wallLayer < 2) {
+                if (this.encapsule.get() && this.wallLayer < 2) {
                     if (BepSettings.debug()) {
                         this.info("Layer " + (this.wallLayer + 1) + " complete, moving to next layer");
                     }
@@ -1680,7 +1678,7 @@ public class AutoRegear extends Module {
                     this.wallLayer++;
                     this.pendingBlocks.clear();
                     this.currentBlockIndex = 0;
-                    this.timer = (Integer)this.placeDelay.get();
+                    this.timer = this.placeDelay.get();
                 } else {
                     if (BepSettings.debug()) {
                         this.info(this.encapsule.get() ? "Encapsule construction complete" : "Wall construction complete");
@@ -1689,7 +1687,7 @@ public class AutoRegear extends Module {
                     this.pendingBlocks.clear();
                     this.currentBlockIndex = 0;
                     this.state = AutoRegear.RegearState.CLEARING_ECHEST_AREA;
-                    this.timer = (Integer)this.placeDelay.get();
+                    this.timer = this.placeDelay.get();
                 }
             }
         }
@@ -1760,7 +1758,7 @@ public class AutoRegear extends Module {
             this.currentClearingPos = null;
             this.clearingProgress = 0;
             this.state = AutoRegear.RegearState.ROTATING_FOR_ECHEST;
-            this.timer = (Integer)this.placeDelay.get();
+            this.timer = this.placeDelay.get();
         }
     }
 
@@ -1829,7 +1827,7 @@ public class AutoRegear extends Module {
             if (this.managedPlace()) {
                 this.placeEchestManaged();
             } else {
-                int targetHotbarSlot = (Integer)this.eChestHotbarSlot.get();
+                int targetHotbarSlot = this.eChestHotbarSlot.get();
                 ItemStack currentStack = this.mc.player.getInventory().getStack(targetHotbarSlot);
                 if (currentStack.getItem() != Items.ENDER_CHEST) {
                     int eChestSlot = InvUtils.find(new Item[]{Items.ENDER_CHEST}).slot();
@@ -1881,14 +1879,14 @@ public class AutoRegear extends Module {
     }
 
     private void placeEchestManaged() {
-        int slot = WorldSlots.managedSlot(this, this.deepManaged(), this.mc.player, (Integer)this.eChestHotbarSlot.get(), stack -> stack.getItem() == Items.ENDER_CHEST);
+        int slot = WorldSlots.managedSlot(this, this.deepManaged(), this.mc.player, this.eChestHotbarSlot.get(), stack -> stack.getItem() == Items.ENDER_CHEST);
         if (slot == -1) {
             int eChestSlot = InvUtils.find(new Item[]{Items.ENDER_CHEST}).slot();
             if (eChestSlot == -1) {
                 this.abandonEchest("No ender chest in the inventory - finishing the regear without restocking.");
             } else {
                 if (!this.deepManaged()) {
-                    if (!this.stageToHotbar(eChestSlot, (Integer)this.eChestHotbarSlot.get())) {
+                    if (!this.stageToHotbar(eChestSlot, this.eChestHotbarSlot.get())) {
                         return;
                     }
 
@@ -1957,7 +1955,7 @@ public class AutoRegear extends Module {
             }
 
             this.state = AutoRegear.RegearState.PLACING_ECHEST;
-            this.timer = (Integer)this.placeDelay.get();
+            this.timer = this.placeDelay.get();
         }
     }
 
@@ -1969,7 +1967,7 @@ public class AutoRegear extends Module {
                 }
 
                 this.state = AutoRegear.RegearState.ROTATING_FOR_ECHEST;
-                this.timer = (Integer)this.placeDelay.get();
+                this.timer = this.placeDelay.get();
             } else if (this.managedPlace()) {
                 if (!this.openContainerManaged(this.echestPos, this.enderSession)) {
                     if (this.aimTimedOut()) {
@@ -2032,12 +2030,12 @@ public class AutoRegear extends Module {
 
             this.ecAlignTicks = 0;
             return true;
-        } else if (!this.settledForInventoryClick()) {
+        }
+        if (!this.settledForInventoryClick()) {
             this.ecAlignTicks = 0;
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     private void handleTakingShulker() {
@@ -2130,7 +2128,7 @@ public class AutoRegear extends Module {
                             return;
                         }
 
-                        int pinned = (Integer)this.shulkerHotbarSlot.get();
+                        int pinned = this.shulkerHotbarSlot.get();
                         if (!this.mc.player.getInventory().getStack(pinned).isEmpty()) {
                             int free = -1;
 
@@ -2165,7 +2163,7 @@ public class AutoRegear extends Module {
                         this.timer = BepSettings.containerClickDelay() * 2;
                         this.transferStep = 1;
                     } else if (this.transferStep == 1) {
-                        ItemStack hotbarStack = this.mc.player.getInventory().getStack((Integer)this.shulkerHotbarSlot.get());
+                        ItemStack hotbarStack = this.mc.player.getInventory().getStack(this.shulkerHotbarSlot.get());
                         if (!this.isShulkerBox(hotbarStack.getItem())) {
                             if (BepSettings.debug()) {
                                 this.warning("Shulker swap failed, retrying...");
@@ -2195,7 +2193,7 @@ public class AutoRegear extends Module {
 
     private void handleWaitShulkerTaken() {
         if (!this.enderSession.active() || this.closeEnder()) {
-            ItemStack hotbarStack = this.mc.player.getInventory().getStack((Integer)this.shulkerHotbarSlot.get());
+            ItemStack hotbarStack = this.mc.player.getInventory().getStack(this.shulkerHotbarSlot.get());
             if (!this.isShulkerBox(hotbarStack.getItem())) {
                 if (BepSettings.debug()) {
                     this.error("Shulker not in hotbar slot " + this.shulkerHotbarSlot.get());
@@ -2397,7 +2395,7 @@ public class AutoRegear extends Module {
             if (this.managedPlace()) {
                 this.placeShulkerManaged();
             } else {
-                ItemStack shulkerStack = this.mc.player.getInventory().getStack((Integer)this.shulkerHotbarSlot.get());
+                ItemStack shulkerStack = this.mc.player.getInventory().getStack(this.shulkerHotbarSlot.get());
                 if (!this.isShulkerBox(shulkerStack.getItem())) {
                     if (BepSettings.debug()) {
                         this.error("No shulker in hotbar slot " + this.shulkerHotbarSlot.get());
@@ -2406,8 +2404,8 @@ public class AutoRegear extends Module {
                     this.state = AutoRegear.RegearState.OPENING_ECHEST;
                     this.placementAttempts = 0;
                 } else {
-                    if (this.mc.player.getInventory().selectedSlot != (Integer)this.shulkerHotbarSlot.get()) {
-                        this.mc.player.getInventory().setSelectedSlot((Integer)this.shulkerHotbarSlot.get());
+                    if (this.mc.player.getInventory().selectedSlot != this.shulkerHotbarSlot.get()) {
+                        this.mc.player.getInventory().setSelectedSlot(this.shulkerHotbarSlot.get());
                     }
 
                     BlockPos groundPos = this.shulkerPlacePos.down();
@@ -2448,7 +2446,7 @@ public class AutoRegear extends Module {
                         }
 
                         this.state = AutoRegear.RegearState.WAIT_SHULKER_PLACE;
-                        this.timer = (Integer)this.placeDelay.get();
+                        this.timer = this.placeDelay.get();
                         this.placementAttempts++;
                     }
                 }
@@ -2458,7 +2456,7 @@ public class AutoRegear extends Module {
 
     private void placeShulkerManaged() {
         Predicate<ItemStack> isShulker = stack -> this.isShulkerBox(stack.getItem());
-        int slot = WorldSlots.managedSlot(this, this.deepManaged(), this.mc.player, (Integer)this.shulkerHotbarSlot.get(), isShulker);
+        int slot = WorldSlots.managedSlot(this, this.deepManaged(), this.mc.player, this.shulkerHotbarSlot.get(), isShulker);
         if (slot == -1 && this.deepManaged() && InvUtils.find(isShulker).found()) {
             if (this.aimTimedOut()) {
                 this.placementAttempts++;
@@ -2500,7 +2498,7 @@ public class AutoRegear extends Module {
                         }
 
                         this.state = AutoRegear.RegearState.WAIT_SHULKER_PLACE;
-                        this.timer = (Integer)this.placeDelay.get();
+                        this.timer = this.placeDelay.get();
                         this.placementAttempts++;
                     }
                 }
@@ -2538,7 +2536,7 @@ public class AutoRegear extends Module {
             }
 
             this.state = AutoRegear.RegearState.PLACING_SHULKER;
-            this.timer = (Integer)this.placeDelay.get();
+            this.timer = this.placeDelay.get();
         }
     }
 
@@ -2614,7 +2612,7 @@ public class AutoRegear extends Module {
                 if (this.transferStep == 0 && category == null) {
                     if (this.closeShulker()) {
                         this.state = AutoRegear.RegearState.BREAKING_SHULKER;
-                        this.timer = (Integer)this.breakDelay.get();
+                        this.timer = this.breakDelay.get();
                         this.transferStep = 0;
                     }
                 } else {
@@ -2626,7 +2624,7 @@ public class AutoRegear extends Module {
 
                         if (this.closeShulker()) {
                             this.state = AutoRegear.RegearState.BREAKING_SHULKER;
-                            this.timer = (Integer)this.breakDelay.get();
+                            this.timer = this.breakDelay.get();
                             this.transferStep = 0;
                         }
                     } else if (this.transferStep == 1) {
@@ -2753,7 +2751,7 @@ public class AutoRegear extends Module {
                             }
 
                             this.state = AutoRegear.RegearState.BREAKING_SHULKER;
-                            this.timer = (Integer)this.breakDelay.get();
+                            this.timer = this.breakDelay.get();
                             this.transferStep = 0;
                         }
                     }
@@ -2804,12 +2802,10 @@ public class AutoRegear extends Module {
             if (!this.enderContentsMatch(menu)) {
                 this.pauseInventoryTransfer("Ender chest menu, cursor, or transfer slots changed.");
                 return false;
-            } else {
-                return true;
             }
-        } else {
-            return false;
+            return true;
         }
+        return false;
     }
 
     private boolean interactOpen(ContainerSession session, BlockPos pos, Runnable interaction) {
@@ -2822,13 +2818,11 @@ public class AutoRegear extends Module {
 
             if (session.interact(interaction)) {
                 return true;
-            } else {
-                session.release();
-                return false;
             }
-        } else {
+            session.release();
             return false;
         }
+        return false;
     }
 
     private ScreenHandler openedMenu(ContainerSession session) {
@@ -2841,9 +2835,8 @@ public class AutoRegear extends Module {
             }
 
             return null;
-        } else {
-            return menu;
         }
+        return menu;
     }
 
     private void releaseStaleSession(ContainerSession session) {
@@ -2855,13 +2848,12 @@ public class AutoRegear extends Module {
     private boolean shulkerClick(int slot, int button, SlotActionType input) {
         if (this.shulkerSession.click(slot, button, input)) {
             return true;
-        } else {
-            if (this.shulkerSession.failure() != null) {
-                this.pauseInventoryTransfer(this.shulkerSession.failure());
-            }
-
-            return false;
         }
+        if (this.shulkerSession.failure() != null) {
+            this.pauseInventoryTransfer(this.shulkerSession.failure());
+        }
+
+        return false;
     }
 
     private boolean closeShulker() {
@@ -2871,10 +2863,9 @@ public class AutoRegear extends Module {
             }
 
             return false;
-        } else {
-            this.transferMenu = null;
-            return true;
         }
+        this.transferMenu = null;
+        return true;
     }
 
     private void rememberEnderContents(ScreenHandler menu) {
@@ -2894,37 +2885,36 @@ public class AutoRegear extends Module {
             }
 
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     private boolean enderClick(int slot, int button, SlotActionType input) {
         ScreenHandler menu = this.enderSession.menu();
         if (menu == null || !this.settledForInventoryClick() || !this.enderContentsMatch(menu)) {
             return false;
-        } else if (!this.enderSession.click(slot, button, input)) {
+        }
+        if (!this.enderSession.click(slot, button, input)) {
             if (this.enderSession.failure() != null) {
                 this.pauseInventoryTransfer(this.enderSession.failure());
             }
 
             return false;
-        } else {
-            this.rememberEnderContents(menu);
-            return true;
         }
+        this.rememberEnderContents(menu);
+        return true;
     }
 
     private boolean closeEnder() {
         ScreenHandler menu = this.enderSession.menu();
         if (menu == null || !this.settledForInventoryClick() || !this.enderContentsMatch(menu)) {
             return false;
-        } else if (!this.enderSession.close()) {
-            return false;
-        } else {
-            this.enderExpected = null;
-            return true;
         }
+        if (!this.enderSession.close()) {
+            return false;
+        }
+        this.enderExpected = null;
+        return true;
     }
 
     private boolean settledForInventoryClick() {
@@ -2949,10 +2939,9 @@ public class AutoRegear extends Module {
         this.mc.player.setSprinting(false);
         if (!stoppedPath && InventoryManager.getInstance().inventoryClickClean()) {
             return true;
-        } else {
-            this.timer = 2;
-            return false;
         }
+        this.timer = 2;
+        return false;
     }
 
     private void pauseInventoryTransfer(String reason) {
@@ -2964,10 +2953,9 @@ public class AutoRegear extends Module {
     private boolean readyForPickupInventoryClick() {
         if (this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler && this.mc.player.playerScreenHandler.getCursorStack().isEmpty()) {
             return this.settledForInventoryClick();
-        } else {
-            this.pauseInventoryTransfer("Player inventory is not ready for shulker pickup.");
-            return false;
         }
+        this.pauseInventoryTransfer("Player inventory is not ready for shulker pickup.");
+        return false;
     }
 
     private int findBrokenElytraInInventory() {
@@ -2979,16 +2967,15 @@ public class AutoRegear extends Module {
                     int maxDurability = stack.getMaxDamage();
                     int currentDurability = maxDurability - stack.getDamage();
                     double percent = (double)currentDurability / maxDurability * 100.0;
-                    if (percent < ((Integer)this.elytraDurabilityThreshold.get()).intValue()) {
+                    if (percent < (this.elytraDurabilityThreshold.get()).intValue()) {
                         return playerSlot;
                     }
                 }
             }
 
             return -1;
-        } else {
-            return -1;
         }
+        return -1;
     }
 
     private void handleBreakingShulker() {
@@ -3014,7 +3001,7 @@ public class AutoRegear extends Module {
             }
 
             this.state = AutoRegear.RegearState.WAIT_SHULKER_BREAK;
-            this.timer = (Integer)this.breakDelay.get();
+            this.timer = this.breakDelay.get();
             this.placementAttempts = 0;
         } else {
             if (BepSettings.debug()) {
@@ -3074,8 +3061,8 @@ public class AutoRegear extends Module {
     }
 
     private void handleWaitShulkerPickup() {
-        ItemStack hotbarStack = this.mc.player.getInventory().getStack((Integer)this.shulkerHotbarSlot.get());
-        if (this.isShulkerBox(hotbarStack.getItem()) && !this.carriedBeforeBreak((Integer)this.shulkerHotbarSlot.get())) {
+        ItemStack hotbarStack = this.mc.player.getInventory().getStack(this.shulkerHotbarSlot.get());
+        if (this.isShulkerBox(hotbarStack.getItem()) && !this.carriedBeforeBreak(this.shulkerHotbarSlot.get())) {
             if (BepSettings.debug()) {
                 this.info("Shulker picked up in hotbar slot " + this.shulkerHotbarSlot.get());
             }
@@ -3101,14 +3088,14 @@ public class AutoRegear extends Module {
                             .click(
                                 this.mc.player.playerScreenHandler,
                                 AutoRegearEquipmentExchange.menuSlot(i),
-                                (Integer)this.shulkerHotbarSlot.get(),
+                                this.shulkerHotbarSlot.get(),
                                 SlotActionType.SWAP
                             )) {
                             return;
                         }
 
                         if (this.shulkerSlotsBeforeBreak != null) {
-                            this.shulkerSlotsBeforeBreak[i] = this.carriedBeforeBreak((Integer)this.shulkerHotbarSlot.get());
+                            this.shulkerSlotsBeforeBreak[i] = this.carriedBeforeBreak(this.shulkerHotbarSlot.get());
                             this.shulkerSlotsBeforeBreak[this.shulkerHotbarSlot.get()] = false;
                         }
 
@@ -3243,7 +3230,7 @@ public class AutoRegear extends Module {
             this.returnOpenAttempts = 0;
             if (this.prepareEnderTransfer(handler)) {
                 if (this.transferStep == 0) {
-                    ItemStack hotbarStack = this.mc.player.getInventory().getStack((Integer)this.shulkerHotbarSlot.get());
+                    ItemStack hotbarStack = this.mc.player.getInventory().getStack(this.shulkerHotbarSlot.get());
                     if (!this.isShulkerBox(hotbarStack.getItem())) {
                         List<ItemStack> own = new ArrayList<>(this.ownShulkers);
 
@@ -3255,7 +3242,7 @@ public class AutoRegear extends Module {
                                 }
 
                                 int menuSlot = handler.getRows() * 9 + (i < 9 ? 27 + i : i - 9);
-                                if (!this.enderClick(menuSlot, (Integer)this.shulkerHotbarSlot.get(), SlotActionType.SWAP)) {
+                                if (!this.enderClick(menuSlot, this.shulkerHotbarSlot.get(), SlotActionType.SWAP)) {
                                     return;
                                 }
 
@@ -3278,7 +3265,7 @@ public class AutoRegear extends Module {
                     }
 
                     int playerInvStartSlot = handler.getRows() * 9;
-                    int shulkerSlotInScreen = playerInvStartSlot + (Integer)this.shulkerHotbarSlot.get() + 27;
+                    int shulkerSlotInScreen = playerInvStartSlot + this.shulkerHotbarSlot.get() + 27;
                     if (!this.enderClick(shulkerSlotInScreen, 0, SlotActionType.QUICK_MOVE)) {
                         return;
                     }
@@ -3290,7 +3277,7 @@ public class AutoRegear extends Module {
                     this.timer = BepSettings.containerClickDelay() * 2;
                     this.transferStep = 1;
                 } else if (this.transferStep == 1) {
-                    ItemStack hotbarStackx = this.mc.player.getInventory().getStack((Integer)this.shulkerHotbarSlot.get());
+                    ItemStack hotbarStackx = this.mc.player.getInventory().getStack(this.shulkerHotbarSlot.get());
                     if (this.isShulkerBox(hotbarStackx.getItem())) {
                         if (this.stateTickCounter > 60) {
                             if (BepSettings.debug()) {
@@ -3366,11 +3353,10 @@ public class AutoRegear extends Module {
     }
 
     private AutoRegear.RegearState nextStateAfterPlatform() {
-        if ((Boolean)this.dumpTrash.get() && this.findDumpableSlot() != -1) {
+        if (this.dumpTrash.get() && this.findDumpableSlot() != -1) {
             return AutoRegear.RegearState.DUMPING_TRASH;
-        } else {
-            return this.createWalls.get() ? AutoRegear.RegearState.CREATING_WALLS : AutoRegear.RegearState.CLEARING_ECHEST_AREA;
         }
+        return this.createWalls.get() ? AutoRegear.RegearState.CREATING_WALLS : AutoRegear.RegearState.CLEARING_ECHEST_AREA;
     }
 
     private void handleDumpingTrash() {
@@ -3381,7 +3367,7 @@ public class AutoRegear extends Module {
             }
 
             this.state = this.createWalls.get() ? AutoRegear.RegearState.CREATING_WALLS : AutoRegear.RegearState.CLEARING_ECHEST_AREA;
-            this.timer = (Integer)this.placeDelay.get();
+            this.timer = this.placeDelay.get();
         } else if (AimLook.turnTowardsReal(this.mc.player, this.mc.player.getYaw(), 0.0F)) {
             ItemStack stack = this.mc.player.getInventory().getStack(slot);
             if (BepSettings.debug()) {
@@ -3408,56 +3394,56 @@ public class AutoRegear extends Module {
         Item item = stack.getItem();
         if (this.isShulkerBox(item)) {
             return false;
-        } else if (item == Items.ENDER_CHEST
+        }
+        if (item == Items.ENDER_CHEST
             || item == Items.ELYTRA
             || item == Items.TOTEM_OF_UNDYING
             || item == Items.FIREWORK_ROCKET
             || item == Items.OBSIDIAN) {
             return false;
-        } else if (stack.contains(DataComponentTypes.FOOD)) {
-            return false;
-        } else if (stack.contains(DataComponentTypes.EQUIPPABLE) || stack.contains(DataComponentTypes.TOOL)) {
-            return false;
-        } else if (!stack.hasEnchantments() && !stack.contains(DataComponentTypes.STORED_ENCHANTMENTS)) {
-            if (stack.getRarity() != Rarity.COMMON) {
-                return false;
-            } else {
-                return item != Items.NETHERITE_INGOT && item != Items.NETHERITE_SCRAP && item != Items.ANCIENT_DEBRIS && item != Items.NETHERITE_BLOCK
-                    ? !((List)this.keepItems.get()).contains(item)
-                    : false;
-            }
-        } else {
+        }
+        if (stack.contains(DataComponentTypes.FOOD)) {
             return false;
         }
+        if (stack.contains(DataComponentTypes.EQUIPPABLE) || stack.contains(DataComponentTypes.TOOL)) {
+            return false;
+        }
+        if (!stack.hasEnchantments() && !stack.contains(DataComponentTypes.STORED_ENCHANTMENTS)) {
+            if (stack.getRarity() != Rarity.COMMON) {
+                return false;
+            }
+            return item != Items.NETHERITE_INGOT && item != Items.NETHERITE_SCRAP && item != Items.ANCIENT_DEBRIS && item != Items.NETHERITE_BLOCK
+                ? !((List)this.keepItems.get()).contains(item)
+                : false;
+        }
+        return false;
     }
 
     private Vec3d blockAimPoint(BlockPos pos, Vec3d eye) {
         BlockState blockState = this.mc.world.getBlockState(pos);
         if (blockState.isAir()) {
             return null;
-        } else {
-            VoxelShape shape = blockState.getOutlineShape(this.mc.world, pos);
-            Box box = shape.isEmpty()
-                ? new Box(pos)
-                : shape.getBoundingBox().offset(pos.getX(), pos.getY(), pos.getZ());
-            return new Vec3d(
-                MathHelper.clamp(eye.x, box.minX, box.maxX),
-                MathHelper.clamp(eye.y, box.minY, box.maxY),
-                MathHelper.clamp(eye.z, box.minZ, box.maxZ)
-            );
         }
+        VoxelShape shape = blockState.getOutlineShape(this.mc.world, pos);
+        Box box = shape.isEmpty()
+            ? new Box(pos)
+            : shape.getBoundingBox().offset(pos.getX(), pos.getY(), pos.getZ());
+        return new Vec3d(
+            MathHelper.clamp(eye.x, box.minX, box.maxX),
+            MathHelper.clamp(eye.y, box.minY, box.maxY),
+            MathHelper.clamp(eye.z, box.minZ, box.maxZ)
+        );
     }
 
     private BlockHitResult blockHit(BlockPos pos, Vec3d eye) {
         Vec3d aim = this.blockAimPoint(pos, eye);
         if (aim == null) {
             return null;
-        } else {
-            BlockHitResult clip = this.mc.world.raycast(new RaycastContext(eye, aim, ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
-            return clip.getType() == Type.BLOCK && clip.getBlockPos().equals(pos)
-                ? clip
-                : new BlockHitResult(aim, AimLook.nearestFace(pos, aim), pos, false);
         }
+        BlockHitResult clip = this.mc.world.raycast(new RaycastContext(eye, aim, ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
+        return clip.getType() == Type.BLOCK && clip.getBlockPos().equals(pos)
+            ? clip
+            : new BlockHitResult(aim, AimLook.nearestFace(pos, aim), pos, false);
     }
 
     private boolean lookAtReal(Vec3d point) {
@@ -3491,7 +3477,7 @@ public class AutoRegear extends Module {
             }
         }
 
-        if ((Boolean)this.swapToChestplate.get() && !this.savedChestplate.isEmpty()) {
+        if (this.swapToChestplate.get() && !this.savedChestplate.isEmpty()) {
             if (!this.restoreChestplate()) {
                 return;
             }
@@ -3774,8 +3760,8 @@ public class AutoRegear extends Module {
         this.mc.options.leftKey.setPressed(false);
         this.mc.options.rightKey.setPressed(false);
         if (this.mc.options.sneakKey.isPressed()) {
-            this.mc.options.sneakKey.setPressed((Boolean)this.mc.options.getSneakToggled().getValue());
-        } else if ((Boolean)this.mc.options.getSneakToggled().getValue() && this.mc.options.sneakKey instanceof StickyKeyBinding key) {
+            this.mc.options.sneakKey.setPressed(this.mc.options.getSneakToggled().getValue());
+        } else if (this.mc.options.getSneakToggled().getValue() && this.mc.options.sneakKey instanceof StickyKeyBinding key) {
             // 1.21.8 StickyKeyBinding has no shouldRestoreOnScreenClose: untoggle restores it.
             key.setPressed(false);
         }
@@ -3890,7 +3876,7 @@ public class AutoRegear extends Module {
             this.rocketsStaged = true;
         }
 
-        if ((Boolean)this.autoReEnable.get()) {
+        if (this.autoReEnable.get()) {
             if (this.reEnableStage == 0 && this.stateTickCounter >= 5) {
                 this.reEnableFlightModules();
                 return;
@@ -3929,7 +3915,7 @@ public class AutoRegear extends Module {
             }
         }
 
-        if (!(Boolean)this.autoReEnable.get() && this.stateTickCounter == 10 && this.hadBaritoneGoal && this.savedBaritoneCommand != null) {
+        if (!this.autoReEnable.get() && this.stateTickCounter == 10 && this.hadBaritoneGoal && this.savedBaritoneCommand != null) {
             try {
                 IBaritone baritonex = BaritoneAPI.getProvider().getPrimaryBaritone();
                 if (baritonex != null) {
@@ -4007,29 +3993,27 @@ public class AutoRegear extends Module {
             GameMode gameMode = this.mc.interactionManager.getCurrentGameMode();
             if (gameMode != GameMode.SURVIVAL) {
                 return false;
-            } else {
-                for (AutoRegear.RestockCategory category : AutoRegear.RestockCategory.values()) {
-                    if (this.categoryTriggers(category)) {
-                        return true;
-                    }
-                }
-
-                return false;
             }
-        } else {
+            for (AutoRegear.RestockCategory category : AutoRegear.RestockCategory.values()) {
+                if (this.categoryTriggers(category)) {
+                    return true;
+                }
+            }
+
             return false;
         }
+        return false;
     }
 
     private boolean categoryTriggers(AutoRegear.RestockCategory category) {
         return switch (category) {
-            case ELYTRA -> this.countValidElytras() < Math.min((Integer)this.minElytras.get(), (Integer)this.goalElytras.get());
+            case ELYTRA -> this.countValidElytras() < Math.min(this.minElytras.get(), this.goalElytras.get());
             case TOTEMS -> this.restockTotems.get()
                 && this.totemsTriggerRegear.get()
-                && this.countCategory(AutoRegear.RestockCategory.TOTEMS) < Math.min((Integer)this.minTotems.get(), (Integer)this.goalTotems.get());
+                && this.countCategory(AutoRegear.RestockCategory.TOTEMS) < Math.min(this.minTotems.get(), this.goalTotems.get());
             case FOOD -> this.restockFood.get()
                 && this.foodTriggerRegear.get()
-                && this.countCategory(AutoRegear.RestockCategory.FOOD) < Math.min((Integer)this.minFood.get(), (Integer)this.goalFood.get());
+                && this.countCategory(AutoRegear.RestockCategory.FOOD) < Math.min(this.minFood.get(), this.goalFood.get());
             case ROCKETS -> this.countRockets() < this.minRockets.get();
         };
     }
@@ -4037,45 +4021,42 @@ public class AutoRegear extends Module {
     private int countRockets() {
         if (this.mc.player == null) {
             return 0;
-        } else {
-            int count = 0;
-
-            for (int i = 0; i < this.mc.player.getInventory().size(); i++) {
-                ItemStack stack = this.mc.player.getInventory().getStack(i);
-                if (stack.getItem() == Items.FIREWORK_ROCKET) {
-                    count += stack.getCount();
-                }
-            }
-
-            return count;
         }
+        int count = 0;
+
+        for (int i = 0; i < this.mc.player.getInventory().size(); i++) {
+            ItemStack stack = this.mc.player.getInventory().getStack(i);
+            if (stack.getItem() == Items.FIREWORK_ROCKET) {
+                count += stack.getCount();
+            }
+        }
+
+        return count;
     }
 
     private int countValidElytras() {
         if (this.mc.player == null) {
             return 0;
-        } else {
-            int count = 0;
-
-            for (int i = 0; i < this.mc.player.getInventory().size(); i++) {
-                if (this.isValidElytra(this.mc.player.getInventory().getStack(i))) {
-                    count++;
-                }
-            }
-
-            return count;
         }
+        int count = 0;
+
+        for (int i = 0; i < this.mc.player.getInventory().size(); i++) {
+            if (this.isValidElytra(this.mc.player.getInventory().getStack(i))) {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     private boolean isValidElytra(ItemStack stack) {
         if (stack.getItem() != Items.ELYTRA) {
             return false;
-        } else {
-            int maxDurability = stack.getMaxDamage();
-            int currentDurability = maxDurability - stack.getDamage();
-            double percent = (double)currentDurability / maxDurability * 100.0;
-            return percent >= ((Integer)this.elytraDurabilityThreshold.get()).intValue();
         }
+        int maxDurability = stack.getMaxDamage();
+        int currentDurability = maxDurability - stack.getDamage();
+        double percent = (double)currentDurability / maxDurability * 100.0;
+        return percent >= (this.elytraDurabilityThreshold.get()).intValue();
     }
 
     private AutoRegear.RestockCategory currentCategory() {
@@ -4096,20 +4077,20 @@ public class AutoRegear extends Module {
     private int countCategory(AutoRegear.RestockCategory category) {
         if (category == AutoRegear.RestockCategory.ELYTRA) {
             return this.countValidElytras();
-        } else if (this.mc.player == null) {
-            return 0;
-        } else {
-            int count = 0;
-
-            for (int i = 0; i < this.mc.player.getInventory().size(); i++) {
-                ItemStack stack = this.mc.player.getInventory().getStack(i);
-                if (this.matchesCategory(category, stack)) {
-                    count += stack.getCount();
-                }
-            }
-
-            return count;
         }
+        if (this.mc.player == null) {
+            return 0;
+        }
+        int count = 0;
+
+        for (int i = 0; i < this.mc.player.getInventory().size(); i++) {
+            ItemStack stack = this.mc.player.getInventory().getStack(i);
+            if (this.matchesCategory(category, stack)) {
+                count += stack.getCount();
+            }
+        }
+
+        return count;
     }
 
     private int countEmptySlots() {
@@ -4136,33 +4117,31 @@ public class AutoRegear extends Module {
     private boolean canAcceptMore(AutoRegear.RestockCategory category) {
         if (this.countEmptySlots() > 1) {
             return true;
-        } else {
-            for (int i = 0; i < 36; i++) {
-                ItemStack stack = this.mc.player.getInventory().getStack(i);
-                if (!stack.isEmpty() && stack.getCount() < stack.getMaxCount() && this.matchesCategory(category, stack)) {
-                    return true;
-                }
-            }
-
-            return false;
         }
+        for (int i = 0; i < 36; i++) {
+            ItemStack stack = this.mc.player.getInventory().getStack(i);
+            if (!stack.isEmpty() && stack.getCount() < stack.getMaxCount() && this.matchesCategory(category, stack)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private boolean hasSpaceForQuickMove(ItemStack stack) {
         if (this.countEmptySlots() > 1) {
             return true;
-        } else {
-            int partialCapacity = 0;
-
-            for (int i = 0; i < 36; i++) {
-                ItemStack inv = this.mc.player.getInventory().getStack(i);
-                if (!inv.isEmpty() && inv.getCount() < inv.getMaxCount() && ItemStack.areItemsAndComponentsEqual(inv, stack)) {
-                    partialCapacity += inv.getMaxCount() - inv.getCount();
-                }
-            }
-
-            return stack.getCount() <= partialCapacity;
         }
+        int partialCapacity = 0;
+
+        for (int i = 0; i < 36; i++) {
+            ItemStack inv = this.mc.player.getInventory().getStack(i);
+            if (!inv.isEmpty() && inv.getCount() < inv.getMaxCount() && ItemStack.areItemsAndComponentsEqual(inv, stack)) {
+                partialCapacity += inv.getMaxCount() - inv.getCount();
+            }
+        }
+
+        return stack.getCount() <= partialCapacity;
     }
 
     private void skipSatisfiedCategories() {
@@ -4197,56 +4176,53 @@ public class AutoRegear extends Module {
     private boolean ensureRocketsInHotbar() {
         if (this.mc.player == null) {
             return false;
-        } else {
-            int targetSlot = (Integer)this.rocketHotbarSlot.get();
-            ItemStack hotbarStack = this.mc.player.getInventory().getStack(targetSlot);
-            if (hotbarStack.getItem() == Items.FIREWORK_ROCKET) {
-                if (BepSettings.debug()) {
-                    this.info("Rockets already in hotbar slot " + targetSlot);
-                }
+        }
+        int targetSlot = this.rocketHotbarSlot.get();
+        ItemStack hotbarStack = this.mc.player.getInventory().getStack(targetSlot);
+        if (hotbarStack.getItem() == Items.FIREWORK_ROCKET) {
+            if (BepSettings.debug()) {
+                this.info("Rockets already in hotbar slot " + targetSlot);
+            }
 
-                return true;
-            } else {
-                int bestRocketSlot = -1;
-                int bestRocketCount = 0;
+            return true;
+        }
+        int bestRocketSlot = -1;
+        int bestRocketCount = 0;
 
-                for (int i = 0; i < this.mc.player.getInventory().size(); i++) {
-                    if (i != targetSlot && i < 36) {
-                        ItemStack stack = this.mc.player.getInventory().getStack(i);
-                        if (stack.getItem() == Items.FIREWORK_ROCKET && stack.getCount() > bestRocketCount) {
-                            bestRocketSlot = i;
-                            bestRocketCount = stack.getCount();
-                        }
-                    }
-                }
-
-                if (bestRocketSlot != -1) {
-                    if (this.timer > 0
-                        || this.mc.player.currentScreenHandler != this.mc.player.playerScreenHandler
-                        || !this.mc.player.playerScreenHandler.getCursorStack().isEmpty()
-                        || !this.settledForInventoryClick()
-                        || !DeepSwapManager.getInstance().reserveInventoryClick(false)) {
-                        return false;
-                    } else if (!InventoryManager.getInstance()
-                        .click(this.mc.player.playerScreenHandler, AutoRegearEquipmentExchange.menuSlot(bestRocketSlot), targetSlot, SlotActionType.SWAP)) {
-                        return false;
-                    } else {
-                        this.timer = BepSettings.containerClickDelay();
-                        if (BepSettings.debug()) {
-                            this.info("Moved rockets from slot " + bestRocketSlot + " to hotbar slot " + targetSlot);
-                        }
-
-                        return false;
-                    }
-                } else {
-                    if (BepSettings.debug()) {
-                        this.warning("No rockets found in inventory to move to hotbar slot " + targetSlot);
-                    }
-
-                    return true;
+        for (int i = 0; i < this.mc.player.getInventory().size(); i++) {
+            if (i != targetSlot && i < 36) {
+                ItemStack stack = this.mc.player.getInventory().getStack(i);
+                if (stack.getItem() == Items.FIREWORK_ROCKET && stack.getCount() > bestRocketCount) {
+                    bestRocketSlot = i;
+                    bestRocketCount = stack.getCount();
                 }
             }
         }
+
+        if (bestRocketSlot != -1) {
+            if (this.timer > 0
+                || this.mc.player.currentScreenHandler != this.mc.player.playerScreenHandler
+                || !this.mc.player.playerScreenHandler.getCursorStack().isEmpty()
+                || !this.settledForInventoryClick()
+                || !DeepSwapManager.getInstance().reserveInventoryClick(false)) {
+                return false;
+            }
+            if (!InventoryManager.getInstance()
+                .click(this.mc.player.playerScreenHandler, AutoRegearEquipmentExchange.menuSlot(bestRocketSlot), targetSlot, SlotActionType.SWAP)) {
+                return false;
+            }
+            this.timer = BepSettings.containerClickDelay();
+            if (BepSettings.debug()) {
+                this.info("Moved rockets from slot " + bestRocketSlot + " to hotbar slot " + targetSlot);
+            }
+
+            return false;
+        }
+        if (BepSettings.debug()) {
+            this.warning("No rockets found in inventory to move to hotbar slot " + targetSlot);
+        }
+
+        return true;
     }
 
     private void disableAllFlightModules() {
@@ -4331,52 +4307,49 @@ public class AutoRegear extends Module {
         if (this.settledForInventoryClick() && this.advanceEquipmentExchange()) {
             if (this.savedChestplate.isEmpty()) {
                 return true;
-            } else if (this.mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA)) {
+            }
+            if (this.mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA)) {
                 this.savedChestplate = ItemStack.EMPTY;
                 this.equipmentLevel = null;
                 return true;
-            } else {
-                int best = -1;
-                int bestRemaining = -1;
+            }
+            int best = -1;
+            int bestRemaining = -1;
 
-                for (int i = 0; i < this.mc.player.getInventory().size(); i++) {
-                    if (AutoRegearEquipmentExchange.menuSlot(i) >= 0) {
-                        ItemStack stack = this.mc.player.getInventory().getStack(i);
-                        if (stack.getItem() == Items.ELYTRA && stack.getMaxDamage() - stack.getDamage() > bestRemaining) {
-                            best = i;
-                            bestRemaining = stack.getMaxDamage() - stack.getDamage();
-                        }
+            for (int i = 0; i < this.mc.player.getInventory().size(); i++) {
+                if (AutoRegearEquipmentExchange.menuSlot(i) >= 0) {
+                    ItemStack stack = this.mc.player.getInventory().getStack(i);
+                    if (stack.getItem() == Items.ELYTRA && stack.getMaxDamage() - stack.getDamage() > bestRemaining) {
+                        best = i;
+                        bestRemaining = stack.getMaxDamage() - stack.getDamage();
                     }
                 }
-
-                if (best >= 0) {
-                    this.equipmentExchange = new AutoRegearEquipmentExchange(best);
-                    return false;
-                } else {
-                    this.pauseInventoryTransfer("No elytra remains available to restore.");
-                    return false;
-                }
             }
-        } else {
+
+            if (best >= 0) {
+                this.equipmentExchange = new AutoRegearEquipmentExchange(best);
+                return false;
+            }
+            this.pauseInventoryTransfer("No elytra remains available to restore.");
             return false;
         }
+        return false;
     }
 
     private boolean advanceEquipmentExchange() {
         if (this.equipmentExchange == null) {
             return true;
-        } else {
-            AutoRegearEquipmentExchange.Result result = this.equipmentExchange.tick();
-            if (result == AutoRegearEquipmentExchange.Result.FAILED) {
-                this.pauseInventoryTransfer(this.equipmentExchange.failure());
-                return false;
-            } else if (result != AutoRegearEquipmentExchange.Result.COMPLETE) {
-                return false;
-            } else {
-                this.equipmentExchange = null;
-                return true;
-            }
         }
+        AutoRegearEquipmentExchange.Result result = this.equipmentExchange.tick();
+        if (result == AutoRegearEquipmentExchange.Result.FAILED) {
+            this.pauseInventoryTransfer(this.equipmentExchange.failure());
+            return false;
+        }
+        if (result != AutoRegearEquipmentExchange.Result.COMPLETE) {
+            return false;
+        }
+        this.equipmentExchange = null;
+        return true;
     }
 
     private void finishEquipmentCleanup() {
@@ -4420,45 +4393,43 @@ public class AutoRegear extends Module {
     private boolean finishSession(ContainerSession session, String name) {
         if (!session.active()) {
             return true;
-        } else {
-            ScreenHandler menu = session.menu();
-            if (menu == null) {
-                if (session.failure() == null) {
-                    return false;
-                } else {
-                    String failure = session.failure();
-                    session.release();
-                    if (this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler) {
-                        return true;
-                    } else {
-                        this.abortEquipmentCleanup(
-                            Lang.f("%s changed during cleanup (%s); close it manually before resuming flight.", Lang.tr(name), Lang.tr(failure))
-                        );
-                        return false;
-                    }
-                }
-            } else if (session == this.shulkerSession && !menu.getCursorStack().isEmpty()) {
-                if (menu != this.transferMenu || this.transferStep != 1 && this.transferStep != 2 || !this.elytraExchangeMatches()) {
-                    this.abortEquipmentCleanup("Shulker exchange changed during cleanup; return the cursor manually before resuming flight.");
-                    return false;
-                } else if (this.settledForInventoryClick() && this.shulkerClick(this.transferSlotIndex, 0, SlotActionType.PICKUP)) {
-                    this.resetElytraExchange();
-                    this.timer = BepSettings.containerClickDelay();
-                    return false;
-                } else {
-                    return false;
-                }
-            } else if (session.close()) {
-                return true;
-            } else {
-                if (session.failure() != null) {
-                    session.release();
-                    this.abortEquipmentCleanup(Lang.f("%s close was cancelled; reopen and close it before resuming flight.", Lang.tr(name)));
-                }
-
+        }
+        ScreenHandler menu = session.menu();
+        if (menu == null) {
+            if (session.failure() == null) {
                 return false;
             }
+            String failure = session.failure();
+            session.release();
+            if (this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler) {
+                return true;
+            }
+            this.abortEquipmentCleanup(
+                Lang.f("%s changed during cleanup (%s); close it manually before resuming flight.", Lang.tr(name), Lang.tr(failure))
+            );
+            return false;
         }
+        if (session == this.shulkerSession && !menu.getCursorStack().isEmpty()) {
+            if (menu != this.transferMenu || this.transferStep != 1 && this.transferStep != 2 || !this.elytraExchangeMatches()) {
+                this.abortEquipmentCleanup("Shulker exchange changed during cleanup; return the cursor manually before resuming flight.");
+                return false;
+            }
+            if (this.settledForInventoryClick() && this.shulkerClick(this.transferSlotIndex, 0, SlotActionType.PICKUP)) {
+                this.resetElytraExchange();
+                this.timer = BepSettings.containerClickDelay();
+                return false;
+            }
+            return false;
+        }
+        if (session.close()) {
+            return true;
+        }
+        if (session.failure() != null) {
+            session.release();
+            this.abortEquipmentCleanup(Lang.f("%s close was cancelled; reopen and close it before resuming flight.", Lang.tr(name)));
+        }
+
+        return false;
     }
 
     private void abortEquipmentCleanup(String reason) {
@@ -4491,48 +4462,45 @@ public class AutoRegear extends Module {
     private boolean placeBlock(BlockPos pos) {
         if (this.managedPlace()) {
             return this.placeBlockManaged(pos);
-        } else {
-            int targetHotbarSlot = (Integer)this.obsidianHotbarSlot.get();
-            ItemStack currentStack = this.mc.player.getInventory().getStack(targetHotbarSlot);
-            if (!this.isPlatformBlock(currentStack, pos)) {
-                FindItemResult blocks = InvUtils.find(itemStack -> this.isPlatformBlock(itemStack, pos));
-                if (!blocks.found()) {
-                    if (BepSettings.debug()) {
-                        this.error("No solid blocks found in inventory!");
-                    }
-
-                    return false;
+        }
+        int targetHotbarSlot = this.obsidianHotbarSlot.get();
+        ItemStack currentStack = this.mc.player.getInventory().getStack(targetHotbarSlot);
+        if (!this.isPlatformBlock(currentStack, pos)) {
+            FindItemResult blocks = InvUtils.find(itemStack -> this.isPlatformBlock(itemStack, pos));
+            if (!blocks.found()) {
+                if (BepSettings.debug()) {
+                    this.error("No solid blocks found in inventory!");
                 }
 
-                if (blocks.slot() != targetHotbarSlot) {
-                    this.stageToHotbar(blocks.slot(), targetHotbarSlot);
-                    return false;
-                }
+                return false;
             }
 
-            if (this.mc.player.getInventory().selectedSlot != targetHotbarSlot) {
-                this.mc.player.getInventory().setSelectedSlot(targetHotbarSlot);
+            if (blocks.slot() != targetHotbarSlot) {
+                this.stageToHotbar(blocks.slot(), targetHotbarSlot);
                 return false;
-            } else {
-                double reach = this.mc.player.getBlockInteractionRange();
-                BlockHitResult supportHit = PlacementUtils.getSupportHit(pos, reach, this.heldBlock(targetHotbarSlot));
-                BlockHitResult hit = supportHit == null && BepSettings.allowAirPlace() ? PlacementUtils.getAirPlaceHit(pos, reach) : supportHit;
-                if (hit == null) {
-                    if (BepSettings.debug()) {
-                        this.warning("No placement hit within reach for " + pos.toShortString());
-                    }
-
-                    return false;
-                } else {
-                    BlockState predicted = this.mc.player.getInventory().getStack(targetHotbarSlot).getItem() instanceof BlockItem blockItem
-                        ? blockItem.getBlock().getDefaultState()
-                        : null;
-                    float[] rotations = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), hit.getPos());
-                    Rotations.rotate(rotations[0], rotations[1], 50, () -> AirPlaceExecutor.place(hit, pos, Hand.MAIN_HAND, predicted));
-                    return true;
-                }
             }
         }
+
+        if (this.mc.player.getInventory().selectedSlot != targetHotbarSlot) {
+            this.mc.player.getInventory().setSelectedSlot(targetHotbarSlot);
+            return false;
+        }
+        double reach = this.mc.player.getBlockInteractionRange();
+        BlockHitResult supportHit = PlacementUtils.getSupportHit(pos, reach, this.heldBlock(targetHotbarSlot));
+        BlockHitResult hit = supportHit == null && BepSettings.allowAirPlace() ? PlacementUtils.getAirPlaceHit(pos, reach) : supportHit;
+        if (hit == null) {
+            if (BepSettings.debug()) {
+                this.warning("No placement hit within reach for " + pos.toShortString());
+            }
+
+            return false;
+        }
+        BlockState predicted = this.mc.player.getInventory().getStack(targetHotbarSlot).getItem() instanceof BlockItem blockItem
+            ? blockItem.getBlock().getDefaultState()
+            : null;
+        float[] rotations = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), hit.getPos());
+        Rotations.rotate(rotations[0], rotations[1], 50, () -> AirPlaceExecutor.place(hit, pos, Hand.MAIN_HAND, predicted));
+        return true;
     }
 
     private boolean managedPlace() {
@@ -4561,25 +4529,23 @@ public class AutoRegear extends Module {
 
     private int platformSlot(BlockPos pos) {
         Predicate<ItemStack> match = stack -> this.isPlatformBlock(stack, pos);
-        int slot = WorldSlots.managedSlot(this, this.deepManaged(), this.mc.player, (Integer)this.obsidianHotbarSlot.get(), match);
+        int slot = WorldSlots.managedSlot(this, this.deepManaged(), this.mc.player, this.obsidianHotbarSlot.get(), match);
         if (slot != -1) {
             return slot;
-        } else {
-            FindItemResult blocks = InvUtils.find(match);
-            if (!blocks.found()) {
-                if (BepSettings.debug()) {
-                    this.error("No solid blocks found in inventory!");
-                }
-
-                return -1;
-            } else {
-                if (!this.deepManaged()) {
-                    this.stageToHotbar(blocks.slot(), (Integer)this.obsidianHotbarSlot.get());
-                }
-
-                return -1;
-            }
         }
+        FindItemResult blocks = InvUtils.find(match);
+        if (!blocks.found()) {
+            if (BepSettings.debug()) {
+                this.error("No solid blocks found in inventory!");
+            }
+
+            return -1;
+        }
+        if (!this.deepManaged()) {
+            this.stageToHotbar(blocks.slot(), this.obsidianHotbarSlot.get());
+        }
+
+        return -1;
     }
 
     private boolean stageToHotbar(int from, int hotbarSlot) {
@@ -4596,12 +4562,12 @@ public class AutoRegear extends Module {
     private boolean takeSlot(int slot) {
         if (this.managedSwap()) {
             return SwapManager.getInstance().hold(this, slot, 35, BepSettings.silentSwap(), 2);
-        } else if (this.mc.player.getInventory().selectedSlot == slot) {
-            return true;
-        } else {
-            this.mc.player.getInventory().setSelectedSlot(slot);
-            return false;
         }
+        if (this.mc.player.getInventory().selectedSlot == slot) {
+            return true;
+        }
+        this.mc.player.getInventory().setSelectedSlot(slot);
+        return false;
     }
 
     private boolean aimedAt(float yaw, float pitch) {
@@ -4651,20 +4617,24 @@ public class AutoRegear extends Module {
 
         if (solution == null) {
             return false;
-        } else if (!this.aimedAt(solution.yaw(), solution.pitch())) {
-            return false;
-        } else if (SwapManager.getInstance().isActionConflictTick()) {
-            return false;
-        } else if (!this.takeSlot(slot)) {
-            return false;
-        } else if (!PlacementSolver.confirmSent(solution, pos, want, stack)) {
-            return false;
-        } else if (!AirPlaceExecutor.silentPlace(solution.hit(), pos, solution.predicted(), solution.hand(), true)) {
-            return false;
-        } else {
-            this.dropAim();
-            return true;
         }
+        if (!this.aimedAt(solution.yaw(), solution.pitch())) {
+            return false;
+        }
+        if (SwapManager.getInstance().isActionConflictTick()) {
+            return false;
+        }
+        if (!this.takeSlot(slot)) {
+            return false;
+        }
+        if (!PlacementSolver.confirmSent(solution, pos, want, stack)) {
+            return false;
+        }
+        if (!AirPlaceExecutor.silentPlace(solution.hit(), pos, solution.predicted(), solution.hand(), true)) {
+            return false;
+        }
+        this.dropAim();
+        return true;
     }
 
     private boolean openContainerManaged(BlockPos pos, ContainerSession session) {
@@ -4681,53 +4651,50 @@ public class AutoRegear extends Module {
         BlockHitResult face = PlacementUtils.getAirPlaceHit(pos, 4.5);
         if (face == null) {
             return false;
-        } else {
-            BlockHitResult hit = new BlockHitResult(face.getPos(), face.getSide(), pos, false);
-            if (!this.aimedAt(hit.getPos())) {
-                return false;
-            } else if (swap.isActionConflictTick()) {
-                return false;
-            } else if (!this.interactOpen(session, pos, () -> AirPlaceExecutor.silentPlace(hit, pos, null, Hand.MAIN_HAND, true))) {
-                return false;
-            } else {
-                this.dropAim();
-                return true;
-            }
         }
+        BlockHitResult hit = new BlockHitResult(face.getPos(), face.getSide(), pos, false);
+        if (!this.aimedAt(hit.getPos())) {
+            return false;
+        }
+        if (swap.isActionConflictTick()) {
+            return false;
+        }
+        if (!this.interactOpen(session, pos, () -> AirPlaceExecutor.silentPlace(hit, pos, null, Hand.MAIN_HAND, true))) {
+            return false;
+        }
+        this.dropAim();
+        return true;
     }
 
     private boolean placeBlockManaged(BlockPos pos) {
         if (pos.equals(this.pendingPos)) {
             return true;
-        } else {
-            if (pos.equals(this.airPlacedPos)) {
-                this.noteAirRollback(true);
-                this.airPlacedPos = null;
-            }
-
-            int platformSlot = this.platformSlot(pos);
-            if (platformSlot == -1) {
-                return false;
-            } else {
-                BlockHitResult hit = PlacementUtils.getSupportHit(pos, 4.5, this.heldBlock(platformSlot));
-                if (hit == null && this.airPlaceAllowed()) {
-                    hit = PlacementUtils.getAirPlaceHit(pos, 4.5);
-                }
-
-                if (hit == null) {
-                    if (BepSettings.debug()) {
-                        this.warning("No placement hit within reach for " + pos.toShortString());
-                    }
-
-                    return false;
-                } else {
-                    this.pendingPos = pos.toImmutable();
-                    this.pendingHit = hit;
-                    this.pendingTicks = 0;
-                    return true;
-                }
-            }
         }
+        if (pos.equals(this.airPlacedPos)) {
+            this.noteAirRollback(true);
+            this.airPlacedPos = null;
+        }
+
+        int platformSlot = this.platformSlot(pos);
+        if (platformSlot == -1) {
+            return false;
+        }
+        BlockHitResult hit = PlacementUtils.getSupportHit(pos, 4.5, this.heldBlock(platformSlot));
+        if (hit == null && this.airPlaceAllowed()) {
+            hit = PlacementUtils.getAirPlaceHit(pos, 4.5);
+        }
+
+        if (hit == null) {
+            if (BepSettings.debug()) {
+                this.warning("No placement hit within reach for " + pos.toShortString());
+            }
+
+            return false;
+        }
+        this.pendingPos = pos.toImmutable();
+        this.pendingHit = hit;
+        this.pendingTicks = 0;
+        return true;
     }
 
     private void servicePendingPlace() {
@@ -4811,11 +4778,10 @@ public class AutoRegear extends Module {
     private boolean isPlatformBlock(ItemStack stack, BlockPos pos) {
         if (!(!stack.isEmpty() && stack.getItem() instanceof BlockItem blockItem)) {
             return false;
-        } else {
-            return stack.getItem() != Items.ENDER_CHEST && !this.isShulkerBox(stack.getItem())
-                ? blockItem.getBlock().getDefaultState().isSolidBlock(this.mc.world, pos)
-                : false;
         }
+        return stack.getItem() != Items.ENDER_CHEST && !this.isShulkerBox(stack.getItem())
+            ? blockItem.getBlock().getDefaultState().isSolidBlock(this.mc.world, pos)
+            : false;
     }
 
     private boolean isShulkerBox(Item item) {

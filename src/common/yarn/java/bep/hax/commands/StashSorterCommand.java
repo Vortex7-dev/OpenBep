@@ -92,23 +92,21 @@ public class StashSorterCommand extends Command {
             if (pos == null) {
                 this.error("Look at a chest or barrel first.");
                 return 1;
-            } else {
-                String key = this.pinKeyFor(pos);
-                if (key == null) {
-                    this.error("Hold the item or shulker this chest is for (or open the chest once so it's indexed).");
-                    return 1;
-                } else {
-                    String dim = module.currentDimension();
-                    module.getWorldStore().setPin(pos, dim, key);
-                    BlockPos other = ContainerGeometry.otherHalf(mc.world, pos);
-                    if (other != null) {
-                        module.getWorldStore().setPin(other, dim, key);
-                    }
-
-                    this.info("Pinned %s as the home for (highlight)%s(default).", pos.toShortString(), Lang.tr(SortGroupKey.friendlyName(key)));
-                    return 1;
-                }
             }
+            String key = this.pinKeyFor(pos);
+            if (key == null) {
+                this.error("Hold the item or shulker this chest is for (or open the chest once so it's indexed).");
+                return 1;
+            }
+            String dim = module.currentDimension();
+            module.getWorldStore().setPin(pos, dim, key);
+            BlockPos other = ContainerGeometry.otherHalf(mc.world, pos);
+            if (other != null) {
+                module.getWorldStore().setPin(other, dim, key);
+            }
+
+            this.info("Pinned %s as the home for (highlight)%s(default).", pos.toShortString(), Lang.tr(SortGroupKey.friendlyName(key)));
+            return 1;
         }));
         builder.then(literal("unpin").executes(ctx -> {
             StashSorter module = this.module();
@@ -116,22 +114,21 @@ public class StashSorterCommand extends Command {
             if (pos == null) {
                 this.error("Look at a chest or barrel first.");
                 return 1;
-            } else {
-                String dim = module.currentDimension();
-                boolean removed = module.getWorldStore().clearPin(pos, dim);
-                BlockPos other = ContainerGeometry.otherHalf(mc.world, pos);
-                if (other != null) {
-                    removed |= module.getWorldStore().clearPin(other, dim);
-                }
-
-                if (removed) {
-                    this.info("Unpinned %s.", pos.toShortString());
-                } else {
-                    this.error("That chest isn't pinned.");
-                }
-
-                return 1;
             }
+            String dim = module.currentDimension();
+            boolean removed = module.getWorldStore().clearPin(pos, dim);
+            BlockPos other = ContainerGeometry.otherHalf(mc.world, pos);
+            if (other != null) {
+                removed |= module.getWorldStore().clearPin(other, dim);
+            }
+
+            if (removed) {
+                this.info("Unpinned %s.", pos.toShortString());
+            } else {
+                this.error("That chest isn't pinned.");
+            }
+
+            return 1;
         }));
         builder.then(((LiteralArgumentBuilder)((LiteralArgumentBuilder)literal("area").executes(ctx -> {
             this.module().startAreaSelection();
@@ -156,36 +153,33 @@ public class StashSorterCommand extends Command {
         ItemStack held = mc.player.getMainHandStack();
         if (!held.isEmpty()) {
             return SortGroupKey.of(held);
-        } else {
-            ChestTrackerDataV2 data = ChestTrackerDataManager.getData();
-            if (data == null) {
-                return null;
-            } else {
-                String dim = this.module().currentDimension();
-                TrackedContainer tc = data.getContainer(pos, dim);
-                if (tc == null) {
-                    BlockPos other = ContainerGeometry.otherHalf(mc.world, pos);
-                    if (other != null) {
-                        tc = data.getContainer(other, dim);
-                    }
-                }
-
-                if (tc == null) {
-                    return null;
-                } else {
-                    String best = null;
-                    int bestCount = 0;
-
-                    for (Entry<String, Integer> e : tc.getTopLevelSignatureCounts().entrySet()) {
-                        if (e.getValue() > bestCount) {
-                            best = e.getKey();
-                            bestCount = e.getValue();
-                        }
-                    }
-
-                    return best;
-                }
+        }
+        ChestTrackerDataV2 data = ChestTrackerDataManager.getData();
+        if (data == null) {
+            return null;
+        }
+        String dim = this.module().currentDimension();
+        TrackedContainer tc = data.getContainer(pos, dim);
+        if (tc == null) {
+            BlockPos other = ContainerGeometry.otherHalf(mc.world, pos);
+            if (other != null) {
+                tc = data.getContainer(other, dim);
             }
         }
+
+        if (tc == null) {
+            return null;
+        }
+        String best = null;
+        int bestCount = 0;
+
+        for (Entry<String, Integer> e : tc.getTopLevelSignatureCounts().entrySet()) {
+            if (e.getValue() > bestCount) {
+                best = e.getKey();
+                bestCount = e.getValue();
+            }
+        }
+
+        return best;
     }
 }

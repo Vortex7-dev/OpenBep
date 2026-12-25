@@ -41,10 +41,9 @@ public final class Lang {
     public static String tr(String en) {
         if (en == null) {
             return null;
-        } else {
-            String t = catalog.get(en);
-            return t != null ? t : en;
         }
+        String t = catalog.get(en);
+        return t != null ? t : en;
     }
 
     public static String ui(String en) {
@@ -72,9 +71,8 @@ public final class Lang {
         if (value instanceof Lang.Keyed keyed) {
             String t = catalog.get(keyed.langKey());
             return t != null ? t : text;
-        } else {
-            return value instanceof Enum ? tr(text) : text;
         }
+        return value instanceof Enum ? tr(text) : text;
     }
 
     public static String f(String template, Object... args) {
@@ -128,23 +126,21 @@ public final class Lang {
     static String catalogFor(String language) {
         if (language == null) {
             return null;
-        } else {
-            String code = language.toLowerCase(Locale.ROOT);
-            if (CATALOGS.contains(code)) {
-                return code;
-            } else {
-                int sep = code.indexOf(95);
-                String family = (sep < 0 ? code : code.substring(0, sep)) + "_";
+        }
+        String code = language.toLowerCase(Locale.ROOT);
+        if (CATALOGS.contains(code)) {
+            return code;
+        }
+        int sep = code.indexOf(95);
+        String family = (sep < 0 ? code : code.substring(0, sep)) + "_";
 
-                for (String catalog : CATALOGS) {
-                    if (catalog.startsWith(family)) {
-                        return catalog;
-                    }
-                }
-
-                return null;
+        for (String catalog : CATALOGS) {
+            if (catalog.startsWith(family)) {
+                return catalog;
             }
         }
+
+        return null;
     }
 
     private static Map<String, String> load(String code) {

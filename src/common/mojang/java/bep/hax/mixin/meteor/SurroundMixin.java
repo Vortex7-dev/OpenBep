@@ -224,13 +224,11 @@ public abstract class SurroundMixin extends Module {
             DeepSwapManager deep = DeepSwapManager.getInstance();
             if (hotbar.found() && deep.stagedSlot(this) != hotbar.slot()) {
                 return hotbar;
-            } else {
-                int slot = deep.reach(this, isGood, 25, 20, true);
-                return slot == -1 ? hotbar : new FindItemResult(slot, this.mc.player.getInventory().getItem(slot).getCount());
             }
-        } else {
-            return hotbar;
+            int slot = deep.reach(this, isGood, 25, 20, true);
+            return slot == -1 ? hotbar : new FindItemResult(slot, this.mc.player.getInventory().getItem(slot).getCount());
         }
+        return hotbar;
     }
 
     @Redirect(
@@ -259,16 +257,15 @@ public abstract class SurroundMixin extends Module {
     private List<Entity> bephax$queueProtect(ClientLevel world, Entity except, AABB box, Predicate<? super Entity> predicate) {
         if (this.bephax$protectCrystal != null) {
             return List.of();
-        } else {
-            for (Entity crystal : world.getEntities(except, box, predicate)) {
-                if (!crystal.isRemoved() && (this.bephax$protectRetry <= 0 || crystal.getId() != this.bephax$protectedId)) {
-                    this.bephax$protectCrystal = crystal;
-                    break;
-                }
-            }
-
-            return List.of();
         }
+        for (Entity crystal : world.getEntities(except, box, predicate)) {
+            if (!crystal.isRemoved() && (this.bephax$protectRetry <= 0 || crystal.getId() != this.bephax$protectedId)) {
+                this.bephax$protectCrystal = crystal;
+                break;
+            }
+        }
+
+        return List.of();
     }
 
     @Redirect(
@@ -279,7 +276,7 @@ public abstract class SurroundMixin extends Module {
         )
     )
     private void bephax$keepOffCentre() {
-        if (this.bephax$footprint == null || !(Boolean)this.bephax$footprint.get()) {
+        if (this.bephax$footprint == null || !this.bephax$footprint.get()) {
             PlayerUtils.centerPlayer();
         }
     }
@@ -289,7 +286,7 @@ public abstract class SurroundMixin extends Module {
         at = {@At("TAIL")}
     )
     private void bephax$footprintPlace(Pre event, CallbackInfo ci) {
-        if (this.bephax$footprint == null || !(Boolean)this.bephax$footprint.get()) {
+        if (this.bephax$footprint == null || !this.bephax$footprint.get()) {
             return;
         }
 
@@ -315,7 +312,7 @@ public abstract class SurroundMixin extends Module {
 
         int max = this.blocksPerTick.get();
         int placed = 0;
-        int rows = (Boolean)this.doubleHeight.get() ? 2 : 1;
+        int rows = this.doubleHeight.get() ? 2 : 1;
 
         for (int row = 0; row < rows; row++) {
             int y = feetY + row;
@@ -380,87 +377,85 @@ public abstract class SurroundMixin extends Module {
     private boolean bephax$grimPlace(BlockPos pos, FindItemResult item, SurroundPlaceMode mode) {
         if (this.mc.player == null || this.mc.level == null) {
             return false;
-        } else if (item.found() && BlockUtils.canPlace(pos)) {
+        }
+        if (item.found() && BlockUtils.canPlace(pos)) {
             ItemStack stack = item.isOffhand() ? this.mc.player.getOffhandItem() : this.mc.player.getInventory().getItem(item.slot());
             if (!(stack.getItem() instanceof BlockItem blockItem)) {
                 return false;
-            } else if (this.bephax$windowBudget() <= 0) {
+            }
+            if (this.bephax$windowBudget() <= 0) {
                 return false;
-            } else {
-                BlockState blockState = blockItem.getBlock().defaultBlockState();
-                BlockHitResult support = PlacementUtils.getSupportHit(pos, 4.5, blockItem.getBlock());
-                boolean exploit = mode == SurroundPlaceMode.AirPlaceAll || mode == SurroundPlaceMode.AirPlace && support == null;
-                if (exploit) {
-                    BlockHitResult hit = PlacementUtils.getAirPlaceHit(pos, 4.5);
-                    if (hit != null) {
-                        if (!this.bephax$hold(item)) {
-                            return false;
-                        }
-
-                        if (AirPlaceExecutor.place(hit, pos, item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, blockState)) {
-                            this.bephax$recordPlace();
-                            return true;
-                        }
-
-                        return false;
-                    }
-                }
-
-                if (support == null) {
-                    return false;
-                } else if (this.bephax$realPlacesThisTick >= 1) {
-                    return false;
-                } else {
-                    if ((Boolean)this.rotate.get()) {
-                        RotationUtils rot = RotationUtils.getInstance();
-                        double tolerance = (Double)this.bephax$alignTolerance.get();
-                        float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), support.getLocation());
-                        // A rotation set in this tick only reaches the server at the end of it, after the
-                        // interaction packet, so place on the look the server already holds: otherwise aim
-                        // now and let a later tick place, once that look has been sent.
-                        boolean serverAligned = Math.abs(Mth.wrapDegrees(aim[0] - rot.getServerYaw())) <= tolerance
-                            && Math.abs(aim[1] - rot.getServerPitch()) <= tolerance;
-                        if (!serverAligned) {
-                            if (!this.bephax$aimedThisTick) {
-                                if (!rot.setRotationSilentInstant(this, 25, aim[0], aim[1])) {
-                                    return false;
-                                }
-
-                                this.bephax$pending = pos;
-                                this.bephax$aimedThisTick = true;
-                                this.bephax$looksThisTick++;
-                            } else if (!pos.equals(this.bephax$pending)) {
-                                return false;
-                            }
-
-                            return false;
-                        }
-
-                        // Claim the aim at our priority even when the look already fits, so a lower-priority
-                        // owner cannot hold the rotation and leave the aligned placement waiting.
-                        if (!rot.setRotationSilentInstant(this, 25, aim[0], aim[1]) || !rot.isAlignedFor(this, tolerance)) {
-                            return false;
-                        }
-                    }
-
+            }
+            BlockState blockState = blockItem.getBlock().defaultBlockState();
+            BlockHitResult support = PlacementUtils.getSupportHit(pos, 4.5, blockItem.getBlock());
+            boolean exploit = mode == SurroundPlaceMode.AirPlaceAll || mode == SurroundPlaceMode.AirPlace && support == null;
+            if (exploit) {
+                BlockHitResult hit = PlacementUtils.getAirPlaceHit(pos, 4.5);
+                if (hit != null) {
                     if (!this.bephax$hold(item)) {
                         return false;
-                    } else {
-                        InteractionHand hand = item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-                        if (!AirPlaceExecutor.silentPlace(support, pos, blockState, hand, (Boolean)this.swing.get())) {
-                            return false;
-                        } else {
-                            this.bephax$recordPlace();
-                            this.bephax$realPlacesThisTick++;
-                            this.bephax$pending = null;
-                            return true;
-                        }
                     }
+
+                    if (AirPlaceExecutor.place(hit, pos, item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, blockState)) {
+                        this.bephax$recordPlace();
+                        return true;
+                    }
+
+                    return false;
                 }
             }
-        } else {
-            return false;
+
+            if (support == null) {
+                return false;
+            }
+            if (this.bephax$realPlacesThisTick >= 1) {
+                return false;
+            }
+            if (this.rotate.get()) {
+                RotationUtils rot = RotationUtils.getInstance();
+                double tolerance = this.bephax$alignTolerance.get();
+                float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), support.getLocation());
+                // A rotation set in this tick only reaches the server at the end of it, after the
+                // interaction packet, so place on the look the server already holds: otherwise aim
+                // now and let a later tick place, once that look has been sent.
+                boolean serverAligned = Math.abs(Mth.wrapDegrees(aim[0] - rot.getServerYaw())) <= tolerance
+                    && Math.abs(aim[1] - rot.getServerPitch()) <= tolerance;
+                if (!serverAligned) {
+                    if (!this.bephax$aimedThisTick) {
+                        if (!rot.setRotationSilentInstant(this, 25, aim[0], aim[1])) {
+                            return false;
+                        }
+
+                        this.bephax$pending = pos;
+                        this.bephax$aimedThisTick = true;
+                        this.bephax$looksThisTick++;
+                    } else if (!pos.equals(this.bephax$pending)) {
+                        return false;
+                    }
+
+                    return false;
+                }
+
+                // Claim the aim at our priority even when the look already fits, so a lower-priority
+                // owner cannot hold the rotation and leave the aligned placement waiting.
+                if (!rot.setRotationSilentInstant(this, 25, aim[0], aim[1]) || !rot.isAlignedFor(this, tolerance)) {
+                    return false;
+                }
+            }
+
+            if (!this.bephax$hold(item)) {
+                return false;
+            }
+            InteractionHand hand = item.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+            if (!AirPlaceExecutor.silentPlace(support, pos, blockState, hand, this.swing.get())) {
+                return false;
+            }
+            this.bephax$recordPlace();
+            this.bephax$realPlacesThisTick++;
+            this.bephax$pending = null;
+            return true;
         }
+        return false;
     }
 
     @Unique
@@ -472,13 +467,13 @@ public abstract class SurroundMixin extends Module {
     private boolean bephax$hold(FindItemResult item) {
         if (item.isOffhand()) {
             return true;
-        } else if (!item.isHotbar()) {
-            return false;
-        } else {
-            return !BepSettings.swapEnabled() && item.slot() != ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot()
-                ? false
-                : SwapManager.getInstance().hold(this, item.slot(), 25, BepSettings.silentSwap(), 4);
         }
+        if (!item.isHotbar()) {
+            return false;
+        }
+        return !BepSettings.swapEnabled() && item.slot() != ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot()
+            ? false
+            : SwapManager.getInstance().hold(this, item.slot(), 25, BepSettings.silentSwap(), 4);
     }
 
     @Unique

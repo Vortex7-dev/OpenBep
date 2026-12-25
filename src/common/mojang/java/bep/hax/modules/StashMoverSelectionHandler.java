@@ -146,10 +146,9 @@ public class StashMoverSelectionHandler {
         boolean select() {
             if (this.consumed) {
                 return false;
-            } else {
-                this.consumed = true;
-                return true;
             }
+            this.consumed = true;
+            return true;
         }
 
         void reset() {

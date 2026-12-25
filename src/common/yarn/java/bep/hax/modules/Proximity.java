@@ -245,7 +245,7 @@ public class Proximity extends Module {
                     .defaultValue(1.0)
                     .min(0.0)
                     .sliderRange(0.0, 2.0)
-                    .visible(() -> (Boolean)this.patSound.get() && (Boolean)this.advanced.get()))
+                    .visible(() -> this.patSound.get() && this.advanced.get()))
                 .build()
         );
     private final Setting<Boolean> acceptPats = this.sgPats
@@ -359,7 +359,7 @@ public class Proximity extends Module {
 
     public void onDeactivate() {
         UUID localEmote = EmoteManager.getInstance().stopLocal();
-        if (localEmote != null && (Boolean)this.sendEmotes.get()) {
+        if (localEmote != null && this.sendEmotes.get()) {
             byte[] data = encodeEmote(2, localEmote, 0);
             if (data != null) {
                 ProxTransport.getInstance().send(0, 3, data);
@@ -410,7 +410,7 @@ public class Proximity extends Module {
                     if (sent < 0) {
                         MsgUtil.sendModuleMsg(Lang.tr("Could not send proximity message."), this.name);
                     } else {
-                        if ((Boolean)this.showOwn.get() && this.mc.player != null) {
+                        if (this.showOwn.get() && this.mc.player != null) {
                             this.displayMessage(BepCompat.profileName(this.mc.player.getGameProfile()), message);
                         }
                     }
@@ -420,13 +420,13 @@ public class Proximity extends Module {
     }
 
     private void onProxMessage(PlayerEntity sender, byte[] data) {
-        if (this.isActive() && (Boolean)this.showReceived.get()) {
+        if (this.isActive() && this.showReceived.get()) {
             String message = decodeChat(data);
             if (message != null) {
                 message = this.sanitize(message);
                 if (!message.isEmpty()) {
                     AtomicInteger count = (AtomicInteger)this.chatRate.get(sender.getUuid(), k -> new AtomicInteger());
-                    if (count.incrementAndGet() <= (Integer)this.chatSpamLimit.get()) {
+                    if (count.incrementAndGet() <= this.chatSpamLimit.get()) {
                         this.displayMessage(BepCompat.profileName(sender.getGameProfile()), message);
                     }
                 }
@@ -441,13 +441,13 @@ public class Proximity extends Module {
     }
 
     private String sanitize(String message) {
-        int max = (Integer)this.maxDisplayLength.get();
+        int max = this.maxDisplayLength.get();
         StringBuilder sb = new StringBuilder(Math.min(message.length(), max));
 
         for (int i = 0; i < message.length() && sb.length() < max; i++) {
             char c = message.charAt(i);
             if (c >= ' ' && c != 127) {
-                if (c == 167 && !(Boolean)this.allowColorCodes.get()) {
+                if (c == 167 && !this.allowColorCodes.get()) {
                     i++;
                 } else {
                     sb.append(c);
@@ -480,24 +480,21 @@ public class Proximity extends Module {
 
     public static float getSquish(int entityId, float bbHeight) {
         Proximity m = instance;
-        if (m != null && !ANIMATIONS.isEmpty() && m.isActive() && (Boolean)m.squish.get()) {
+        if (m != null && !ANIMATIONS.isEmpty() && m.isActive() && m.squish.get()) {
             Long start = ANIMATIONS.get(entityId);
             if (start == null) {
                 return 1.0F;
-            } else {
-                long elapsed = System.currentTimeMillis() - start;
-                int duration = (Integer)m.patDurationMs.get();
-                if (elapsed >= 0L && elapsed < duration) {
-                    float eased = eased((float)elapsed / duration);
-                    float range = Math.min(((Double)m.squishStrength.get()).floatValue() / Math.max(bbHeight, 0.1F), 0.9F);
-                    return 1.0F - range * (float)Math.sin(eased * Math.PI);
-                } else {
-                    return 1.0F;
-                }
             }
-        } else {
+            long elapsed = System.currentTimeMillis() - start;
+            int duration = m.patDurationMs.get();
+            if (elapsed >= 0L && elapsed < duration) {
+                float eased = eased((float)elapsed / duration);
+                float range = Math.min((m.squishStrength.get()).floatValue() / Math.max(bbHeight, 0.1F), 0.9F);
+                return 1.0F - range * (float)Math.sin(eased * Math.PI);
+            }
             return 1.0F;
         }
+        return 1.0F;
     }
 
     private static float eased(float t) {
@@ -508,7 +505,7 @@ public class Proximity extends Module {
     private void onTick(Post event) {
         if (this.mc.player != null && this.mc.world != null) {
             long now = System.currentTimeMillis();
-            int duration = (Integer)this.patDurationMs.get();
+            int duration = this.patDurationMs.get();
             Iterator<Long> it = ANIMATIONS.values().iterator();
 
             while (it.hasNext()) {
@@ -531,9 +528,9 @@ public class Proximity extends Module {
                         if (this.allowPatSend()) {
                             int sent = ProxTransport.getInstance().send(2, 0, writeVarInt(living.getId()));
                             if (sent >= 0) {
-                                this.cooldownTicks = (Integer)this.patCooldown.get();
+                                this.cooldownTicks = this.patCooldown.get();
                                 this.startPatAnimation(living);
-                                if ((Boolean)this.swingHand.get()) {
+                                if (this.swingHand.get()) {
                                     this.mc.player.swingHand(Hand.MAIN_HAND);
                                 }
                             }
@@ -570,7 +567,7 @@ public class Proximity extends Module {
     }
 
     private void onLegacyPat(PlayerEntity sender, byte[] data) {
-        if ((Boolean)this.legacyPats.get() && !this.nativePatSenders.contains(sender.getUuid())) {
+        if (this.legacyPats.get() && !this.nativePatSenders.contains(sender.getUuid())) {
             if (data.length == 4) {
                 int id = (data[0] & 255) << 24 | (data[1] & 255) << 16 | (data[2] & 255) << 8 | data[3] & 255;
                 this.handleIncomingPat(sender, id);
@@ -579,12 +576,12 @@ public class Proximity extends Module {
     }
 
     private void handleIncomingPat(PlayerEntity sender, int pattedId) {
-        if ((Boolean)this.acceptPats.get() && pattedId >= 0 && this.mc.world != null) {
+        if (this.acceptPats.get() && pattedId >= 0 && this.mc.world != null) {
             if (this.mc.world.getEntityById(pattedId) instanceof LivingEntity patted && patted.isAlive()) {
                 if (patted.getId() != sender.getId()) {
                     if (!(sender.distanceTo(patted) > 8.0)) {
                         AtomicInteger count = (AtomicInteger)this.patRate.get(sender.getUuid(), k -> new AtomicInteger());
-                        if (count.incrementAndGet() <= (Integer)this.patSpamLimit.get()) {
+                        if (count.incrementAndGet() <= this.patSpamLimit.get()) {
                             this.startPatAnimation(patted);
                         }
                     }
@@ -596,18 +593,18 @@ public class Proximity extends Module {
     private void startPatAnimation(LivingEntity patted) {
         if (ANIMATIONS.size() < 64 || ANIMATIONS.containsKey(patted.getId())) {
             ANIMATIONS.put(patted.getId(), System.currentTimeMillis());
-            if ((Boolean)this.patSound.get() && this.mc.world != null) {
-                BepCompat.playEntitySound(this.mc.world, patted, PAT_SOUND, SoundCategory.PLAYERS, ((Double)this.patVolume.get()).floatValue(), 1.0F);
+            if (this.patSound.get() && this.mc.world != null) {
+                BepCompat.playEntitySound(this.mc.world, patted, PAT_SOUND, SoundCategory.PLAYERS, (this.patVolume.get()).floatValue(), 1.0F);
             }
         }
     }
 
     @EventHandler
     private void onRender2D(Render2DEvent event) {
-        if ((Boolean)this.showHand.get() && !ANIMATIONS.isEmpty() && this.mc.world != null) {
+        if (this.showHand.get() && !ANIMATIONS.isEmpty() && this.mc.world != null) {
             AbstractTexture texture = this.mc.getTextureManager().getTexture(HAND_TEXTURE);
             long now = System.currentTimeMillis();
-            int duration = (Integer)this.patDurationMs.get();
+            int duration = this.patDurationMs.get();
 
             for (Entry<Integer, Long> entry : ANIMATIONS.entrySet()) {
                 long elapsed = now - entry.getValue();
@@ -626,7 +623,7 @@ public class Proximity extends Module {
                     if (NametagUtils.to2D(this.pos, 1.0, false) && NametagUtils.to2D(this.probe, 1.0, false)) {
                         double u1 = frame / 5.0;
                         double u2 = u1 + 0.2;
-                        double size = Math.hypot(this.probe.x - this.pos.x, this.probe.y - this.pos.y) * (Double)this.handScale.get();
+                        double size = Math.hypot(this.probe.x - this.pos.x, this.probe.y - this.pos.y) * this.handScale.get();
                         if (!(size < 1.0)) {
                             NametagUtils.scale = 1.0;
                             NametagUtils.begin(this.pos);
@@ -672,7 +669,7 @@ public class Proximity extends Module {
 
     public static void onLocalEmote(int action, UUID emoteUuid, int tick) {
         Proximity m = instance;
-        if (m != null && m.isActive() && (Boolean)m.sendEmotes.get()) {
+        if (m != null && m.isActive() && m.sendEmotes.get()) {
             byte[] data = encodeEmote(action, emoteUuid, tick);
             if (data != null) {
                 ProxTransport.getInstance().send(0, 3, data);
@@ -681,12 +678,12 @@ public class Proximity extends Module {
     }
 
     private void onEmotePacket(PlayerEntity sender, byte[] data) {
-        if (this.isActive() && (Boolean)this.showEmotes.get()) {
+        if (this.isActive() && this.showEmotes.get()) {
             if (data.length <= 32) {
                 Proximity.EmoteData emote = decodeEmote(data);
                 if (emote != null) {
                     AtomicInteger count = (AtomicInteger)this.emoteRate.get(sender.getUuid(), k -> new AtomicInteger());
-                    if (count.incrementAndGet() <= (Integer)this.emoteSpamLimit.get()) {
+                    if (count.incrementAndGet() <= this.emoteSpamLimit.get()) {
                         EmoteManager emotes = EmoteManager.getInstance();
                         switch (emote.action) {
                             case 0:
@@ -777,9 +774,8 @@ public class Proximity extends Module {
 
                 int tick = din.readInt();
                 return new Proximity.EmoteData(action, emoteUuid, tick);
-            } else {
-                return null;
             }
+            return null;
         } catch (Exception ignored) {
             return null;
         }

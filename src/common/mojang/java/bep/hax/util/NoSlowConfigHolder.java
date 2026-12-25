@@ -78,7 +78,7 @@ public class NoSlowConfigHolder {
     }
 
     public static boolean sprintWhileUsing() {
-        return sprintWhileUsingSetting != null && active() ? (Boolean)sprintWhileUsingSetting.get() : false;
+        return sprintWhileUsingSetting != null && active() ? sprintWhileUsingSetting.get() : false;
     }
 
     private static boolean active() {
@@ -139,9 +139,8 @@ public class NoSlowConfigHolder {
 
             BED.frame.forcedSlow = BED.frame.forcedSlow | BED.frame.decision < 0;
             return BED.frame.decision;
-        } else {
-            return 0;
         }
+        return 0;
     }
 
     record BedBox(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
@@ -199,9 +198,8 @@ public class NoSlowConfigHolder {
                 this.emittedAny = true;
                 this.last = now;
                 return true;
-            } else {
-                return false;
             }
+            return false;
         }
     }
 
@@ -241,11 +239,11 @@ public class NoSlowConfigHolder {
             NoSlow noSlow = (NoSlow)Modules.get().get(NoSlow.class);
             return new NoSlowConfigHolder.BedConfig(
                 noSlow != null && noSlow.isActive(),
-                (Boolean)this.enabled.get(),
+                this.enabled.get(),
                 NoSlowConfigHolder.modeSetting.get() == NoSlowConfigHolder.Mode.DutyCycle,
-                (Boolean)this.items.get(),
-                (Boolean)this.strict.get(),
-                (Integer)this.span.get()
+                this.items.get(),
+                this.strict.get(),
+                this.span.get()
             );
         }
 
@@ -286,7 +284,7 @@ public class NoSlowConfigHolder {
                     this.state.impulse();
                 }
 
-                if ((Boolean)this.enabled.get() || (Boolean)this.debug.get() || this.state.enabled || this.state.recovery) {
+                if (this.enabled.get() || this.debug.get() || this.state.enabled || this.state.recovery) {
                     if (this.frame != null && this.frame.phase.equals("input")) {
                         this.state.invalidate();
                     }
@@ -357,17 +355,23 @@ public class NoSlowConfigHolder {
         String eligibility(LocalPlayer player, NoSlow noSlow, NoSlowConfigHolder.BedConfig config) {
             if (MeteorClient.mc.level == null || this.connection == null || player != MeteorClient.mc.player) {
                 return "context";
-            } else if (!config.active || !config.duty || !config.items || config.span != 1) {
+            }
+            if (!config.active || !config.duty || !config.items || config.span != 1) {
                 return "mode-items-span";
-            } else if (config.strict) {
+            }
+            if (config.strict) {
                 return "strict-mode-on";
-            } else if (!NoSlowConfigHolder.BedConfig.nativeProtocol(ViaProtocolUtil.isPresent(), ViaProtocolUtil.targetProtocol())) {
+            }
+            if (!NoSlowConfigHolder.BedConfig.nativeProtocol(ViaProtocolUtil.isPresent(), ViaProtocolUtil.targetProtocol())) {
                 return "protocol";
-            } else if (this.state.quarantine > 0) {
+            }
+            if (this.state.quarantine > 0) {
                 return "velocity-settle";
-            } else if (Modules.get().getActive().stream().anyMatch(module -> module != noSlow)) {
+            }
+            if (Modules.get().getActive().stream().anyMatch(module -> module != noSlow)) {
                 return "other-module";
-            } else if (!noSlow.airStrict() && !noSlow.sneaking() && !noSlow.slowness() && !noSlow.hunger() && !noSlow.fluidDrag()) {
+            }
+            if (!noSlow.airStrict() && !noSlow.sneaking() && !noSlow.slowness() && !noSlow.hunger() && !noSlow.fluidDrag()) {
                 if (player.input.getClass() == KeyboardInput.class
                     && Float.isFinite(this.frame.yaw)
                     && Float.isFinite(this.frame.pitch)
@@ -388,7 +392,8 @@ public class NoSlowConfigHolder {
                             || ((UseEffects)player.getUseItem().getOrDefault(DataComponents.USE_EFFECTS, UseEffects.DEFAULT)).speedMultiplier() != 0.2F
                             || !ItemStack.matches(player.getUseItem(), player.getItemInHand(player.getUsedItemHand()))) {
                             return "item-multiplier";
-                        } else if (player.onGround()
+                        }
+                        if (player.onGround()
                             && player.getPose() == Pose.STANDING
                             && !player.isPassenger()
                             && !player.isFallFlying()
@@ -425,39 +430,34 @@ public class NoSlowConfigHolder {
                                 );
                                 if (this.frame.pair == null) {
                                     return "physics-budget";
-                                } else {
-                                    AABB box = player.getBoundingBox();
-                                    if (Math.abs(box.getXsize() - 0.6F) > 1.0E-7
-                                        || Math.abs(box.getZsize() - 0.6F) > 1.0E-7
-                                        || Math.abs(box.getYsize() - 1.8F) > 1.0E-7
-                                        || Math.abs(box.minY - player.getY()) > 1.0E-9) {
-                                        return "dimensions";
-                                    } else if (!this.frame.terrain) {
-                                        return "bed-start";
-                                    } else if (!NoSlowConfigHolder.BedWire.samePosition(this.lastSent, this.frame.start)) {
-                                        return "start-not-sent";
-                                    } else {
-                                        AABB sweep = box.expandTowards(this.frame.pair.fastMove.x, 0.0, this.frame.pair.fastMove.z)
-                                            .minmax(box.expandTowards(this.frame.pair.slowMove.x, 0.0, this.frame.pair.slowMove.z))
-                                            .inflate(0.02, 0.0, 0.02);
-                                        return !this.clearBedSurface(player, sweep) ? "surface-collision" : "ready";
-                                    }
                                 }
-                            } else {
-                                return "attributes";
+                                AABB box = player.getBoundingBox();
+                                if (Math.abs(box.getXsize() - 0.6F) > 1.0E-7
+                                    || Math.abs(box.getZsize() - 0.6F) > 1.0E-7
+                                    || Math.abs(box.getYsize() - 1.8F) > 1.0E-7
+                                    || Math.abs(box.minY - player.getY()) > 1.0E-9) {
+                                    return "dimensions";
+                                }
+                                if (!this.frame.terrain) {
+                                    return "bed-start";
+                                }
+                                if (!NoSlowConfigHolder.BedWire.samePosition(this.lastSent, this.frame.start)) {
+                                    return "start-not-sent";
+                                }
+                                AABB sweep = box.expandTowards(this.frame.pair.fastMove.x, 0.0, this.frame.pair.fastMove.z)
+                                    .minmax(box.expandTowards(this.frame.pair.slowMove.x, 0.0, this.frame.pair.slowMove.z))
+                                    .inflate(0.02, 0.0, 0.02);
+                                return !this.clearBedSurface(player, sweep) ? "surface-collision" : "ready";
                             }
-                        } else {
-                            return "movement-state";
+                            return "attributes";
                         }
-                    } else {
-                        return "keys";
+                        return "movement-state";
                     }
-                } else {
-                    return "input-rotation";
+                    return "keys";
                 }
-            } else {
-                return "other-noslow";
+                return "input-rotation";
             }
+            return "other-noslow";
         }
 
         void endInput(Vec2 output) {
@@ -638,7 +638,7 @@ public class NoSlowConfigHolder {
             this.state.tick();
             this.finishSend();
             if (this.debug != null) {
-                this.budget.enable((Boolean)this.debug.get());
+                this.budget.enable(this.debug.get());
             }
 
             if (this.frame != null && this.budget.take(System.nanoTime())) {
@@ -705,45 +705,44 @@ public class NoSlowConfigHolder {
             int bedY = Mth.floor(sweep.minY);
             if (Math.abs(sweep.minY - (bedY + 0.5625)) > 1.0E-7) {
                 return false;
-            } else {
-                for (int x = Mth.floor(sweep.minX); x <= Mth.floor(sweep.maxX); x++) {
-                    for (int z = Mth.floor(sweep.minZ); z <= Mth.floor(sweep.maxZ); z++) {
-                        for (int y = bedY; y <= Mth.floor(sweep.maxY); y++) {
-                            BlockPos pos = new BlockPos(x, y, z);
-                            if (!MeteorClient.mc.level.getChunkSource().hasChunk(x >> 4, z >> 4)) {
+            }
+            for (int x = Mth.floor(sweep.minX); x <= Mth.floor(sweep.maxX); x++) {
+                for (int z = Mth.floor(sweep.minZ); z <= Mth.floor(sweep.maxZ); z++) {
+                    for (int y = bedY; y <= Mth.floor(sweep.maxY); y++) {
+                        BlockPos pos = new BlockPos(x, y, z);
+                        if (!MeteorClient.mc.level.getChunkSource().hasChunk(x >> 4, z >> 4)) {
+                            return false;
+                        }
+
+                        BlockState block = MeteorClient.mc.level.getBlockState(pos);
+                        if (!block.getFluidState().isEmpty()) {
+                            return false;
+                        }
+
+                        if (y != bedY) {
+                            if (!block.isAir()) {
+                                return false;
+                            }
+                        } else {
+                            if (!(block.getBlock() instanceof BedBlock)) {
                                 return false;
                             }
 
-                            BlockState block = MeteorClient.mc.level.getBlockState(pos);
-                            if (!block.getFluidState().isEmpty()) {
+                            if (!NoSlowConfigHolder.BedGeometry.coversBedTop(
+                                block.getCollisionShape(MeteorClient.mc.level, pos, CollisionContext.of(player))
+                            )) {
                                 return false;
-                            }
-
-                            if (y != bedY) {
-                                if (!block.isAir()) {
-                                    return false;
-                                }
-                            } else {
-                                if (!(block.getBlock() instanceof BedBlock)) {
-                                    return false;
-                                }
-
-                                if (!NoSlowConfigHolder.BedGeometry.coversBedTop(
-                                    block.getCollisionShape(MeteorClient.mc.level, pos, CollisionContext.of(player))
-                                )) {
-                                    return false;
-                                }
                             }
                         }
                     }
                 }
-
-                AABB above = new AABB(
-                    sweep.minX, sweep.minY + 1.0E-6, sweep.minZ, sweep.maxX, sweep.maxY, sweep.maxZ
-                );
-                return MeteorClient.mc.level.noCollision(player, above)
-                    && MeteorClient.mc.level.getEntities(player, sweep.inflate(1.0)).isEmpty();
             }
+
+            AABB above = new AABB(
+                sweep.minX, sweep.minY + 1.0E-6, sweep.minZ, sweep.maxX, sweep.maxY, sweep.maxZ
+            );
+            return MeteorClient.mc.level.noCollision(player, above)
+                && MeteorClient.mc.level.getEntities(player, sweep.inflate(1.0)).isEmpty();
         }
 
         private static NoSlowConfigHolder.BedBox bounds(AABB box) {
@@ -831,20 +830,18 @@ public class NoSlowConfigHolder {
         static NoSlowConfigHolder.BedInput transform(NoSlowConfigHolder.BedInput input, float multiplier, float sneakMultiplier) {
             if (input.lengthSquared() == 0.0F) {
                 return input;
-            } else {
-                NoSlowConfigHolder.BedInput scaled = input.scale(0.98F).scale(multiplier).scale(sneakMultiplier);
-                float length = scaled.length();
-                if (length <= 0.0F) {
-                    return scaled;
-                } else {
-                    NoSlowConfigHolder.BedInput direction = scaled.scale(1.0F / length);
-                    float x = Math.abs(direction.x);
-                    float z = Math.abs(direction.z);
-                    float ratio = z > x ? x / z : z / x;
-                    float squareDistance = (float)Math.sqrt(1.0F + ratio * ratio);
-                    return direction.scale(Math.min(length * squareDistance, 1.0F));
-                }
             }
+            NoSlowConfigHolder.BedInput scaled = input.scale(0.98F).scale(multiplier).scale(sneakMultiplier);
+            float length = scaled.length();
+            if (length <= 0.0F) {
+                return scaled;
+            }
+            NoSlowConfigHolder.BedInput direction = scaled.scale(1.0F / length);
+            float x = Math.abs(direction.x);
+            float z = Math.abs(direction.z);
+            float ratio = z > x ? x / z : z / x;
+            float squareDistance = (float)Math.sqrt(1.0F + ratio * ratio);
+            return direction.scale(Math.min(length * squareDistance, 1.0F));
         }
 
         static NoSlowConfigHolder.BedMotion move(NoSlowConfigHolder.BedInput input, float speed, float sin, float cos, double vx, double vz) {
@@ -853,17 +850,16 @@ public class NoSlowConfigHolder {
             double lengthSquared = x * x + z * z;
             if (lengthSquared < 1.0E-7) {
                 return new NoSlowConfigHolder.BedMotion(vx, vz);
-            } else {
-                if (lengthSquared > 1.0) {
-                    double length = Math.sqrt(lengthSquared);
-                    x /= length;
-                    z /= length;
-                }
-
-                x *= speed;
-                z *= speed;
-                return new NoSlowConfigHolder.BedMotion(vx + x * cos - z * sin, vz + z * cos + x * sin);
             }
+            if (lengthSquared > 1.0) {
+                double length = Math.sqrt(lengthSquared);
+                x /= length;
+                z /= length;
+            }
+
+            x *= speed;
+            z *= speed;
+            return new NoSlowConfigHolder.BedMotion(vx + x * cos - z * sin, vz + z * cos + x * sin);
         }
 
         static NoSlowConfigHolder.BedPair pair(
@@ -896,9 +892,8 @@ public class NoSlowConfigHolder {
                 return withinBudget(residual) && !(fastMove.x * fastMove.x + fastMove.z * fastMove.z > 0.1)
                     ? new NoSlowConfigHolder.BedPair(slow, fast, slowMove, fastMove, residual)
                     : null;
-            } else {
-                return null;
             }
+            return null;
         }
 
         static boolean withinBudget(double squared) {
@@ -991,15 +986,16 @@ public class NoSlowConfigHolder {
         int decide(boolean eligible) {
             if (this.using && this.recovery) {
                 return -1;
-            } else if (this.using && this.enabled && this.qualifying && this.config.prerequisites() && eligible && this.ready(true)) {
+            }
+            if (this.using && this.enabled && this.qualifying && this.config.prerequisites() && eligible && this.ready(true)) {
                 this.applied = true;
                 return 1;
-            } else if (this.applied) {
+            }
+            if (this.applied) {
                 this.recovery = true;
                 return this.using ? -1 : 0;
-            } else {
-                return 0;
             }
+            return 0;
         }
 
         void report(boolean matched, boolean slowed, boolean terrain, boolean ordinary) {

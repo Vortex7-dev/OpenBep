@@ -72,9 +72,8 @@ public final class VanillaCrystalAttack {
             }
 
             return false;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public static boolean attack(Entity target) {
@@ -139,12 +138,10 @@ public final class VanillaCrystalAttack {
                 }
 
                 return attacked;
-            } else {
-                return false;
             }
-        } else {
             return false;
         }
+        return false;
     }
 
     private static boolean permitted(ItemStack stack, Entity target) {

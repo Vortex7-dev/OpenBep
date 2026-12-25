@@ -41,18 +41,17 @@ public final class InventoryAutomation {
     public boolean sendExact(Packet<?> packet) {
         if (MeteorClient.mc.getNetworkHandler() == null) {
             return false;
-        } else {
-            this.probe = packet;
-            this.probeSent = false;
-
-            try {
-                MeteorClient.mc.getNetworkHandler().sendPacket(packet);
-            } finally {
-                this.probe = null;
-            }
-
-            return this.probeSent;
         }
+        this.probe = packet;
+        this.probeSent = false;
+
+        try {
+            MeteorClient.mc.getNetworkHandler().sendPacket(packet);
+        } finally {
+            this.probe = null;
+        }
+
+        return this.probeSent;
     }
 
     public boolean clean() {

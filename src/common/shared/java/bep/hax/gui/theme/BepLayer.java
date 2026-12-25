@@ -9,13 +9,12 @@ public final class BepLayer {
     public static boolean begin(GuiRenderer renderer, BepGuiTheme theme, double x, double y, double w, double h, double alpha) {
         if (alpha >= 1.0) {
             return false;
-        } else {
-            Session session = theme.session;
-            renderer.scissorStart(x, y, w, h);
-            session.pushLayer(Math.max(alpha, 0.0));
-            applyAlpha(renderer, theme);
-            return true;
         }
+        Session session = theme.session;
+        renderer.scissorStart(x, y, w, h);
+        session.pushLayer(Math.max(alpha, 0.0));
+        applyAlpha(renderer, theme);
+        return true;
     }
 
     public static void end(GuiRenderer renderer, BepGuiTheme theme) {

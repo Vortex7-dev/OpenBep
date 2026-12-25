@@ -37,7 +37,8 @@ public final class BounceEnvironment {
         if (player != null && level != null) {
             if (player.level() != level) {
                 return unsupported("player world changed");
-            } else if (!player.isAlive()
+            }
+            if (!player.isAlive()
                 || player.noPhysics
                 || player.isSleeping()
                 || player.isPassenger()
@@ -45,84 +46,85 @@ public final class BounceEnvironment {
                 || player.isSpectator()
                 || player.isAutoSpinAttack()) {
                 return unsupported("movement state");
-            } else if (player.isInWater() || player.isInLava() || player.onClimbable()) {
+            }
+            if (player.isInWater() || player.isInLava() || player.onClimbable()) {
                 return unsupported("fluid or climbing");
-            } else if (player.isShiftKeyDown() || player.isUsingItem() || player.isFreezing()) {
+            }
+            if (player.isShiftKeyDown() || player.isUsingItem() || player.isFreezing()) {
                 return unsupported("slowed movement");
-            } else if (!player.hasEffect(MobEffects.LEVITATION) && !player.hasEffect(MobEffects.BLINDNESS)) {
+            }
+            if (!player.hasEffect(MobEffects.LEVITATION) && !player.hasEffect(MobEffects.BLINDNESS)) {
                 if (player.isNoGravity() || player.getAttributeValue(Attributes.GRAVITY) <= 0.0) {
                     return unsupported("no falling gravity");
-                } else if (player.shouldDiscardFriction()) {
+                }
+                if (player.shouldDiscardFriction()) {
                     return unsupported("restitution or drag");
-                } else {
-                    EntityDimensions glide = player.getDimensions(Pose.FALL_FLYING);
-                    EntityDimensions standing = player.getDimensions(Pose.STANDING);
-                    EntityDimensions crouching = player.getDimensions(Pose.CROUCHING);
-                    if (!(glide.width() > 8.0F) && !(standing.height() > 16.0F)) {
-                        BlockPos footing = player.getBlockPosBelowThatAffectsMyMovement();
-                        if (!chunksLoaded(level, player.getBoundingBox().inflate(1.0))
-                            || !level.getChunkSource()
-                                .hasChunk(SectionPos.blockToSectionCoord(footing.getX()), SectionPos.blockToSectionCoord(footing.getZ()))) {
-                            return unsupported("unloaded terrain");
-                        } else if (level.getBlockStates(player.getBoundingBox()).anyMatch(BounceEnvironment::specialBlock)) {
-                            return unsupported("special collision block");
-                        } else {
-                            BounceEnvironment.Surface surface = previousSurface;
-                            if (player.onGround()) {
-                                BlockState here = level.getBlockState(player.blockPosition());
-                                BlockState below = level.getBlockState(player.getBlockPosBelowThatAffectsMyMovement());
-                                BlockState on = player.getBlockStateOn();
-                                if (specialBlock(here)
-                                    || specialBlock(below)
-                                    || specialBlock(on)
-                                    || here.getBlock().getSpeedFactor() != 1.0F
-                                    || below.getBlock().getSpeedFactor() != 1.0F) {
-                                    return unsupported("special landing surface");
-                                }
-
-                                float jumpFactor = here.getBlock().getJumpFactor();
-                                if (jumpFactor == 1.0F) {
-                                    jumpFactor = below.getBlock().getJumpFactor();
-                                }
-
-                                surface = new BounceEnvironment.Surface(below.getBlock().getFriction(), jumpFactor);
-                            }
-
-                            if (surface == null) {
-                                return unsupported("land to calibrate");
-                            } else {
-                                float jumpPower = (float)player.getAttributeValue(Attributes.JUMP_STRENGTH) * 1.0F * surface.jumpFactor() + player.getJumpBoostPower();
-
-                                try {
-                                    BounceSolver.Physics physics = new BounceSolver.Physics(
-                                        player.getAttributeValue(Attributes.GRAVITY),
-                                        jumpPower,
-                                        (float)player.getAttributeValue(Attributes.MOVEMENT_SPEED),
-                                        surface.friction(),
-                                        1.0F,
-                                        1.0F,
-                                        player.hasEffect(MobEffects.SLOW_FALLING),
-                                        player.isSprinting(),
-                                        glide.width(),
-                                        standing.height(),
-                                        crouching.height(),
-                                        glide.height()
-                                    );
-                                    if (jumpPower <= 1.0E-5F) {
-                                        return unsupported("jump disabled");
-                                    } else {
-                                        return !Double.isFinite(requiredHeadroomHorizon(physics))
-                                            ? unsupported("hop outside planner range")
-                                            : new BounceEnvironment.Snapshot(physics, surface, null);
-                                    }
-                                } catch (IllegalArgumentException ignored) {
-                                    return unsupported("invalid physics");
-                                }
-                            }
-                        }
-                    } else {
-                        return unsupported("dimensions outside planner range");
+                }
+                EntityDimensions glide = player.getDimensions(Pose.FALL_FLYING);
+                EntityDimensions standing = player.getDimensions(Pose.STANDING);
+                EntityDimensions crouching = player.getDimensions(Pose.CROUCHING);
+                if (!(glide.width() > 8.0F) && !(standing.height() > 16.0F)) {
+                    BlockPos footing = player.getBlockPosBelowThatAffectsMyMovement();
+                    if (!chunksLoaded(level, player.getBoundingBox().inflate(1.0))
+                        || !level.getChunkSource()
+                            .hasChunk(SectionPos.blockToSectionCoord(footing.getX()), SectionPos.blockToSectionCoord(footing.getZ()))) {
+                        return unsupported("unloaded terrain");
                     }
+                    if (level.getBlockStates(player.getBoundingBox()).anyMatch(BounceEnvironment::specialBlock)) {
+                        return unsupported("special collision block");
+                    }
+                    BounceEnvironment.Surface surface = previousSurface;
+                    if (player.onGround()) {
+                        BlockState here = level.getBlockState(player.blockPosition());
+                        BlockState below = level.getBlockState(player.getBlockPosBelowThatAffectsMyMovement());
+                        BlockState on = player.getBlockStateOn();
+                        if (specialBlock(here)
+                            || specialBlock(below)
+                            || specialBlock(on)
+                            || here.getBlock().getSpeedFactor() != 1.0F
+                            || below.getBlock().getSpeedFactor() != 1.0F) {
+                            return unsupported("special landing surface");
+                        }
+
+                        float jumpFactor = here.getBlock().getJumpFactor();
+                        if (jumpFactor == 1.0F) {
+                            jumpFactor = below.getBlock().getJumpFactor();
+                        }
+
+                        surface = new BounceEnvironment.Surface(below.getBlock().getFriction(), jumpFactor);
+                    }
+
+                    if (surface == null) {
+                        return unsupported("land to calibrate");
+                    }
+                    float jumpPower = (float)player.getAttributeValue(Attributes.JUMP_STRENGTH) * 1.0F * surface.jumpFactor() + player.getJumpBoostPower();
+
+                    try {
+                        BounceSolver.Physics physics = new BounceSolver.Physics(
+                            player.getAttributeValue(Attributes.GRAVITY),
+                            jumpPower,
+                            (float)player.getAttributeValue(Attributes.MOVEMENT_SPEED),
+                            surface.friction(),
+                            1.0F,
+                            1.0F,
+                            player.hasEffect(MobEffects.SLOW_FALLING),
+                            player.isSprinting(),
+                            glide.width(),
+                            standing.height(),
+                            crouching.height(),
+                            glide.height()
+                        );
+                        if (jumpPower <= 1.0E-5F) {
+                            return unsupported("jump disabled");
+                        }
+                        return !Double.isFinite(requiredHeadroomHorizon(physics))
+                            ? unsupported("hop outside planner range")
+                            : new BounceEnvironment.Snapshot(physics, surface, null);
+                    } catch (IllegalArgumentException ignored) {
+                        return unsupported("invalid physics");
+                    }
+                } else {
+                    return unsupported("dimensions outside planner range");
                 }
             } else {
                 return unsupported("effect");
@@ -135,12 +137,11 @@ public final class BounceEnvironment {
     public static double requiredHeadroomHorizon(BounceSolver.Physics p) {
         if (!(p.gravity() > 0.0)) {
             return Double.NaN;
-        } else {
-            double jump = p.jumpPower();
-            double bound = jump * jump / (2.0 * (p.gravity() / 4.0)) + jump + p.glideHeight() + Math.max(0.0, (double)(p.standingHeight() - p.glideHeight()));
-            bound = Math.max(2.0, bound);
-            return Double.isFinite(bound) && bound <= 64.0 ? bound : Double.NaN;
         }
+        double jump = p.jumpPower();
+        double bound = jump * jump / (2.0 * (p.gravity() / 4.0)) + jump + p.glideHeight() + Math.max(0.0, (double)(p.standingHeight() - p.glideHeight()));
+        bound = Math.max(2.0, bound);
+        return Double.isFinite(bound) && bound <= 64.0 ? bound : Double.NaN;
     }
 
     private static boolean specialBlock(BlockState state) {

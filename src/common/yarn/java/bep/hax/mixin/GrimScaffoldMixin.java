@@ -52,9 +52,8 @@ public class GrimScaffoldMixin {
     private boolean bephax$safeWalking() {
         if ((Object)this != MinecraftClient.getInstance().player) {
             return false;
-        } else {
-            GrimScaffold scaffold = (GrimScaffold)Modules.get().get(GrimScaffold.class);
-            return scaffold != null && scaffold.isSafeWalking();
         }
+        GrimScaffold scaffold = (GrimScaffold)Modules.get().get(GrimScaffold.class);
+        return scaffold != null && scaffold.isSafeWalking();
     }
 }

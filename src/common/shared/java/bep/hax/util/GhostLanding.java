@@ -16,18 +16,17 @@ public final class GhostLanding {
     public static GhostLanding.Phase phase(double height, double vy) {
         if (height < -1.0E-4) {
             return GhostLanding.Phase.FREE;
-        } else {
-            double d1 = maxFall(vy);
-            double d2 = maxFall(d1);
-            double d3 = maxFall(d2);
-            if (height + d1 <= 0.001) {
-                return GhostLanding.Phase.NOW;
-            } else if (height + d1 + d2 <= 0.001) {
-                return GhostLanding.Phase.AHEAD;
-            } else {
-                return height + d1 + d2 + d3 <= 0.001 ? GhostLanding.Phase.AIM : GhostLanding.Phase.FREE;
-            }
         }
+        double d1 = maxFall(vy);
+        double d2 = maxFall(d1);
+        double d3 = maxFall(d2);
+        if (height + d1 <= 0.001) {
+            return GhostLanding.Phase.NOW;
+        }
+        if (height + d1 + d2 <= 0.001) {
+            return GhostLanding.Phase.AHEAD;
+        }
+        return height + d1 + d2 + d3 <= 0.001 ? GhostLanding.Phase.AIM : GhostLanding.Phase.FREE;
     }
 
     public static enum Phase {

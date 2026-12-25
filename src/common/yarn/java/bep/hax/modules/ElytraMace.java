@@ -254,7 +254,7 @@ public class ElytraMace extends Module {
                                     "Turns RocketBoost on for the escape and the turn back, so their rockets climb and turn far faster. Any RocketBoost is held off from the approach to the hit: the dive is planned on vanilla glide physics."
                                 ))
                             .defaultValue(false))
-                        .visible(() -> (Integer)this.rockets.get() > 0))
+                        .visible(() -> this.rockets.get() > 0))
                     .onChanged(val -> {
                         if (!val) {
                             this.unlinkBoost();
@@ -626,7 +626,7 @@ public class ElytraMace extends Module {
     }
 
     private void addMarker(LivingEntity picked) {
-        if (!(Boolean)this.render.get() || picked == null) {
+        if (!this.render.get() || picked == null) {
             return;
         }
 
@@ -697,33 +697,33 @@ public class ElytraMace extends Module {
     private boolean ready() {
         if (!BepSettings.swapEnabled()) {
             return this.problem("ElytraMace needs the BepHax auto-swap on: the mace goes on the server's hand for the hit while the hand keeps what it shows.");
-        } else if (this.hotbarSlot(Items.MACE) < 0 && !this.maceReachable()) {
+        }
+        if (this.hotbarSlot(Items.MACE) < 0 && !this.maceReachable()) {
             return this.problem(
                 BepSettings.deepSwap()
                     ? "ElytraMace: no mace in the inventory."
                     : "ElytraMace: put a mace in the hotbar, or set the BepHax auto-swap to silent-alt so it is fetched from the inventory."
             );
-        } else if (this.fallReset()) {
+        }
+        if (this.fallReset()) {
             return this.problem("ElytraMace: slow falling or levitation zeroes the server's fall every tick - no smash until it wears off.");
-        } else {
-            String owner = this.otherFlightOwner();
-            if (owner != null) {
-                return this.problem("ElytraMace: %s - turn it off to dive. ControlFly and RocketBoost are fine, with or without their chest swap.", owner);
-            } else {
-                if (ChestSwapGlide.engaged() == null && this.pairSlotNow() < 0) {
-                    if (!ChestPieces.isChestArmor(this.mc.player.getMainHandStack()) && this.plateInventorySlot() < 0) {
-                        return this.problem("ElytraMace: no chestplate to put on for the drop - carry one.");
-                    }
+        }
+        String owner = this.otherFlightOwner();
+        if (owner != null) {
+            return this.problem("ElytraMace: %s - turn it off to dive. ControlFly and RocketBoost are fine, with or without their chest swap.", owner);
+        }
+        if (ChestSwapGlide.engaged() == null && this.pairSlotNow() < 0) {
+            if (!ChestPieces.isChestArmor(this.mc.player.getMainHandStack()) && this.plateInventorySlot() < 0) {
+                return this.problem("ElytraMace: no chestplate to put on for the drop - carry one.");
+            }
 
-                    if (HotbarFetch.room() < 0) {
-                        return this.problem("ElytraMace: no free hotbar slot for the chestplate - free one, or set the inventory swap slot in the BepHax tab.");
-                    }
-                }
-
-                this.lastProblem = null;
-                return true;
+            if (HotbarFetch.room() < 0) {
+                return this.problem("ElytraMace: no free hotbar slot for the chestplate - free one, or set the inventory swap slot in the BepHax tab.");
             }
         }
+
+        this.lastProblem = null;
+        return true;
     }
 
     private boolean problem(String message, Object... args) {
@@ -740,15 +740,13 @@ public class ElytraMace extends Module {
         ChestSwapGlide engaged = ChestSwapGlide.engaged();
         if (engaged != null && !(engaged.owner() instanceof ControlFly) && !(engaged.owner() instanceof RocketBoost)) {
             return Lang.f("%s's chest swap is running", engaged.owner().title);
-        } else {
-            ElytraBounce bounce = (ElytraBounce)Modules.get().get(ElytraBounce.class);
-            if (bounce == null || !bounce.isActive() || !bounce.shouldAutoJump() && !bounce.enabled()) {
-                Pitch40 pitch40 = (Pitch40)Modules.get().get(Pitch40.class);
-                return pitch40 != null && pitch40.holdsCorridor() ? Lang.tr("Pitch40 is holding its corridor") : null;
-            } else {
-                return Lang.tr("ElytraBounce is on");
-            }
         }
+        ElytraBounce bounce = (ElytraBounce)Modules.get().get(ElytraBounce.class);
+        if (bounce == null || !bounce.isActive() || !bounce.shouldAutoJump() && !bounce.enabled()) {
+            Pitch40 pitch40 = (Pitch40)Modules.get().get(Pitch40.class);
+            return pitch40 != null && pitch40.holdsCorridor() ? Lang.tr("Pitch40 is holding its corridor") : null;
+        }
+        return Lang.tr("ElytraBounce is on");
     }
 
     private static boolean controlFlyActive() {
@@ -763,12 +761,12 @@ public class ElytraMace extends Module {
 
         Vec3d eye = this.mc.player.getEyePos();
         Vec3d camera = RotationUtils.getRotationVector(this.mc.player.getPitch(), this.mc.player.getYaw());
-        double cosCone = Math.cos(Math.toRadians((Double)this.lookCone.get()));
-        double rangeSq = (Double)this.range.get() * (Double)this.range.get();
+        double cosCone = Math.cos(Math.toRadians(this.lookCone.get()));
+        double rangeSq = this.range.get() * this.range.get();
         LivingEntity best = null;
         double bestMetric = Double.MAX_VALUE;
 
-        boolean overhead = (Boolean)this.overheadDive.get() && this.hasOverheadCollision();
+        boolean overhead = this.overheadDive.get() && this.hasOverheadCollision();
 
         for (Entity entity : this.mc.world.getEntities()) {
             if (!(entity instanceof LivingEntity living)
@@ -779,11 +777,11 @@ public class ElytraMace extends Module {
                 || entity instanceof PlayerEntity player
                     && (
                         player.isCreative()
-                            || (Boolean)this.ignoreFriends.get() && Friends.get().isFriend(player)
-                            || (Boolean)this.enemiesOnly.get() && !EnemyManager.get().isEnemy(player)
-                            || (Boolean)this.ignoreNakeds.get() && !ElytraMace.hasArmor(player)
+                            || this.ignoreFriends.get() && Friends.get().isFriend(player)
+                            || this.enemiesOnly.get() && !EnemyManager.get().isEnemy(player)
+                            || this.ignoreNakeds.get() && !ElytraMace.hasArmor(player)
                     )
-                || !overhead && this.mc.player.getY() - entity.getY() < (Double)this.minDrop.get()) {
+                || !overhead && this.mc.player.getY() - entity.getY() < this.minDrop.get()) {
                 continue;
             }
 
@@ -798,12 +796,12 @@ public class ElytraMace extends Module {
                 continue;
             }
 
-            if ((Boolean)this.approachPath.get() && !this.hasApproachPath(entity)) {
+            if (this.approachPath.get() && !this.hasApproachPath(entity)) {
                 continue;
             }
 
             double metric = this.targetMetric(living, to, camera, distance);
-            if ((Boolean)this.preferEnemies.get() && entity instanceof PlayerEntity player && EnemyManager.get().isEnemy(player)) {
+            if (this.preferEnemies.get() && entity instanceof PlayerEntity player && EnemyManager.get().isEnemy(player)) {
                 metric -= 1.0E9;
             }
 
@@ -936,7 +934,7 @@ public class ElytraMace extends Module {
 
     private int diveRocketTicks() {
         int ticks = this.rocketTicks(this.mc.player);
-        if (!(Boolean)this.rocketSpeedGate.get()) {
+        if (!this.rocketSpeedGate.get()) {
             return ticks;
         }
 
@@ -956,7 +954,7 @@ public class ElytraMace extends Module {
         }
 
         this.tickDeploySequence(gliding);
-        if ((Boolean)this.autoElytra.get()
+        if (this.autoElytra.get()
             && !gliding
             && !this.mc.player.isGliding()
             && !this.mc.player.isOnGround()
@@ -1113,7 +1111,7 @@ public class ElytraMace extends Module {
                 int gap = this.strikeGapTicks();
                 DivePlanner.Plan steering = DivePlanner.plan(this.input(course, ground, Integer.MAX_VALUE, Integer.MAX_VALUE, gap));
                 DivePlanner.Plan now = DivePlanner.plan(this.input(course, ground, this.clearTicks(), gap, gap));
-                if ((Boolean)this.steer.get() || controlFlyActive()) {
+                if (this.steer.get() || controlFlyActive()) {
                     this.look(steering.yaw(), steering.pitch());
                 }
 
@@ -1145,7 +1143,7 @@ public class ElytraMace extends Module {
                             this.noGoTicks++;
                             this.lastWithheld = Lang.f("the pass is %.2f inside the reach, %.2f needed for what the target can still do", depth, needed);
                         } else {
-                            if ((Boolean)this.steer.get() || controlFlyActive()) {
+                            if (this.steer.get() || controlFlyActive()) {
                                 this.look(now.yaw(), now.pitch());
                             }
 
@@ -1200,7 +1198,7 @@ public class ElytraMace extends Module {
             this.fall.distance(),
             serverDownTick,
             strikeFrom,
-            (Double)this.minFall.get()
+            this.minFall.get()
         );
     }
 
@@ -1225,11 +1223,11 @@ public class ElytraMace extends Module {
     private static TargetTrack.Motion motion(LivingEntity entity) {
         if (entity.hasVehicle() || entity.isTouchingWater() || entity.isInLava()) {
             return TargetTrack.Motion.OTHER;
-        } else if (entity.isGliding()) {
-            return TargetTrack.Motion.GLIDE;
-        } else {
-            return entity.isOnGround() ? TargetTrack.Motion.GROUND : TargetTrack.Motion.AIR;
         }
+        if (entity.isGliding()) {
+            return TargetTrack.Motion.GLIDE;
+        }
+        return entity.isOnGround() ? TargetTrack.Motion.GROUND : TargetTrack.Motion.AIR;
     }
 
     private DivePlanner.Box[] predictTarget(Box box, double ground) {
@@ -1242,19 +1240,18 @@ public class ElytraMace extends Module {
     private double targetGround(Box box) {
         if (this.target.isOnGround()) {
             return box.minY;
-        } else {
-            double top = Double.NEGATIVE_INFINITY;
+        }
+        double top = Double.NEGATIVE_INFINITY;
 
-            for (VoxelShape shape : this.mc.world.getBlockCollisions(this.target, box.stretch(0.0, -48.0, 0.0))) {
-                for (Box part : shape.getBoundingBoxes()) {
-                    if (part.maxY <= box.minY + 1.0E-7) {
-                        top = Math.max(top, part.maxY);
-                    }
+        for (VoxelShape shape : this.mc.world.getBlockCollisions(this.target, box.stretch(0.0, -48.0, 0.0))) {
+            for (Box part : shape.getBoundingBoxes()) {
+                if (part.maxY <= box.minY + 1.0E-7) {
+                    top = Math.max(top, part.maxY);
                 }
             }
-
-            return top;
         }
+
+        return top;
     }
 
     private static DivePlanner.Box toBox(Box box) {
@@ -1293,10 +1290,9 @@ public class ElytraMace extends Module {
         Vec3d v = this.mc.player.getVelocity();
         if (v.y >= 0.0) {
             return false;
-        } else {
-            double probe = Math.min(-v.y * 6.0 + 2.0, Math.max(0.0, this.mc.player.getY() - box.maxY));
-            return probe > 0.5 && !this.mc.world.isSpaceEmpty(this.mc.player, this.mc.player.getBoundingBox().stretch(0.0, -probe, 0.0));
         }
+        double probe = Math.min(-v.y * 6.0 + 2.0, Math.max(0.0, this.mc.player.getY() - box.maxY));
+        return probe > 0.5 && !this.mc.world.isSpaceEmpty(this.mc.player, this.mc.player.getBoundingBox().stretch(0.0, -probe, 0.0));
     }
 
     private boolean release(boolean plateReady) {
@@ -1304,26 +1300,27 @@ public class ElytraMace extends Module {
             ItemStack chest = this.mc.player.getEquippedStack(EquipmentSlot.CHEST);
             if (!ChestPieces.isGlider(chest)) {
                 return false;
-            } else if (ChestSwapReconciler.binding(chest)) {
+            }
+            if (ChestSwapReconciler.binding(chest)) {
                 this.abort("the worn elytra has Curse of Binding");
                 return false;
-            } else if (ChestSwapReconciler.binding(this.mc.player.getInventory().getStack(this.pairSlot))) {
+            }
+            if (ChestSwapReconciler.binding(this.mc.player.getInventory().getStack(this.pairSlot))) {
                 this.abort("the chestplate has Curse of Binding and would never come off");
                 return false;
-            } else if (!this.clickChestSwap(this.pairSlot)) {
-                return false;
-            } else {
-                this.dropped = true;
-                this.clearSeen = false;
-                this.clickTick = this.tick;
-                this.clickNanos = System.nanoTime();
-                this.unreachableTicks = 0;
-                this.enter(ElytraMace.Phase.DROP);
-                return true;
             }
-        } else {
-            return false;
+            if (!this.clickChestSwap(this.pairSlot)) {
+                return false;
+            }
+            this.dropped = true;
+            this.clearSeen = false;
+            this.clickTick = this.tick;
+            this.clickNanos = System.nanoTime();
+            this.unreachableTicks = 0;
+            this.enter(ElytraMace.Phase.DROP);
+            return true;
         }
+        return false;
     }
 
     private void drop() {
@@ -1352,7 +1349,7 @@ public class ElytraMace extends Module {
                     float[] aim = nextTickHits ? DivePlanner.preAim(in, plan.yaw(), plan.pitch()) : null;
                     if (aim != null) {
                         this.look(aim[0], aim[1]);
-                    } else if (!this.clearSeen && ((Boolean)this.steer.get() || controlFlyActive())) {
+                    } else if (!this.clearSeen && (this.steer.get() || controlFlyActive())) {
                         this.look(plan.yaw(), plan.pitch());
                     }
 
@@ -1371,9 +1368,11 @@ public class ElytraMace extends Module {
         double reach = this.mc.player.getEntityInteractionRange() - 0.02 - Math.min(lag, 0.1);
         if (GrimUtils.closestEyeDistanceSqTo(this.mc.player, box) > reach * reach) {
             return false;
-        } else if (lag > 0.1) {
+        }
+        if (lag > 0.1) {
             return this.withheld(Lang.f("Grim's copy of the target may still be %.2f off after the chest swap's held pongs", lag));
-        } else if (!this.serverFlagDown()) {
+        }
+        if (!this.serverFlagDown()) {
             return this.withheld(
                 Lang.f(
                     "%.0f ms since the chestplate click, %.0f needed for the server's flag to be down (its recent tick spacing)",
@@ -1381,76 +1380,76 @@ public class ElytraMace extends Module {
                     this.strikeGapMs()
                 )
             );
-        } else {
-            double serverFall = this.fall.distance();
-            if (serverFall < (Double)this.minFall.get()) {
-                return this.withheld(Lang.f("%.1f blocks of fall on the server, %.1f wanted", serverFall, this.minFall.get()));
-            } else if (maceSlot < 0) {
-                return this.withheld("the mace is not in the hotbar yet");
-            } else if (this.mc.player.isUsingItem() || this.mc.player.isRiding()) {
-                return this.withheld("hands busy");
-            } else if (this.mc.interactionManager != null && this.mc.getNetworkHandler() != null) {
-                SwapManager swaps = SwapManager.getInstance();
-                if (swaps.isAttackBlockedTick()) {
-                    return this.withheld("a use, place or dig is already in this tick's window: Grim's PacketOrderI would cancel the hit");
-                } else if (!swaps.isActionConflictTick()
-                    && !swaps.isForeignSession(this, 21)
-                    && !DeepSwapManager.getInstance().isReservedByOther(this, maceSlot)) {
-                    DivePlanner.Box judged = toBox(box).shrink(Math.min(lag, 0.1));
-                    Vec3d feet = BepCompat.pos(this.mc.player);
-                    double[] eyes = GrimUtils.getPossibleEyeHeights(this.mc.player);
-                    RotationUtils rotations = RotationUtils.getInstance();
-                    boolean lastLookOn = DivePlanner.rayHits(
-                        judged, feet.x, feet.y, feet.z, rotations.getServerYaw(), rotations.getServerPitch(), reach, eyes
-                    );
-                    if (!lastLookOn && windowContinues) {
-                        return this.withheld("the last look sent was off the target - aimed for the next tick");
-                    } else if (!this.aimAtClosest(judged, reach)) {
-                        return this.withheld("the look cannot be put on the target this tick");
-                    } else {
-                        double attack = this.mc.player.getAttributeValue(EntityAttributes.ATTACK_DAMAGE);
-                        double speed = this.mc.player.getAttributeValue(EntityAttributes.ATTACK_SPEED);
-                        int charge = AttackCooldownTracker.getInstance().serverCharge();
-                        double strength = Math.clamp((charge + 0.5) / (20.0 / Math.max(speed, 0.05)), 0.0, 1.0);
-                        boolean crit = strength > 0.9 && !InventoryManager.getInstance().isServerSprinting();
-                        if (swaps.hold(this, maceSlot, 22, true, 2) && swaps.getServerSlot() == maceSlot) {
-                            String name = this.target.getName().getString();
-                            this.mc.interactionManager.attackEntity(this.mc.player, this.target);
-                            this.mc.player.swingHand(Hand.MAIN_HAND);
-                            swaps.releaseNow(this);
-                            double damage = (attack * (0.2 + 0.8 * strength * strength) + MaceSmash.bonusDamage(serverFall)) * (crit ? 1.5 : 1.0);
-                            this.info(
-                                "Smash on (highlight)%s(default): %.1f blocks of fall, ~%.0f damage before armour%s.",
-                                name,
-                                serverFall,
-                                damage,
-                                Lang.tr(crit ? ", crit" : (strength <= 0.9 ? " (no crit: the held item's charge was short)" : " (no crit: sprinting)"))
-                            );
-                            if (BepSettings.debug()) {
-                                this.info(
-                                    "Hit %d ticks (%.0f ms) after the click, %s, last look %s.",
-                                    this.tick - this.clickTick,
-                                    this.millisSinceClick(),
-                                    this.clearSeen ? "falling" : "still gliding",
-                                    lastLookOn ? "on the target" : "off it (last tick of the pass)"
-                                );
-                            }
-
-                            this.chainHits++;
-                            this.chainMisses = 0;
-                            this.enterEscape();
-                            return true;
-                        } else {
-                            return this.withheld("the mace could not go on the server's hand");
-                        }
-                    }
-                } else {
-                    return this.withheld("the mace cannot go on the server's hand this tick");
-                }
-            } else {
-                return false;
-            }
         }
+        double serverFall = this.fall.distance();
+        if (serverFall < this.minFall.get()) {
+            return this.withheld(Lang.f("%.1f blocks of fall on the server, %.1f wanted", serverFall, this.minFall.get()));
+        }
+        if (maceSlot < 0) {
+            return this.withheld("the mace is not in the hotbar yet");
+        }
+        if (this.mc.player.isUsingItem() || this.mc.player.isRiding()) {
+            return this.withheld("hands busy");
+        }
+        if (this.mc.interactionManager != null && this.mc.getNetworkHandler() != null) {
+            SwapManager swaps = SwapManager.getInstance();
+            if (swaps.isAttackBlockedTick()) {
+                return this.withheld("a use, place or dig is already in this tick's window: Grim's PacketOrderI would cancel the hit");
+            }
+            if (!swaps.isActionConflictTick()
+                && !swaps.isForeignSession(this, 21)
+                && !DeepSwapManager.getInstance().isReservedByOther(this, maceSlot)) {
+                DivePlanner.Box judged = toBox(box).shrink(Math.min(lag, 0.1));
+                Vec3d feet = BepCompat.pos(this.mc.player);
+                double[] eyes = GrimUtils.getPossibleEyeHeights(this.mc.player);
+                RotationUtils rotations = RotationUtils.getInstance();
+                boolean lastLookOn = DivePlanner.rayHits(
+                    judged, feet.x, feet.y, feet.z, rotations.getServerYaw(), rotations.getServerPitch(), reach, eyes
+                );
+                if (!lastLookOn && windowContinues) {
+                    return this.withheld("the last look sent was off the target - aimed for the next tick");
+                }
+                if (!this.aimAtClosest(judged, reach)) {
+                    return this.withheld("the look cannot be put on the target this tick");
+                }
+                double attack = this.mc.player.getAttributeValue(EntityAttributes.ATTACK_DAMAGE);
+                double speed = this.mc.player.getAttributeValue(EntityAttributes.ATTACK_SPEED);
+                int charge = AttackCooldownTracker.getInstance().serverCharge();
+                double strength = Math.clamp((charge + 0.5) / (20.0 / Math.max(speed, 0.05)), 0.0, 1.0);
+                boolean crit = strength > 0.9 && !InventoryManager.getInstance().isServerSprinting();
+                if (swaps.hold(this, maceSlot, 22, true, 2) && swaps.getServerSlot() == maceSlot) {
+                    String name = this.target.getName().getString();
+                    this.mc.interactionManager.attackEntity(this.mc.player, this.target);
+                    this.mc.player.swingHand(Hand.MAIN_HAND);
+                    swaps.releaseNow(this);
+                    double damage = (attack * (0.2 + 0.8 * strength * strength) + MaceSmash.bonusDamage(serverFall)) * (crit ? 1.5 : 1.0);
+                    this.info(
+                        "Smash on (highlight)%s(default): %.1f blocks of fall, ~%.0f damage before armour%s.",
+                        name,
+                        serverFall,
+                        damage,
+                        Lang.tr(crit ? ", crit" : (strength <= 0.9 ? " (no crit: the held item's charge was short)" : " (no crit: sprinting)"))
+                    );
+                    if (BepSettings.debug()) {
+                        this.info(
+                            "Hit %d ticks (%.0f ms) after the click, %s, last look %s.",
+                            this.tick - this.clickTick,
+                            this.millisSinceClick(),
+                            this.clearSeen ? "falling" : "still gliding",
+                            lastLookOn ? "on the target" : "off it (last tick of the pass)"
+                        );
+                    }
+
+                    this.chainHits++;
+                    this.chainMisses = 0;
+                    this.enterEscape();
+                    return true;
+                }
+                return this.withheld("the mace could not go on the server's hand");
+            }
+            return this.withheld("the mace cannot go on the server's hand this tick");
+        }
+        return false;
     }
 
     private boolean aimAtClosest(DivePlanner.Box box, double reach) {
@@ -1459,12 +1458,11 @@ public class ElytraMace extends Module {
         double[] eyes = GrimUtils.getPossibleEyeHeights(this.mc.player);
         if (DivePlanner.rayHits(box, feet.x, feet.y, feet.z, rotations.getSentYaw(), rotations.getSentPitch(), reach, eyes)) {
             return true;
-        } else {
-            float[] rot = DivePlanner.aimInto(box, feet.x, feet.y, feet.z, eyes, reach);
-            return rot != null
-                && rotations.setRotationFullInstant(this, 22, rot[0], rot[1])
-                && DivePlanner.rayHits(box, feet.x, feet.y, feet.z, rotations.getSentYaw(), rotations.getSentPitch(), reach, eyes);
         }
+        float[] rot = DivePlanner.aimInto(box, feet.x, feet.y, feet.z, eyes, reach);
+        return rot != null
+            && rotations.setRotationFullInstant(this, 22, rot[0], rot[1])
+            && DivePlanner.rayHits(box, feet.x, feet.y, feet.z, rotations.getSentYaw(), rotations.getSentPitch(), reach, eyes);
     }
 
     private boolean withheld(String why) {
@@ -1481,11 +1479,10 @@ public class ElytraMace extends Module {
             && this.target.isAlive()
             && !this.target.isRemoved()
             && this.mc.world.getEntityById(this.target.getId()) == this.target) {
-            double limit = (Double)this.range.get() * 1.5;
+            double limit = this.range.get() * 1.5;
             return this.target.squaredDistanceTo(this.mc.player) <= limit * limit;
-        } else {
-            return false;
         }
+        return false;
     }
 
     private void abort(String why) {
@@ -1506,10 +1503,10 @@ public class ElytraMace extends Module {
     private void enterEscape() {
         this.strikeY = this.mc.player.getY();
         this.rocketsLit = 0;
-        this.lastRocketTick = this.tick - (Integer)this.rocketSpacing.get();
+        this.lastRocketTick = this.tick - this.rocketSpacing.get();
         this.startPressTick = -1;
         this.redeployed = false;
-        if ((Boolean)this.rocketBoost.get() && (Integer)this.rockets.get() > 0) {
+        if (this.rocketBoost.get() && this.rockets.get() > 0) {
             this.linkBoost();
         }
 
@@ -1550,7 +1547,7 @@ public class ElytraMace extends Module {
                     this.releaseJumpKey();
                 }
 
-                if (this.phaseTicks > (Integer)this.recoverTicks.get()) {
+                if (this.phaseTicks > this.recoverTicks.get()) {
                     this.finish("the escape ran out of time");
                 }
             } else {
@@ -1559,11 +1556,11 @@ public class ElytraMace extends Module {
                 }
 
                 this.releaseJumpKey();
-                RotationUtils.getInstance().setRotationFullInstant(this, 22, this.escapeYaw(), ((Double)this.recoverPitch.get()).floatValue());
+                RotationUtils.getInstance().setRotationFullInstant(this, 22, this.escapeYaw(), (this.recoverPitch.get()).floatValue());
                 this.escapeRocket(swapBusy);
-                if (this.mc.player.getY() >= this.strikeY + (Double)this.recoverHeight.get()) {
+                if (this.mc.player.getY() >= this.strikeY + this.recoverHeight.get()) {
                     this.endEscape("back up", swapBusy);
-                } else if (this.phaseTicks > (Integer)this.recoverTicks.get()) {
+                } else if (this.phaseTicks > this.recoverTicks.get()) {
                     this.endEscape("the escape ran out of time", swapBusy);
                 }
             }
@@ -1571,8 +1568,8 @@ public class ElytraMace extends Module {
     }
 
     private void escapeRocket(boolean swapBusy) {
-        if (this.rocketsLit < (Integer)this.rockets.get()
-            && this.tick - this.lastRocketTick >= (Integer)this.rocketSpacing.get()
+        if (this.rocketsLit < this.rockets.get()
+            && this.tick - this.lastRocketTick >= this.rocketSpacing.get()
             && !this.mc.player.isUsingItem()
             && this.serverGlides(swapBusy)) {
             int used = Utils.firework(this.mc, false);
@@ -1589,7 +1586,7 @@ public class ElytraMace extends Module {
 
     private void endEscape(String why, boolean swapBusy) {
         boolean live = this.targetValid();
-        if ((Boolean)this.repeat.get() && live && this.chainMisses < 2) {
+        if (this.repeat.get() && live && this.chainMisses < 2) {
             if (this.serverGlides(swapBusy)) {
                 if (BepSettings.debug()) {
                     this.info("Escape over: %s - turning back on %s.", why, this.target.getName().getString());
@@ -1601,12 +1598,12 @@ public class ElytraMace extends Module {
                 return;
             }
 
-            if (this.phaseTicks <= (Integer)this.recoverTicks.get()) {
+            if (this.phaseTicks <= this.recoverTicks.get()) {
                 return;
             }
         }
 
-        if ((Boolean)this.repeat.get() && live && this.chainMisses >= 2) {
+        if (this.repeat.get() && live && this.chainMisses >= 2) {
             this.info(
                 "Repeat on (highlight)%s(default) stopped: %d dives in a row without a hit.",
                 this.target.getName().getString(), this.chainMisses
@@ -1622,7 +1619,7 @@ public class ElytraMace extends Module {
             this.finish(this.mc.player.isOnGround() ? "landed" : "the glide ended");
         } else if (!this.targetValid()) {
             this.finish("the target is gone");
-        } else if (!(Boolean)this.repeat.get()) {
+        } else if (!this.repeat.get()) {
             this.finish("repeat turned off");
         } else if (this.phaseTicks > 200) {
             this.info("Repeat on (highlight)%s(default) stopped: no pass onto it in %d seconds.", this.target.getName().getString(), 10);
@@ -1640,8 +1637,8 @@ public class ElytraMace extends Module {
             this.targetPos = box.getCenter();
             double ground = this.targetGround(box);
             DivePlanner.Box[] course = this.predictTarget(box, ground);
-            boolean steered = (Boolean)this.steer.get() || controlFlyActive();
-            boolean high = this.mc.player.getY() - this.target.getY() >= (Double)this.minDrop.get();
+            boolean steered = this.steer.get() || controlFlyActive();
+            boolean high = this.mc.player.getY() - this.target.getY() >= this.minDrop.get();
             boolean reaches = false;
             if (high) {
                 DivePlanner.Plan plan = DivePlanner.plan(this.input(course, ground, Integer.MAX_VALUE, Integer.MAX_VALUE, this.strikeGapTicks()));
@@ -1673,7 +1670,7 @@ public class ElytraMace extends Module {
                 Vec3d here = BepCompat.pos(this.mc.player);
                 Vec3d to = new Vec3d(next.centerX() - here.x, 0.0, next.centerZ() - here.z);
                 float yaw = to.lengthSquared() < 1.0E-4 ? this.mc.player.getYaw() : RotationUtils.getRotationsTo(here, here.add(to))[0];
-                this.look(yaw, high && !this.blockedAhead() ? 0.0F : ((Double)this.recoverPitch.get()).floatValue());
+                this.look(yaw, high && !this.blockedAhead() ? 0.0F : (this.recoverPitch.get()).floatValue());
             }
 
             if (!reaches && this.rocketTicks(this.mc.player) <= 0) {
@@ -1695,11 +1692,10 @@ public class ElytraMace extends Module {
     private boolean serverGlides(boolean swapBusy) {
         if (swapBusy) {
             return false;
-        } else {
-            return this.dropped && !this.redeployed
-                ? !this.clearSeen && ChestSwapGlide.gliderWorn() && this.tick - this.clickTick > this.clearTicks() + 10
-                : true;
         }
+        return this.dropped && !this.redeployed
+            ? !this.clearSeen && ChestSwapGlide.gliderWorn() && this.tick - this.clickTick > this.clearTicks() + 10
+            : true;
     }
 
     private float escapeYaw() {
@@ -1810,21 +1806,19 @@ public class ElytraMace extends Module {
         if (slot >= 0) {
             this.pairSlot = slot;
             return true;
-        } else {
-            int selected = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
-            int from = ChestPieces.isChestArmor(this.mc.player.getInventory().getStack(selected)) ? selected : this.plateInventorySlot();
-            if (from < 0) {
-                return false;
-            } else {
-                if (HotbarFetch.room() < 0) {
-                    this.problem("ElytraMace: no free hotbar slot for the chestplate - free one, or set the inventory swap slot in the BepHax tab.");
-                } else {
-                    this.plateFetch.fetch(from);
-                }
-
-                return false;
-            }
         }
+        int selected = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
+        int from = ChestPieces.isChestArmor(this.mc.player.getInventory().getStack(selected)) ? selected : this.plateInventorySlot();
+        if (from < 0) {
+            return false;
+        }
+        if (HotbarFetch.room() < 0) {
+            this.problem("ElytraMace: no free hotbar slot for the chestplate - free one, or set the inventory swap slot in the BepHax tab.");
+        } else {
+            this.plateFetch.fetch(from);
+        }
+
+        return false;
     }
 
     private void plateFetched(int slot) {
@@ -1840,41 +1834,39 @@ public class ElytraMace extends Module {
         int selected = inventory.getSelectedSlot();
         if (this.pairSlot >= 0 && this.pairSlot != selected && ChestPieces.isChestArmor(inventory.getStack(this.pairSlot))) {
             return this.pairSlot;
-        } else if (ChestPieces.isChestArmor(this.mc.player.getOffHandStack())) {
-            return 40;
-        } else {
-            DeepSwapManager deep = DeepSwapManager.getInstance();
-            return ChestPieces.bestPiece(false, 0, 9, i -> i == selected || deep.isReservedByOther(null, i));
         }
+        if (ChestPieces.isChestArmor(this.mc.player.getOffHandStack())) {
+            return 40;
+        }
+        DeepSwapManager deep = DeepSwapManager.getInstance();
+        return ChestPieces.bestPiece(false, 0, 9, i -> i == selected || deep.isReservedByOther(null, i));
     }
 
     private boolean clickChestSwap(int slot) {
         if (slot < 0 || this.mc.interactionManager == null || this.mc.getNetworkHandler() == null) {
             return false;
-        } else if (this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler
+        }
+        if (this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler
             && this.mc.player.currentScreenHandler.getCursorStack().isEmpty()
             && !this.mc.player.isUsingItem()) {
             if (!DeepSwapManager.getInstance().reserveInventoryClick(false)) {
                 return false;
-            } else {
-                PlayerInventory inventory = this.mc.player.getInventory();
-                ItemStack chest = this.mc.player.getEquippedStack(EquipmentSlot.CHEST).copy();
-                ItemStack held = inventory.getStack(slot).copy();
-                if (!InventoryManager.getInstance().click(this.mc.player.playerScreenHandler, 6, slot, SlotActionType.SWAP)) {
-                    return false;
-                } else {
-                    boolean exchanged = ItemStack.areEqual(this.mc.player.getEquippedStack(EquipmentSlot.CHEST), held)
-                        && ItemStack.areEqual(inventory.getStack(slot), chest);
-                    if (!exchanged) {
-                        this.problem("ElytraMace: the armour click did not exchange the chest piece - leaving the inventory alone.");
-                    }
-
-                    return exchanged;
-                }
             }
-        } else {
-            return false;
+            PlayerInventory inventory = this.mc.player.getInventory();
+            ItemStack chest = this.mc.player.getEquippedStack(EquipmentSlot.CHEST).copy();
+            ItemStack held = inventory.getStack(slot).copy();
+            if (!InventoryManager.getInstance().click(this.mc.player.playerScreenHandler, 6, slot, SlotActionType.SWAP)) {
+                return false;
+            }
+            boolean exchanged = ItemStack.areEqual(this.mc.player.getEquippedStack(EquipmentSlot.CHEST), held)
+                && ItemStack.areEqual(inventory.getStack(slot), chest);
+            if (!exchanged) {
+                this.problem("ElytraMace: the armour click did not exchange the chest piece - leaving the inventory alone.");
+            }
+
+            return exchanged;
         }
+        return false;
     }
 
     private boolean putGliderBack() {
@@ -1899,13 +1891,11 @@ public class ElytraMace extends Module {
 
             if (slot < 0) {
                 return false;
-            } else {
-                this.pairSlot = slot;
-                return this.clickChestSwap(slot);
             }
-        } else {
-            return false;
+            this.pairSlot = slot;
+            return this.clickChestSwap(slot);
         }
+        return false;
     }
 
     private int maceSlot(SwapManager swaps) {
@@ -1917,39 +1907,36 @@ public class ElytraMace extends Module {
             }
 
             return slot;
-        } else if (BepSettings.deepSwap() && !swaps.isActionConflictTick()) {
+        }
+        if (BepSettings.deepSwap() && !swaps.isActionConflictTick()) {
             int designated = BepSettings.inventorySwapSlot() - 1;
             if (designated >= 0 && designated == this.pairSlot) {
                 this.problem("ElytraMace: the BepHax inventory swap slot holds the chestplate - pick another, or keep the mace in the hotbar.");
                 return -1;
-            } else {
-                int invSlot = -1;
-                PlayerInventory inventory = this.mc.player.getInventory();
+            }
+            int invSlot = -1;
+            PlayerInventory inventory = this.mc.player.getInventory();
 
-                for (int i = 9; i < 36 && invSlot < 0; i++) {
-                    if (inventory.getStack(i).isOf(Items.MACE) && !deep.isReservedByOther(this, i)) {
-                        invSlot = i;
-                    }
-                }
-
-                if (invSlot < 0) {
-                    return -1;
-                } else {
-                    int staging = this.stagingSlot();
-                    if (staging < 0) {
-                        this.problem(
-                            "ElytraMace: no hotbar slot to fetch the mace into besides the hand and the chestplate's - free one, or keep the mace in the hotbar."
-                        );
-                        return -1;
-                    } else {
-                        deep.stage(this, invSlot, 22, 40, false, staging);
-                        return -1;
-                    }
+            for (int i = 9; i < 36 && invSlot < 0; i++) {
+                if (inventory.getStack(i).isOf(Items.MACE) && !deep.isReservedByOther(this, i)) {
+                    invSlot = i;
                 }
             }
-        } else {
+
+            if (invSlot < 0) {
+                return -1;
+            }
+            int staging = this.stagingSlot();
+            if (staging < 0) {
+                this.problem(
+                    "ElytraMace: no hotbar slot to fetch the mace into besides the hand and the chestplate's - free one, or keep the mace in the hotbar."
+                );
+                return -1;
+            }
+            deep.stage(this, invSlot, 22, 40, false, staging);
             return -1;
         }
+        return -1;
     }
 
     private int stagingSlot() {
@@ -2019,9 +2006,8 @@ public class ElytraMace extends Module {
     private double grimLag(int ahead) {
         if (this.pongsHeld) {
             return Double.MAX_VALUE;
-        } else {
-            return this.lastHoldTicks <= 0 ? 0.0 : this.track.speed() * this.lastHoldTicks * Math.pow(0.6666666666666666, this.ticksSinceHold + ahead);
         }
+        return this.lastHoldTicks <= 0 ? 0.0 : this.track.speed() * this.lastHoldTicks * Math.pow(0.6666666666666666, this.ticksSinceHold + ahead);
     }
 
     private boolean fallReset() {

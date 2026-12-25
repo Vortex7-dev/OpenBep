@@ -455,7 +455,7 @@ public class KitMaker extends Module {
                         }
 
                         if (have + indexed < n.count()) {
-                            if ((Boolean)this.abortOnMissing.get()) {
+                            if (this.abortOnMissing.get()) {
                                 this.error(
                                     "Can't source %s: have %s, indexed %s, need %s. Aborting (turn off 'abort-on-missing-item' to build partial kits).",
                                     n.label(), have, indexed, n.count()
@@ -477,7 +477,7 @@ public class KitMaker extends Module {
                     this.kitsMade = 0;
                     this.kitIndex = 0;
                     this.resetCandidateState();
-                    if ((Integer)this.maxKits.get() > 0) {
+                    if (this.maxKits.get() > 0) {
                         this.info("KitMaker started. Target: %s kits.", this.maxKits.get());
                     } else {
                         this.info("KitMaker started.");
@@ -534,7 +534,7 @@ public class KitMaker extends Module {
 
                 if (this.candidateIdx >= this.candidates.size()) {
                     String label = this.describeEntry();
-                    if (!(Boolean)this.abortOnMissing.get()) {
+                    if (!this.abortOnMissing.get()) {
                         this.warning("Could not find %s - skipping it.", label);
                         this.advanceKitItem();
                     } else if (this.kitsMade > 0) {
@@ -727,7 +727,7 @@ public class KitMaker extends Module {
             this.dbg("Borrowed shulker broken.");
             this.startGoal(new GoalBlock(pos));
             this.state = KitMaker.State.BORROW_PICKUP;
-            this.timer = (Integer)this.breakDelay.get();
+            this.timer = this.breakDelay.get();
         } else {
             this.faceBlock(pos);
             if (this.stateTicks == 0) {
@@ -1049,7 +1049,7 @@ public class KitMaker extends Module {
             this.dbg("Shulker broken.");
             this.startGoal(new GoalBlock(pos));
             this.state = KitMaker.State.WAIT_PICKUP;
-            this.timer = (Integer)this.breakDelay.get();
+            this.timer = this.breakDelay.get();
         } else {
             this.faceBlock(pos);
             if (this.stateTicks == 0) {
@@ -1223,7 +1223,7 @@ public class KitMaker extends Module {
                 if (slot == -1) {
                     if (this.session.close()) {
                         this.dbg("Kit deposited to output. (" + this.kitsMade + " total)");
-                        if ((Integer)this.maxKits.get() > 0 && this.kitsMade >= (Integer)this.maxKits.get()) {
+                        if (this.maxKits.get() > 0 && this.kitsMade >= this.maxKits.get()) {
                             this.info("Reached target of %s kits.", this.maxKits.get());
                             this.state = KitMaker.State.DONE;
                         } else {
@@ -1285,9 +1285,8 @@ public class KitMaker extends Module {
     private String describeEntry() {
         if (this.kitIndex < this.gatherNeeds.size()) {
             return this.gatherNeeds.get(this.kitIndex).label();
-        } else {
-            return this.curItem != null ? BuiltInRegistries.ITEM.getKey(this.curItem).toString() : Lang.tr("item");
         }
+        return this.curItem != null ? BuiltInRegistries.ITEM.getKey(this.curItem).toString() : Lang.tr("item");
     }
 
     private String describe(KitMaker.KitEntry e) {
@@ -1498,19 +1497,17 @@ public class KitMaker extends Module {
     private boolean isEmptyShulker(ItemStack s) {
         if (!this.isShulkerBox(s.getItem())) {
             return false;
-        } else {
-            ItemContainerContents c = (ItemContainerContents)s.get(DataComponents.CONTAINER);
-            return c == null || !c.nonEmptyItems().iterator().hasNext();
         }
+        ItemContainerContents c = (ItemContainerContents)s.get(DataComponents.CONTAINER);
+        return c == null || !c.nonEmptyItems().iterator().hasNext();
     }
 
     private boolean isFilledShulker(ItemStack s) {
         if (!this.isShulkerBox(s.getItem())) {
             return false;
-        } else {
-            ItemContainerContents c = (ItemContainerContents)s.get(DataComponents.CONTAINER);
-            return c != null && c.nonEmptyItems().iterator().hasNext();
         }
+        ItemContainerContents c = (ItemContainerContents)s.get(DataComponents.CONTAINER);
+        return c != null && c.nonEmptyItems().iterator().hasNext();
     }
 
     private boolean shulkerItemHasSig(ItemStack box, String sig) {
@@ -1566,20 +1563,19 @@ public class KitMaker extends Module {
     private boolean ensureHotbar(FindItemResult item) {
         if (item.getHand() != null || item.isHotbar()) {
             return true;
-        } else if (GrimUtils.inventoryClickClean()
+        }
+        if (GrimUtils.inventoryClickClean()
             && this.mc.player.containerMenu == this.mc.player.inventoryMenu
             && this.mc.player.inventoryMenu.getCarried().isEmpty()) {
             int hotbar = ((PlayerInventoryAccessor)this.mc.player.getInventory()).getSelectedSlot();
             if (!this.session.bind(this.mc.player.inventoryMenu, false)) {
                 return false;
-            } else {
-                this.session.click(item.slot(), hotbar, ContainerInput.SWAP);
-                this.session.release();
-                return false;
             }
-        } else {
+            this.session.click(item.slot(), hotbar, ContainerInput.SWAP);
+            this.session.release();
             return false;
         }
+        return false;
     }
 
     private int findSigSlot(AbstractContainerMenu h, int from, int to, String sig) {
@@ -1618,24 +1614,23 @@ public class KitMaker extends Module {
         if (menu != null && menu != this.mc.player.inventoryMenu && menu.slots.size() >= 37) {
             this.openRetries = 0;
             return menu;
-        } else {
-            return null;
         }
+        return null;
     }
 
     private boolean click(AbstractContainerMenu menu, int slot, int button, ContainerInput action) {
         ItemStack before = menu.getSlot(slot).getItem().copy();
         if (this.session.menu() != menu || !this.session.click(slot, button, action)) {
             return false;
-        } else if (action == ContainerInput.QUICK_MOVE && ItemStack.matches(before, menu.getSlot(slot).getItem())) {
+        }
+        if (action == ContainerInput.QUICK_MOVE && ItemStack.matches(before, menu.getSlot(slot).getItem())) {
             this.warning("Container transfer made no progress. Free inventory space before restarting.");
             this.toggle();
             return false;
-        } else {
-            this.stateTicks = 0;
-            this.timer = BepSettings.containerClickDelay();
-            return true;
         }
+        this.stateTicks = 0;
+        this.timer = BepSettings.containerClickDelay();
+        return true;
     }
 
     static int fillButton(int remaining, int carried, int capacityLeft) {
@@ -1697,7 +1692,7 @@ public class KitMaker extends Module {
     }
 
     private boolean withinRange(BlockPos pos) {
-        int r = (Integer)this.maxContainerRange.get();
+        int r = this.maxContainerRange.get();
         return r <= 0 ? true : this.mc.player.blockPosition().distSqr(pos) <= (double)r * r;
     }
 
@@ -1730,16 +1725,16 @@ public class KitMaker extends Module {
             BlockPos feet = this.mc.player.blockPosition();
             if (pos.equals(feet) || pos.equals(feet.above()) || pos.equals(feet.below())) {
                 return false;
-            } else if (!this.mc.level.getBlockState(pos).canBeReplaced()) {
-                return false;
-            } else if (!this.mc.level.getBlockState(pos.above()).canBeReplaced()) {
-                return false;
-            } else {
-                return this.mc.level.getBlockState(pos.below()).canBeReplaced() ? false : PlacementUtils.canPlace(pos, true);
             }
-        } else {
-            return false;
+            if (!this.mc.level.getBlockState(pos).canBeReplaced()) {
+                return false;
+            }
+            if (!this.mc.level.getBlockState(pos.above()).canBeReplaced()) {
+                return false;
+            }
+            return this.mc.level.getBlockState(pos.below()).canBeReplaced() ? false : PlacementUtils.canPlace(pos, true);
         }
+        return false;
     }
 
     private boolean interactBlockSmooth(BlockPos pos) {
@@ -1747,51 +1742,49 @@ public class KitMaker extends Module {
         ContainerSession.stopMovement();
         if (!InventoryAutomation.get().clean()) {
             return false;
-        } else {
-            BlockHitResult face = PlacementUtils.getAirPlaceHit(pos, Math.min(4.0, this.mc.player.blockInteractionRange()));
-            if (face == null) {
-                return false;
-            } else {
-                float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), face.getLocation());
-                RotationUtils rotations = RotationUtils.getInstance();
-                if (rotations.setRotationFull(this, 35, aim[0], aim[1], BepSettings.aimTurnSpeed())
-                    && rotations.isRotating()
-                    && rotations.isAlignedFor(this, 3.0)
-                    && GrimUtils.sentAimHitsBlock(pos)) {
-                    BlockHitResult hit = new BlockHitResult(face.getLocation(), face.getDirection(), pos, false);
-                    MenuType<?> type = ContainerSession.typeAt(pos);
-                    if (type != null && this.session.beginOpen(pos, candidate -> candidate == type)) {
-                        boolean sent = this.session.interact(() -> {
-                            this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit);
-                            this.mc.player.swing(InteractionHand.MAIN_HAND);
-                        });
-                        rotations.release(this);
-                        return sent;
-                    } else {
-                        return false;
-                    }
-                } else {
-                    return false;
-                }
-            }
         }
+        BlockHitResult face = PlacementUtils.getAirPlaceHit(pos, Math.min(4.0, this.mc.player.blockInteractionRange()));
+        if (face == null) {
+            return false;
+        }
+        float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePosition(), face.getLocation());
+        RotationUtils rotations = RotationUtils.getInstance();
+        if (rotations.setRotationFull(this, 35, aim[0], aim[1], BepSettings.aimTurnSpeed())
+            && rotations.isRotating()
+            && rotations.isAlignedFor(this, 3.0)
+            && GrimUtils.sentAimHitsBlock(pos)) {
+            BlockHitResult hit = new BlockHitResult(face.getLocation(), face.getDirection(), pos, false);
+            MenuType<?> type = ContainerSession.typeAt(pos);
+            if (type != null && this.session.beginOpen(pos, candidate -> candidate == type)) {
+                boolean sent = this.session.interact(() -> {
+                    this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit);
+                    this.mc.player.swing(InteractionHand.MAIN_HAND);
+                });
+                rotations.release(this);
+                return sent;
+            }
+            return false;
+        }
+        return false;
     }
 
     private boolean openOrFallThrough(BlockPos pos) {
         if (this.session.active()) {
             return this.session.menu() != null ? true : this.timedOut(40) && this.session.abandon();
-        } else if (this.mc.player.containerMenu != this.mc.player.inventoryMenu) {
+        }
+        if (this.mc.player.containerMenu != this.mc.player.inventoryMenu) {
             this.closeOpenContainer();
             return false;
-        } else if (this.interactBlockSmooth(pos)) {
+        }
+        if (this.interactBlockSmooth(pos)) {
             this.stateTicks = 0;
             return false;
-        } else if (!this.timedOut(40)) {
-            return false;
-        } else {
-            RotationUtils.getInstance().release(this);
-            return true;
         }
+        if (!this.timedOut(40)) {
+            return false;
+        }
+        RotationUtils.getInstance().release(this);
+        return true;
     }
 
     private boolean closeOpenContainer() {
@@ -1812,37 +1805,33 @@ public class KitMaker extends Module {
     private boolean reached(BlockPos target) {
         if (target == null) {
             return true;
-        } else {
-            IBaritone b = BaritoneAPI.getProvider().getPrimaryBaritone();
-            if (b == null) {
-                return true;
-            } else {
-                double dist = this.mc.player.getEyePosition().distanceTo(Vec3.atCenterOf(target));
-                if (dist <= 4.0) {
-                    this.cancelBaritone();
-                    return true;
-                } else {
-                    if (!b.getPathingBehavior().isPathing() && !b.getCustomGoalProcess().isActive()) {
-                        b.getCustomGoalProcess().setGoalAndPath(new GoalNear(target, 2));
-                    }
-
-                    return false;
-                }
-            }
         }
+        IBaritone b = BaritoneAPI.getProvider().getPrimaryBaritone();
+        if (b == null) {
+            return true;
+        }
+        double dist = this.mc.player.getEyePosition().distanceTo(Vec3.atCenterOf(target));
+        if (dist <= 4.0) {
+            this.cancelBaritone();
+            return true;
+        }
+        if (!b.getPathingBehavior().isPathing() && !b.getCustomGoalProcess().isActive()) {
+            b.getCustomGoalProcess().setGoalAndPath(new GoalNear(target, 2));
+        }
+
+        return false;
     }
 
     private boolean arriveAt(BlockPos target) {
         if (this.reached(target)) {
             return true;
-        } else {
-            if (this.timedOut(BepSettings.navTimeout())) {
-                this.warning("Could not reach %s. Disabling.", target.toShortString());
-                this.toggle();
-            }
-
-            return false;
         }
+        if (this.timedOut(BepSettings.navTimeout())) {
+            this.warning("Could not reach %s. Disabling.", target.toShortString());
+            this.toggle();
+        }
+
+        return false;
     }
 
     private void startGoal(GoalBlock goal) {

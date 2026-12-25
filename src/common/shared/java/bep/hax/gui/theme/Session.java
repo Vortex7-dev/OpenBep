@@ -42,17 +42,15 @@ public final class Session {
     public void pushLayer(double alpha) {
         if (this.layerDepth == this.layers.length) {
             throw new IllegalStateException("layers nested deeper than " + this.layers.length);
-        } else {
-            this.layers[this.layerDepth] = this.layerAlpha() * alpha;
-            this.layerDepth++;
         }
+        this.layers[this.layerDepth] = this.layerAlpha() * alpha;
+        this.layerDepth++;
     }
 
     public void popLayer() {
         if (this.layerDepth == 0) {
             throw new IllegalStateException("no layer is open");
-        } else {
-            this.layerDepth--;
         }
+        this.layerDepth--;
     }
 }

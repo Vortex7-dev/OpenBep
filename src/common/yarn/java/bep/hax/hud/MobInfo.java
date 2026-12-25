@@ -327,65 +327,65 @@ public class MobInfo extends HudElement {
         if (MeteorClient.mc.world != null && MeteorClient.mc.player != null) {
             double posY = this.y;
             double width = 0.0;
-            double h = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            double h = renderer.textHeight(this.textShadow.get(), this.textScale.get());
             double spacing = 2.0;
-            if ((Boolean)this.showTitle.get()) {
+            if (this.showTitle.get()) {
                 String title = Lang.tr("Mob Info");
                 SettingColor col = (SettingColor)this.titleColor.get();
-                if ((Boolean)this.trackDensity.get() && this.nearby.size() >= (Integer)this.densityAlert.get()) {
+                if (this.trackDensity.get() && this.nearby.size() >= this.densityAlert.get()) {
                     col = (SettingColor)this.titleAlertColor.get();
                 }
 
-                width = Math.max(width, renderer.textWidth(title, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
-                renderer.text(title, this.x, posY, col, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                width = Math.max(width, renderer.textWidth(title, this.textShadow.get(), this.textScale.get()));
+                renderer.text(title, this.x, posY, col, this.textShadow.get(), this.textScale.get());
                 posY += h + spacing;
             }
 
-            if ((Boolean)this.showRate.get() && (Boolean)this.trackSpawnRate.get()) {
+            if (this.showRate.get() && this.trackSpawnRate.get()) {
                 String text = this.format(this.spawnRate) + "/hr";
-                width = Math.max(width, renderer.textWidth(text, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
-                renderer.text(text, this.x, posY, this.getColorForRate(this.spawnRate), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                width = Math.max(width, renderer.textWidth(text, this.textShadow.get(), this.textScale.get()));
+                renderer.text(text, this.x, posY, this.getColorForRate(this.spawnRate), this.textShadow.get(), this.textScale.get());
                 posY += h + spacing;
             }
 
-            if ((Boolean)this.showNearby.get()) {
+            if (this.showNearby.get()) {
                 String text = Lang.f("Nearby: %s", this.nearby.size());
-                width = Math.max(width, renderer.textWidth(text, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
-                renderer.text(text, this.x, posY, this.getColorForNearby(this.nearby.size()), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                width = Math.max(width, renderer.textWidth(text, this.textShadow.get(), this.textScale.get()));
+                renderer.text(text, this.x, posY, this.getColorForNearby(this.nearby.size()), this.textShadow.get(), this.textScale.get());
                 posY += h + spacing;
             }
 
-            if ((Boolean)this.showTotal.get() && (Boolean)this.trackSpawnRate.get()) {
+            if (this.showTotal.get() && this.trackSpawnRate.get()) {
                 String text = Lang.f("Total: %s", this.totalSpawned);
-                width = Math.max(width, renderer.textWidth(text, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
-                renderer.text(text, this.x, posY, (Color)this.totalColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                width = Math.max(width, renderer.textWidth(text, this.textShadow.get(), this.textScale.get()));
+                renderer.text(text, this.x, posY, (Color)this.totalColor.get(), this.textShadow.get(), this.textScale.get());
                 posY += h + spacing;
             }
 
-            if ((Boolean)this.showDensityValue.get() && (Boolean)this.trackDensity.get()) {
+            if (this.showDensityValue.get() && this.trackDensity.get()) {
                 String text = Lang.f("Density: %.2f/chunk", this.density);
-                width = Math.max(width, renderer.textWidth(text, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
-                renderer.text(text, this.x, posY, (Color)this.densityColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                width = Math.max(width, renderer.textWidth(text, this.textShadow.get(), this.textScale.get()));
+                renderer.text(text, this.x, posY, (Color)this.densityColor.get(), this.textShadow.get(), this.textScale.get());
                 posY += h + spacing;
             }
 
-            if ((Boolean)this.showTime.get()) {
+            if (this.showTime.get()) {
                 String text = this.formatSessionTime(System.currentTimeMillis() - this.sessionStart);
-                width = Math.max(width, renderer.textWidth(text, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
-                renderer.text(text, this.x, posY, (Color)this.timeColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                width = Math.max(width, renderer.textWidth(text, this.textShadow.get(), this.textScale.get()));
+                renderer.text(text, this.x, posY, (Color)this.timeColor.get(), this.textShadow.get(), this.textScale.get());
                 posY += h + spacing;
             }
 
-            if ((Boolean)this.showRateGraph.get() && (Boolean)this.trackSpawnRate.get() && this.rateHistory.size() >= 2) {
+            if (this.showRateGraph.get() && this.trackSpawnRate.get() && this.rateHistory.size() >= 2) {
                 posY += 4.0;
                 posY = this.renderRateGraph(renderer, posY);
-                width = Math.max(width, (double)((Integer)this.graphWidth.get()).intValue());
+                width = Math.max(width, (double)(this.graphWidth.get()).intValue());
             }
 
-            if ((Boolean)this.showCountGraph.get() && this.countHistory.size() >= 2) {
+            if (this.showCountGraph.get() && this.countHistory.size() >= 2) {
                 posY += 4.0;
                 posY = this.renderCountGraph(renderer, posY);
-                width = Math.max(width, (double)((Integer)this.graphWidth.get()).intValue());
+                width = Math.max(width, (double)(this.graphWidth.get()).intValue());
             }
 
             this.setSize(width, posY - this.y);
@@ -401,61 +401,61 @@ public class MobInfo extends HudElement {
     private void renderEditorPreview(HudRenderer renderer) {
         double posY = this.y;
         double width = 0.0;
-        double h = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
+        double h = renderer.textHeight(this.textShadow.get(), this.textScale.get());
         double spacing = 2.0;
         int sampleNearby = 24;
-        if ((Boolean)this.showTitle.get()) {
+        if (this.showTitle.get()) {
             String title = Lang.tr("Mob Info");
-            width = Math.max(width, renderer.textWidth(title, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
-            renderer.text(title, this.x, posY, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            width = Math.max(width, renderer.textWidth(title, this.textShadow.get(), this.textScale.get()));
+            renderer.text(title, this.x, posY, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
             posY += h + spacing;
         }
 
-        if ((Boolean)this.showRate.get() && (Boolean)this.trackSpawnRate.get()) {
+        if (this.showRate.get() && this.trackSpawnRate.get()) {
             String text = this.format(1240.0) + "/hr";
-            width = Math.max(width, renderer.textWidth(text, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
-            renderer.text(text, this.x, posY, this.getColorForRate(1240.0), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            width = Math.max(width, renderer.textWidth(text, this.textShadow.get(), this.textScale.get()));
+            renderer.text(text, this.x, posY, this.getColorForRate(1240.0), this.textShadow.get(), this.textScale.get());
             posY += h + spacing;
         }
 
-        if ((Boolean)this.showNearby.get()) {
+        if (this.showNearby.get()) {
             String text = Lang.f("Nearby: %s", sampleNearby);
-            width = Math.max(width, renderer.textWidth(text, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
-            renderer.text(text, this.x, posY, this.getColorForNearby(sampleNearby), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            width = Math.max(width, renderer.textWidth(text, this.textShadow.get(), this.textScale.get()));
+            renderer.text(text, this.x, posY, this.getColorForNearby(sampleNearby), this.textShadow.get(), this.textScale.get());
             posY += h + spacing;
         }
 
-        if ((Boolean)this.showTotal.get() && (Boolean)this.trackSpawnRate.get()) {
+        if (this.showTotal.get() && this.trackSpawnRate.get()) {
             String text = Lang.f("Total: %s", 843);
-            width = Math.max(width, renderer.textWidth(text, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
-            renderer.text(text, this.x, posY, (Color)this.totalColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            width = Math.max(width, renderer.textWidth(text, this.textShadow.get(), this.textScale.get()));
+            renderer.text(text, this.x, posY, (Color)this.totalColor.get(), this.textShadow.get(), this.textScale.get());
             posY += h + spacing;
         }
 
-        if ((Boolean)this.showDensityValue.get() && (Boolean)this.trackDensity.get()) {
+        if (this.showDensityValue.get() && this.trackDensity.get()) {
             String text = Lang.f("Density: %.2f/chunk", 0.12);
-            width = Math.max(width, renderer.textWidth(text, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
-            renderer.text(text, this.x, posY, (Color)this.densityColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            width = Math.max(width, renderer.textWidth(text, this.textShadow.get(), this.textScale.get()));
+            renderer.text(text, this.x, posY, (Color)this.densityColor.get(), this.textShadow.get(), this.textScale.get());
             posY += h + spacing;
         }
 
-        if ((Boolean)this.showTime.get()) {
+        if (this.showTime.get()) {
             String text = this.formatSessionTime(754000L);
-            width = Math.max(width, renderer.textWidth(text, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
-            renderer.text(text, this.x, posY, (Color)this.timeColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            width = Math.max(width, renderer.textWidth(text, this.textShadow.get(), this.textScale.get()));
+            renderer.text(text, this.x, posY, (Color)this.timeColor.get(), this.textShadow.get(), this.textScale.get());
             posY += h + spacing;
         }
 
-        if ((Boolean)this.showRateGraph.get() && (Boolean)this.trackSpawnRate.get()) {
+        if (this.showRateGraph.get() && this.trackSpawnRate.get()) {
             posY += 4.0;
             posY = this.renderGraphFrame(renderer, Lang.tr("Spawn Rate"), posY);
-            width = Math.max(width, (double)((Integer)this.graphWidth.get()).intValue());
+            width = Math.max(width, (double)(this.graphWidth.get()).intValue());
         }
 
-        if ((Boolean)this.showCountGraph.get()) {
+        if (this.showCountGraph.get()) {
             posY += 4.0;
             posY = this.renderGraphFrame(renderer, Lang.tr("Mob Count"), posY);
-            width = Math.max(width, (double)((Integer)this.graphWidth.get()).intValue());
+            width = Math.max(width, (double)(this.graphWidth.get()).intValue());
         }
 
         this.setSize(width, posY - this.y);
@@ -463,13 +463,13 @@ public class MobInfo extends HudElement {
 
     private double renderGraphFrame(HudRenderer renderer, String title, double startY) {
         double gx = this.x;
-        double w = ((Integer)this.graphWidth.get()).intValue();
-        double h = ((Integer)this.graphHeight.get()).intValue();
+        double w = (this.graphWidth.get()).intValue();
+        double h = (this.graphHeight.get()).intValue();
         double spacing = 2.0;
-        renderer.text(title, gx, startY, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-        double gy = startY + (renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get()) + spacing);
+        renderer.text(title, gx, startY, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
+        double gy = startY + (renderer.textHeight(this.textShadow.get(), this.textScale.get()) + spacing);
         renderer.quad(gx, gy, w, h, (Color)this.graphBgColor.get());
-        if ((Boolean)this.showGrid.get()) {
+        if (this.showGrid.get()) {
             for (int i = 1; i <= 4; i++) {
                 double gridY = gy + h - h * i / 4.0;
                 renderer.quad(gx, gridY, w, 1.0, (Color)this.graphGridColor.get());
@@ -481,12 +481,12 @@ public class MobInfo extends HudElement {
 
     private double renderRateGraph(HudRenderer renderer, double startY) {
         double gx = this.x;
-        double w = ((Integer)this.graphWidth.get()).intValue();
-        double h = ((Integer)this.graphHeight.get()).intValue();
+        double w = (this.graphWidth.get()).intValue();
+        double h = (this.graphHeight.get()).intValue();
         double spacing = 2.0;
         String title = Lang.tr("Spawn Rate");
-        renderer.text(title, gx, startY, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-        double gy = startY + (renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get()) + spacing);
+        renderer.text(title, gx, startY, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
+        double gy = startY + (renderer.textHeight(this.textShadow.get(), this.textScale.get()) + spacing);
         renderer.quad(gx, gy, w, h, (Color)this.graphBgColor.get());
         double max = 1.0;
 
@@ -496,7 +496,7 @@ public class MobInfo extends HudElement {
             }
         }
 
-        if ((Boolean)this.showGrid.get()) {
+        if (this.showGrid.get()) {
             for (int i = 1; i <= 4; i++) {
                 double gridY = gy + h - h * i / 4.0;
                 renderer.quad(gx, gridY, w, 1.0, (Color)this.graphGridColor.get());
@@ -514,26 +514,26 @@ public class MobInfo extends HudElement {
         }
 
         String label = this.format(this.spawnRate) + "/hr";
-        double lw = renderer.textWidth(label, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+        double lw = renderer.textWidth(label, this.textShadow.get(), this.textScale.get());
         renderer.text(
             label,
             gx + w - lw,
-            gy - renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get()) - spacing,
+            gy - renderer.textHeight(this.textShadow.get(), this.textScale.get()) - spacing,
             (Color)this.graphLabelColor.get(),
-            (Boolean)this.textShadow.get(),
-            (Double)this.textScale.get()
+            this.textShadow.get(),
+            this.textScale.get()
         );
         return gy + h + 4.0;
     }
 
     private double renderCountGraph(HudRenderer renderer, double startY) {
         double gx = this.x;
-        double w = ((Integer)this.graphWidth.get()).intValue();
-        double h = ((Integer)this.graphHeight.get()).intValue();
+        double w = (this.graphWidth.get()).intValue();
+        double h = (this.graphHeight.get()).intValue();
         double spacing = 2.0;
         String title = Lang.tr("Mob Count");
-        renderer.text(title, gx, startY, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-        double gy = startY + (renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get()) + spacing);
+        renderer.text(title, gx, startY, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
+        double gy = startY + (renderer.textHeight(this.textShadow.get(), this.textScale.get()) + spacing);
         renderer.quad(gx, gy, w, h, (Color)this.graphBgColor.get());
         int max = 1;
 
@@ -543,7 +543,7 @@ public class MobInfo extends HudElement {
             }
         }
 
-        if ((Boolean)this.showGrid.get()) {
+        if (this.showGrid.get()) {
             for (int i = 1; i <= 4; i++) {
                 double gridY = gy + h - h * i / 4.0;
                 renderer.quad(gx, gridY, w, 1.0, (Color)this.graphGridColor.get());
@@ -563,17 +563,17 @@ public class MobInfo extends HudElement {
         }
 
         String label = Lang.f("Now: %s", this.nearby.size());
-        double lw = renderer.textWidth(label, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+        double lw = renderer.textWidth(label, this.textShadow.get(), this.textScale.get());
         renderer.text(
             label,
             gx + w - lw,
-            gy - renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get()) - spacing,
+            gy - renderer.textHeight(this.textShadow.get(), this.textScale.get()) - spacing,
             (Color)this.graphLabelColor.get(),
-            (Boolean)this.textShadow.get(),
-            (Double)this.textScale.get()
+            this.textShadow.get(),
+            this.textScale.get()
         );
         String peak = Lang.f("Peak: %s", this.peakCount);
-        renderer.text(peak, gx + spacing, gy + spacing, (Color)this.graphPeakColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+        renderer.text(peak, gx + spacing, gy + spacing, (Color)this.graphPeakColor.get(), this.textShadow.get(), this.textScale.get());
         return gy + h + 4.0;
     }
 
@@ -605,29 +605,25 @@ public class MobInfo extends HudElement {
     }
 
     private SettingColor getColorForNearby(int count) {
-        if ((Boolean)this.trackDensity.get()) {
-            int alert = (Integer)this.densityAlert.get();
+        if (this.trackDensity.get()) {
+            int alert = this.densityAlert.get();
             if (count >= alert) {
                 return (SettingColor)this.nearbyHighColor.get();
-            } else {
-                return count >= alert / 2 ? (SettingColor)this.nearbyMedColor.get() : (SettingColor)this.nearbyLowColor.get();
             }
-        } else {
-            return (SettingColor)this.titleColor.get();
+            return count >= alert / 2 ? (SettingColor)this.nearbyMedColor.get() : (SettingColor)this.nearbyLowColor.get();
         }
+        return (SettingColor)this.titleColor.get();
     }
 
     private SettingColor getColorForCount(int count) {
-        if ((Boolean)this.trackDensity.get()) {
-            int alert = (Integer)this.densityAlert.get();
+        if (this.trackDensity.get()) {
+            int alert = this.densityAlert.get();
             if (count >= alert) {
                 return (SettingColor)this.nearbyHighColor.get();
-            } else {
-                return count >= alert / 2 ? (SettingColor)this.nearbyMedColor.get() : (SettingColor)this.nearbyLowColor.get();
             }
-        } else {
-            return (SettingColor)this.graphLabelColor.get();
+            return count >= alert / 2 ? (SettingColor)this.nearbyMedColor.get() : (SettingColor)this.nearbyLowColor.get();
         }
+        return (SettingColor)this.graphLabelColor.get();
     }
 
     public void tick(HudRenderer renderer) {
@@ -640,7 +636,7 @@ public class MobInfo extends HudElement {
                 boolean newWorld = this.lastWorld.get() != world;
                 boolean dimChanged = !dim.equals(this.lastDim);
                 if (newConnection || newWorld || dimChanged) {
-                    boolean doReset = newConnection || !dimChanged || (Boolean)this.resetOnDimension.get();
+                    boolean doReset = newConnection || !dimChanged || this.resetOnDimension.get();
                     this.lastConnection = new WeakReference<>(connection);
                     this.lastWorld = new WeakReference<>(world);
                     this.lastDim = dim;
@@ -655,37 +651,37 @@ public class MobInfo extends HudElement {
                 for (Entity e : MeteorClient.mc.world.getEntities()) {
                     if (e instanceof LivingEntity
                         && ((Set)this.entities.get()).contains(e.getType())
-                        && (!(Boolean)this.excludePlayer.get() || e != MeteorClient.mc.player)) {
+                        && (!this.excludePlayer.get() || e != MeteorClient.mc.player)) {
                         UUID id = e.getUuid();
-                        if ((Boolean)this.trackSpawnRate.get() && !this.tracked.contains(id)) {
+                        if (this.trackSpawnRate.get() && !this.tracked.contains(id)) {
                             this.tracked.add(id);
                             this.totalSpawned++;
                         }
 
                         if (e.isAlive()) {
                             double dist = MeteorClient.mc.player.distanceTo(e);
-                            double scanRadiusBlocks = ((Integer)this.scanRadius.get()).intValue() * 16.0;
-                            if ((Boolean)this.trackDensity.get() && dist <= scanRadiusBlocks) {
+                            double scanRadiusBlocks = (this.scanRadius.get()).intValue() * 16.0;
+                            if (this.trackDensity.get() && dist <= scanRadiusBlocks) {
                                 this.nearby.add(id);
-                            } else if (!(Boolean)this.trackDensity.get()) {
+                            } else if (!this.trackDensity.get()) {
                                 this.nearby.add(id);
                             }
                         }
                     }
                 }
 
-                if ((Boolean)this.trackDensity.get()) {
-                    double r = ((Integer)this.scanRadius.get()).intValue();
+                if (this.trackDensity.get()) {
+                    double r = (this.scanRadius.get()).intValue();
                     double area = Math.PI * r * r;
                     this.density = area > 0.0 ? this.nearby.size() / area : 0.0;
                 }
 
-                if ((Boolean)this.trackSpawnRate.get()) {
+                if (this.trackSpawnRate.get()) {
                     this.ticks++;
-                    if (this.ticks >= (Integer)this.rateUpdateInterval.get()) {
+                    if (this.ticks >= this.rateUpdateInterval.get()) {
                         int spawned = this.totalSpawned - this.lastTotal;
                         this.lastTotal = this.totalSpawned;
-                        this.spawnRate = (double)spawned / ((Integer)this.rateUpdateInterval.get()).intValue() * 72000.0;
+                        this.spawnRate = (double)spawned / (this.rateUpdateInterval.get()).intValue() * 72000.0;
                         this.ticks = 0;
                     }
                 }
@@ -695,8 +691,8 @@ public class MobInfo extends HudElement {
                 }
 
                 this.graphTicks++;
-                if (this.graphTicks >= (Integer)this.graphUpdate.get()) {
-                    if ((Boolean)this.trackSpawnRate.get()) {
+                if (this.graphTicks >= this.graphUpdate.get()) {
+                    if (this.trackSpawnRate.get()) {
                         this.rateHistory.add(this.spawnRate);
 
                         while (this.rateHistory.size() > this.graphPoints.get()) {
@@ -755,26 +751,24 @@ public class MobInfo extends HudElement {
         long hrs = min / 60L;
         if (hrs > 0L) {
             return hrs + "h " + min % 60L + "m";
-        } else {
-            return min > 0L ? min + "m " + sec % 60L + "s" : sec + "s";
         }
+        return min > 0L ? min + "m " + sec % 60L + "s" : sec + "s";
     }
 
     private String format(double num) {
         if (num < 1000.0) {
             return String.format("%.0f", num);
-        } else {
-            return num < 1000000.0 ? String.format("%.1fk", num / 1000.0) : String.format("%.1fm", num / 1000000.0);
         }
+        return num < 1000000.0 ? String.format("%.1fk", num / 1000.0) : String.format("%.1fm", num / 1000000.0);
     }
 
     private SettingColor getColorForRate(double rate) {
         if (rate > 3000.0) {
             return (SettingColor)this.rateHighColor.get();
-        } else if (rate > 1000.0) {
-            return (SettingColor)this.rateGoodColor.get();
-        } else {
-            return rate > 300.0 ? (SettingColor)this.rateMedColor.get() : (SettingColor)this.rateLowColor.get();
         }
+        if (rate > 1000.0) {
+            return (SettingColor)this.rateGoodColor.get();
+        }
+        return rate > 300.0 ? (SettingColor)this.rateMedColor.get() : (SettingColor)this.rateLowColor.get();
     }
 }

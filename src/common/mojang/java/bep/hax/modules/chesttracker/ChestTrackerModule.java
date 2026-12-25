@@ -536,7 +536,7 @@ public class ChestTrackerModule extends Module {
                 }
             }
 
-            if (this.mc.gui.screen() != null || !(Boolean)this.autoOpenEnabled.get() || externalPathing()) {
+            if (this.mc.gui.screen() != null || !this.autoOpenEnabled.get() || externalPathing()) {
                 this.clearAutoOpenTarget();
             } else if (!this.awaiting) {
                 if (this.autoOpenTarget != null) {
@@ -546,11 +546,11 @@ public class ChestTrackerModule extends Module {
                     && this.mc.player.inventoryMenu.getCarried().isEmpty()
                     && this.getData() != null) {
                     if (!this.userMovementInput() && InventoryManager.getInstance().inventoryClickClean()) {
-                        if (this.tickCounter < (Integer)this.autoOpenDelay.get()) {
+                        if (this.tickCounter < this.autoOpenDelay.get()) {
                             this.tickCounter++;
                         } else {
                             this.tickCounter = 0;
-                            int range = (int)Math.ceil((Double)this.autoOpenRange.get());
+                            int range = (int)Math.ceil(this.autoOpenRange.get());
                             BlockPos playerPos = this.mc.player.blockPosition();
                             String currentDim = this.getCurrentDimension();
 
@@ -668,7 +668,7 @@ public class ChestTrackerModule extends Module {
     }
 
     private double interactionReach() {
-        return ChestTrackerOpenState.reach((Double)this.autoOpenRange.get(), this.mc.player.blockInteractionRange());
+        return ChestTrackerOpenState.reach(this.autoOpenRange.get(), this.mc.player.blockInteractionRange());
     }
 
     private BlockHitResult openHit(BlockPos canonical, double reach) {
@@ -705,14 +705,13 @@ public class ChestTrackerModule extends Module {
         double length = direction.length();
         if (length < 1.0E-4) {
             return null;
-        } else {
-            BlockHitResult hit = this.mc
-                .level
-                .clip(
-                    new ClipContext(eye, aim.add(direction.scale(0.1 / length)), net.minecraft.world.level.ClipContext.Block.OUTLINE, Fluid.NONE, this.mc.player)
-                );
-            return hit.getType() == Type.BLOCK && hit.getBlockPos().equals(pos) ? hit : null;
         }
+        BlockHitResult hit = this.mc
+            .level
+            .clip(
+                new ClipContext(eye, aim.add(direction.scale(0.1 / length)), net.minecraft.world.level.ClipContext.Block.OUTLINE, Fluid.NONE, this.mc.player)
+            );
+        return hit.getType() == Type.BLOCK && hit.getBlockPos().equals(pos) ? hit : null;
     }
 
     private BlockHitResult aimedHit(float yaw, float pitch, double reach) {
@@ -949,8 +948,8 @@ public class ChestTrackerModule extends Module {
     private void onRender(Render3DEvent event) {
         if (this.mc.player != null && this.mc.level != null) {
             this.updateRenderCache();
-            if ((Boolean)this.renderTracked.get() || (Boolean)this.renderSearchResults.get()) {
-                double maxDist = ((Integer)this.renderDistance.get()).intValue();
+            if (this.renderTracked.get() || this.renderSearchResults.get()) {
+                double maxDist = (this.renderDistance.get()).intValue();
                 double maxDistSq = maxDist * maxDist;
 
                 for (TrackedContainer container : this.renderCache) {
@@ -961,11 +960,11 @@ public class ChestTrackerModule extends Module {
                         boolean shouldRender = false;
                         SettingColor sideCol = null;
                         SettingColor lineCol = null;
-                        if (isSearchResult && (Boolean)this.renderSearchResults.get()) {
+                        if (isSearchResult && this.renderSearchResults.get()) {
                             shouldRender = true;
                             sideCol = (SettingColor)this.searchColor.get();
                             lineCol = (SettingColor)this.searchLineColor.get();
-                        } else if ((Boolean)this.renderTracked.get()) {
+                        } else if (this.renderTracked.get()) {
                             shouldRender = true;
                             sideCol = (SettingColor)this.trackedColor.get();
                             lineCol = (SettingColor)this.trackedColor.get();
@@ -979,7 +978,7 @@ public class ChestTrackerModule extends Module {
                                     .box(pos.relative(connected), sideCol, lineCol, (ShapeMode)this.shapeMode.get(), Dir.get(connected.getOpposite()));
                             }
 
-                            if (isSearchResult && (Boolean)this.renderSearchResults.get() && (Boolean)this.searchTracers.get()) {
+                            if (isSearchResult && this.renderSearchResults.get() && this.searchTracers.get()) {
                                 event.renderer
                                     .line(
                                         RenderUtils.center.x,
@@ -1001,12 +1000,12 @@ public class ChestTrackerModule extends Module {
     @EventHandler
     private void onRender2D(Render2DEvent event) {
         if (this.mc.player != null && this.mc.level != null) {
-            if ((Boolean)this.renderLabels.get()) {
+            if (this.renderLabels.get()) {
                 if (this.currentSearchItem != null) {
                     this.updateRenderCache();
-                    double maxDist = ((Integer)this.labelMaxDistance.get()).intValue();
+                    double maxDist = (this.labelMaxDistance.get()).intValue();
                     double maxDistSq = maxDist * maxDist;
-                    double iconScale = (Double)this.labelScale.get() * this.mc.getWindow().getGuiScale();
+                    double iconScale = this.labelScale.get() * this.mc.getWindow().getGuiScale();
                     Vector3d tempVec = new Vector3d();
                     ItemStack icon = new ItemStack(this.currentSearchItem);
 
@@ -1094,68 +1093,72 @@ public class ChestTrackerModule extends Module {
     private boolean isTrackableContainer(Block block) {
         if (!(block instanceof ChestBlock) && !(block instanceof TrappedChestBlock)) {
             if (block instanceof BarrelBlock) {
-                return (Boolean)this.trackBarrels.get();
-            } else if (block instanceof ShulkerBoxBlock) {
-                return (Boolean)this.trackShulkers.get();
-            } else if (block instanceof EnderChestBlock) {
-                return (Boolean)this.trackEnderChests.get();
-            } else if (block instanceof HopperBlock) {
-                return (Boolean)this.trackHoppers.get();
-            } else {
-                return !(block instanceof DispenserBlock) && !(block instanceof DropperBlock) ? false : (Boolean)this.trackDispensers.get();
+                return this.trackBarrels.get();
             }
-        } else {
-            return block != Blocks.COPPER_CHEST.weathering().unaffected()
-                    && block != Blocks.COPPER_CHEST.weathering().exposed()
-                    && block != Blocks.COPPER_CHEST.weathering().weathered()
-                    && block != Blocks.COPPER_CHEST.weathering().oxidized()
-                    && block != Blocks.COPPER_CHEST.waxed().unaffected()
-                    && block != Blocks.COPPER_CHEST.waxed().exposed()
-                    && block != Blocks.COPPER_CHEST.waxed().weathered()
-                    && block != Blocks.COPPER_CHEST.waxed().oxidized()
-                ? (Boolean)this.trackChests.get()
-                : (Boolean)this.trackCopperChests.get();
+            if (block instanceof ShulkerBoxBlock) {
+                return this.trackShulkers.get();
+            }
+            if (block instanceof EnderChestBlock) {
+                return this.trackEnderChests.get();
+            }
+            if (block instanceof HopperBlock) {
+                return this.trackHoppers.get();
+            }
+            return !(block instanceof DispenserBlock) && !(block instanceof DropperBlock) ? false : this.trackDispensers.get();
         }
+        return block != Blocks.COPPER_CHEST.weathering().unaffected()
+                && block != Blocks.COPPER_CHEST.weathering().exposed()
+                && block != Blocks.COPPER_CHEST.weathering().weathered()
+                && block != Blocks.COPPER_CHEST.weathering().oxidized()
+                && block != Blocks.COPPER_CHEST.waxed().unaffected()
+                && block != Blocks.COPPER_CHEST.waxed().exposed()
+                && block != Blocks.COPPER_CHEST.waxed().weathered()
+                && block != Blocks.COPPER_CHEST.waxed().oxidized()
+            ? this.trackChests.get()
+            : this.trackCopperChests.get();
     }
 
     private String getContainerType(BlockPos pos) {
         if (this.mc.level == null) {
             return "container";
-        } else {
-            Block block = this.mc.level.getBlockState(pos).getBlock();
-            if (block == Blocks.COPPER_CHEST.weathering().unaffected()
-                || block == Blocks.COPPER_CHEST.weathering().exposed()
-                || block == Blocks.COPPER_CHEST.weathering().weathered()
-                || block == Blocks.COPPER_CHEST.weathering().oxidized()
-                || block == Blocks.COPPER_CHEST.waxed().unaffected()
-                || block == Blocks.COPPER_CHEST.waxed().exposed()
-                || block == Blocks.COPPER_CHEST.waxed().weathered()
-                || block == Blocks.COPPER_CHEST.waxed().oxidized()) {
-                return "copper_chest";
-            } else if (block instanceof ChestBlock || block instanceof TrappedChestBlock) {
-                return "chest";
-            } else if (block instanceof BarrelBlock) {
-                return "barrel";
-            } else if (block instanceof ShulkerBoxBlock) {
-                return "shulker_box";
-            } else if (block instanceof EnderChestBlock) {
-                return "ender_chest";
-            } else if (block instanceof HopperBlock) {
-                return "hopper";
-            } else if (block instanceof DispenserBlock) {
-                return "dispenser";
-            } else {
-                return block instanceof DropperBlock ? "dropper" : "container";
-            }
         }
+        Block block = this.mc.level.getBlockState(pos).getBlock();
+        if (block == Blocks.COPPER_CHEST.weathering().unaffected()
+            || block == Blocks.COPPER_CHEST.weathering().exposed()
+            || block == Blocks.COPPER_CHEST.weathering().weathered()
+            || block == Blocks.COPPER_CHEST.weathering().oxidized()
+            || block == Blocks.COPPER_CHEST.waxed().unaffected()
+            || block == Blocks.COPPER_CHEST.waxed().exposed()
+            || block == Blocks.COPPER_CHEST.waxed().weathered()
+            || block == Blocks.COPPER_CHEST.waxed().oxidized()) {
+            return "copper_chest";
+        }
+        if (block instanceof ChestBlock || block instanceof TrappedChestBlock) {
+            return "chest";
+        }
+        if (block instanceof BarrelBlock) {
+            return "barrel";
+        }
+        if (block instanceof ShulkerBoxBlock) {
+            return "shulker_box";
+        }
+        if (block instanceof EnderChestBlock) {
+            return "ender_chest";
+        }
+        if (block instanceof HopperBlock) {
+            return "hopper";
+        }
+        if (block instanceof DispenserBlock) {
+            return "dispenser";
+        }
+        return block instanceof DropperBlock ? "dropper" : "container";
     }
 
     private boolean isInContainerScreen() {
         if (this.mc.gui.screen() == null) {
             return false;
-        } else {
-            return this.mc.player == null ? false : this.mc.player.containerMenu != this.mc.player.inventoryMenu;
         }
+        return this.mc.player == null ? false : this.mc.player.containerMenu != this.mc.player.inventoryMenu;
     }
 
     private String getCurrentDimension() {
@@ -1172,6 +1175,6 @@ public class ChestTrackerModule extends Module {
     }
 
     public double getRenderDistance() {
-        return ((Integer)this.renderDistance.get()).intValue();
+        return (this.renderDistance.get()).intValue();
     }
 }

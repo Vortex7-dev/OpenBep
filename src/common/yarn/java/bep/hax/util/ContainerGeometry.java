@@ -22,37 +22,33 @@ public final class ContainerGeometry {
     public static BlockPos otherHalf(World level, BlockPos pos) {
         if (level == null) {
             return null;
-        } else {
-            BlockState state = level.getBlockState(pos);
-            Block block = state.getBlock();
-            if (!(block instanceof ChestBlock) && !(block instanceof TrappedChestBlock)) {
-                return null;
-            } else if (state.contains(ChestBlock.CHEST_TYPE) && state.contains(ChestBlock.FACING)) {
-                if (state.get(ChestBlock.CHEST_TYPE) == ChestType.SINGLE) {
-                    return null;
-                } else {
-                    Direction connected = ChestBlock.getFacing(state);
-                    BlockState otherState = level.getBlockState(pos.offset(connected));
-                    Block otherBlock = otherState.getBlock();
-                    if (!(otherBlock instanceof ChestBlock)) {
-                        return null;
-                    } else {
-                        return block instanceof TrappedChestBlock != (otherBlock instanceof TrappedChestBlock) ? null : pos.offset(connected);
-                    }
-                }
-            } else {
+        }
+        BlockState state = level.getBlockState(pos);
+        Block block = state.getBlock();
+        if (!(block instanceof ChestBlock) && !(block instanceof TrappedChestBlock)) {
+            return null;
+        }
+        if (state.contains(ChestBlock.CHEST_TYPE) && state.contains(ChestBlock.FACING)) {
+            if (state.get(ChestBlock.CHEST_TYPE) == ChestType.SINGLE) {
                 return null;
             }
+            Direction connected = ChestBlock.getFacing(state);
+            BlockState otherState = level.getBlockState(pos.offset(connected));
+            Block otherBlock = otherState.getBlock();
+            if (!(otherBlock instanceof ChestBlock)) {
+                return null;
+            }
+            return block instanceof TrappedChestBlock != (otherBlock instanceof TrappedChestBlock) ? null : pos.offset(connected);
         }
+        return null;
     }
 
     public static BlockPos canonical(World level, BlockPos pos) {
         BlockPos other = otherHalf(level, pos);
         if (other == null) {
             return pos;
-        } else {
-            return pos.compareTo(other) <= 0 ? pos : other;
         }
+        return pos.compareTo(other) <= 0 ? pos : other;
     }
 
     public static boolean isContainerBlock(BlockState state) {
@@ -77,20 +73,19 @@ public final class ContainerGeometry {
     public static int estimatedSlots(String containerType, int usedStacks) {
         if (!"chest".equals(containerType) && !"copper_chest".equals(containerType)) {
             return 27;
-        } else {
-            return usedStacks > 27 ? 54 : 27;
         }
+        return usedStacks > 27 ? 54 : 27;
     }
 
     public static String serverId() {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null) {
             return "unknown";
-        } else if (mc.getCurrentServerEntry() != null) {
-            return sanitizeFileName(mc.getCurrentServerEntry().address);
-        } else {
-            return mc.isInSingleplayer() && mc.getServer() != null ? "singleplayer_" + sanitizeFileName(mc.getServer().getSaveProperties().getLevelName()) : "unknown";
         }
+        if (mc.getCurrentServerEntry() != null) {
+            return sanitizeFileName(mc.getCurrentServerEntry().address);
+        }
+        return mc.isInSingleplayer() && mc.getServer() != null ? "singleplayer_" + sanitizeFileName(mc.getServer().getSaveProperties().getLevelName()) : "unknown";
     }
 
     private static String sanitizeFileName(String name) {

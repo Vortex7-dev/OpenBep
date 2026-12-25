@@ -92,11 +92,11 @@ public class Utils {
                                     MeteorClient.mc.options.language,
                                     -69,
                                     (ChatVisibility)MeteorClient.mc.options.getChatVisibility().getValue(),
-                                    (Boolean)MeteorClient.mc.options.getChatColors().getValue(),
+                                    MeteorClient.mc.options.getChatColors().getValue(),
                                     MeteorClient.mc.options.getSyncedOptions().playerModelParts(),
                                     (Arm)MeteorClient.mc.options.getMainArm().getValue(),
                                     MeteorClient.mc.options.getSyncedOptions().filtersText(),
-                                    (Boolean)MeteorClient.mc.options.getAllowServerListing().getValue(),
+                                    MeteorClient.mc.options.getAllowServerListing().getValue(),
                                     MeteorClient.mc.options.getSyncedOptions().particleStatus()
                                 )
                             );
@@ -144,107 +144,103 @@ public class Utils {
     public static int firework(MinecraftClient mc, boolean elytraRequired) {
         if (mc.player == null || mc.interactionManager == null || mc.getNetworkHandler() == null) {
             return -1;
-        } else if (mc.player.isUsingItem()) {
-            return -2;
-        } else {
-            SwapManager swap = SwapManager.getInstance();
-            if (swap.isActionConflictTick() && !swap.isGlideBurstOnlyConflict()) {
-                return -2;
-            } else if (elytraRequired && !mc.player.getInventory().getStack(38).isOf(Items.ELYTRA)) {
-                FindItemResult elytra = InvUtils.findInHotbar(new Item[]{Items.ELYTRA});
-                if (elytra.found() && elytra.isHotbar()) {
-                    int slot = elytra.slot();
-                    if (!swap.hold(FIREWORK_SWAP_OWNER, slot, 35, true, 2)) {
-                        return -2;
-                    } else {
-                        swap.actAsHeld(slot, () -> ChestSwapReconciler.get().swap(Hand.MAIN_HAND, LogUtil::warn) >= 0);
-                        swap.releaseNow(FIREWORK_SWAP_OWNER);
-                        return -2;
-                    }
-                } else {
-                    return -1;
-                }
-            } else {
-                int rocket = prepareFirework(mc);
-                if (rocket < 0) {
-                    return rocket;
-                } else if (!usePreparedFirework(rocket, Utils::lightFirework)) {
-                    return -2;
-                } else {
-                    DeepSwapManager.getInstance().scheduleRestore(FIREWORK_SWAP_OWNER, 4);
-                    return 200;
-                }
-            }
         }
+        if (mc.player.isUsingItem()) {
+            return -2;
+        }
+        SwapManager swap = SwapManager.getInstance();
+        if (swap.isActionConflictTick() && !swap.isGlideBurstOnlyConflict()) {
+            return -2;
+        }
+        if (elytraRequired && !mc.player.getInventory().getStack(38).isOf(Items.ELYTRA)) {
+            FindItemResult elytra = InvUtils.findInHotbar(new Item[]{Items.ELYTRA});
+            if (elytra.found() && elytra.isHotbar()) {
+                int slot = elytra.slot();
+                if (!swap.hold(FIREWORK_SWAP_OWNER, slot, 35, true, 2)) {
+                    return -2;
+                }
+                swap.actAsHeld(slot, () -> ChestSwapReconciler.get().swap(Hand.MAIN_HAND, LogUtil::warn) >= 0);
+                swap.releaseNow(FIREWORK_SWAP_OWNER);
+                return -2;
+            }
+            return -1;
+        }
+        int rocket = prepareFirework(mc);
+        if (rocket < 0) {
+            return rocket;
+        }
+        if (!usePreparedFirework(rocket, Utils::lightFirework)) {
+            return -2;
+        }
+        DeepSwapManager.getInstance().scheduleRestore(FIREWORK_SWAP_OWNER, 4);
+        return 200;
     }
 
     public static boolean fireworkAtHand(MinecraftClient mc) {
         if (mc.player == null) {
             return false;
-        } else if (mc.player.getOffHandStack().isOf(Items.FIREWORK_ROCKET)) {
-            return true;
-        } else if (hotbarRocket(mc) >= 0) {
-            return !SwapManager.getInstance().isForeignSession(FIREWORK_SWAP_OWNER, 34);
-        } else {
-            prepareFirework(mc);
-            return false;
         }
+        if (mc.player.getOffHandStack().isOf(Items.FIREWORK_ROCKET)) {
+            return true;
+        }
+        if (hotbarRocket(mc) >= 0) {
+            return !SwapManager.getInstance().isForeignSession(FIREWORK_SWAP_OWNER, 34);
+        }
+        prepareFirework(mc);
+        return false;
     }
 
     public static int prepareFirework(MinecraftClient mc) {
         if (mc.player == null || mc.interactionManager == null || mc.getNetworkHandler() == null) {
             return -1;
-        } else if (mc.player.isUsingItem()) {
-            return -2;
-        } else {
-            SwapManager swap = SwapManager.getInstance();
-            boolean behindBurst = swap.isGlideBurstOnlyConflict();
-            if (swap.isActionConflictTick() && !behindBurst) {
-                return -2;
-            } else if (mc.player.getOffHandStack().isOf(Items.FIREWORK_ROCKET)) {
-                return 40;
-            } else {
-                int slot = hotbarRocket(mc);
-                if (slot < 0) {
-                    int source = inventoryRocket(mc);
-                    if (source < 0) {
-                        return -1;
-                    } else if (swap.isActionConflictTick()) {
-                        return -2;
-                    } else {
-                        if (HotbarFetch.emptyRoom() >= 0) {
-                            rocketFetch().fetch(source);
-                        } else {
-                            DeepSwapManager.getInstance().stage(FIREWORK_SWAP_OWNER, source, 35, 4, true, -1);
-                        }
-
-                        return -2;
-                    }
-                } else {
-                    return (behindBurst ? swap.canBorrow(FIREWORK_SWAP_OWNER, slot) : swap.hold(FIREWORK_SWAP_OWNER, slot, 35, true, 2)) ? slot : -2;
-                }
-            }
         }
+        if (mc.player.isUsingItem()) {
+            return -2;
+        }
+        SwapManager swap = SwapManager.getInstance();
+        boolean behindBurst = swap.isGlideBurstOnlyConflict();
+        if (swap.isActionConflictTick() && !behindBurst) {
+            return -2;
+        }
+        if (mc.player.getOffHandStack().isOf(Items.FIREWORK_ROCKET)) {
+            return 40;
+        }
+        int slot = hotbarRocket(mc);
+        if (slot < 0) {
+            int source = inventoryRocket(mc);
+            if (source < 0) {
+                return -1;
+            }
+            if (swap.isActionConflictTick()) {
+                return -2;
+            }
+            if (HotbarFetch.emptyRoom() >= 0) {
+                rocketFetch().fetch(source);
+            } else {
+                DeepSwapManager.getInstance().stage(FIREWORK_SWAP_OWNER, source, 35, 4, true, -1);
+            }
+
+            return -2;
+        }
+        return (behindBurst ? swap.canBorrow(FIREWORK_SWAP_OWNER, slot) : swap.hold(FIREWORK_SWAP_OWNER, slot, 35, true, 2)) ? slot : -2;
     }
 
     public static boolean usePreparedFirework(int slot, Predicate<Hand> light) {
         if (slot == 40) {
             return light.test(Hand.OFF_HAND);
-        } else {
-            SwapManager swap = SwapManager.getInstance();
-            if (swap.isGlideBurstOnlyConflict()) {
-                return swap.borrow(FIREWORK_SWAP_OWNER, slot, () -> light.test(Hand.MAIN_HAND));
-            } else {
-                boolean lit;
-                try {
-                    lit = swap.actAsHeld(slot, () -> light.test(Hand.MAIN_HAND));
-                } finally {
-                    swap.releaseNow(FIREWORK_SWAP_OWNER);
-                }
-
-                return lit;
-            }
         }
+        SwapManager swap = SwapManager.getInstance();
+        if (swap.isGlideBurstOnlyConflict()) {
+            return swap.borrow(FIREWORK_SWAP_OWNER, slot, () -> light.test(Hand.MAIN_HAND));
+        }
+        boolean lit;
+        try {
+            lit = swap.actAsHeld(slot, () -> light.test(Hand.MAIN_HAND));
+        } finally {
+            swap.releaseNow(FIREWORK_SWAP_OWNER);
+        }
+
+        return lit;
     }
 
     private static boolean lightFirework(Hand hand) {
@@ -252,9 +248,8 @@ public class Utils {
             && MeteorClient.mc.interactionManager.interactItem(MeteorClient.mc.player, hand).isAccepted()) {
             MeteorClient.mc.player.swingHand(hand);
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     private static int hotbarRocket(MinecraftClient mc) {
@@ -263,15 +258,14 @@ public class Utils {
         int selected = BepCompat.selectedSlot(inventory);
         if (inventory.getStack(selected).isOf(Items.FIREWORK_ROCKET) && !deep.isReservedByOther(FIREWORK_SWAP_OWNER, selected)) {
             return selected;
-        } else {
-            for (int slot = 0; slot < 9; slot++) {
-                if (inventory.getStack(slot).isOf(Items.FIREWORK_ROCKET) && !deep.isReservedByOther(FIREWORK_SWAP_OWNER, slot)) {
-                    return slot;
-                }
-            }
-
-            return -1;
         }
+        for (int slot = 0; slot < 9; slot++) {
+            if (inventory.getStack(slot).isOf(Items.FIREWORK_ROCKET) && !deep.isReservedByOther(FIREWORK_SWAP_OWNER, slot)) {
+                return slot;
+            }
+        }
+
+        return -1;
     }
 
     private static int inventoryRocket(MinecraftClient mc) {
@@ -365,38 +359,37 @@ public class Utils {
     private static String jsonEscape(String value) {
         if (value == null) {
             return "";
-        } else {
-            StringBuilder sb = new StringBuilder(value.length());
-
-            for (int i = 0; i < value.length(); i++) {
-                char c = value.charAt(i);
-                switch (c) {
-                    case '\t':
-                        sb.append("\\t");
-                        break;
-                    case '\n':
-                        sb.append("\\n");
-                        break;
-                    case '\r':
-                        sb.append("\\r");
-                        break;
-                    case '"':
-                        sb.append("\\\"");
-                        break;
-                    case '\\':
-                        sb.append(i + 1 < value.length() && value.charAt(i + 1) == 'n' ? "\\" : "\\\\");
-                        break;
-                    default:
-                        if (c < ' ') {
-                            sb.append(String.format("\\u%04x", Integer.valueOf(c)));
-                        } else {
-                            sb.append(c);
-                        }
-                }
-            }
-
-            return sb.toString();
         }
+        StringBuilder sb = new StringBuilder(value.length());
+
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            switch (c) {
+                case '\t':
+                    sb.append("\\t");
+                    break;
+                case '\n':
+                    sb.append("\\n");
+                    break;
+                case '\r':
+                    sb.append("\\r");
+                    break;
+                case '"':
+                    sb.append("\\\"");
+                    break;
+                case '\\':
+                    sb.append(i + 1 < value.length() && value.charAt(i + 1) == 'n' ? "\\" : "\\\\");
+                    break;
+                default:
+                    if (c < ' ') {
+                        sb.append(String.format("\\u%04x", Integer.valueOf(c)));
+                    } else {
+                        sb.append(c);
+                    }
+            }
+        }
+
+        return sb.toString();
     }
 
     private static void sendRequest(String webhookURL, String json) {

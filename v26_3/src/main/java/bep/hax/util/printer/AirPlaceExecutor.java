@@ -48,89 +48,85 @@ public final class AirPlaceExecutor {
             || MeteorClient.mc.getConnection() == null
             || !MeteorClient.mc.player.isAlive()) {
             return false;
-        } else if (MeteorClient.mc.isSameThread() && AirPlaceExecutor.Dispatch.INSTANCE.packet == null) {
+        }
+        if (MeteorClient.mc.isSameThread() && AirPlaceExecutor.Dispatch.INSTANCE.packet == null) {
             if (MeteorClient.mc.level.getWorldBorder().isWithinBounds(hit.getBlockPos()) && MeteorClient.mc.level.getWorldBorder().isWithinBounds(placePos)) {
                 AntiSpawnSet antiSpawnSet = (AntiSpawnSet)Modules.get().get(AntiSpawnSet.class);
                 if (antiSpawnSet != null && antiSpawnSet.blocksInteraction(hit, hand, heldStack(InteractionHand.MAIN_HAND), heldStack(InteractionHand.OFF_HAND))) {
                     return false;
-                } else {
-                    BlockItem item = null;
-                    BlockPlaceContext context = null;
-                    if (predicted != null) {
-                        ItemStack stack = heldStack(hand);
-                        if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem blockItem)) {
-                            return false;
-                        }
-
-                        if (MeteorClient.mc.gameMode.getPlayerMode() == GameType.SPECTATOR) {
-                            return false;
-                        }
-
-                        if (!MeteorClient.mc.player.mayBuild()
-                            && !stack.canPlaceOnBlockInAdventureMode(new BlockInWorld(MeteorClient.mc.level, hit.getBlockPos(), false))) {
-                            return false;
-                        }
-
-                        if (!stack.isItemEnabled(MeteorClient.mc.level.enabledFeatures()) || MeteorClient.mc.player.getCooldowns().isOnCooldown(stack)) {
-                            return false;
-                        }
-
-                        RotationUtils rot = RotationUtils.getInstance();
-                        context = new PlacementContextSim(MeteorClient.mc.player, hand, stack, hit, rot.getServerYaw(), rot.getServerPitch());
-                        if (!context.canPlace()) {
-                            return false;
-                        }
-
-                        item = blockItem;
-                    }
-
-                    ClientPacketListener connection = MeteorClient.mc.getConnection();
-                    AirPlaceExecutor.Dispatch dispatch = AirPlaceExecutor.Dispatch.INSTANCE;
-                    boolean predictedLocally = item == null;
-
-                    try (BlockStatePredictionHandler prediction = MeteorClient.mc.level.getBlockStatePredictionHandler().startPredicting()) {
-                        dispatch.sent = false;
-                        dispatch.packet = new ServerboundUseItemOnPacket(hand, hit, prediction.currentSequence());
-                        connection.send(dispatch.packet);
-                        if (!dispatch.sent) {
-                            return false;
-                        }
-
-                        if (item != null) {
-                            predictedLocally = item.place(context).consumesAction();
-                        }
-                    } finally {
-                        dispatch.packet = null;
-                        dispatch.sent = false;
-                    }
-
-                    if (!predictedLocally) {
-                        return true;
-                    } else {
-                        if (visualSwing) {
-                            MeteorClient.mc.player.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
-                        } else {
-                            MeteorClient.mc.player.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
-                        }
-
-                        return true;
-                    }
                 }
-            } else {
-                return false;
+                BlockItem item = null;
+                BlockPlaceContext context = null;
+                if (predicted != null) {
+                    ItemStack stack = heldStack(hand);
+                    if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem blockItem)) {
+                        return false;
+                    }
+
+                    if (MeteorClient.mc.gameMode.getPlayerMode() == GameType.SPECTATOR) {
+                        return false;
+                    }
+
+                    if (!MeteorClient.mc.player.mayBuild()
+                        && !stack.canPlaceOnBlockInAdventureMode(new BlockInWorld(MeteorClient.mc.level, hit.getBlockPos(), false))) {
+                        return false;
+                    }
+
+                    if (!stack.isItemEnabled(MeteorClient.mc.level.enabledFeatures()) || MeteorClient.mc.player.getCooldowns().isOnCooldown(stack)) {
+                        return false;
+                    }
+
+                    RotationUtils rot = RotationUtils.getInstance();
+                    context = new PlacementContextSim(MeteorClient.mc.player, hand, stack, hit, rot.getServerYaw(), rot.getServerPitch());
+                    if (!context.canPlace()) {
+                        return false;
+                    }
+
+                    item = blockItem;
+                }
+
+                ClientPacketListener connection = MeteorClient.mc.getConnection();
+                AirPlaceExecutor.Dispatch dispatch = AirPlaceExecutor.Dispatch.INSTANCE;
+                boolean predictedLocally = item == null;
+
+                try (BlockStatePredictionHandler prediction = MeteorClient.mc.level.getBlockStatePredictionHandler().startPredicting()) {
+                    dispatch.sent = false;
+                    dispatch.packet = new ServerboundUseItemOnPacket(hand, hit, prediction.currentSequence());
+                    connection.send(dispatch.packet);
+                    if (!dispatch.sent) {
+                        return false;
+                    }
+
+                    if (item != null) {
+                        predictedLocally = item.place(context).consumesAction();
+                    }
+                } finally {
+                    dispatch.packet = null;
+                    dispatch.sent = false;
+                }
+
+                if (!predictedLocally) {
+                    return true;
+                }
+                if (visualSwing) {
+                    MeteorClient.mc.player.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
+                } else {
+                    MeteorClient.mc.player.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
+                }
+
+                return true;
             }
-        } else {
             return false;
         }
+        return false;
     }
 
     private static ItemStack heldStack(InteractionHand hand) {
         if (hand == InteractionHand.OFF_HAND) {
             return MeteorClient.mc.player.getOffhandItem();
-        } else {
-            int slot = SwapManager.getInstance().getServerSlot();
-            return slot >= 0 && slot < 9 ? MeteorClient.mc.player.getInventory().getItem(slot) : ItemStack.EMPTY;
         }
+        int slot = SwapManager.getInstance().getServerSlot();
+        return slot >= 0 && slot < 9 ? MeteorClient.mc.player.getInventory().getItem(slot) : ItemStack.EMPTY;
     }
 
     private static final class Dispatch {

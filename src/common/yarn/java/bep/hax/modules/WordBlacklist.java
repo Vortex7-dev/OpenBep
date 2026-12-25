@@ -104,23 +104,23 @@ public class WordBlacklist extends Module {
     private void sync() {
         if (this.running) {
             EnumSet<WordFilter.Surface> surfaces = EnumSet.noneOf(WordFilter.Surface.class);
-            if ((Boolean)this.chat.get()) {
+            if (this.chat.get()) {
                 surfaces.add(WordFilter.Surface.CHAT);
             }
 
-            if ((Boolean)this.directMessages.get()) {
+            if (this.directMessages.get()) {
                 surfaces.add(WordFilter.Surface.DIRECT_MESSAGES);
             }
 
-            if ((Boolean)this.nametags.get()) {
+            if (this.nametags.get()) {
                 surfaces.add(WordFilter.Surface.NAMETAGS);
             }
 
-            if ((Boolean)this.signs.get()) {
+            if (this.signs.get()) {
                 surfaces.add(WordFilter.Surface.SIGNS);
             }
 
-            WordFilter.configure((List<String>)this.words.get(), (Boolean)this.wholeWords.get(), (Boolean)this.dropMessages.get(), surfaces);
+            WordFilter.configure((List<String>)this.words.get(), this.wholeWords.get(), this.dropMessages.get(), surfaces);
             this.refreshChat();
         }
     }

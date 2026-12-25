@@ -136,46 +136,41 @@ public abstract class HighwayBuilderStateMixin {
             if (!MeteorClient.mc.world.getBlockState(placePos).isReplaceable()) {
                 bephax$pendingAirPlace.remove(placePos);
                 return false;
-            } else {
-                ihb.bephax$stallPlacement(1);
-                int now = TickPacer.clientTick();
-                int[] entry = bephax$pendingAirPlace.get(placePos);
-                int attempts = entry == null ? 0 : entry[1];
-                if (attempts >= 3) {
-                    return (Boolean)original.call(pos, hand, slot, rotate, priority, swing, checkEntities, swapBack);
-                } else if (entry != null && now - entry[0] < 10) {
+            }
+            ihb.bephax$stallPlacement(1);
+            int now = TickPacer.clientTick();
+            int[] entry = bephax$pendingAirPlace.get(placePos);
+            int attempts = entry == null ? 0 : entry[1];
+            if (attempts >= 3) {
+                return original.call(pos, hand, slot, rotate, priority, swing, checkEntities, swapBack);
+            }
+            if (entry != null && now - entry[0] < 10) {
+                return false;
+            }
+            BlockHitResult hit = PlacementUtils.getAirPlaceHit(placePos, 4.5);
+            if (hit == null) {
+                return original.call(pos, hand, slot, rotate, priority, swing, checkEntities, swapBack);
+            }
+            if (rotate) {
+                float[] rotations = RotationUtils.getRotationsTo(MeteorClient.mc.player.getEyePos(), hit.getPos());
+                RotationUtils.getInstance().setRotationSilent(rotations[0], rotations[1], BepSettings.aimTurnSpeed());
+                if (!RotationUtils.getInstance().isAligned()) {
                     return false;
-                } else {
-                    BlockHitResult hit = PlacementUtils.getAirPlaceHit(placePos, 4.5);
-                    if (hit == null) {
-                        return (Boolean)original.call(pos, hand, slot, rotate, priority, swing, checkEntities, swapBack);
-                    } else {
-                        if (rotate) {
-                            float[] rotations = RotationUtils.getRotationsTo(MeteorClient.mc.player.getEyePos(), hit.getPos());
-                            RotationUtils.getInstance().setRotationSilent(rotations[0], rotations[1], BepSettings.aimTurnSpeed());
-                            if (!RotationUtils.getInstance().isAligned()) {
-                                return false;
-                            }
-                        }
-
-                        if (slot >= 0 && slot <= 8 && InvUtils.swap(slot, false)) {
-                            BlockState predicted = MeteorClient.mc.player.getInventory().getStack(slot).getItem() instanceof BlockItem item
-                                ? item.getBlock().getDefaultState()
-                                : null;
-                            if (!AirPlaceExecutor.airPlace(hit, predicted)) {
-                                return false;
-                            } else {
-                                bephax$pendingAirPlace.put(placePos, new int[]{now, attempts + 1});
-                                return false;
-                            }
-                        } else {
-                            return false;
-                        }
-                    }
                 }
             }
-        } else {
-            return (Boolean)original.call(pos, hand, slot, rotate, priority, swing, checkEntities, swapBack);
+
+            if (slot >= 0 && slot <= 8 && InvUtils.swap(slot, false)) {
+                BlockState predicted = MeteorClient.mc.player.getInventory().getStack(slot).getItem() instanceof BlockItem item
+                    ? item.getBlock().getDefaultState()
+                    : null;
+                if (!AirPlaceExecutor.airPlace(hit, predicted)) {
+                    return false;
+                }
+                bephax$pendingAirPlace.put(placePos, new int[]{now, attempts + 1});
+                return false;
+            }
+            return false;
         }
+        return original.call(pos, hand, slot, rotate, priority, swing, checkEntities, swapBack);
     }
 }

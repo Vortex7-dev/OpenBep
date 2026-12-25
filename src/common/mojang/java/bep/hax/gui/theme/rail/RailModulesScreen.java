@@ -114,9 +114,8 @@ public class RailModulesScreen extends BepModulesScreen {
     private List<Module> modulesOf(WRailCategory entry) {
         if (entry.category != null) {
             return ModuleIndex.modules(entry.category);
-        } else {
-            return entry.key.equals("favorites") ? ModuleIndex.favorites() : ModuleIndex.active();
         }
+        return entry.key.equals("favorites") ? ModuleIndex.favorites() : ModuleIndex.active();
     }
 
     private void present() {
@@ -130,7 +129,7 @@ public class RailModulesScreen extends BepModulesScreen {
 
     private void fill() {
         String text = this.frame.search.get();
-        boolean described = (Boolean)this.rail.moduleDescriptions.get();
+        boolean described = this.rail.moduleDescriptions.get();
         WView rows = this.frame.rows();
         this.present();
         if (text.isEmpty()) {

@@ -79,33 +79,42 @@ public final class ContainerSession {
         Block block = state.getBlock();
         if (block instanceof ChestBlock) {
             return state.get(ChestBlock.CHEST_TYPE) == ChestType.SINGLE ? ScreenHandlerType.GENERIC_9X3 : ScreenHandlerType.GENERIC_9X6;
-        } else if (block == Blocks.BARREL || block == Blocks.ENDER_CHEST) {
-            return ScreenHandlerType.GENERIC_9X3;
-        } else if (block instanceof ShulkerBoxBlock) {
-            return ScreenHandlerType.SHULKER_BOX;
-        } else if (block == Blocks.ANVIL || block == Blocks.CHIPPED_ANVIL || block == Blocks.DAMAGED_ANVIL) {
-            return ScreenHandlerType.ANVIL;
-        } else if (block == Blocks.HOPPER) {
-            return ScreenHandlerType.HOPPER;
-        } else if (block == Blocks.DISPENSER || block == Blocks.DROPPER) {
-            return ScreenHandlerType.GENERIC_3X3;
-        } else if (block == Blocks.FURNACE) {
-            return ScreenHandlerType.FURNACE;
-        } else if (block == Blocks.BLAST_FURNACE) {
-            return ScreenHandlerType.BLAST_FURNACE;
-        } else if (block == Blocks.SMOKER) {
-            return ScreenHandlerType.SMOKER;
-        } else if (block == Blocks.BREWING_STAND) {
-            return ScreenHandlerType.BREWING_STAND;
-        } else {
-            return block == Blocks.CRAFTER ? ScreenHandlerType.CRAFTER_3X3 : null;
         }
+        if (block == Blocks.BARREL || block == Blocks.ENDER_CHEST) {
+            return ScreenHandlerType.GENERIC_9X3;
+        }
+        if (block instanceof ShulkerBoxBlock) {
+            return ScreenHandlerType.SHULKER_BOX;
+        }
+        if (block == Blocks.ANVIL || block == Blocks.CHIPPED_ANVIL || block == Blocks.DAMAGED_ANVIL) {
+            return ScreenHandlerType.ANVIL;
+        }
+        if (block == Blocks.HOPPER) {
+            return ScreenHandlerType.HOPPER;
+        }
+        if (block == Blocks.DISPENSER || block == Blocks.DROPPER) {
+            return ScreenHandlerType.GENERIC_3X3;
+        }
+        if (block == Blocks.FURNACE) {
+            return ScreenHandlerType.FURNACE;
+        }
+        if (block == Blocks.BLAST_FURNACE) {
+            return ScreenHandlerType.BLAST_FURNACE;
+        }
+        if (block == Blocks.SMOKER) {
+            return ScreenHandlerType.SMOKER;
+        }
+        if (block == Blocks.BREWING_STAND) {
+            return ScreenHandlerType.BREWING_STAND;
+        }
+        return block == Blocks.CRAFTER ? ScreenHandlerType.CRAFTER_3X3 : null;
     }
 
     public synchronized boolean bind(ScreenHandler menu, boolean requireScreen) {
         if (this.active) {
             return this.menu() == menu;
-        } else if (MeteorClient.mc.player != null
+        }
+        if (MeteorClient.mc.player != null
             && menu == MeteorClient.mc.player.currentScreenHandler
             && menu.getCursorStack().isEmpty()
             && this.automation.acquire(this)) {
@@ -114,9 +123,8 @@ public final class ContainerSession {
             this.screen = MeteorClient.mc.currentScreen;
             this.active = true;
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public synchronized boolean beginOpen(BlockPos target, Predicate<ScreenHandlerType<?>> expectedType) {
@@ -131,9 +139,8 @@ public final class ContainerSession {
             this.opening = true;
             this.active = true;
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     private void initialize(boolean requireScreen) {
@@ -167,15 +174,15 @@ public final class ContainerSession {
             }
 
             return this.interactionSent;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public synchronized ScreenHandler menu() {
         if (!this.active || this.cleanup || this.failure != null) {
             return null;
-        } else if (MeteorClient.mc.player == this.player
+        }
+        if (MeteorClient.mc.player == this.player
             && MeteorClient.mc.world == this.level
             && MeteorClient.mc.player != null
             && !MeteorClient.mc.player.isDead()) {
@@ -203,14 +210,12 @@ public final class ContainerSession {
             if (ownsMenu(this.menu, MeteorClient.mc.player.currentScreenHandler, this.screen, MeteorClient.mc.currentScreen, this.requireScreen)
                 && (!this.requireScreen || this.screen instanceof HandledScreen)) {
                 return this.menu;
-            } else {
-                this.fail("Container or screen changed.");
-                return null;
             }
-        } else {
-            this.fail("Player or world changed.");
+            this.fail("Container or screen changed.");
             return null;
         }
+        this.fail("Player or world changed.");
+        return null;
     }
 
     public synchronized boolean click(int slot, int button, SlotActionType action) {
@@ -220,43 +225,38 @@ public final class ContainerSession {
     public synchronized boolean click(int slot, int button, SlotActionType action, int resultSlot) {
         if (this.foreignClick) {
             return false;
-        } else {
-            ScreenHandler current = this.menu();
-            if (current != null && MeteorClient.mc.interactionManager != null && slot >= 0 && slot < current.slots.size()) {
-                if (!ItemStack.areEqual(this.cursor, current.getCursorStack())) {
-                    this.fail("Cursor changed during the operation.");
-                    return false;
-                } else if (!this.automation.reserve(this)) {
-                    return false;
-                } else {
-                    if (resultSlot >= 0) {
-                        this.awaitResult(resultSlot);
-                    }
-
-                    return this.dispatchClick(current, slot, button, action);
-                }
-            } else {
+        }
+        ScreenHandler current = this.menu();
+        if (current != null && MeteorClient.mc.interactionManager != null && slot >= 0 && slot < current.slots.size()) {
+            if (!ItemStack.areEqual(this.cursor, current.getCursorStack())) {
+                this.fail("Cursor changed during the operation.");
                 return false;
             }
+            if (!this.automation.reserve(this)) {
+                return false;
+            }
+            if (resultSlot >= 0) {
+                this.awaitResult(resultSlot);
+            }
+
+            return this.dispatchClick(current, slot, button, action);
         }
+        return false;
     }
 
     public synchronized boolean burstClick(int slot) {
         if (this.foreignClick) {
             return false;
-        } else {
-            ScreenHandler current = this.menu();
-            if (current != null && MeteorClient.mc.interactionManager != null && slot >= 0 && slot < current.slots.size()) {
-                if (!ItemStack.areEqual(this.cursor, current.getCursorStack())) {
-                    this.fail("Cursor changed during the operation.");
-                    return false;
-                } else {
-                    return this.automation.clean() && this.automation.clickedBy(this) ? this.dispatchClick(current, slot, 0, SlotActionType.QUICK_MOVE) : false;
-                }
-            } else {
+        }
+        ScreenHandler current = this.menu();
+        if (current != null && MeteorClient.mc.interactionManager != null && slot >= 0 && slot < current.slots.size()) {
+            if (!ItemStack.areEqual(this.cursor, current.getCursorStack())) {
+                this.fail("Cursor changed during the operation.");
                 return false;
             }
+            return this.automation.clean() && this.automation.clickedBy(this) ? this.dispatchClick(current, slot, 0, SlotActionType.QUICK_MOVE) : false;
         }
+        return false;
     }
 
     private boolean dispatchClick(ScreenHandler current, int slot, int button, SlotActionType action) {
@@ -288,18 +288,17 @@ public final class ContainerSession {
 
             this.cursor = current.getCursorStack().copy();
             return true;
-        } else {
-            if (this.dispatchedPacket == null && MeteorClient.mc.player.currentScreenHandler == current) {
-                restore(current, before);
-            }
-
-            this.fail(
-                this.dispatchedPacket == null
-                    ? "Inventory click was cancelled locally and rolled back."
-                    : "Inventory click was replaced locally; inspect the menu before continuing."
-            );
-            return false;
         }
+        if (this.dispatchedPacket == null && MeteorClient.mc.player.currentScreenHandler == current) {
+            restore(current, before);
+        }
+
+        this.fail(
+            this.dispatchedPacket == null
+                ? "Inventory click was cancelled locally and rolled back."
+                : "Inventory click was replaced locally; inspect the menu before continuing."
+        );
+        return false;
     }
 
     public static ItemStack[] capture(ScreenHandler menu) {
@@ -338,37 +337,36 @@ public final class ContainerSession {
         if (current != null && this.revision != null) {
             if (this.revision.applied(current.getRevision(), updates, expectedResult)) {
                 return true;
-            } else {
-                if (System.nanoTime() - this.started > 5000000000L) {
-                    this.fail("Timed out waiting for the server's result.");
-                }
-
-                return false;
             }
-        } else {
+            if (System.nanoTime() - this.started > 5000000000L) {
+                this.fail("Timed out waiting for the server's result.");
+            }
+
             return false;
         }
+        return false;
     }
 
     public synchronized boolean close() {
         if (!this.active) {
             return true;
-        } else if (this.foreignClick) {
-            return false;
-        } else {
-            ScreenHandler current = this.menu();
-            if (current == null) {
-                return false;
-            } else if (!ItemStack.areEqual(this.cursor, current.getCursorStack())) {
-                this.fail("Cursor changed before closing the container.");
-                return false;
-            } else if (current.getCursorStack().isEmpty() && this.automation.clean() && this.dispatchClose(current)) {
-                this.release();
-                return true;
-            } else {
-                return false;
-            }
         }
+        if (this.foreignClick) {
+            return false;
+        }
+        ScreenHandler current = this.menu();
+        if (current == null) {
+            return false;
+        }
+        if (!ItemStack.areEqual(this.cursor, current.getCursorStack())) {
+            this.fail("Cursor changed before closing the container.");
+            return false;
+        }
+        if (current.getCursorStack().isEmpty() && this.automation.clean() && this.dispatchClose(current)) {
+            this.release();
+            return true;
+        }
+        return false;
     }
 
     private boolean dispatchClose(ScreenHandler current) {
@@ -392,18 +390,16 @@ public final class ContainerSession {
         if (MeteorClient.mc.player != null && MeteorClient.mc.player.currentScreenHandler == menu) {
             if (!InventoryAutomation.get().sendExact(new CloseHandledScreenC2SPacket(menu.syncId)) && menu != MeteorClient.mc.player.playerScreenHandler) {
                 return false;
-            } else {
-                if (MeteorClient.mc.currentScreen instanceof HandledScreen<?> screen && screen.getScreenHandler() == menu) {
-                    MeteorClient.mc.player.closeScreen();
-                } else {
-                    MeteorClient.mc.player.currentScreenHandler = MeteorClient.mc.player.playerScreenHandler;
-                }
-
-                return true;
             }
-        } else {
-            return false;
+            if (MeteorClient.mc.currentScreen instanceof HandledScreen<?> screen && screen.getScreenHandler() == menu) {
+                MeteorClient.mc.player.closeScreen();
+            } else {
+                MeteorClient.mc.player.currentScreenHandler = MeteorClient.mc.player.playerScreenHandler;
+            }
+
+            return true;
         }
+        return false;
     }
 
     public synchronized void finish() {
@@ -433,11 +429,11 @@ public final class ContainerSession {
     ) {
         if (!menuLive) {
             return ContainerSession.Cleanup.RELEASE;
-        } else if (!cursorEmpty) {
-            return cursorTracked && returnSlotFree && !expired ? ContainerSession.Cleanup.RETURN_CURSOR : ContainerSession.Cleanup.SHOW_CURSOR;
-        } else {
-            return closeMenu && !expired ? ContainerSession.Cleanup.CLOSE : ContainerSession.Cleanup.RELEASE;
         }
+        if (!cursorEmpty) {
+            return cursorTracked && returnSlotFree && !expired ? ContainerSession.Cleanup.RETURN_CURSOR : ContainerSession.Cleanup.SHOW_CURSOR;
+        }
+        return closeMenu && !expired ? ContainerSession.Cleanup.CLOSE : ContainerSession.Cleanup.RELEASE;
     }
 
     private void cleanupTick() {
@@ -502,15 +498,14 @@ public final class ContainerSession {
     private int returnSlot(ScreenHandler menu, ItemStack carried) {
         if (accepts(menu, this.returnSlot, carried)) {
             return this.returnSlot;
-        } else {
-            for (int slot = 0; slot < menu.slots.size(); slot++) {
-                if (accepts(menu, slot, carried)) {
-                    return slot;
-                }
-            }
-
-            return -1;
         }
+        for (int slot = 0; slot < menu.slots.size(); slot++) {
+            if (accepts(menu, slot, carried)) {
+                return slot;
+            }
+        }
+
+        return -1;
     }
 
     private static boolean accepts(ScreenHandler menu, int index, ItemStack carried) {
@@ -519,12 +514,10 @@ public final class ContainerSession {
             if (slot.inventory == MeteorClient.mc.player.getInventory() && slot.getIndex() < 36 && slot.canInsert(carried)) {
                 ItemStack stack = slot.getStack();
                 return stack.isEmpty() || ItemStack.areItemsAndComponentsEqual(stack, carried) && stack.getCount() < slot.getMaxItemCount(stack);
-            } else {
-                return false;
             }
-        } else {
             return false;
         }
+        return false;
     }
 
     public synchronized boolean abandon() {
@@ -537,18 +530,16 @@ public final class ContainerSession {
             MeteorClient.mc.player != null && MeteorClient.mc.player.currentScreenHandler == MeteorClient.mc.player.playerScreenHandler
         )) {
             return false;
-        } else {
-            this.release();
-            return true;
         }
+        this.release();
+        return true;
     }
 
     static boolean abandonable(boolean active, boolean cleanup, boolean opening, boolean failed, boolean acknowledged, boolean inventoryMenu) {
         if (active && !cleanup) {
             return failed ? opening || inventoryMenu : opening && !acknowledged && inventoryMenu;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public synchronized void release() {
@@ -677,33 +668,30 @@ public final class ContainerSession {
     public synchronized boolean sendRequest(Runnable action) {
         if (this.foreignClick) {
             return false;
-        } else {
-            ScreenHandler current = this.menu();
-            if (current != null && this.automation.clean()) {
-                if (current.getCursorStack().isEmpty() && ItemStack.areEqual(this.cursor, current.getCursorStack())) {
-                    this.dispatching = true;
-                    this.dispatchedPacket = null;
-
-                    try {
-                        action.run();
-                    } finally {
-                        this.dispatching = false;
-                    }
-
-                    boolean sent = this.dispatchedPacket instanceof CraftRequestC2SPacket || this.dispatchedPacket instanceof RenameItemC2SPacket;
-                    if (!sent) {
-                        this.fail("Menu request was cancelled locally.");
-                    }
-
-                    return sent;
-                } else {
-                    this.fail("Cursor changed before the menu request.");
-                    return false;
-                }
-            } else {
-                return false;
-            }
         }
+        ScreenHandler current = this.menu();
+        if (current != null && this.automation.clean()) {
+            if (current.getCursorStack().isEmpty() && ItemStack.areEqual(this.cursor, current.getCursorStack())) {
+                this.dispatching = true;
+                this.dispatchedPacket = null;
+
+                try {
+                    action.run();
+                } finally {
+                    this.dispatching = false;
+                }
+
+                boolean sent = this.dispatchedPacket instanceof CraftRequestC2SPacket || this.dispatchedPacket instanceof RenameItemC2SPacket;
+                if (!sent) {
+                    this.fail("Menu request was cancelled locally.");
+                }
+
+                return sent;
+            }
+            this.fail("Cursor changed before the menu request.");
+            return false;
+        }
+        return false;
     }
 
     @EventHandler

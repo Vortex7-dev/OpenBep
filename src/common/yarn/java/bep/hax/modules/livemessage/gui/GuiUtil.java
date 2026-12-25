@@ -42,11 +42,11 @@ public class GuiUtil {
 
         if (6.0F * h < 1.0F) {
             return p + (q - p) * 6.0F * h;
-        } else if (2.0F * h < 1.0F) {
-            return q;
-        } else {
-            return 3.0F * h < 2.0F ? p + (q - p) * 6.0F * (0.6666667F - h) : p;
         }
+        if (2.0F * h < 1.0F) {
+            return q;
+        }
+        return 3.0F * h < 2.0F ? p + (q - p) * 6.0F * (0.6666667F - h) : p;
     }
 
     public static int getRGB(int r, int g, int b) {
@@ -119,11 +119,10 @@ public class GuiUtil {
         float f = LivemessageGui.currentFadeAlpha;
         if (f >= 0.999F) {
             return argb;
-        } else {
-            int a = argb >>> 24 & 0xFF;
-            a = Math.max(0, Math.min(255, Math.round(a * f)));
-            return a << 24 | argb & 16777215;
         }
+        int a = argb >>> 24 & 0xFF;
+        a = Math.max(0, Math.min(255, Math.round(a * f)));
+        return a << 24 | argb & 16777215;
     }
 
     public static void drawRect(DrawContext context, int x, int y, int w, int h, int color) {
@@ -149,10 +148,9 @@ public class GuiUtil {
         public float getState() {
             if (System.currentTimeMillis() - this.startTime > this.animationLength) {
                 return this.currentValue;
-            } else {
-                double progress = (double)(System.currentTimeMillis() - this.startTime) / this.animationLength;
-                return (float)(this.startValue - GuiUtil.easeOutQuint(progress) * (this.startValue - this.currentValue));
             }
+            double progress = (double)(System.currentTimeMillis() - this.startTime) / this.animationLength;
+            return (float)(this.startValue - GuiUtil.easeOutQuint(progress) * (this.startValue - this.currentValue));
         }
 
         public QuintAnimation(int len, float initialValue) {

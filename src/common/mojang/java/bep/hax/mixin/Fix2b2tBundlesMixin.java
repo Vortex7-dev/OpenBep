@@ -28,7 +28,7 @@ public abstract class Fix2b2tBundlesMixin {
     )
     private List<ItemStack> bephax$previewOrder(List<ItemStack> items) {
         InvFix2b2t module = (InvFix2b2t)Modules.get().get(InvFix2b2t.class);
-        this.bephax$reversed = module != null && module.isActive() && (Boolean)module.fixBundles.get();
+        this.bephax$reversed = module != null && module.isActive() && module.fixBundles.get();
         this.bephax$shown = items.size();
         return this.bephax$reversed ? items.reversed() : items;
     }

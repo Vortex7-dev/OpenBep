@@ -191,7 +191,7 @@ public class GrimEntityBoost extends Module {
                     this.live = this.countPushable();
                     this.count = record(this.recentCounts, this.live);
                     this.spent = 0.0;
-                    this.boostPending = this.count > 0 && (!(Boolean)this.airborneOnly.get() || !this.mc.player.onGround());
+                    this.boostPending = this.count > 0 && (!this.airborneOnly.get() || !this.mc.player.onGround());
                 }
 
                 this.lastPos = this.mc.player.position();
@@ -234,7 +234,7 @@ public class GrimEntityBoost extends Module {
                     GrimEntityBoost.Mode current = this.mode.get();
                     double budget = current == GrimEntityBoost.Mode.Issue
                         ? 0.06
-                        : current == GrimEntityBoost.Mode.OffsetErase ? (Double)this.offsetBudget.get() : 0.08 * this.count * (Double)this.safety.get();
+                        : current == GrimEntityBoost.Mode.OffsetErase ? this.offsetBudget.get() : 0.08 * this.count * this.safety.get();
                     if (!(budget <= 0.0)) {
                         double dx;
                         double dz;
@@ -247,7 +247,7 @@ public class GrimEntityBoost extends Module {
                         } else if (current == GrimEntityBoost.Mode.Issue) {
                             dx = velocity.x <= 0.0 ? -budget : budget;
                             dz = velocity.z <= 0.0 ? -budget : budget;
-                            push = cappedPush(velocity, dx, dz, (Double)this.maxSpeed.get(), 0.0);
+                            push = cappedPush(velocity, dx, dz, this.maxSpeed.get(), 0.0);
                         } else {
                             Vec3 heading = this.heading(velocity);
                             double scale = budget / Math.max(Math.abs(heading.x), Math.abs(heading.z));
@@ -257,9 +257,9 @@ public class GrimEntityBoost extends Module {
                                 velocity,
                                 dx,
                                 dz,
-                                (Double)this.maxSpeed.get(),
+                                this.maxSpeed.get(),
                                 verticalAllowance(
-                                    (Boolean)this.vertical.get(), this.mc.player.isFallFlying(), this.countPushable(true), (Double)this.safety.get()
+                                    this.vertical.get(), this.mc.player.isFallFlying(), this.countPushable(true), this.safety.get()
                                 )
                             );
                         }
@@ -305,10 +305,9 @@ public class GrimEntityBoost extends Module {
     private Vec3 heading(Vec3 velocity) {
         if (this.direction.get() == GrimEntityBoost.Direction.Motion && velocity.horizontalDistance() > 1.0E-4) {
             return new Vec3(velocity.x, 0.0, velocity.z).normalize();
-        } else {
-            double yaw = Math.toRadians(this.mc.player.getYRot());
-            return new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
         }
+        double yaw = Math.toRadians(this.mc.player.getYRot());
+        return new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
     }
 
     private int countPushable() {
@@ -331,9 +330,8 @@ public class GrimEntityBoost extends Module {
             }
 
             return found;
-        } else {
-            return 0;
         }
+        return 0;
     }
 
     private boolean isPushable(Entity entity) {
@@ -355,16 +353,15 @@ public class GrimEntityBoost extends Module {
     public String getInfoString() {
         if (this.mode.get() == GrimEntityBoost.Mode.OffsetErase) {
             return this.hardGrace > 0
-                ? Lang.f("hard collision | %+.2f/tick", (Double)this.offsetBudget.get())
+                ? Lang.f("hard collision | %+.2f/tick", this.offsetBudget.get())
                 : Lang.tr("no hard collision");
         }
 
         if (this.count == 0) {
             return Lang.tr("no entities");
-        } else {
-            double budget = this.mode.get() == GrimEntityBoost.Mode.Issue ? 0.06 : 0.08 * this.count * (Double)this.safety.get();
-            return this.live == 0 ? Lang.f("%d held | %+.3f/axis", this.count, budget) : Lang.f("%d entities | %+.3f/axis", this.live, budget);
         }
+        double budget = this.mode.get() == GrimEntityBoost.Mode.Issue ? 0.06 : 0.08 * this.count * this.safety.get();
+        return this.live == 0 ? Lang.f("%d held | %+.3f/axis", this.count, budget) : Lang.f("%d entities | %+.3f/axis", this.live, budget);
     }
 
     public static enum Direction {

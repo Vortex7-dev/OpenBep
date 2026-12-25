@@ -86,7 +86,7 @@ public final class ModuleIndex {
         titleHits.clear();
         titles.clear();
         settingHits.clear();
-        int cap = (Integer)Config.get().moduleSearchCount.get();
+        int cap = Config.get().moduleSearchCount.get();
         BepPlatform.searchTitles(text, (modulex, title) -> {
             if (titleHits.size() < cap) {
                 titleHits.add(modulex);

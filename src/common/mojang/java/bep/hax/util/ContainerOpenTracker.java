@@ -93,23 +93,21 @@ public final class ContainerOpenTracker {
             if (block.is(Blocks.ENDER_CHEST)) {
                 BlockPos above = pos.above();
                 return MeteorClient.mc.level.getBlockState(above).isRedstoneConductor(MeteorClient.mc.level, above);
-            } else {
-                return block.getBlock() instanceof ShulkerBoxBlock
-                        && MeteorClient.mc.level.getBlockEntity(pos) instanceof ShulkerBoxBlockEntity box
-                        && box.getAnimationStatus() == AnimationStatus.CLOSED
-                    ? !MeteorClient.mc
-                        .level
-                        .noCollision(
-                            Shulker.getProgressDeltaAabb(1.0F, (Direction)block.getValue(ShulkerBoxBlock.FACING), 0.0F, 0.5F, Vec3.atBottomCenterOf(pos))
-                                .deflate(1.0E-6)
-                        )
-                    : false;
             }
-        } else {
-            return ChestBlock.isChestBlockedAt(MeteorClient.mc.level, pos)
-                || block.getValue(ChestBlock.TYPE) != ChestType.SINGLE
-                    && ChestBlock.isChestBlockedAt(MeteorClient.mc.level, pos.relative(ChestBlock.getConnectedDirection(block)));
+            return block.getBlock() instanceof ShulkerBoxBlock
+                    && MeteorClient.mc.level.getBlockEntity(pos) instanceof ShulkerBoxBlockEntity box
+                    && box.getAnimationStatus() == AnimationStatus.CLOSED
+                ? !MeteorClient.mc
+                    .level
+                    .noCollision(
+                        Shulker.getProgressDeltaAabb(1.0F, (Direction)block.getValue(ShulkerBoxBlock.FACING), 0.0F, 0.5F, Vec3.atBottomCenterOf(pos))
+                            .deflate(1.0E-6)
+                    )
+                : false;
         }
+        return ChestBlock.isChestBlockedAt(MeteorClient.mc.level, pos)
+            || block.getValue(ChestBlock.TYPE) != ChestType.SINGLE
+                && ChestBlock.isChestBlockedAt(MeteorClient.mc.level, pos.relative(ChestBlock.getConnectedDirection(block)));
     }
 
     @EventHandler
@@ -210,10 +208,9 @@ public final class ContainerOpenTracker {
                 this.acknowledged = false;
                 this.menu = menu;
                 return true;
-            } else {
-                this.interrupt();
-                return false;
             }
+            this.interrupt();
+            return false;
         }
 
         P position(M menu) {

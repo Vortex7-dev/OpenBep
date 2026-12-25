@@ -96,50 +96,46 @@ public class PlacementUtils {
                 Hand hand = block.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND;
                 if (hand == Hand.MAIN_HAND && !SwapManager.getInstance().hold(PlacementUtils.class, block.slot(), 35, BepSettings.silentSwap(), 2)) {
                     return false;
-                } else {
-                    BlockState predicted = item.getBlock().getDefaultState();
-                    BlockHitResult placeHit = hit;
-                    ItemStack expected = stack.copy();
-                    ClientPlayerEntity player = MeteorClient.mc.player;
-                    ClientWorld level = MeteorClient.mc.world;
-                    ClientPlayNetworkHandler connection = MeteorClient.mc.getNetworkHandler();
-                    BooleanSupplier send = () -> {
-                        if (MeteorClient.mc.player == player && MeteorClient.mc.world == level && MeteorClient.mc.getNetworkHandler() == connection) {
-                            SwapManager swaps = SwapManager.getInstance();
-                            ItemStack actual = hand == Hand.OFF_HAND
-                                ? MeteorClient.mc.player.getOffHandStack()
-                                : (
-                                    swaps.isHolding(PlacementUtils.class) && swaps.getServerSlot() == block.slot()
-                                        ? MeteorClient.mc.player.getInventory().getStack(block.slot())
-                                        : ItemStack.EMPTY
-                                );
-                            if (actual.isEmpty() || !ItemStack.areItemsAndComponentsEqual(expected, actual)) {
-                                return false;
-                            } else if (!placeHit.isInsideBlock()) {
-                                return AirPlaceExecutor.silentPlace(placeHit, pos, predicted, hand, swing);
-                            } else if (hand == Hand.OFF_HAND) {
-                                BlockHitResult wireHit = new BlockHitResult(placeHit.getPos(), placeHit.getSide(), placeHit.getBlockPos(), false);
-                                return AirPlaceExecutor.silentPlace(wireHit, pos, predicted, hand, swing);
-                            } else {
-                                return AirPlaceExecutor.airPlace(placeHit, predicted);
-                            }
-                        } else {
+                }
+                BlockState predicted = item.getBlock().getDefaultState();
+                BlockHitResult placeHit = hit;
+                ItemStack expected = stack.copy();
+                ClientPlayerEntity player = MeteorClient.mc.player;
+                ClientWorld level = MeteorClient.mc.world;
+                ClientPlayNetworkHandler connection = MeteorClient.mc.getNetworkHandler();
+                BooleanSupplier send = () -> {
+                    if (MeteorClient.mc.player == player && MeteorClient.mc.world == level && MeteorClient.mc.getNetworkHandler() == connection) {
+                        SwapManager swaps = SwapManager.getInstance();
+                        ItemStack actual = hand == Hand.OFF_HAND
+                            ? MeteorClient.mc.player.getOffHandStack()
+                            : (
+                                swaps.isHolding(PlacementUtils.class) && swaps.getServerSlot() == block.slot()
+                                    ? MeteorClient.mc.player.getInventory().getStack(block.slot())
+                                    : ItemStack.EMPTY
+                            );
+                        if (actual.isEmpty() || !ItemStack.areItemsAndComponentsEqual(expected, actual)) {
                             return false;
                         }
-                    };
-                    if (!rotate) {
-                        return send.getAsBoolean();
-                    } else {
-                        Rotations.rotate(Rotations.getYaw(hit.getPos()), Rotations.getPitch(hit.getPos()), 50, send::getAsBoolean);
-                        return true;
+                        if (!placeHit.isInsideBlock()) {
+                            return AirPlaceExecutor.silentPlace(placeHit, pos, predicted, hand, swing);
+                        }
+                        if (hand == Hand.OFF_HAND) {
+                            BlockHitResult wireHit = new BlockHitResult(placeHit.getPos(), placeHit.getSide(), placeHit.getBlockPos(), false);
+                            return AirPlaceExecutor.silentPlace(wireHit, pos, predicted, hand, swing);
+                        }
+                        return AirPlaceExecutor.airPlace(placeHit, predicted);
                     }
+                    return false;
+                };
+                if (!rotate) {
+                    return send.getAsBoolean();
                 }
-            } else {
-                return false;
+                Rotations.rotate(Rotations.getYaw(hit.getPos()), Rotations.getPitch(hit.getPos()), 50, send::getAsBoolean);
+                return true;
             }
-        } else {
             return false;
         }
+        return false;
     }
 
     public static BlockHitResult getAirPlaceHit(BlockPos pos, double reach) {
@@ -199,9 +195,8 @@ public class PlacementUtils {
             }
 
             return best;
-        } else {
-            return null;
         }
+        return null;
     }
 
     private static double clamp(double v, double min, double max) {
@@ -272,9 +267,8 @@ public class PlacementUtils {
             }
 
             return bestAimed != null ? bestAimed : bestSeen != null ? bestSeen : best;
-        } else {
-            return null;
         }
+        return null;
     }
 
     static boolean faceIndependent(Block placed) {
@@ -311,9 +305,8 @@ public class PlacementUtils {
             Vec3d eye = MeteorClient.mc.player.getEyePos();
             VoxelShape shape = MeteorClient.mc.world.getBlockState(pos).getOutlineShape(MeteorClient.mc.world, pos);
             return getBlockHit(shape, pos, eye, reach);
-        } else {
-            return null;
         }
+        return null;
     }
 
     static BlockHitResult getBlockHit(VoxelShape shape, BlockPos pos, Vec3d eye, double reach) {
@@ -354,12 +347,10 @@ public class PlacementUtils {
                     maxEye,
                     face
                 );
-            } else {
-                return true;
             }
-        } else {
-            return false;
+            return true;
         }
+        return false;
     }
 
     static boolean isBreakFaceVisible(VoxelShape shape, Vec3d feet, double minEye, double maxEye, Direction face) {
@@ -388,61 +379,56 @@ public class PlacementUtils {
             && eyeMaxY - 1.0E-7 > minY
             && eyeMinY + 1.0E-7 < maxY) {
             return true;
-        } else {
-            return switch (face) {
-                case DOWN -> eyeMinY <= minY;
-                case UP -> eyeMaxY >= maxY;
-                case NORTH -> feet.z <= minZ;
-                case SOUTH -> feet.z >= maxZ;
-                case WEST -> feet.x <= minX;
-                case EAST -> feet.x >= maxX;
-                default -> throw new MatchException(null, null);
-            };
         }
+        return switch (face) {
+            case DOWN -> eyeMinY <= minY;
+            case UP -> eyeMaxY >= maxY;
+            case NORTH -> feet.z <= minZ;
+            case SOUTH -> feet.z >= maxZ;
+            case WEST -> feet.x <= minX;
+            case EAST -> feet.x >= maxX;
+            default -> throw new MatchException(null, null);
+        };
     }
 
     public static boolean canPlace(BlockPos pos, boolean strictDirection) {
         if (!MeteorClient.mc.world.getBlockState(pos).isReplaceable()) {
             return false;
-        } else {
-            return !MeteorClient.mc.world.canPlace(Blocks.OBSIDIAN.getDefaultState(), pos, ShapeContext.absent())
-                ? false
-                : !strictDirection || getPlaceSide(pos) != null;
         }
+        return !MeteorClient.mc.world.canPlace(Blocks.OBSIDIAN.getDefaultState(), pos, ShapeContext.absent())
+            ? false
+            : !strictDirection || getPlaceSide(pos) != null;
     }
 
     public static Direction getPlaceSide(BlockPos pos) {
         if (!MeteorClient.mc.world.getBlockState(pos.down()).isReplaceable()) {
             return Direction.DOWN;
-        } else {
-            for (Direction side : Type.HORIZONTAL) {
-                BlockPos neighbor = pos.offset(side);
-                if (!MeteorClient.mc.world.getBlockState(neighbor).isReplaceable()) {
-                    return side;
-                }
-            }
-
-            return !MeteorClient.mc.world.getBlockState(pos.up()).isReplaceable() ? Direction.UP : null;
         }
+        for (Direction side : Type.HORIZONTAL) {
+            BlockPos neighbor = pos.offset(side);
+            if (!MeteorClient.mc.world.getBlockState(neighbor).isReplaceable()) {
+                return side;
+            }
+        }
+
+        return !MeteorClient.mc.world.getBlockState(pos.up()).isReplaceable() ? Direction.UP : null;
     }
 
     public static int getEnderPearlSlot() {
         if (MeteorClient.mc.player == null) {
             return -1;
-        } else {
-            FindItemResult held = InvUtils.findInHotbar(new Item[]{Items.ENDER_PEARL});
-            if (held.found()) {
-                return held.slot();
-            } else {
-                for (int i = 9; i < 36; i++) {
-                    ItemStack stack = MeteorClient.mc.player.getInventory().getStack(i);
-                    if (stack.getItem() == Items.ENDER_PEARL) {
-                        return i;
-                    }
-                }
-
-                return -1;
+        }
+        FindItemResult held = InvUtils.findInHotbar(new Item[]{Items.ENDER_PEARL});
+        if (held.found()) {
+            return held.slot();
+        }
+        for (int i = 9; i < 36; i++) {
+            ItemStack stack = MeteorClient.mc.player.getInventory().getStack(i);
+            if (stack.getItem() == Items.ENDER_PEARL) {
+                return i;
             }
         }
+
+        return -1;
     }
 }

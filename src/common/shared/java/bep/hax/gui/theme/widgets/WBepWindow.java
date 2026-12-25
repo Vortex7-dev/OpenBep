@@ -75,54 +75,53 @@ public class WBepWindow extends WWindow implements BepWidget {
     public boolean render(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
         if (!this.visible) {
             return true;
-        } else {
-            BepGuiTheme theme = this.theme();
-            BepStyle st = theme.style;
-            MotionSpec spec = st.motion;
-            Motion m = theme.motion;
-            if (this.onScreen()) {
-                theme.backdrop(renderer);
-            }
-
-            if (this.intro.kind < 0) {
-                Session session = theme.session;
-                this.intro.arm(m, spec, session.pageTime, session.pageFrame, session.pageFull, true, this.staggerAt(this.x, this.y), 0);
-                this.revealing = this.intro.kind == 2 && spec.revealSeconds > 0.0 && this.expanded;
-                this.expand.prime(this.expanded, this.revealing);
-            }
-
-            this.stepFold(m, spec);
-            double visibleH = this.visibleHeight();
-            boolean attention = this.dragging || mouseX >= this.x && mouseX <= this.x + this.width && mouseY >= this.y && mouseY <= this.y + visibleH;
-            this.touch.step(m, spec, attention, false, false);
-            this.line = Ease.ramp(this.line, attention ? 1.0 : 0.0, m.moveDt(), spec.lineSeconds);
-            double blur = theme.scale(st.geo.shadowBlur);
-            double drop = theme.scale(st.geo.shadowDrop);
-            double reach = 1.6 * blur + drop;
-            boolean layer = BepLayer.begin(
-                renderer, theme, this.x - reach, this.y - reach, this.width + 2.0 * reach, visibleH + 2.0 * reach, this.intro.alpha(m, spec)
-            );
-            BepPaint.windowShadow(
-                this.sink(renderer),
-                st,
-                theme.tones,
-                this.x,
-                this.y,
-                this.width,
-                visibleH,
-                theme.windowRadius(),
-                blur,
-                drop,
-                this.touch.hover,
-                (Boolean)theme.windowShadow.get()
-            );
-            boolean hidden = super.render(renderer, mouseX, mouseY, delta);
-            if (layer) {
-                BepLayer.end(renderer, theme);
-            }
-
-            return hidden;
         }
+        BepGuiTheme theme = this.theme();
+        BepStyle st = theme.style;
+        MotionSpec spec = st.motion;
+        Motion m = theme.motion;
+        if (this.onScreen()) {
+            theme.backdrop(renderer);
+        }
+
+        if (this.intro.kind < 0) {
+            Session session = theme.session;
+            this.intro.arm(m, spec, session.pageTime, session.pageFrame, session.pageFull, true, this.staggerAt(this.x, this.y), 0);
+            this.revealing = this.intro.kind == 2 && spec.revealSeconds > 0.0 && this.expanded;
+            this.expand.prime(this.expanded, this.revealing);
+        }
+
+        this.stepFold(m, spec);
+        double visibleH = this.visibleHeight();
+        boolean attention = this.dragging || mouseX >= this.x && mouseX <= this.x + this.width && mouseY >= this.y && mouseY <= this.y + visibleH;
+        this.touch.step(m, spec, attention, false, false);
+        this.line = Ease.ramp(this.line, attention ? 1.0 : 0.0, m.moveDt(), spec.lineSeconds);
+        double blur = theme.scale(st.geo.shadowBlur);
+        double drop = theme.scale(st.geo.shadowDrop);
+        double reach = 1.6 * blur + drop;
+        boolean layer = BepLayer.begin(
+            renderer, theme, this.x - reach, this.y - reach, this.width + 2.0 * reach, visibleH + 2.0 * reach, this.intro.alpha(m, spec)
+        );
+        BepPaint.windowShadow(
+            this.sink(renderer),
+            st,
+            theme.tones,
+            this.x,
+            this.y,
+            this.width,
+            visibleH,
+            theme.windowRadius(),
+            blur,
+            drop,
+            this.touch.hover,
+            theme.windowShadow.get()
+        );
+        boolean hidden = super.render(renderer, mouseX, mouseY, delta);
+        if (layer) {
+            BepLayer.end(renderer, theme);
+        }
+
+        return hidden;
     }
 
     private void stepFold(Motion m, MotionSpec spec) {

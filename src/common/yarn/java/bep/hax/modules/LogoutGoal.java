@@ -127,8 +127,7 @@ public class LogoutGoal extends Module {
     private Dimension currentDimension() {
         if (this.mc.world.getRegistryKey() == World.NETHER) {
             return Dimension.Nether;
-        } else {
-            return this.mc.world.getRegistryKey() == World.END ? Dimension.End : Dimension.Overworld;
         }
+        return this.mc.world.getRegistryKey() == World.END ? Dimension.End : Dimension.Overworld;
     }
 }

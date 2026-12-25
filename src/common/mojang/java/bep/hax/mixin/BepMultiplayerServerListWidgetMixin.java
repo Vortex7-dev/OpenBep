@@ -165,20 +165,18 @@ public abstract class BepMultiplayerServerListWidgetMixin extends ObjectSelectio
             }
 
             return folder;
-        } else {
-            return null;
         }
+        return null;
     }
 
     @Unique
     private static boolean bep$sameEntry(ServerSelectionList.Entry a, ServerSelectionList.Entry b) {
         if (a instanceof OnlineServerEntry serverA && b instanceof OnlineServerEntry serverB) {
             return serverA.getServerData() == serverB.getServerData();
-        } else {
-            return a instanceof BepFolderEntry folderA && b instanceof BepFolderEntry folderB
-                ? folderA.getFolder().getId().equals(folderB.getFolder().getId())
-                : a == b;
         }
+        return a instanceof BepFolderEntry folderA && b instanceof BepFolderEntry folderB
+            ? folderA.getFolder().getId().equals(folderB.getFolder().getId())
+            : a == b;
     }
 
     @Unique

@@ -87,9 +87,8 @@ final class MacroPlaybackRules {
                 && frame.pitch == next.pitch
                 && frame.selectedSlot == next.selectedSlot
                 && Objects.equals(frame.currentScreenClass, next.currentScreenClass);
-        } else {
-            return false;
         }
+        return false;
     }
 
     private static boolean endedByWorld(List<MacroFrame> frames, int end, boolean screensVerified) {
@@ -97,9 +96,8 @@ final class MacroPlaybackRules {
             MacroFrame frame = frames.get(end);
             MacroFrame next = frames.get(end + 1);
             return !samePosition(frame, next) || !screensVerified && !Objects.equals(frame.currentScreenClass, next.currentScreenClass);
-        } else {
-            return false;
         }
+        return false;
     }
 
     private static boolean quiet(MacroFrame frame) {

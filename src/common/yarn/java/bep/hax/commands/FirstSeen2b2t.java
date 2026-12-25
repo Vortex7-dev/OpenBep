@@ -83,10 +83,10 @@ public class FirstSeen2b2t extends Command {
         long remainingDays = age.getDays();
         if (years > 0L) {
             return years + "y " + months + "mo";
-        } else if (months > 0L) {
-            return months + "mo " + remainingDays + "d";
-        } else {
-            return remainingDays > 0L ? remainingDays + "d" : Lang.tr("today");
         }
+        if (months > 0L) {
+            return months + "mo " + remainingDays + "d";
+        }
+        return remainingDays > 0L ? remainingDays + "d" : Lang.tr("today");
     }
 }

@@ -99,7 +99,7 @@ public abstract class NotifierMixin extends Module {
                                     .name("greeter-notification-formatting"))
                                 .description("Which text formatting to apply to greeter-style notifications."))
                             .defaultValue(Utils.TextFormat.Italic))
-                        .visible(() -> this.greeterNotifications != null && (Boolean)this.greeterNotifications.get()))
+                        .visible(() -> this.greeterNotifications != null && this.greeterNotifications.get()))
                     .build()
             );
         this.highlightMentions = this.sgJoinsLeaves
@@ -112,7 +112,7 @@ public abstract class NotifierMixin extends Module {
             .add(
                 ((Builder)((Builder)((Builder)((Builder)new Builder().name("mention-sound")).description("Play a sound when your name is mentioned."))
                             .defaultValue(false))
-                        .visible(() -> this.highlightMentions != null && (Boolean)this.highlightMentions.get()))
+                        .visible(() -> this.highlightMentions != null && this.highlightMentions.get()))
                     .build()
             );
         this.mentionVolume = this.sgJoinsLeaves
@@ -127,9 +127,9 @@ public abstract class NotifierMixin extends Module {
                         .sliderMax(2.0)
                         .visible(
                             () -> this.highlightMentions != null
-                                && (Boolean)this.highlightMentions.get()
+                                && this.highlightMentions.get()
                                 && this.mentionSound != null
-                                && (Boolean)this.mentionSound.get()
+                                && this.mentionSound.get()
                         ))
                     .build()
             );
@@ -165,7 +165,7 @@ public abstract class NotifierMixin extends Module {
         for (Entry entry : packet.getPlayerAdditionEntries()) {
             if (entry.profile() != null) {
                 String name = BepCompat.profileName(entry.profile());
-                if (this.greeterNotifications != null && (Boolean)this.greeterNotifications.get()) {
+                if (this.greeterNotifications != null && this.greeterNotifications.get()) {
                     String format = this.notificationFormatting == null ? "\u00a7o" : ((Utils.TextFormat)this.notificationFormatting.get()).label;
                     int luckyInt = ThreadLocalRandom.current().nextInt(3);
                     if (luckyInt == 0) {
@@ -224,7 +224,7 @@ public abstract class NotifierMixin extends Module {
                 PlayerListEntry player = this.mc.getNetworkHandler().getPlayerListEntry(id);
                 if (player != null) {
                     String name = BepCompat.profileName(player.getProfile());
-                    if (this.greeterNotifications != null && (Boolean)this.greeterNotifications.get()) {
+                    if (this.greeterNotifications != null && this.greeterNotifications.get()) {
                         String format = this.notificationFormatting == null ? "\u00a7o" : ((Utils.TextFormat)this.notificationFormatting.get()).label;
                         int luckyInt = ThreadLocalRandom.current().nextInt(3);
                         if (luckyInt == 0) {

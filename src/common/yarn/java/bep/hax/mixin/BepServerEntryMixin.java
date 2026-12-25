@@ -64,18 +64,16 @@ public abstract class BepServerEntryMixin {
             ServerOrganizer organizer = ServerOrganizer.get();
             if (organizer == null) {
                 return originalText;
-            } else {
-                String alias = organizer.getDisplayName(this.server);
-                if (alias == null || alias.isEmpty()) {
-                    return originalText;
-                } else if (originalText.equals(this.server.name)) {
-                    return alias;
-                } else {
-                    return originalText.contains(this.server.name) ? originalText.replace(this.server.name, alias) : originalText;
-                }
             }
-        } else {
-            return originalText;
+            String alias = organizer.getDisplayName(this.server);
+            if (alias == null || alias.isEmpty()) {
+                return originalText;
+            }
+            if (originalText.equals(this.server.name)) {
+                return alias;
+            }
+            return originalText.contains(this.server.name) ? originalText.replace(this.server.name, alias) : originalText;
         }
+        return originalText;
     }
 }

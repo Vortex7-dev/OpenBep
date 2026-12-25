@@ -29,7 +29,7 @@ public class GameMenuScreenMixin extends Screen {
         )}
     )
     private void addIllegalDisconnectButton(CallbackInfo ci, @Local RowHelper adder) {
-        if (!MeteorClient.mc.isLocalServer() && (Boolean)BepConfig.illegalDisconnectButtonSetting.get()) {
+        if (!MeteorClient.mc.isLocalServer() && BepConfig.illegalDisconnectButtonSetting.get()) {
             adder.addChild(Button.builder(Component.literal(Lang.tr("Illegal Disconnect")), button -> {
                 button.active = false;
                 Utils.illegalDisconnect(false, (Utils.IllegalDisconnectMethod)BepConfig.illegalDisconnectMethodSetting.get());

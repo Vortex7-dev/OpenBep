@@ -27,21 +27,19 @@ public final class WordFilterText {
             String flat = text.getString();
             if (WordFilter.apply(surface, flat) == flat) {
                 return text;
-            } else {
-                boolean[] changed = new boolean[]{false};
-                MutableComponent mapped = EmojiData.mapStrings(text, s -> {
-                    String filtered = WordFilter.apply(surface, s);
-                    if (filtered != s) {
-                        changed[0] = true;
-                    }
-
-                    return filtered;
-                });
-                return (Component)(changed[0] ? mapped : text);
             }
-        } else {
-            return text;
+            boolean[] changed = new boolean[]{false};
+            MutableComponent mapped = EmojiData.mapStrings(text, s -> {
+                String filtered = WordFilter.apply(surface, s);
+                if (filtered != s) {
+                    changed[0] = true;
+                }
+
+                return filtered;
+            });
+            return (Component)(changed[0] ? mapped : text);
         }
+        return text;
     }
 
     public static GuiMessage chat(GuiMessage message) {
@@ -62,9 +60,8 @@ public final class WordFilterText {
             }
 
             return (SignText)SIGNS.get(text, WordFilterText::filtered);
-        } else {
-            return text;
         }
+        return text;
     }
 
     private static SignText filtered(SignText text) {

@@ -102,22 +102,22 @@ public class DimensionCoords extends HudElement {
             double curY = this.y;
             double maxWidth = 0.0;
             double height = 0.0;
-            double textHeight = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            double textHeight = renderer.textHeight(this.textShadow.get(), this.textScale.get());
             double spacing = 2.0;
-            if ((Boolean)this.showTitle.get()) {
+            if (this.showTitle.get()) {
                 String title = Lang.tr("Dimension Coords");
-                double titleWidth = renderer.textWidth(title, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                renderer.text(title, curX, curY, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                double titleWidth = renderer.textWidth(title, this.textShadow.get(), this.textScale.get());
+                renderer.text(title, curX, curY, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
                 curY += textHeight + spacing;
                 height += textHeight + spacing;
                 maxWidth = Math.max(maxWidth, titleWidth);
             }
 
-            if ((Boolean)this.showCurrentDim.get()) {
+            if (this.showCurrentDim.get()) {
                 String dimName = this.getDimensionName(dimensionId);
                 String dimText = Lang.f("Current: %s", dimName);
-                double dimWidth = renderer.textWidth(dimText, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                renderer.text(dimText, curX, curY, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                double dimWidth = renderer.textWidth(dimText, this.textShadow.get(), this.textScale.get());
+                renderer.text(dimText, curX, curY, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
                 curY += textHeight + spacing;
                 height += textHeight + spacing;
                 maxWidth = Math.max(maxWidth, dimWidth);
@@ -133,22 +133,22 @@ public class DimensionCoords extends HudElement {
                     + String.format(
                         coordFormat, Math.floorDiv(playerPos.getX(), 8), playerPos.getY(), Math.floorDiv(playerPos.getZ(), 8)
                     );
-                if ((Boolean)this.horizontalLayout.get()) {
-                    double overworldWidth = renderer.textWidth(overworldText, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                    renderer.text(overworldText, curX, curY, (Color)this.overworldColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                if (this.horizontalLayout.get()) {
+                    double overworldWidth = renderer.textWidth(overworldText, this.textShadow.get(), this.textScale.get());
+                    renderer.text(overworldText, curX, curY, (Color)this.overworldColor.get(), this.textShadow.get(), this.textScale.get());
                     curX += overworldWidth + spacing * 3.0;
-                    renderer.text(netherText, curX, curY, (Color)this.netherColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                    double netherWidth = renderer.textWidth(netherText, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                    renderer.text(netherText, curX, curY, (Color)this.netherColor.get(), this.textShadow.get(), this.textScale.get());
+                    double netherWidth = renderer.textWidth(netherText, this.textShadow.get(), this.textScale.get());
                     maxWidth = Math.max(maxWidth, overworldWidth + netherWidth + spacing * 3.0);
                     height += textHeight + spacing;
                 } else {
-                    double overworldWidth = renderer.textWidth(overworldText, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                    double netherWidth = renderer.textWidth(netherText, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                    renderer.text(overworldText, curX, curY, (Color)this.overworldColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                    double overworldWidth = renderer.textWidth(overworldText, this.textShadow.get(), this.textScale.get());
+                    double netherWidth = renderer.textWidth(netherText, this.textShadow.get(), this.textScale.get());
+                    renderer.text(overworldText, curX, curY, (Color)this.overworldColor.get(), this.textShadow.get(), this.textScale.get());
                     curY += textHeight + spacing;
                     height += textHeight + spacing;
                     maxWidth = Math.max(maxWidth, overworldWidth);
-                    renderer.text(netherText, curX, curY, (Color)this.netherColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                    renderer.text(netherText, curX, curY, (Color)this.netherColor.get(), this.textShadow.get(), this.textScale.get());
                     curY += textHeight + spacing;
                     height += textHeight + spacing;
                     maxWidth = Math.max(maxWidth, netherWidth);
@@ -159,22 +159,22 @@ public class DimensionCoords extends HudElement {
                 String netherText = netherLabel + String.format(coordFormat, playerPos.getX(), playerPos.getY(), playerPos.getZ());
                 String overworldText = overworldLabel
                     + String.format(coordFormat, playerPos.getX() * 8, playerPos.getY(), playerPos.getZ() * 8);
-                if ((Boolean)this.horizontalLayout.get()) {
-                    double netherWidth = renderer.textWidth(netherText, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                    renderer.text(netherText, curX, curY, (Color)this.netherColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                if (this.horizontalLayout.get()) {
+                    double netherWidth = renderer.textWidth(netherText, this.textShadow.get(), this.textScale.get());
+                    renderer.text(netherText, curX, curY, (Color)this.netherColor.get(), this.textShadow.get(), this.textScale.get());
                     curX += netherWidth + spacing * 3.0;
-                    renderer.text(overworldText, curX, curY, (Color)this.overworldColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                    double overworldWidth = renderer.textWidth(overworldText, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                    renderer.text(overworldText, curX, curY, (Color)this.overworldColor.get(), this.textShadow.get(), this.textScale.get());
+                    double overworldWidth = renderer.textWidth(overworldText, this.textShadow.get(), this.textScale.get());
                     maxWidth = Math.max(maxWidth, netherWidth + overworldWidth + spacing * 3.0);
                     height += textHeight + spacing;
                 } else {
-                    double netherWidth = renderer.textWidth(netherText, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                    double overworldWidth = renderer.textWidth(overworldText, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                    renderer.text(netherText, curX, curY, (Color)this.netherColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                    double netherWidth = renderer.textWidth(netherText, this.textShadow.get(), this.textScale.get());
+                    double overworldWidth = renderer.textWidth(overworldText, this.textShadow.get(), this.textScale.get());
+                    renderer.text(netherText, curX, curY, (Color)this.netherColor.get(), this.textShadow.get(), this.textScale.get());
                     curY += textHeight + spacing;
                     height += textHeight + spacing;
                     maxWidth = Math.max(maxWidth, netherWidth);
-                    renderer.text(overworldText, curX, curY, (Color)this.overworldColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                    renderer.text(overworldText, curX, curY, (Color)this.overworldColor.get(), this.textShadow.get(), this.textScale.get());
                     curY += textHeight + spacing;
                     height += textHeight + spacing;
                     maxWidth = Math.max(maxWidth, overworldWidth);
@@ -182,16 +182,16 @@ public class DimensionCoords extends HudElement {
             } else if (this.isEnd(dimensionId)) {
                 String endLabel = this.showLabels.get() ? Lang.tr("The End: ") : "";
                 String endText = endLabel + String.format(coordFormat, playerPos.getX(), playerPos.getY(), playerPos.getZ());
-                double endWidth = renderer.textWidth(endText, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                renderer.text(endText, curX, curY, (Color)this.endColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                double endWidth = renderer.textWidth(endText, this.textShadow.get(), this.textScale.get());
+                renderer.text(endText, curX, curY, (Color)this.endColor.get(), this.textShadow.get(), this.textScale.get());
                 curY += textHeight + spacing;
                 height += textHeight + spacing;
                 maxWidth = Math.max(maxWidth, endWidth);
             } else {
                 String customLabel = this.showLabels.get() ? this.getDimensionName(dimensionId) + ": " : "";
                 String customText = customLabel + String.format(coordFormat, playerPos.getX(), playerPos.getY(), playerPos.getZ());
-                double customWidth = renderer.textWidth(customText, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                renderer.text(customText, curX, curY, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                double customWidth = renderer.textWidth(customText, this.textShadow.get(), this.textScale.get());
+                renderer.text(customText, curX, curY, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
                 curY += textHeight + spacing;
                 height += textHeight + spacing;
                 maxWidth = Math.max(maxWidth, customWidth);
@@ -212,47 +212,47 @@ public class DimensionCoords extends HudElement {
         double curY = this.y;
         double maxWidth = 0.0;
         double height = 0.0;
-        double textHeight = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
+        double textHeight = renderer.textHeight(this.textShadow.get(), this.textScale.get());
         double spacing = 2.0;
-        if ((Boolean)this.showTitle.get()) {
+        if (this.showTitle.get()) {
             String title = Lang.tr("Dimension Coords");
-            renderer.text(title, curX, curY, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(title, curX, curY, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
             curY += textHeight + spacing;
             height += textHeight + spacing;
-            maxWidth = Math.max(maxWidth, renderer.textWidth(title, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+            maxWidth = Math.max(maxWidth, renderer.textWidth(title, this.textShadow.get(), this.textScale.get()));
         }
 
-        if ((Boolean)this.showCurrentDim.get()) {
+        if (this.showCurrentDim.get()) {
             String dimText = Lang.f("Current: %s", Lang.tr("Overworld"));
-            renderer.text(dimText, curX, curY, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(dimText, curX, curY, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
             curY += textHeight + spacing;
             height += textHeight + spacing;
-            maxWidth = Math.max(maxWidth, renderer.textWidth(dimText, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+            maxWidth = Math.max(maxWidth, renderer.textWidth(dimText, this.textShadow.get(), this.textScale.get()));
         }
 
         String coordFormat = this.removeCommas.get() ? "%d %d %d" : "%d, %d, %d";
         String overworldText = (this.showLabels.get() ? Lang.tr("Overworld: ") : "") + String.format(coordFormat, 1024, 72, -2048);
         String netherText = (this.showLabels.get() ? Lang.tr("Nether: ") : "") + String.format(coordFormat, 128, 72, -256);
-        double overworldWidth = renderer.textWidth(overworldText, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-        double netherWidth = renderer.textWidth(netherText, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-        if ((Boolean)this.horizontalLayout.get()) {
-            renderer.text(overworldText, curX, curY, (Color)this.overworldColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+        double overworldWidth = renderer.textWidth(overworldText, this.textShadow.get(), this.textScale.get());
+        double netherWidth = renderer.textWidth(netherText, this.textShadow.get(), this.textScale.get());
+        if (this.horizontalLayout.get()) {
+            renderer.text(overworldText, curX, curY, (Color)this.overworldColor.get(), this.textShadow.get(), this.textScale.get());
             renderer.text(
                 netherText,
                 curX + overworldWidth + spacing * 3.0,
                 curY,
                 (Color)this.netherColor.get(),
-                (Boolean)this.textShadow.get(),
-                (Double)this.textScale.get()
+                this.textShadow.get(),
+                this.textScale.get()
             );
             maxWidth = Math.max(maxWidth, overworldWidth + netherWidth + spacing * 3.0);
             height += textHeight + spacing;
         } else {
-            renderer.text(overworldText, curX, curY, (Color)this.overworldColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(overworldText, curX, curY, (Color)this.overworldColor.get(), this.textShadow.get(), this.textScale.get());
             curY += textHeight + spacing;
             height += textHeight + spacing;
             maxWidth = Math.max(maxWidth, overworldWidth);
-            renderer.text(netherText, curX, curY, (Color)this.netherColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(netherText, curX, curY, (Color)this.netherColor.get(), this.textShadow.get(), this.textScale.get());
             height += textHeight + spacing;
             maxWidth = Math.max(maxWidth, netherWidth);
         }
@@ -275,10 +275,10 @@ public class DimensionCoords extends HudElement {
     private String getDimensionName(Identifier dimensionId) {
         if (this.isOverworld(dimensionId)) {
             return Lang.tr("Overworld");
-        } else if (this.isNether(dimensionId)) {
-            return Lang.tr("Nether");
-        } else {
-            return this.isEnd(dimensionId) ? Lang.tr("The End") : dimensionId.getPath();
         }
+        if (this.isNether(dimensionId)) {
+            return Lang.tr("Nether");
+        }
+        return this.isEnd(dimensionId) ? Lang.tr("The End") : dimensionId.getPath();
     }
 }

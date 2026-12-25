@@ -133,43 +133,42 @@ public class WRailFrame extends WContainer implements BepWidget {
     public boolean render(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
         if (!this.visible) {
             return true;
-        } else {
-            BepGuiTheme theme = this.theme();
-            BepStyle st = theme.style;
-            Motion m = theme.motion;
-            theme.backdrop(renderer);
-            if (this.intro.kind < 0) {
-                Session session = theme.session;
-                this.intro.arm(m, st.motion, session.pageTime, session.pageFrame, session.pageFull, true, this.staggerAt(this.x, this.y), 0);
-            }
-
-            double blur = theme.scale(st.geo.shadowBlur);
-            double drop = theme.scale(st.geo.shadowDrop);
-            double reach = blur + drop;
-            boolean layer = BepLayer.begin(
-                renderer, theme, this.x - reach, this.y - reach, this.width + 2.0 * reach, this.height + 2.0 * reach, this.intro.alpha(m, st.motion)
-            );
-            BepPaint.windowShadow(
-                this.sink(renderer),
-                st,
-                theme.tones,
-                this.x,
-                this.y,
-                this.width,
-                this.height,
-                theme.windowRadius(),
-                blur,
-                drop,
-                1.0,
-                (Boolean)theme.windowShadow.get()
-            );
-            boolean hidden = super.render(renderer, mouseX, mouseY, delta);
-            if (layer) {
-                BepLayer.end(renderer, theme);
-            }
-
-            return hidden;
         }
+        BepGuiTheme theme = this.theme();
+        BepStyle st = theme.style;
+        Motion m = theme.motion;
+        theme.backdrop(renderer);
+        if (this.intro.kind < 0) {
+            Session session = theme.session;
+            this.intro.arm(m, st.motion, session.pageTime, session.pageFrame, session.pageFull, true, this.staggerAt(this.x, this.y), 0);
+        }
+
+        double blur = theme.scale(st.geo.shadowBlur);
+        double drop = theme.scale(st.geo.shadowDrop);
+        double reach = blur + drop;
+        boolean layer = BepLayer.begin(
+            renderer, theme, this.x - reach, this.y - reach, this.width + 2.0 * reach, this.height + 2.0 * reach, this.intro.alpha(m, st.motion)
+        );
+        BepPaint.windowShadow(
+            this.sink(renderer),
+            st,
+            theme.tones,
+            this.x,
+            this.y,
+            this.width,
+            this.height,
+            theme.windowRadius(),
+            blur,
+            drop,
+            1.0,
+            theme.windowShadow.get()
+        );
+        boolean hidden = super.render(renderer, mouseX, mouseY, delta);
+        if (layer) {
+            BepLayer.end(renderer, theme);
+        }
+
+        return hidden;
     }
 
     protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {

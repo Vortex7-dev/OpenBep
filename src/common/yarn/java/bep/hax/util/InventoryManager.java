@@ -211,9 +211,8 @@ public class InventoryManager {
             this.serverSlot = barSlot;
             this.lastSentSlot = barSlot;
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     @EventHandler
@@ -232,32 +231,33 @@ public class InventoryManager {
     public boolean setSlotForced(int barSlot) {
         if (MeteorClient.mc.getNetworkHandler() == null || !PlayerInventory.isValidHotbarIndex(barSlot)) {
             return false;
-        } else if (this.serverSlot == barSlot) {
+        }
+        if (this.serverSlot == barSlot) {
             return true;
-        } else if (this.sendingPacket) {
+        }
+        if (this.sendingPacket) {
             return false;
-        } else {
-            ClientPlayNetworkHandler connection = MeteorClient.mc.getNetworkHandler();
-            this.sendingPacket = true;
+        }
+        ClientPlayNetworkHandler connection = MeteorClient.mc.getNetworkHandler();
+        this.sendingPacket = true;
 
-            boolean bounce;
-            try {
-                if (this.lastSentSlot == barSlot) {
-                    int bounceSlotValue = bounceSlot(barSlot, this.serverSlot);
-                    connection.sendPacket(new UpdateSelectedSlotC2SPacket(bounceSlotValue));
-                    if (MeteorClient.mc.getNetworkHandler() != connection || this.lastSentSlot != bounceSlotValue) {
-                        return false;
-                    }
+        boolean bounce;
+        try {
+            if (this.lastSentSlot == barSlot) {
+                int bounceSlotValue = bounceSlot(barSlot, this.serverSlot);
+                connection.sendPacket(new UpdateSelectedSlotC2SPacket(bounceSlotValue));
+                if (MeteorClient.mc.getNetworkHandler() != connection || this.lastSentSlot != bounceSlotValue) {
+                    return false;
                 }
-
-                connection.sendPacket(new UpdateSelectedSlotC2SPacket(barSlot));
-                bounce = MeteorClient.mc.getNetworkHandler() == connection && this.serverSlot == barSlot;
-            } finally {
-                this.sendingPacket = false;
             }
 
-            return bounce;
+            connection.sendPacket(new UpdateSelectedSlotC2SPacket(barSlot));
+            bounce = MeteorClient.mc.getNetworkHandler() == connection && this.serverSlot == barSlot;
+        } finally {
+            this.sendingPacket = false;
         }
+
+        return bounce;
     }
 
     static int bounceSlot(int barSlot, int serverSlot) {
@@ -315,9 +315,8 @@ public class InventoryManager {
             }
 
             return sent;
-        } else {
-            return false;
         }
+        return false;
     }
 
     /** True while a click on this slot is still waiting for the server's answer. */
@@ -359,16 +358,15 @@ public class InventoryManager {
     public boolean slotPendingForInventory(ScreenHandler menu, int invSlot) {
         if (menu == null || MeteorClient.mc.player == null) {
             return false;
-        } else {
-            for (int i = 0; i < menu.slots.size(); i++) {
-                Slot slot = menu.getSlot(i);
-                if (slot.inventory == MeteorClient.mc.player.getInventory() && slot.getIndex() == invSlot) {
-                    return this.slotPending(menu, i);
-                }
-            }
-
-            return false;
         }
+        for (int i = 0; i < menu.slots.size(); i++) {
+            Slot slot = menu.getSlot(i);
+            if (slot.inventory == MeteorClient.mc.player.getInventory() && slot.getIndex() == invSlot) {
+                return this.slotPending(menu, i);
+            }
+        }
+
+        return false;
     }
 
     public void syncToClient() {
@@ -400,10 +398,9 @@ public class InventoryManager {
     public boolean isEating() {
         if (this.isEating) {
             return true;
-        } else {
-            ClientPlayerEntity player = MeteorClient.mc.player;
-            return player != null && player.isUsingItem() && player.getActiveItem().get(DataComponentTypes.FOOD) != null;
         }
+        ClientPlayerEntity player = MeteorClient.mc.player;
+        return player != null && player.isUsingItem() && player.getActiveItem().get(DataComponentTypes.FOOD) != null;
     }
 
     static final class ActionWindow {

@@ -49,89 +49,85 @@ public final class AirPlaceExecutor {
             || MeteorClient.mc.getNetworkHandler() == null
             || !MeteorClient.mc.player.isAlive()) {
             return false;
-        } else if (MeteorClient.mc.isOnThread() && AirPlaceExecutor.Dispatch.INSTANCE.packet == null) {
+        }
+        if (MeteorClient.mc.isOnThread() && AirPlaceExecutor.Dispatch.INSTANCE.packet == null) {
             if (MeteorClient.mc.world.getWorldBorder().contains(hit.getBlockPos()) && MeteorClient.mc.world.getWorldBorder().contains(placePos)) {
                 AntiSpawnSet antiSpawnSet = (AntiSpawnSet)Modules.get().get(AntiSpawnSet.class);
                 if (antiSpawnSet != null && antiSpawnSet.blocksInteraction(hit, hand, heldStack(Hand.MAIN_HAND), heldStack(Hand.OFF_HAND))) {
                     return false;
-                } else {
-                    BlockItem item = null;
-                    ItemPlacementContext context = null;
-                    if (predicted != null) {
-                        ItemStack stack = heldStack(hand);
-                        if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem blockItem)) {
-                            return false;
-                        }
-
-                        if (MeteorClient.mc.interactionManager.getCurrentGameMode() == GameMode.SPECTATOR) {
-                            return false;
-                        }
-
-                        if (!MeteorClient.mc.player.canModifyBlocks()
-                            && !stack.canPlaceOn(new CachedBlockPosition(MeteorClient.mc.world, hit.getBlockPos(), false))) {
-                            return false;
-                        }
-
-                        if (!stack.isItemEnabled(MeteorClient.mc.world.getEnabledFeatures()) || MeteorClient.mc.player.getItemCooldownManager().isCoolingDown(stack)) {
-                            return false;
-                        }
-
-                        RotationUtils rot = RotationUtils.getInstance();
-                        context = new PlacementContextSim(MeteorClient.mc.player, hand, stack, hit, rot.getServerYaw(), rot.getServerPitch());
-                        if (!context.canPlace()) {
-                            return false;
-                        }
-
-                        item = blockItem;
-                    }
-
-                    ClientPlayNetworkHandler connection = MeteorClient.mc.getNetworkHandler();
-                    AirPlaceExecutor.Dispatch dispatch = AirPlaceExecutor.Dispatch.INSTANCE;
-                    boolean predictedLocally = item == null;
-
-                    try (PendingUpdateManager prediction = MeteorClient.mc.world.getPendingUpdateManager().incrementSequence()) {
-                        dispatch.sent = false;
-                        dispatch.packet = new PlayerInteractBlockC2SPacket(hand, hit, prediction.getSequence());
-                        connection.sendPacket(dispatch.packet);
-                        if (!dispatch.sent) {
-                            return false;
-                        }
-
-                        if (item != null) {
-                            predictedLocally = item.place(context).isAccepted();
-                        }
-                    } finally {
-                        dispatch.packet = null;
-                        dispatch.sent = false;
-                    }
-
-                    if (!predictedLocally) {
-                        return true;
-                    } else {
-                        if (visualSwing) {
-                            MeteorClient.mc.player.swingHand(hand);
-                        } else {
-                            connection.sendPacket(new HandSwingC2SPacket(hand));
-                        }
-
-                        return true;
-                    }
                 }
-            } else {
-                return false;
+                BlockItem item = null;
+                ItemPlacementContext context = null;
+                if (predicted != null) {
+                    ItemStack stack = heldStack(hand);
+                    if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem blockItem)) {
+                        return false;
+                    }
+
+                    if (MeteorClient.mc.interactionManager.getCurrentGameMode() == GameMode.SPECTATOR) {
+                        return false;
+                    }
+
+                    if (!MeteorClient.mc.player.canModifyBlocks()
+                        && !stack.canPlaceOn(new CachedBlockPosition(MeteorClient.mc.world, hit.getBlockPos(), false))) {
+                        return false;
+                    }
+
+                    if (!stack.isItemEnabled(MeteorClient.mc.world.getEnabledFeatures()) || MeteorClient.mc.player.getItemCooldownManager().isCoolingDown(stack)) {
+                        return false;
+                    }
+
+                    RotationUtils rot = RotationUtils.getInstance();
+                    context = new PlacementContextSim(MeteorClient.mc.player, hand, stack, hit, rot.getServerYaw(), rot.getServerPitch());
+                    if (!context.canPlace()) {
+                        return false;
+                    }
+
+                    item = blockItem;
+                }
+
+                ClientPlayNetworkHandler connection = MeteorClient.mc.getNetworkHandler();
+                AirPlaceExecutor.Dispatch dispatch = AirPlaceExecutor.Dispatch.INSTANCE;
+                boolean predictedLocally = item == null;
+
+                try (PendingUpdateManager prediction = MeteorClient.mc.world.getPendingUpdateManager().incrementSequence()) {
+                    dispatch.sent = false;
+                    dispatch.packet = new PlayerInteractBlockC2SPacket(hand, hit, prediction.getSequence());
+                    connection.sendPacket(dispatch.packet);
+                    if (!dispatch.sent) {
+                        return false;
+                    }
+
+                    if (item != null) {
+                        predictedLocally = item.place(context).isAccepted();
+                    }
+                } finally {
+                    dispatch.packet = null;
+                    dispatch.sent = false;
+                }
+
+                if (!predictedLocally) {
+                    return true;
+                }
+                if (visualSwing) {
+                    MeteorClient.mc.player.swingHand(hand);
+                } else {
+                    connection.sendPacket(new HandSwingC2SPacket(hand));
+                }
+
+                return true;
             }
-        } else {
             return false;
         }
+        return false;
     }
 
     private static ItemStack heldStack(Hand hand) {
         if (hand == Hand.OFF_HAND) {
             return MeteorClient.mc.player.getOffHandStack();
-        } else {
-            int slot = SwapManager.getInstance().getServerSlot();
-            return slot >= 0 && slot < 9 ? MeteorClient.mc.player.getInventory().getStack(slot) : ItemStack.EMPTY;
         }
+        int slot = SwapManager.getInstance().getServerSlot();
+        return slot >= 0 && slot < 9 ? MeteorClient.mc.player.getInventory().getStack(slot) : ItemStack.EMPTY;
     }
 
     private static final class Dispatch {

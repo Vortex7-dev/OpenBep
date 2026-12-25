@@ -52,15 +52,14 @@ public final class SchematicAccess {
         SchematicPlacementManager mgr = DataManager.getSchematicPlacementManager();
         if (mgr == null) {
             return false;
-        } else {
-            for (SchematicPlacement p : mgr.getAllSchematicsPlacements()) {
-                if (p.isEnabled()) {
-                    return true;
-                }
-            }
-
-            return false;
         }
+        for (SchematicPlacement p : mgr.getAllSchematicsPlacements()) {
+            if (p.isEnabled()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static boolean isWithinRenderLayers(BlockPos pos) {
@@ -72,11 +71,10 @@ public final class SchematicAccess {
         SchematicPlacement placement = getSelectedPlacement();
         if (placement == null) {
             return List.of();
-        } else {
-            List<PrinterRegion> out = new ArrayList<>();
-            addRegions(placement, out);
-            return out;
         }
+        List<PrinterRegion> out = new ArrayList<>();
+        addRegions(placement, out);
+        return out;
     }
 
     public static List<PrinterRegion> getCountRegions() {
@@ -88,17 +86,16 @@ public final class SchematicAccess {
         SchematicPlacementManager mgr = DataManager.getSchematicPlacementManager();
         if (mgr == null) {
             return List.of();
-        } else {
-            List<PrinterRegion> out = new ArrayList<>();
-
-            for (SchematicPlacement p : mgr.getAllSchematicsPlacements()) {
-                if (p.isEnabled()) {
-                    addRegions(p, out);
-                }
-            }
-
-            return out;
         }
+        List<PrinterRegion> out = new ArrayList<>();
+
+        for (SchematicPlacement p : mgr.getAllSchematicsPlacements()) {
+            if (p.isEnabled()) {
+                addRegions(p, out);
+            }
+        }
+
+        return out;
     }
 
     private static void addRegions(SchematicPlacement placement, List<PrinterRegion> out) {
@@ -127,14 +124,12 @@ public final class SchematicAccess {
         WorldSchematic world = getWorld();
         if (world == null) {
             return null;
-        } else {
-            ChunkSchematic chunk = world.getChunkSource().getChunkIfExists(chunkX, chunkZ);
-            if (chunk != null && chunk.getState().atLeast(ChunkSchematicState.FILLED)) {
-                return PlacementManagerDaemonHandler.INSTANCE.hasAnyTasksFor(chunkX, chunkZ) ? null : chunk;
-            } else {
-                return null;
-            }
         }
+        ChunkSchematic chunk = world.getChunkSource().getChunkIfExists(chunkX, chunkZ);
+        if (chunk != null && chunk.getState().atLeast(ChunkSchematicState.FILLED)) {
+            return PlacementManagerDaemonHandler.INSTANCE.hasAnyTasksFor(chunkX, chunkZ) ? null : chunk;
+        }
+        return null;
     }
 
     public static BlockState getTargetState(BlockPos pos) {
@@ -149,19 +144,18 @@ public final class SchematicAccess {
     public static List<PrinterMaterial> toMaterials(Object2IntOpenHashMap<BlockState> total, Object2IntOpenHashMap<BlockState> missing) {
         if (MeteorClient.mc.player == null) {
             return List.of();
-        } else {
-            List<?> entries = SchematicAccess.MaterialListCall.invoke(total, missing, MeteorClient.mc.player);
-            List<PrinterMaterial> out = new ArrayList<>();
-
-            for (Object o : entries) {
-                if (o instanceof MaterialListEntry entry && entry.getCountMissing() > 0) {
-                    out.add(new PrinterMaterial(entry.getStack(), entry.getCountMissing(), entry.getCountAvailable()));
-                }
-            }
-
-            out.sort((a, b) -> Integer.compare(b.remaining(), a.remaining()));
-            return out;
         }
+        List<?> entries = SchematicAccess.MaterialListCall.invoke(total, missing, MeteorClient.mc.player);
+        List<PrinterMaterial> out = new ArrayList<>();
+
+        for (Object o : entries) {
+            if (o instanceof MaterialListEntry entry && entry.getCountMissing() > 0) {
+                out.add(new PrinterMaterial(entry.getStack(), entry.getCountMissing(), entry.getCountAvailable()));
+            }
+        }
+
+        out.sort((a, b) -> Integer.compare(b.remaining(), a.remaining()));
+        return out;
     }
 
     private static final class MaterialListCall {
@@ -175,33 +169,32 @@ public final class SchematicAccess {
         static List<?> invoke(Object2IntOpenHashMap<BlockState> total, Object2IntOpenHashMap<BlockState> missing, PlayerEntity player) {
             if (failed) {
                 return List.of();
-            } else {
-                try {
-                    return switch (ARITY) {
-                            case 4 -> (Object)HANDLE.invoke(
-                                (Object2IntOpenHashMap)total,
-                                (Object2IntOpenHashMap)missing,
-                                (Object2IntOpenHashMap)(new Object2IntOpenHashMap()),
-                                (PlayerEntity)player
-                            );
-                            case 7 -> (Object)HANDLE.invoke(
-                                (Object2IntOpenHashMap)total,
-                                (Object2IntOpenHashMap)missing,
-                                (Object2IntOpenHashMap)(new Object2IntOpenHashMap()),
-                                (Object2IntOpenHashMap)(new Object2IntOpenHashMap()),
-                                (Object2IntOpenHashMap)(new Object2IntOpenHashMap()),
-                                (Object2IntOpenHashMap)(new Object2IntOpenHashMap()),
-                                (PlayerEntity)player
-                            );
-                            default -> null;
-                        } instanceof List<?> list
-                        ? list
-                        : List.of();
-                } catch (Throwable materialError) {
-                    failed = true;
-                    LogUtil.warn("Litematica's material list failed (" + materialError + "); the Printer material count stays empty.");
-                    return List.of();
-                }
+            }
+            try {
+                return switch (ARITY) {
+                        case 4 -> (Object)HANDLE.invoke(
+                            (Object2IntOpenHashMap)total,
+                            (Object2IntOpenHashMap)missing,
+                            (Object2IntOpenHashMap)(new Object2IntOpenHashMap()),
+                            (PlayerEntity)player
+                        );
+                        case 7 -> (Object)HANDLE.invoke(
+                            (Object2IntOpenHashMap)total,
+                            (Object2IntOpenHashMap)missing,
+                            (Object2IntOpenHashMap)(new Object2IntOpenHashMap()),
+                            (Object2IntOpenHashMap)(new Object2IntOpenHashMap()),
+                            (Object2IntOpenHashMap)(new Object2IntOpenHashMap()),
+                            (Object2IntOpenHashMap)(new Object2IntOpenHashMap()),
+                            (PlayerEntity)player
+                        );
+                        default -> null;
+                    } instanceof List<?> list
+                    ? list
+                    : List.of();
+            } catch (Throwable materialError) {
+                failed = true;
+                LogUtil.warn("Litematica's material list failed (" + materialError + "); the Printer material count stays empty.");
+                return List.of();
             }
         }
 

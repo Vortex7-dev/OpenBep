@@ -29,36 +29,34 @@ public class PlacementContextSim extends BlockPlaceContext {
     private Direction[] orderedByNearest() {
         if (!this.ready()) {
             return Direction.orderedByNearest(this.getPlayer());
-        } else {
-            float f = this.simPitch * (float) (Math.PI / 180.0);
-            float f1 = -this.simYaw * (float) (Math.PI / 180.0);
-            float f2 = Mth.sin(f);
-            float f3 = Mth.cos(f);
-            float f4 = Mth.sin(f1);
-            float f5 = Mth.cos(f1);
-            boolean east = f4 > 0.0F;
-            boolean up = f2 < 0.0F;
-            boolean south = f5 > 0.0F;
-            float f6 = east ? f4 : -f4;
-            float f7 = up ? -f2 : f2;
-            float f8 = south ? f5 : -f5;
-            float f9 = f6 * f3;
-            float f10 = f8 * f3;
-            Direction dx = east ? Direction.EAST : Direction.WEST;
-            Direction dy = up ? Direction.UP : Direction.DOWN;
-            Direction dz = south ? Direction.SOUTH : Direction.NORTH;
-            if (f6 > f8) {
-                if (f7 > f9) {
-                    return order(dy, dx, dz);
-                } else {
-                    return f10 > f7 ? order(dx, dz, dy) : order(dx, dy, dz);
-                }
-            } else if (f7 > f10) {
-                return order(dy, dz, dx);
-            } else {
-                return f9 > f7 ? order(dz, dx, dy) : order(dz, dy, dx);
-            }
         }
+        float f = this.simPitch * (float) (Math.PI / 180.0);
+        float f1 = -this.simYaw * (float) (Math.PI / 180.0);
+        float f2 = Mth.sin(f);
+        float f3 = Mth.cos(f);
+        float f4 = Mth.sin(f1);
+        float f5 = Mth.cos(f1);
+        boolean east = f4 > 0.0F;
+        boolean up = f2 < 0.0F;
+        boolean south = f5 > 0.0F;
+        float f6 = east ? f4 : -f4;
+        float f7 = up ? -f2 : f2;
+        float f8 = south ? f5 : -f5;
+        float f9 = f6 * f3;
+        float f10 = f8 * f3;
+        Direction dx = east ? Direction.EAST : Direction.WEST;
+        Direction dy = up ? Direction.UP : Direction.DOWN;
+        Direction dz = south ? Direction.SOUTH : Direction.NORTH;
+        if (f6 > f8) {
+            if (f7 > f9) {
+                return order(dy, dx, dz);
+            }
+            return f10 > f7 ? order(dx, dz, dy) : order(dx, dy, dz);
+        }
+        if (f7 > f10) {
+            return order(dy, dz, dx);
+        }
+        return f9 > f7 ? order(dz, dx, dy) : order(dz, dy, dx);
     }
 
     private static Direction[] order(Direction a, Direction b, Direction c) {
@@ -84,25 +82,23 @@ public class PlacementContextSim extends BlockPlaceContext {
     public Direction[] getNearestLookingDirections() {
         if (!this.ready()) {
             return super.getNearestLookingDirections();
-        } else {
-            Direction[] dirs = this.orderedByNearest();
-            if (this.replacingClickedOnBlock()) {
-                return dirs;
-            } else {
-                Direction opposite = this.getClickedFace().getOpposite();
-                int i = 0;
-
-                while (i < dirs.length && dirs[i] != opposite) {
-                    i++;
-                }
-
-                if (i > 0) {
-                    System.arraycopy(dirs, 0, dirs, 1, i);
-                    dirs[0] = opposite;
-                }
-
-                return dirs;
-            }
         }
+        Direction[] dirs = this.orderedByNearest();
+        if (this.replacingClickedOnBlock()) {
+            return dirs;
+        }
+        Direction opposite = this.getClickedFace().getOpposite();
+        int i = 0;
+
+        while (i < dirs.length && dirs[i] != opposite) {
+            i++;
+        }
+
+        if (i > 0) {
+            System.arraycopy(dirs, 0, dirs, 1, i);
+            dirs[0] = opposite;
+        }
+
+        return dirs;
     }
 }

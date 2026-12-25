@@ -317,29 +317,29 @@ public class DubCounterHud extends HudElement {
     private void renderPlaceholder(HudRenderer renderer) {
         double y = this.y;
         double maxWidth = 0.0;
-        double textHeight = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
-        if ((Boolean)this.showTitle.get()) {
-            renderer.text((String)this.titleText.get(), this.x, y, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-            maxWidth = Math.max(maxWidth, renderer.textWidth((String)this.titleText.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+        double textHeight = renderer.textHeight(this.textShadow.get(), this.textScale.get());
+        if (this.showTitle.get()) {
+            renderer.text((String)this.titleText.get(), this.x, y, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
+            maxWidth = Math.max(maxWidth, renderer.textWidth((String)this.titleText.get(), this.textShadow.get(), this.textScale.get()));
             y += textHeight + 2.0;
         }
 
         String dubs = Lang.tr("Dubs: 12.5");
-        renderer.text(dubs, this.x, y, (Color)this.textColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-        maxWidth = Math.max(maxWidth, renderer.textWidth(dubs, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+        renderer.text(dubs, this.x, y, (Color)this.textColor.get(), this.textShadow.get(), this.textScale.get());
+        maxWidth = Math.max(maxWidth, renderer.textWidth(dubs, this.textShadow.get(), this.textScale.get()));
         y += textHeight;
         String barrels = Lang.tr("Barrels: 24");
-        renderer.text(barrels, this.x, y, (Color)this.textColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-        maxWidth = Math.max(maxWidth, renderer.textWidth(barrels, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+        renderer.text(barrels, this.x, y, (Color)this.textColor.get(), this.textShadow.get(), this.textScale.get());
+        maxWidth = Math.max(maxWidth, renderer.textWidth(barrels, this.textShadow.get(), this.textScale.get()));
         y += textHeight;
         String shulkers = Lang.tr("Shulkers: 37");
-        renderer.text(shulkers, this.x, y, (Color)this.shulkerTextColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-        maxWidth = Math.max(maxWidth, renderer.textWidth(shulkers, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+        renderer.text(shulkers, this.x, y, (Color)this.shulkerTextColor.get(), this.textShadow.get(), this.textScale.get());
+        maxWidth = Math.max(maxWidth, renderer.textWidth(shulkers, this.textShadow.get(), this.textScale.get()));
         y += textHeight;
-        if ((Boolean)this.showTotalValue.get()) {
+        if (this.showTotalValue.get()) {
             String storage = Lang.tr("Storage: ~2145 slots");
-            renderer.text(storage, this.x, y, (Color)this.valueTextColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-            maxWidth = Math.max(maxWidth, renderer.textWidth(storage, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+            renderer.text(storage, this.x, y, (Color)this.valueTextColor.get(), this.textShadow.get(), this.textScale.get());
+            maxWidth = Math.max(maxWidth, renderer.textWidth(storage, this.textShadow.get(), this.textScale.get()));
             y += textHeight;
         }
 
@@ -349,140 +349,140 @@ public class DubCounterHud extends HudElement {
     private void renderCounts(HudRenderer renderer, DubCounterHud.ContainerCounts counts) {
         double y = this.y;
         double maxWidth = 0.0;
-        double textHeight = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
-        if ((Boolean)this.showTitle.get()) {
+        double textHeight = renderer.textHeight(this.textShadow.get(), this.textScale.get());
+        if (this.showTitle.get()) {
             SettingColor color = this.rainbowTitle.get() ? this.getRainbowColor() : (SettingColor)this.titleColor.get();
-            renderer.text((String)this.titleText.get(), this.x, y, color, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text((String)this.titleText.get(), this.x, y, color, this.textShadow.get(), this.textScale.get());
             y += textHeight + 2.0;
-            maxWidth = Math.max(maxWidth, renderer.textWidth((String)this.titleText.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+            maxWidth = Math.max(maxWidth, renderer.textWidth((String)this.titleText.get(), this.textShadow.get(), this.textScale.get()));
         }
 
-        if ((Boolean)this.countChests.get() && (counts.totalDubs > 0.0 || (Boolean)this.showZeroCounts.get())) {
+        if (this.countChests.get() && (counts.totalDubs > 0.0 || this.showZeroCounts.get())) {
             String dubText;
-            if ((Boolean)this.compactMode.get()) {
+            if (this.compactMode.get()) {
                 dubText = Lang.f("D: %.1f", counts.totalDubs);
-            } else if ((Boolean)this.showChestBreakdown.get()) {
+            } else if (this.showChestBreakdown.get()) {
                 dubText = Lang.f("Dubs: %.1f (S:%d D:%d)", counts.totalDubs, counts.singleChests, counts.doubleChests);
             } else {
                 dubText = Lang.f("Dubs: %.1f", counts.totalDubs);
             }
 
-            renderer.text(dubText, this.x, y, (Color)this.textColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(dubText, this.x, y, (Color)this.textColor.get(), this.textShadow.get(), this.textScale.get());
             y += textHeight;
-            maxWidth = Math.max(maxWidth, renderer.textWidth(dubText, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+            maxWidth = Math.max(maxWidth, renderer.textWidth(dubText, this.textShadow.get(), this.textScale.get()));
         }
 
-        if ((Boolean)this.countBarrels.get() && (counts.barrelCount > 0 || (Boolean)this.showZeroCounts.get())) {
+        if (this.countBarrels.get() && (counts.barrelCount > 0 || this.showZeroCounts.get())) {
             String barrelText = this.compactMode.get() ? Lang.f("B: %d", counts.barrelCount) : Lang.f("Barrels: %d", counts.barrelCount);
-            renderer.text(barrelText, this.x, y, (Color)this.textColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(barrelText, this.x, y, (Color)this.textColor.get(), this.textShadow.get(), this.textScale.get());
             y += textHeight;
-            maxWidth = Math.max(maxWidth, renderer.textWidth(barrelText, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+            maxWidth = Math.max(maxWidth, renderer.textWidth(barrelText, this.textShadow.get(), this.textScale.get()));
         }
 
-        if ((Boolean)this.countShulkers.get() && (counts.totalShulkers > 0 || (Boolean)this.showZeroCounts.get())) {
+        if (this.countShulkers.get() && (counts.totalShulkers > 0 || this.showZeroCounts.get())) {
             String shulkerTitle = this.compactMode.get() ? Lang.f("S: %d", counts.totalShulkers) : Lang.f("Shulkers: %d", counts.totalShulkers);
-            renderer.text(shulkerTitle, this.x, y, (Color)this.shulkerTextColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(shulkerTitle, this.x, y, (Color)this.shulkerTextColor.get(), this.textShadow.get(), this.textScale.get());
             y += textHeight;
-            maxWidth = Math.max(maxWidth, renderer.textWidth(shulkerTitle, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
-            if ((Boolean)this.showShulkerBreakdown.get()) {
-                double shulkerTextHeight = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get() * 0.9);
+            maxWidth = Math.max(maxWidth, renderer.textWidth(shulkerTitle, this.textShadow.get(), this.textScale.get()));
+            if (this.showShulkerBreakdown.get()) {
+                double shulkerTextHeight = renderer.textHeight(this.textShadow.get(), this.textScale.get() * 0.9);
                 this.sortedShulkers.clear();
                 this.sortedShulkers.addAll(counts.shulkersByColor.entrySet());
-                if ((Boolean)this.sortShulkersByCount.get()) {
+                if (this.sortShulkersByCount.get()) {
                     this.sortedShulkers.sort(SHULKER_ORDER);
                 }
 
                 for (Entry<String, Integer> entry : this.sortedShulkers) {
-                    if (entry.getValue() > 0 || (Boolean)this.showZeroCounts.get()) {
+                    if (entry.getValue() > 0 || this.showZeroCounts.get()) {
                         String colorText = this.compactMode.get()
                             ? String.format("  %s: %d", this.getShortColorName(entry.getKey()), entry.getValue())
                             : String.format("  %s: %d", Lang.tr(entry.getKey()), entry.getValue());
                         SettingColor color = this.getShulkerColor(entry.getKey());
-                        renderer.text(colorText, this.x, y, color, (Boolean)this.textShadow.get(), (Double)this.textScale.get() * 0.9);
+                        renderer.text(colorText, this.x, y, color, this.textShadow.get(), this.textScale.get() * 0.9);
                         y += shulkerTextHeight;
-                        maxWidth = Math.max(maxWidth, renderer.textWidth(colorText, (Boolean)this.textShadow.get(), (Double)this.textScale.get() * 0.9));
+                        maxWidth = Math.max(maxWidth, renderer.textWidth(colorText, this.textShadow.get(), this.textScale.get() * 0.9));
                     }
                 }
 
-                renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                renderer.textHeight(this.textShadow.get(), this.textScale.get());
             }
         }
 
-        if ((Boolean)this.countEnderChests.get() && (counts.enderChestCount > 0 || (Boolean)this.showZeroCounts.get())) {
+        if (this.countEnderChests.get() && (counts.enderChestCount > 0 || this.showZeroCounts.get())) {
             String enderText = this.compactMode.get() ? Lang.f("E: %d", counts.enderChestCount) : Lang.f("Ender Chests: %d", counts.enderChestCount);
-            renderer.text(enderText, this.x, y, (Color)this.textColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(enderText, this.x, y, (Color)this.textColor.get(), this.textShadow.get(), this.textScale.get());
             y += textHeight;
-            maxWidth = Math.max(maxWidth, renderer.textWidth(enderText, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+            maxWidth = Math.max(maxWidth, renderer.textWidth(enderText, this.textShadow.get(), this.textScale.get()));
         }
 
-        if ((Boolean)this.countHoppers.get() && (counts.hopperCount > 0 || (Boolean)this.showZeroCounts.get())) {
+        if (this.countHoppers.get() && (counts.hopperCount > 0 || this.showZeroCounts.get())) {
             String hopperText = this.compactMode.get() ? Lang.f("H: %d", counts.hopperCount) : Lang.f("Hoppers: %d", counts.hopperCount);
-            renderer.text(hopperText, this.x, y, (Color)this.textColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(hopperText, this.x, y, (Color)this.textColor.get(), this.textShadow.get(), this.textScale.get());
             y += textHeight;
-            maxWidth = Math.max(maxWidth, renderer.textWidth(hopperText, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+            maxWidth = Math.max(maxWidth, renderer.textWidth(hopperText, this.textShadow.get(), this.textScale.get()));
         }
 
-        if ((Boolean)this.countDroppers.get() && (counts.dropperCount > 0 || (Boolean)this.showZeroCounts.get())) {
+        if (this.countDroppers.get() && (counts.dropperCount > 0 || this.showZeroCounts.get())) {
             String dropperText = this.compactMode.get() ? Lang.f("Dr: %d", counts.dropperCount) : Lang.f("Droppers: %d", counts.dropperCount);
-            renderer.text(dropperText, this.x, y, (Color)this.textColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(dropperText, this.x, y, (Color)this.textColor.get(), this.textShadow.get(), this.textScale.get());
             y += textHeight;
-            maxWidth = Math.max(maxWidth, renderer.textWidth(dropperText, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+            maxWidth = Math.max(maxWidth, renderer.textWidth(dropperText, this.textShadow.get(), this.textScale.get()));
         }
 
-        if ((Boolean)this.countDispensers.get() && (counts.dispenserCount > 0 || (Boolean)this.showZeroCounts.get())) {
+        if (this.countDispensers.get() && (counts.dispenserCount > 0 || this.showZeroCounts.get())) {
             String dispenserText = this.compactMode.get() ? Lang.f("Di: %d", counts.dispenserCount) : Lang.f("Dispensers: %d", counts.dispenserCount);
-            renderer.text(dispenserText, this.x, y, (Color)this.textColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(dispenserText, this.x, y, (Color)this.textColor.get(), this.textShadow.get(), this.textScale.get());
             y += textHeight;
-            maxWidth = Math.max(maxWidth, renderer.textWidth(dispenserText, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+            maxWidth = Math.max(maxWidth, renderer.textWidth(dispenserText, this.textShadow.get(), this.textScale.get()));
         }
 
-        if ((Boolean)this.countFurnaces.get() && (counts.furnaceCount > 0 || (Boolean)this.showZeroCounts.get())) {
+        if (this.countFurnaces.get() && (counts.furnaceCount > 0 || this.showZeroCounts.get())) {
             String furnaceText = this.compactMode.get() ? Lang.f("F: %d", counts.furnaceCount) : Lang.f("Furnaces: %d", counts.furnaceCount);
-            renderer.text(furnaceText, this.x, y, (Color)this.textColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(furnaceText, this.x, y, (Color)this.textColor.get(), this.textShadow.get(), this.textScale.get());
             y += textHeight;
-            maxWidth = Math.max(maxWidth, renderer.textWidth(furnaceText, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+            maxWidth = Math.max(maxWidth, renderer.textWidth(furnaceText, this.textShadow.get(), this.textScale.get()));
         }
 
-        if ((Boolean)this.countBrewingStands.get() && (counts.brewingStandCount > 0 || (Boolean)this.showZeroCounts.get())) {
+        if (this.countBrewingStands.get() && (counts.brewingStandCount > 0 || this.showZeroCounts.get())) {
             String brewText = this.compactMode.get() ? Lang.f("BS: %d", counts.brewingStandCount) : Lang.f("Brewing Stands: %d", counts.brewingStandCount);
-            renderer.text(brewText, this.x, y, (Color)this.textColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(brewText, this.x, y, (Color)this.textColor.get(), this.textShadow.get(), this.textScale.get());
             y += textHeight;
-            maxWidth = Math.max(maxWidth, renderer.textWidth(brewText, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+            maxWidth = Math.max(maxWidth, renderer.textWidth(brewText, this.textShadow.get(), this.textScale.get()));
         }
 
-        if ((Boolean)this.countLecterns.get() && (counts.lecternCount > 0 || (Boolean)this.showZeroCounts.get())) {
+        if (this.countLecterns.get() && (counts.lecternCount > 0 || this.showZeroCounts.get())) {
             String lecternText = this.compactMode.get() ? Lang.f("L: %d", counts.lecternCount) : Lang.f("Lecterns: %d", counts.lecternCount);
-            renderer.text(lecternText, this.x, y, (Color)this.textColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(lecternText, this.x, y, (Color)this.textColor.get(), this.textShadow.get(), this.textScale.get());
             y += textHeight;
-            maxWidth = Math.max(maxWidth, renderer.textWidth(lecternText, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+            maxWidth = Math.max(maxWidth, renderer.textWidth(lecternText, this.textShadow.get(), this.textScale.get()));
         }
 
-        if ((Boolean)this.countCrafters.get() && (counts.crafterCount > 0 || (Boolean)this.showZeroCounts.get())) {
+        if (this.countCrafters.get() && (counts.crafterCount > 0 || this.showZeroCounts.get())) {
             String crafterText = this.compactMode.get() ? Lang.f("Cr: %d", counts.crafterCount) : Lang.f("Crafters: %d", counts.crafterCount);
-            renderer.text(crafterText, this.x, y, (Color)this.textColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(crafterText, this.x, y, (Color)this.textColor.get(), this.textShadow.get(), this.textScale.get());
             y += textHeight;
-            maxWidth = Math.max(maxWidth, renderer.textWidth(crafterText, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+            maxWidth = Math.max(maxWidth, renderer.textWidth(crafterText, this.textShadow.get(), this.textScale.get()));
         }
 
-        if ((Boolean)this.countDecoratedPots.get() && (counts.decoratedPotCount > 0 || (Boolean)this.showZeroCounts.get())) {
+        if (this.countDecoratedPots.get() && (counts.decoratedPotCount > 0 || this.showZeroCounts.get())) {
             String potText = this.compactMode.get() ? Lang.f("DP: %d", counts.decoratedPotCount) : Lang.f("Decorated Pots: %d", counts.decoratedPotCount);
-            renderer.text(potText, this.x, y, (Color)this.textColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(potText, this.x, y, (Color)this.textColor.get(), this.textShadow.get(), this.textScale.get());
             y += textHeight;
-            maxWidth = Math.max(maxWidth, renderer.textWidth(potText, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+            maxWidth = Math.max(maxWidth, renderer.textWidth(potText, this.textShadow.get(), this.textScale.get()));
         }
 
-        if ((Boolean)this.showTotalValue.get() && counts.getTotalSlots() > 0) {
+        if (this.showTotalValue.get() && counts.getTotalSlots() > 0) {
             y += 2.0;
             String valueText = this.compactMode.get() ? Lang.f("Slots: %d", counts.getTotalSlots()) : Lang.f("Storage: ~%d slots", counts.getTotalSlots());
-            renderer.text(valueText, this.x, y, (Color)this.valueTextColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(valueText, this.x, y, (Color)this.valueTextColor.get(), this.textShadow.get(), this.textScale.get());
             y += textHeight;
-            maxWidth = Math.max(maxWidth, renderer.textWidth(valueText, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+            maxWidth = Math.max(maxWidth, renderer.textWidth(valueText, this.textShadow.get(), this.textScale.get()));
         }
 
         if (maxWidth == 0.0 && this.isInEditor()) {
             String label = (String)this.titleText.get();
-            renderer.text(label, this.x, this.y, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-            this.setSize(renderer.textWidth(label, (Boolean)this.textShadow.get(), (Double)this.textScale.get()), textHeight);
+            renderer.text(label, this.x, this.y, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
+            this.setSize(renderer.textWidth(label, this.textShadow.get(), this.textScale.get()), textHeight);
         } else {
             this.setSize(maxWidth, y - this.y);
         }
@@ -528,7 +528,7 @@ public class DubCounterHud extends HudElement {
     private DubCounterHud.ContainerCounts countContainers() {
         DubCounterHud.ContainerCounts counts = new DubCounterHud.ContainerCounts();
         if (MeteorClient.mc.level != null && MeteorClient.mc.player != null) {
-            int renderDistance = (Integer)MeteorClient.mc.options.renderDistance().get();
+            int renderDistance = MeteorClient.mc.options.renderDistance().get();
             int playerChunkX = MeteorClient.mc.player.chunkPosition().x();
             int playerChunkZ = MeteorClient.mc.player.chunkPosition().z();
 
@@ -539,7 +539,7 @@ public class DubCounterHud extends HudElement {
                         for (BlockPos pos : chunk.getBlockEntitiesPos()) {
                             BlockEntity blockEntity = chunk.getBlockEntity(pos);
                             if (blockEntity != null) {
-                                if ((Boolean)this.countChests.get() && (blockEntity instanceof ChestBlockEntity || blockEntity instanceof TrappedChestBlockEntity)) {
+                                if (this.countChests.get() && (blockEntity instanceof ChestBlockEntity || blockEntity instanceof TrappedChestBlockEntity)) {
                                     BlockState blockState = blockEntity.getBlockState();
                                     if (blockState.getBlock() instanceof ChestBlock && blockState.hasProperty(ChestBlock.TYPE)) {
                                         ChestType type = (ChestType)blockState.getValue(ChestBlock.TYPE);
@@ -551,51 +551,51 @@ public class DubCounterHud extends HudElement {
                                     }
                                 }
 
-                                if ((Boolean)this.countBarrels.get() && blockEntity instanceof BarrelBlockEntity) {
+                                if (this.countBarrels.get() && blockEntity instanceof BarrelBlockEntity) {
                                     counts.barrelCount++;
                                 }
 
-                                if ((Boolean)this.countShulkers.get() && blockEntity instanceof ShulkerBoxBlockEntity shulker) {
+                                if (this.countShulkers.get() && blockEntity instanceof ShulkerBoxBlockEntity shulker) {
                                     counts.totalShulkers++;
                                     DyeColor color = shulker.getColor();
                                     String colorName = color != null ? this.getColorName(color) : "Undyed";
                                     counts.shulkersByColor.merge(colorName, 1, Integer::sum);
                                 }
 
-                                if ((Boolean)this.countEnderChests.get() && blockEntity instanceof EnderChestBlockEntity) {
+                                if (this.countEnderChests.get() && blockEntity instanceof EnderChestBlockEntity) {
                                     counts.enderChestCount++;
                                 }
 
-                                if ((Boolean)this.countHoppers.get() && blockEntity instanceof HopperBlockEntity) {
+                                if (this.countHoppers.get() && blockEntity instanceof HopperBlockEntity) {
                                     counts.hopperCount++;
                                 }
 
-                                if ((Boolean)this.countDroppers.get() && blockEntity instanceof DropperBlockEntity) {
+                                if (this.countDroppers.get() && blockEntity instanceof DropperBlockEntity) {
                                     counts.dropperCount++;
                                 }
 
-                                if ((Boolean)this.countDispensers.get() && blockEntity instanceof DispenserBlockEntity && !(blockEntity instanceof DropperBlockEntity)) {
+                                if (this.countDispensers.get() && blockEntity instanceof DispenserBlockEntity && !(blockEntity instanceof DropperBlockEntity)) {
                                     counts.dispenserCount++;
                                 }
 
-                                if ((Boolean)this.countFurnaces.get()
+                                if (this.countFurnaces.get()
                                     && (blockEntity instanceof FurnaceBlockEntity || blockEntity instanceof BlastFurnaceBlockEntity || blockEntity instanceof SmokerBlockEntity)) {
                                     counts.furnaceCount++;
                                 }
 
-                                if ((Boolean)this.countBrewingStands.get() && blockEntity instanceof BrewingStandBlockEntity) {
+                                if (this.countBrewingStands.get() && blockEntity instanceof BrewingStandBlockEntity) {
                                     counts.brewingStandCount++;
                                 }
 
-                                if ((Boolean)this.countLecterns.get() && blockEntity instanceof LecternBlockEntity) {
+                                if (this.countLecterns.get() && blockEntity instanceof LecternBlockEntity) {
                                     counts.lecternCount++;
                                 }
 
-                                if ((Boolean)this.countCrafters.get() && blockEntity instanceof CrafterBlockEntity) {
+                                if (this.countCrafters.get() && blockEntity instanceof CrafterBlockEntity) {
                                     counts.crafterCount++;
                                 }
 
-                                if ((Boolean)this.countDecoratedPots.get() && blockEntity instanceof DecoratedPotBlockEntity) {
+                                if (this.countDecoratedPots.get() && blockEntity instanceof DecoratedPotBlockEntity) {
                                     counts.decoratedPotCount++;
                                 }
                             }
@@ -606,9 +606,8 @@ public class DubCounterHud extends HudElement {
 
             counts.totalDubs = counts.doubleChests + counts.singleChests * 0.5;
             return counts;
-        } else {
-            return counts;
         }
+        return counts;
     }
 
     private String getColorName(DyeColor color) {

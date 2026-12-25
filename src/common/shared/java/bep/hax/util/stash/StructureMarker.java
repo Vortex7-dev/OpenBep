@@ -50,9 +50,8 @@ public enum StructureMarker {
             }
 
             return allowed;
-        } else {
-            return 0;
         }
+        return 0;
     }
 
     public static int blindAllowance(ContainerKind kind) {
@@ -62,21 +61,20 @@ public enum StructureMarker {
     public static String describe(int mask) {
         if (mask == 0) {
             return "";
-        } else {
-            StringBuilder sb = new StringBuilder();
-
-            for (StructureMarker marker : VALUES) {
-                if ((mask & marker.bit()) != 0) {
-                    if (!sb.isEmpty()) {
-                        sb.append(", ");
-                    }
-
-                    sb.append(marker.label);
-                }
-            }
-
-            return sb.toString();
         }
+        StringBuilder sb = new StringBuilder();
+
+        for (StructureMarker marker : VALUES) {
+            if ((mask & marker.bit()) != 0) {
+                if (!sb.isEmpty()) {
+                    sb.append(", ");
+                }
+
+                sb.append(marker.label);
+            }
+        }
+
+        return sb.toString();
     }
 
     static {

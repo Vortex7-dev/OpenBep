@@ -81,26 +81,24 @@ public final class WordFilter {
             Matcher m = r.pattern.matcher(text);
             if (!m.find()) {
                 return text;
-            } else {
-                StringBuilder out = new StringBuilder(text.length());
-                int last = 0;
-
-                do {
-                    out.append(text, last, m.start());
-                    String replacement = replacement(r, m.group());
-                    out.append(replacement);
-                    last = m.end();
-                    if (replacement.isEmpty() && last < text.length() && text.charAt(last) == ' ' && (out.isEmpty() || out.charAt(out.length() - 1) == ' ')) {
-                        last++;
-                    }
-                } while (m.find());
-
-                out.append(text, last, text.length());
-                return out.toString();
             }
-        } else {
-            return text;
+            StringBuilder out = new StringBuilder(text.length());
+            int last = 0;
+
+            do {
+                out.append(text, last, m.start());
+                String replacement = replacement(r, m.group());
+                out.append(replacement);
+                last = m.end();
+                if (replacement.isEmpty() && last < text.length() && text.charAt(last) == ' ' && (out.isEmpty() || out.charAt(out.length() - 1) == ' ')) {
+                    last++;
+                }
+            } while (m.find());
+
+            out.append(text, last, text.length());
+            return out.toString();
         }
+        return text;
     }
 
     public static boolean drops(WordFilter.Surface surface, String text) {
@@ -115,9 +113,8 @@ public final class WordFilter {
             }
 
             return false;
-        } else {
-            return false;
         }
+        return false;
     }
 
     private static String replacement(WordFilter.Rules r, String matched) {

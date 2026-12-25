@@ -160,8 +160,8 @@ public abstract class CrystalAuraMixin extends Module {
         bephax$overrideDefault(this.noBowSwitch, false);
         bephax$overrideDefault(this.pauseOnUse, PauseMode.Both);
         ((SettingAccessor)this.rotate).setVisible(() -> !BepSettings.grimRotations());
-        ((SettingAccessor)this.yawStepMode).setVisible(() -> !BepSettings.grimRotations() && (Boolean)this.rotate.get());
-        ((SettingAccessor)this.yawSteps).setVisible(() -> !BepSettings.grimRotations() && (Boolean)this.rotate.get());
+        ((SettingAccessor)this.yawStepMode).setVisible(() -> !BepSettings.grimRotations() && this.rotate.get());
+        ((SettingAccessor)this.yawSteps).setVisible(() -> !BepSettings.grimRotations() && this.rotate.get());
     }
 
     @Unique
@@ -183,7 +183,7 @@ public abstract class CrystalAuraMixin extends Module {
             }
 
             if (this.isActive() && BepSettings.grimRotations()) {
-                if ((Boolean)this.rotate.get()) {
+                if (this.rotate.get()) {
                     this.rotate.set(false);
                 }
             }
@@ -279,9 +279,8 @@ public abstract class CrystalAuraMixin extends Module {
             return staged != -1 && this.mc.player.getInventory().getStack(staged).isOf(Items.END_CRYSTAL) && this.bephax$reachCrystal()
                 ? true
                 : InvUtils.testInHotbar(items) || this.bephax$reachCrystal();
-        } else {
-            return InvUtils.testInHotbar(items);
         }
+        return InvUtils.testInHotbar(items);
     }
 
     @Inject(
@@ -360,17 +359,16 @@ public abstract class CrystalAuraMixin extends Module {
     private boolean bephax$placeSwapBack(int slot, boolean swapBack) {
         if (!BepSettings.swapEnabled()) {
             return InvUtils.swap(slot, swapBack);
-        } else if (slot >= 0 && slot <= 8) {
+        }
+        if (slot >= 0 && slot <= 8) {
             int selected = BepCompat.selectedSlot(this.mc.player.getInventory());
             if (selected == slot) {
                 return true;
-            } else {
-                SwapManager sm = SwapManager.getInstance();
-                return sm.isHolding(this) && selected == sm.getServerSlot() ? true : InvUtils.swap(slot, swapBack);
             }
-        } else {
-            return true;
+            SwapManager sm = SwapManager.getInstance();
+            return sm.isHolding(this) && selected == sm.getServerSlot() ? true : InvUtils.swap(slot, swapBack);
         }
+        return true;
     }
 
     @Redirect(
@@ -384,11 +382,11 @@ public abstract class CrystalAuraMixin extends Module {
     private Hand bephax$placeHand(FindItemResult item) {
         if (!this.bephax$placeSwapSucceeded) {
             return null;
-        } else if (item.isOffhand()) {
-            return Hand.OFF_HAND;
-        } else {
-            return SwapManager.getInstance().getServerSlot() == item.slot() ? Hand.MAIN_HAND : null;
         }
+        if (item.isOffhand()) {
+            return Hand.OFF_HAND;
+        }
+        return SwapManager.getInstance().getServerSlot() == item.slot() ? Hand.MAIN_HAND : null;
     }
 
     @Redirect(
@@ -402,10 +400,9 @@ public abstract class CrystalAuraMixin extends Module {
     private ItemStack bephax$breakHandItem(ClientPlayerEntity player) {
         if (!BepSettings.swapEnabled()) {
             return player.getMainHandStack();
-        } else {
-            int slot = SwapManager.getInstance().getServerSlot();
-            return slot >= 0 && slot <= 8 ? player.getInventory().getStack(slot) : player.getMainHandStack();
         }
+        int slot = SwapManager.getInstance().getServerSlot();
+        return slot >= 0 && slot <= 8 ? player.getInventory().getStack(slot) : player.getMainHandStack();
     }
 
     @Redirect(
@@ -419,11 +416,10 @@ public abstract class CrystalAuraMixin extends Module {
     private boolean bephax$breakSwap(int slot, boolean swapBack) {
         if (!BepSettings.swapEnabled()) {
             return InvUtils.swap(slot, swapBack);
-        } else {
-            return slot >= 0 && slot <= 8 && !this.bephax$digBlocksHold(slot)
-                ? SwapManager.getInstance().hold(this, slot, 30, BepSettings.silentSwap(), 4)
-                : false;
         }
+        return slot >= 0 && slot <= 8 && !this.bephax$digBlocksHold(slot)
+            ? SwapManager.getInstance().hold(this, slot, 30, BepSettings.silentSwap(), 4)
+            : false;
     }
 
     @Unique
@@ -453,10 +449,10 @@ public abstract class CrystalAuraMixin extends Module {
     private void bephax$consumeSpawnBreak(Pre event, CallbackInfo ci) {
         Entity crystal = this.bephax$pendingBreak;
         this.bephax$pendingBreak = null;
-        if (crystal != null && (Boolean)this.fastBreak.get() && !this.bephax$breakPaused()) {
+        if (crystal != null && this.fastBreak.get() && !this.bephax$breakPaused()) {
             if (!crystal.isRemoved() && this.mc.world.getEntityById(crystal.getId()) == crystal) {
                 if (VanillaCrystalAttack.fastBreakEligible(
-                    this.attacks, (Integer)this.attackFrequency.get(), this.getBreakDamage(crystal, true), (Double)this.minDamage.get()
+                    this.attacks, this.attackFrequency.get(), this.getBreakDamage(crystal, true), this.minDamage.get()
                 )) {
                     this.doBreak(crystal);
                 }
@@ -585,7 +581,7 @@ public abstract class CrystalAuraMixin extends Module {
     private void bephax$gatePlace(BlockHitResult result, double damage, BlockPos supportBlock, CallbackInfo ci) {
         this.bephax$placeSwapSucceeded = true;
         if (this.bephax$breakBlockers != null
-            && (Boolean)this.bephax$breakBlockers.get()
+            && this.bephax$breakBlockers.get()
             && this.mc.player != null
             && this.mc.world != null
             && this.mc.getNetworkHandler() != null) {
@@ -652,7 +648,7 @@ public abstract class CrystalAuraMixin extends Module {
     )
     private float bephax$shieldedDamage(LivingEntity target, Vec3d crystal, boolean predict, BlockPos obsidian) {
         float damage = DamageUtils.crystalDamage(target, crystal, predict, obsidian);
-        return this.bephax$shieldBlock != null && (Boolean)this.bephax$shieldBlock.get() && VanillaCrystalAttack.shielded(target, crystal)
+        return this.bephax$shieldBlock != null && this.bephax$shieldBlock.get() && VanillaCrystalAttack.shielded(target, crystal)
             ? 0.0F
             : damage;
     }
@@ -712,19 +708,17 @@ public abstract class CrystalAuraMixin extends Module {
         Vec3d aim = this.bephax$supportTopAim(crystal.getBlockPos().down());
         if (aim != null && this.bephax$aimHits(box, reach, aim)) {
             return aim;
-        } else {
-            aim = this.bephax$closestPoint(box);
-            if (this.bephax$aimHits(box, reach, aim)) {
-                return aim;
-            } else {
-                Vec3d eye = this.mc.player.getEyePos();
-                return new Vec3d(
-                    MathHelper.clamp(eye.x, box.minX, box.maxX),
-                    MathHelper.clamp(eye.y, box.minY, box.maxY),
-                    MathHelper.clamp(eye.z, box.minZ, box.maxZ)
-                );
-            }
         }
+        aim = this.bephax$closestPoint(box);
+        if (this.bephax$aimHits(box, reach, aim)) {
+            return aim;
+        }
+        Vec3d eye = this.mc.player.getEyePos();
+        return new Vec3d(
+            MathHelper.clamp(eye.x, box.minX, box.maxX),
+            MathHelper.clamp(eye.y, box.minY, box.maxY),
+            MathHelper.clamp(eye.z, box.minZ, box.maxZ)
+        );
     }
 
     @Unique

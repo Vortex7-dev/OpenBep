@@ -105,7 +105,7 @@ public class RocketFly extends Module {
                     .min(4)
                     .max(128)
                     .sliderRange(8, 64)
-                    .visible(() -> (Boolean)this.useBoost.get() && (Boolean)this.boostPorpoise.get()))
+                    .visible(() -> this.useBoost.get() && this.boostPorpoise.get()))
                 .build()
         );
     private final Setting<Boolean> diagonalSnap = this.sgBoost
@@ -152,7 +152,7 @@ public class RocketFly extends Module {
         this.jumpKeyDown = false;
         this.groundedTicks = 0;
         this.groundStuckWarned = false;
-        if ((Boolean)this.useBoost.get()) {
+        if (this.useBoost.get()) {
             this.enableBoost();
         }
 
@@ -205,12 +205,11 @@ public class RocketFly extends Module {
     }
 
     private RocketBoost activeBoost() {
-        if (!(Boolean)this.useBoost.get()) {
+        if (!this.useBoost.get()) {
             return null;
-        } else {
-            RocketBoost boost = (RocketBoost)Modules.get().get(RocketBoost.class);
-            return boost != null && boost.isActive() ? boost : null;
         }
+        RocketBoost boost = (RocketBoost)Modules.get().get(RocketBoost.class);
+        return boost != null && boost.isActive() ? boost : null;
     }
 
     private void driveBoost() {
@@ -235,8 +234,8 @@ public class RocketFly extends Module {
             if (this.mc.player.isFallFlying()) {
                 this.releaseJumpKey();
                 if (this.yTarget == -1.0 || !this.launched) {
-                    if ((Boolean)this.useManualY.get()) {
-                        this.yTarget = ((Integer)this.manualYLevel.get()).intValue();
+                    if (this.useManualY.get()) {
+                        this.yTarget = (this.manualYLevel.get()).intValue();
                     } else {
                         this.yTarget = currentY;
                     }
@@ -246,7 +245,7 @@ public class RocketFly extends Module {
 
                 if (!this.porpoiseTravel(currentY)) {
                     this.endPorpoise();
-                    if (!(Boolean)this.useManualY.get()) {
+                    if (!this.useManualY.get()) {
                         double yDiffFromLock = currentY - this.yTarget;
                         if (Math.abs(yDiffFromLock) > 10.0) {
                             this.yTarget = currentY;
@@ -268,12 +267,12 @@ public class RocketFly extends Module {
                     float currentPitch = this.mc.player.getXRot();
                     float pitchDiff = this.targetPitch - currentPitch;
                     this.mc.player.setXRot(currentPitch + pitchDiff * 0.1F);
-                    if ((Boolean)this.useBoost.get() && (Boolean)this.diagonalSnap.get() && !this.steeredByWaypointFollower()) {
+                    if (this.useBoost.get() && this.diagonalSnap.get() && !this.steeredByWaypointFollower()) {
                         this.mc.player.setYRot(snapToDiagonal(this.mc.player.getYRot()));
                     }
                 }
 
-                if (System.nanoTime() - this.lastRocketUse > ((Integer)this.fireworkDelay.get()).intValue() * 1000000.0) {
+                if (System.nanoTime() - this.lastRocketUse > (this.fireworkDelay.get()).intValue() * 1000000.0) {
                     this.tryUseFirework();
                 }
             } else {
@@ -312,14 +311,14 @@ public class RocketFly extends Module {
     }
 
     private boolean porpoiseTravel(double y) {
-        if ((Boolean)this.useBoost.get() && (Boolean)this.boostPorpoise.get() && this.boostWindowGrace != 0) {
+        if (this.useBoost.get() && this.boostPorpoise.get() && this.boostWindowGrace != 0) {
             if (!(Math.abs(this.mc.player.getAttributeValue(Attributes.GRAVITY) - 0.08) > 1.0E-9)
                 && !this.mc.player.hasEffect(MobEffects.SLOW_FALLING)
                 && !this.mc.player.hasEffect(MobEffects.LEVITATION)
                 && !this.mc.player.isInWater()
                 && !this.mc.player.isInLava()
                 && !this.mc.player.onClimbable()) {
-                double half = ((Integer)this.porpoiseHeight.get()).intValue() / 2.0;
+                double half = (this.porpoiseHeight.get()).intValue() / 2.0;
                 if (!this.porpoising) {
                     this.porpoising = true;
                     this.porpoiseDescending = y > this.yTarget;
@@ -334,7 +333,7 @@ public class RocketFly extends Module {
                 boolean manualDown = this.mc.options.keyShift.isDown();
                 if (manualUp || manualDown) {
                     this.porpoiseDescending = manualDown;
-                    if (!(Boolean)this.useManualY.get()) {
+                    if (!this.useManualY.get()) {
                         this.yTarget = y;
                     }
                 } else if (this.porpoiseFlipTicks == 0) {
@@ -346,7 +345,7 @@ public class RocketFly extends Module {
                 }
 
                 float yaw = this.mc.player.getYRot();
-                if ((Boolean)this.diagonalSnap.get() && !this.steeredByWaypointFollower()) {
+                if (this.diagonalSnap.get() && !this.steeredByWaypointFollower()) {
                     yaw = snapToDiagonal(yaw);
                 }
 
@@ -363,12 +362,10 @@ public class RocketFly extends Module {
                 }
 
                 return true;
-            } else {
-                return false;
             }
-        } else {
             return false;
         }
+        return false;
     }
 
     private float porpoisePitch() {
@@ -377,7 +374,7 @@ public class RocketFly extends Module {
         double pitchAlignment = boost == null ? 0.0 : boost.pitchAlignmentDegrees();
         double threshold = boost == null ? 1.7 : boost.windowThreshold();
         return PorpoiseSolver.solvePitch(
-            ((Integer)this.porpoiseHeight.get()).intValue(),
+            (this.porpoiseHeight.get()).intValue(),
             this.mc.player.getYRot(),
             alignment,
             pitchAlignment,
@@ -398,14 +395,13 @@ public class RocketFly extends Module {
     private boolean legObstructed(float yaw, float pitch) {
         if (this.mc.level == null) {
             return false;
-        } else {
-            Vec3 look = Vec3.directionFromRotation(pitch, yaw);
-            Vec3 eye = this.mc.player.getEyePosition();
-            HitResult hit = this.mc
-                .level
-                .clip(new ClipContext(eye, eye.add(look.scale(32.0)), Block.COLLIDER, Fluid.NONE, this.mc.player));
-            return hit.getType() != Type.MISS;
         }
+        Vec3 look = Vec3.directionFromRotation(pitch, yaw);
+        Vec3 eye = this.mc.player.getEyePosition();
+        HitResult hit = this.mc
+            .level
+            .clip(new ClipContext(eye, eye.add(look.scale(32.0)), Block.COLLIDER, Fluid.NONE, this.mc.player));
+        return hit.getType() != Type.MISS;
     }
 
     private void endPorpoise() {

@@ -210,7 +210,7 @@ public class GrimAirPlace extends Module {
 
     private double interactionRange() {
         double attribute = this.mc.player.blockInteractionRange();
-        return ScaffoldPlacementRules.reach(this.customRange.get() ? (Double)this.range.get() : attribute, attribute);
+        return ScaffoldPlacementRules.reach(this.customRange.get() ? this.range.get() : attribute, attribute);
     }
 
     @EventHandler
@@ -220,7 +220,7 @@ public class GrimAirPlace extends Module {
             && this.hitResult instanceof BlockHitResult blockHitResult
             && this.mc.level.getBlockState(blockHitResult.getBlockPos()).canBeReplaced()
             && (this.mc.player.getMainHandItem().getItem() instanceof BlockItem || this.mc.player.getMainHandItem().getItem() instanceof SpawnEggItem)
-            && (Boolean)this.render.get()
+            && this.render.get()
             && BepSettings.allowAirPlace()) {
             event.renderer.box(blockHitResult.getBlockPos(), (Color)this.sideColor.get(), (Color)this.lineColor.get(), (ShapeMode)this.shapeMode.get(), 0);
         }

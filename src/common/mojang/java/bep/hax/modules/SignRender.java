@@ -147,7 +147,7 @@ public class SignRender extends Module {
                     .min(500)
                     .max(10000)
                     .sliderRange(500, 5000)
-                    .visible(() -> (Boolean)this.enableClustering.get() && this.clusterMode.get() == SignRender.ClusterMode.Cycle))
+                    .visible(() -> this.enableClustering.get() && this.clusterMode.get() == SignRender.ClusterMode.Cycle))
                 .build()
         );
     private final Setting<Integer> maxClusterDisplay = this.sgClustering
@@ -159,7 +159,7 @@ public class SignRender extends Module {
                     .min(1)
                     .max(10)
                     .sliderRange(1, 10)
-                    .visible(() -> (Boolean)this.enableClustering.get() && this.clusterMode.get() != SignRender.ClusterMode.Count))
+                    .visible(() -> this.enableClustering.get() && this.clusterMode.get() != SignRender.ClusterMode.Count))
                 .build()
         );
     private final Setting<Boolean> showClusterCount = this.sgClustering
@@ -177,7 +177,7 @@ public class SignRender extends Module {
                             .name("cluster-count-color"))
                         .description("Color for cluster count indicator."))
                     .defaultValue(new SettingColor(255, 200, 100, 116))
-                    .visible(() -> (Boolean)this.enableClustering.get() && (Boolean)this.showClusterCount.get()))
+                    .visible(() -> this.enableClustering.get() && this.showClusterCount.get()))
                 .build()
         );
     private final Setting<Double> stackSpacing = this.sgClustering
@@ -187,7 +187,7 @@ public class SignRender extends Module {
                     .min(0.0)
                     .max(20.0)
                     .sliderRange(0.0, 20.0)
-                    .visible(() -> (Boolean)this.enableClustering.get() && this.clusterMode.get() == SignRender.ClusterMode.Stack))
+                    .visible(() -> this.enableClustering.get() && this.clusterMode.get() == SignRender.ClusterMode.Stack))
                 .build()
         );
     private final Setting<Boolean> prioritizeClosest = this.sgOptimization
@@ -251,7 +251,7 @@ public class SignRender extends Module {
     }
 
     public void onActivate() {
-        this.updateTicker = (Integer)this.updateInterval.get();
+        this.updateTicker = this.updateInterval.get();
     }
 
     public void onDeactivate() {
@@ -273,7 +273,7 @@ public class SignRender extends Module {
     @EventHandler
     private void onRender2D(Render2DEvent event) {
         if (this.mc.level != null && this.mc.player != null) {
-            boolean fullUpdate = !(Boolean)this.cacheSignText.get() || this.updateTicker >= (Integer)this.updateInterval.get();
+            boolean fullUpdate = !this.cacheSignText.get() || this.updateTicker >= this.updateInterval.get();
             if (fullUpdate) {
                 this.updateTicker = 0;
                 this.collectSigns();
@@ -282,7 +282,7 @@ public class SignRender extends Module {
             }
 
             this.buildVisibleList();
-            if ((Boolean)this.enableClustering.get() && !this.visibleSigns.isEmpty()) {
+            if (this.enableClustering.get() && !this.visibleSigns.isEmpty()) {
                 this.createClusters();
             }
 
@@ -293,7 +293,7 @@ public class SignRender extends Module {
     private void collectSigns() {
         this.allSigns.clear();
         Vec3 playerPos = this.mc.player.position();
-        double maxDist = (Double)this.maxDistance.get();
+        double maxDist = this.maxDistance.get();
         List<SignRender.SignRenderData> tempSignList = new ArrayList<>();
 
         for (BlockEntity blockEntity : Utils.blockEntities()) {
@@ -304,7 +304,7 @@ public class SignRender extends Module {
                     double distance = playerPos.distanceTo(signVec);
                     if (!(distance > maxDist)) {
                         List<String> lines = this.extractSignLines(blockEntity);
-                        if (!lines.isEmpty() || !(Boolean)this.filterEmpty.get()) {
+                        if (!lines.isEmpty() || !this.filterEmpty.get()) {
                             SignRender.SignRenderData signData = new SignRender.SignRenderData(lines, signVec);
                             signData.distance = distance;
                             signData.updateScreenPosition(this.tempVec);
@@ -317,11 +317,11 @@ public class SignRender extends Module {
             }
         }
 
-        if ((Boolean)this.prioritizeClosest.get()) {
+        if (this.prioritizeClosest.get()) {
             tempSignList.sort(Comparator.comparingDouble(s -> s.distance));
         }
 
-        int limit = Math.min(tempSignList.size(), (Integer)this.maxSigns.get());
+        int limit = Math.min(tempSignList.size(), this.maxSigns.get());
 
         for (SignRender.SignRenderData sign : tempSignList) {
             if (this.allSigns.size() >= limit) {
@@ -376,7 +376,7 @@ public class SignRender extends Module {
             this.clusterMatches = new int[this.clusterCandidates.size()];
         }
 
-        double radius = (Double)this.clusterRadius.get();
+        double radius = this.clusterRadius.get();
         double radiusSq = radius * radius;
 
         for (int i = 0; i < this.clusterCandidates.size(); i++) {
@@ -453,13 +453,13 @@ public class SignRender extends Module {
             textRenderer.setAlpha(1.0);
             this.textDrawCount = 0;
             this.measureScale = Double.NaN;
-            this.batchingBackground = (Boolean)this.showBackground.get();
+            this.batchingBackground = this.showBackground.get();
             if (this.batchingBackground) {
                 Renderer2D.COLOR.begin();
             }
 
             try {
-                if ((Boolean)this.enableClustering.get() && !this.clusters.isEmpty()) {
+                if (this.enableClustering.get() && !this.clusters.isEmpty()) {
                     this.renderWithClusters(textRenderer);
                 } else {
                     this.renderAllSigns(textRenderer);
@@ -556,7 +556,7 @@ public class SignRender extends Module {
             this.lastClusterCycleTime = currentTime;
         }
 
-        if (currentTime - this.lastClusterCycleTime >= ((Integer)this.cycleTime.get()).intValue()) {
+        if (currentTime - this.lastClusterCycleTime >= (this.cycleTime.get()).intValue()) {
             this.clusterCycleStep++;
             this.lastClusterCycleTime = currentTime;
         }
@@ -604,7 +604,7 @@ public class SignRender extends Module {
         int count = 0;
 
         for (SignRender.SignRenderData sign : cluster.signs) {
-            if (count >= (Integer)this.maxClusterDisplay.get()) {
+            if (count >= this.maxClusterDisplay.get()) {
                 break;
             }
 
@@ -616,8 +616,8 @@ public class SignRender extends Module {
             count++;
         }
 
-        if (cluster.signs.size() > (Integer)this.maxClusterDisplay.get()) {
-            String countText = "+" + (cluster.signs.size() - (Integer)this.maxClusterDisplay.get()) + " more";
+        if (cluster.signs.size() > this.maxClusterDisplay.get()) {
+            String countText = "+" + (cluster.signs.size() - this.maxClusterDisplay.get()) + " more";
             double countHeight = this.measure(textRenderer, 0.8) + 8.0;
             this.renderTextAtScreenPos(countText, baseX, baseY + offsetY + countHeight / 2.0, 0.8, (Color)this.clusterCountColor.get(), textRenderer);
         }
@@ -628,7 +628,7 @@ public class SignRender extends Module {
         if (currentSign != null) {
             this.renderSignAtPosition(currentSign, textRenderer, cluster.centerX, cluster.centerY);
             rendered.addAll(cluster.signs);
-            if ((Boolean)this.showClusterCount.get() && cluster.signs.size() > 1) {
+            if (this.showClusterCount.get() && cluster.signs.size() > 1) {
                 double lineHeight = this.measure(textRenderer, currentSign.scale);
                 double signHeight = this.multilineDisplay.get() && !currentSign.lines.isEmpty()
                     ? currentSign.lines.size() * lineHeight + 8.0
@@ -645,7 +645,7 @@ public class SignRender extends Module {
         SignRender.SignRenderData primary = cluster.primarySign;
         this.renderSignAtPosition(primary, textRenderer, cluster.centerX, cluster.centerY);
         rendered.addAll(cluster.signs);
-        if ((Boolean)this.showClusterCount.get() && cluster.signs.size() > 1) {
+        if (this.showClusterCount.get() && cluster.signs.size() > 1) {
             double lineHeight = this.measure(textRenderer, primary.scale);
             double signHeight = this.multilineDisplay.get() && !primary.lines.isEmpty() ? primary.lines.size() * lineHeight + 8.0 : lineHeight + 8.0;
             String countText = "(" + cluster.signs.size() + " signs)";
@@ -656,7 +656,7 @@ public class SignRender extends Module {
     }
 
     private void renderSmartCluster(SignRender.SignCluster cluster, TextRenderer textRenderer, Set<SignRender.SignRenderData> rendered) {
-        int displayCount = Math.min(cluster.signs.size(), (Integer)this.maxClusterDisplay.get());
+        int displayCount = Math.min(cluster.signs.size(), this.maxClusterDisplay.get());
         if (displayCount == 1) {
             this.renderSignAtPosition(cluster.signs.get(0), textRenderer, cluster.centerX, cluster.centerY);
             rendered.add(cluster.signs.get(0));
@@ -681,7 +681,7 @@ public class SignRender extends Module {
     }
 
     private void renderSignAtPosition(SignRender.SignRenderData sign, TextRenderer textRenderer, double centerX, double centerY) {
-        if ((Boolean)this.multilineDisplay.get() && !sign.lines.isEmpty()) {
+        if (this.multilineDisplay.get() && !sign.lines.isEmpty()) {
             this.renderMultilineSign(sign, textRenderer, centerX, centerY);
         } else if (!sign.fullText.isEmpty()) {
             this.renderSingleLineSign(sign, textRenderer, centerX, centerY);
@@ -796,21 +796,20 @@ public class SignRender extends Module {
     private String safeExtractString(Component text) {
         if (text == null) {
             return "";
-        } else {
+        }
+        try {
+            String result = text.getString();
+            return result == null ? "" : WordFilter.apply(WordFilter.Surface.SIGNS, this.cleanSignText(result));
+        } catch (Exception ignored) {
             try {
-                String result = text.getString();
-                return result == null ? "" : WordFilter.apply(WordFilter.Surface.SIGNS, this.cleanSignText(result));
-            } catch (Exception ignored) {
-                try {
-                    String literal = text.tryCollapseToString();
-                    if (literal != null) {
-                        return WordFilter.apply(WordFilter.Surface.SIGNS, this.cleanSignText(literal));
-                    }
-                } catch (Exception ignored2) {
+                String literal = text.tryCollapseToString();
+                if (literal != null) {
+                    return WordFilter.apply(WordFilter.Surface.SIGNS, this.cleanSignText(literal));
                 }
-
-                return "";
+            } catch (Exception ignored2) {
             }
+
+            return "";
         }
     }
 
@@ -833,9 +832,8 @@ public class SignRender extends Module {
             }
 
             return text;
-        } else {
-            return "";
         }
+        return "";
     }
 
     public static enum ClusterMode {
@@ -883,12 +881,12 @@ public class SignRender extends Module {
         SignRender.SignRenderData getCurrentSign(long cycleStep) {
             if (this.signs.isEmpty()) {
                 return null;
-            } else if (this.signs.size() == 1) {
-                return this.signs.get(0);
-            } else {
-                this.cycleIndex = Math.floorMod(cycleStep, this.signs.size());
-                return this.signs.get(this.cycleIndex);
             }
+            if (this.signs.size() == 1) {
+                return this.signs.get(0);
+            }
+            this.cycleIndex = Math.floorMod(cycleStep, this.signs.size());
+            return this.signs.get(this.cycleIndex);
         }
     }
 

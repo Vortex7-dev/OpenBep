@@ -61,7 +61,7 @@ public final class NewChunkUtils {
     public static boolean isFreshlyGenerated(LevelChunk chunk) {
         ResourceKey<Level> dimension = chunk.getLevel().dimension();
         dropStaleVerdicts(dimension);
-        return (Boolean)VERDICTS.get(ChunkUtils.chunkPosToLong(chunk.getPos()), key -> scan(dimension, chunk));
+        return VERDICTS.get(ChunkUtils.chunkPosToLong(chunk.getPos()), key -> scan(dimension, chunk));
     }
 
     public static boolean isKnownFreshlyGenerated(ChunkPos pos, ResourceKey<Level> dimension) {
@@ -85,24 +85,25 @@ public final class NewChunkUtils {
         PaletteNewChunks paletteNewChunks = (PaletteNewChunks)ModuleManager.getModule(PaletteNewChunks.class);
         if (paletteNewChunks == null) {
             return false;
-        } else if (BIOME_SCAN != null && BLOCKSTATE_SCAN != null) {
+        }
+        if (BIOME_SCAN != null && BLOCKSTATE_SCAN != null) {
             try {
                 if (paletteNewChunks.isEnabled()
                     && paletteNewChunks.isNewChunk(chunk.getPos().x(), chunk.getPos().z(), dimension)
                     && hasModernTerrain(chunk, dimension)) {
                     return true;
-                } else if (dimension != Level.OVERWORLD) {
-                    return "PLAINS_IN_PALETTE".equals(biomePalette(paletteNewChunks, chunk, false));
-                } else {
-                    String e = biomePalette(paletteNewChunks, chunk, true);
-
-                    return switch (e) {
-                        case "NO_PLAINS" -> false;
-                        case "PLAINS_IN_PALETTE" -> true;
-                        case "PLAINS_PRESENT" -> blockStatePalette(paletteNewChunks, chunk) && hasModernTerrain(chunk, dimension);
-                        default -> false;
-                    };
                 }
+                if (dimension != Level.OVERWORLD) {
+                    return "PLAINS_IN_PALETTE".equals(biomePalette(paletteNewChunks, chunk, false));
+                }
+                String e = biomePalette(paletteNewChunks, chunk, true);
+
+                return switch (e) {
+                    case "NO_PLAINS" -> false;
+                    case "PLAINS_IN_PALETTE" -> true;
+                    case "PLAINS_PRESENT" -> blockStatePalette(paletteNewChunks, chunk) && hasModernTerrain(chunk, dimension);
+                    default -> false;
+                };
             } catch (Throwable ignored) {
                 return false;
             }

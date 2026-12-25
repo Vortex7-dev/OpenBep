@@ -50,43 +50,40 @@ public class TabFontRenderer {
                 double customHeight = renderer.getHeight(false);
                 if (customHeight <= 0.0) {
                     return MeteorClient.mc.font.width(text);
-                } else {
-                    double customFactor = 8.0 / customHeight;
-                    double width = 0.0;
-                    int i = 0;
-                    int n = text.length();
+                }
+                double customFactor = 8.0 / customHeight;
+                double width = 0.0;
+                int i = 0;
+                int n = text.length();
+
+                while (i < n) {
+                    int cp = text.codePointAt(i);
+                    boolean custom = FallbackTextRenderer.supports(cp);
+                    int runStart = i;
+                    i += Character.charCount(cp);
 
                     while (i < n) {
-                        int cp = text.codePointAt(i);
-                        boolean custom = FallbackTextRenderer.supports(cp);
-                        int runStart = i;
-                        i += Character.charCount(cp);
-
-                        while (i < n) {
-                            int next = text.codePointAt(i);
-                            if (FallbackTextRenderer.supports(next) != custom) {
-                                break;
-                            }
-
-                            i += Character.charCount(next);
+                        int next = text.codePointAt(i);
+                        if (FallbackTextRenderer.supports(next) != custom) {
+                            break;
                         }
 
-                        String run = text.substring(runStart, i);
-                        if (custom) {
-                            width += renderer.getWidth(run, false) * customFactor;
-                        } else {
-                            width += MeteorClient.mc.font.width(run) * 0.8571428571428571;
-                        }
+                        i += Character.charCount(next);
                     }
 
-                    return (int)Math.ceil(width);
+                    String run = text.substring(runStart, i);
+                    if (custom) {
+                        width += renderer.getWidth(run, false) * customFactor;
+                    } else {
+                        width += MeteorClient.mc.font.width(run) * 0.8571428571428571;
+                    }
                 }
-            } else {
-                return MeteorClient.mc.font.width(text);
+
+                return (int)Math.ceil(width);
             }
-        } else {
-            return 0;
+            return MeteorClient.mc.font.width(text);
         }
+        return 0;
     }
 
     public int scaledWidth(FormattedText text) {

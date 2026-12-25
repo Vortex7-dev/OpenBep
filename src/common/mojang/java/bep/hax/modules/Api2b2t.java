@@ -131,7 +131,7 @@ public class Api2b2t extends Module {
             }
 
             final String finalMessage = prefix + condensed;
-            final int durationSeconds = (Integer)this.actionBarDuration.get();
+            final int durationSeconds = this.actionBarDuration.get();
             this.mc.player.sendOverlayMessage(Component.literal(finalMessage));
             final Timer timer = new Timer();
             timer.schedule(new TimerTask() {
@@ -187,7 +187,7 @@ public class Api2b2t extends Module {
                 body = bodyBuilder.length() > 0 ? bodyBuilder.toString() : null;
             }
 
-            long duration = ((Integer)this.toastDuration.get()).intValue() * 1000L;
+            long duration = (this.toastDuration.get()).intValue() * 1000L;
             this.mc.gui.toastManager().addToast(PlayerToast.create(title, body, playerName, duration));
         }
     }

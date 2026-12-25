@@ -322,14 +322,14 @@ public class VanityESP extends Module {
         .add(
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("show-coords")).description("Display chest coordinates in chat notifications."))
                         .defaultValue(false))
-                    .visible(() -> (Boolean)this.highlightTreasure.get() && (Boolean)this.treasureChat.get()))
+                    .visible(() -> this.highlightTreasure.get() && this.treasureChat.get()))
                 .build()
         );
     private final Setting<Boolean> treasureWaypoints = this.sgTreasure
         .add(
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("add-waypoints")).description("Adds waypoints to your Xaeros map for treasure chests."))
                         .defaultValue(false))
-                    .visible(() -> (Boolean)this.highlightTreasure.get() && Utils.XAERO_AVAILABLE))
+                    .visible(() -> this.highlightTreasure.get() && Utils.XAERO_AVAILABLE))
                 .build()
         );
     private final Setting<Boolean> treasureTempWaypoints = this.sgTreasure
@@ -337,7 +337,7 @@ public class VanityESP extends Module {
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("temporary-waypoints"))
                             .description("Temporary waypoints are removed when you disconnect."))
                         .defaultValue(true))
-                    .visible(() -> (Boolean)this.highlightTreasure.get() && Utils.XAERO_AVAILABLE && (Boolean)this.treasureWaypoints.get()))
+                    .visible(() -> this.highlightTreasure.get() && Utils.XAERO_AVAILABLE && this.treasureWaypoints.get()))
                 .build()
         );
     private final Setting<Boolean> treasureSound = this.sgTreasure
@@ -355,7 +355,7 @@ public class VanityESP extends Module {
                     .sliderMin(0.0)
                     .sliderMax(5.0)
                     .defaultValue(1.0)
-                    .visible(() -> (Boolean)this.highlightTreasure.get() && (Boolean)this.treasureSound.get()))
+                    .visible(() -> this.highlightTreasure.get() && this.treasureSound.get()))
                 .build()
         );
     private final Setting<SettingColor> treasureFillColor = this.sgTreasure
@@ -507,7 +507,7 @@ public class VanityESP extends Module {
         .add(
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("show-coords")).description("Display coordinates in chat notifications."))
                         .defaultValue(true))
-                    .visible(() -> (Boolean)this.highlightStackedEntities.get() && (Boolean)this.stackedEntitiesChat.get()))
+                    .visible(() -> this.highlightStackedEntities.get() && this.stackedEntitiesChat.get()))
                 .build()
         );
     private final Setting<Boolean> stackedEntitiesSound = this.sgStackedEntities
@@ -527,7 +527,7 @@ public class VanityESP extends Module {
                     .sliderMin(0.0)
                     .sliderMax(5.0)
                     .defaultValue(1.0)
-                    .visible(() -> (Boolean)this.highlightStackedEntities.get() && (Boolean)this.stackedEntitiesSound.get()))
+                    .visible(() -> this.highlightStackedEntities.get() && this.stackedEntitiesSound.get()))
                 .build()
         );
     private final Setting<Integer> stackedEntitiesMinCount = this.sgStackedEntities
@@ -546,7 +546,7 @@ public class VanityESP extends Module {
         .add(
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("add-waypoints")).description("Adds waypoints to your Xaeros map for stacked entities."))
                         .defaultValue(true))
-                    .visible(() -> (Boolean)this.highlightStackedEntities.get() && Utils.XAERO_AVAILABLE))
+                    .visible(() -> this.highlightStackedEntities.get() && Utils.XAERO_AVAILABLE))
                 .build()
         );
     private final Setting<Boolean> stackedEntitiesTempWaypoints = this.sgStackedEntities
@@ -554,7 +554,7 @@ public class VanityESP extends Module {
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("temporary-waypoints"))
                             .description("Temporary waypoints are removed when you disconnect."))
                         .defaultValue(false))
-                    .visible(() -> (Boolean)this.highlightStackedEntities.get() && Utils.XAERO_AVAILABLE && (Boolean)this.stackedEntitiesWaypoints.get()))
+                    .visible(() -> this.highlightStackedEntities.get() && Utils.XAERO_AVAILABLE && this.stackedEntitiesWaypoints.get()))
                 .build()
         );
     private final Setting<SettingColor> stackedEntitiesFillColor = this.sgStackedEntities
@@ -634,7 +634,7 @@ public class VanityESP extends Module {
                             Items.EXPERIENCE_BOTTLE
                         }
                     )
-                    .visible(() -> (Boolean)this.highlightDroppedItems.get() && this.itemFilterMode.get() != VanityESP.ItemFilterMode.All))
+                    .visible(() -> this.highlightDroppedItems.get() && this.itemFilterMode.get() != VanityESP.ItemFilterMode.All))
                 .build()
         );
     private final Setting<Integer> itemMinCount = this.sgDroppedItems
@@ -726,7 +726,7 @@ public class VanityESP extends Module {
     private final Setting<Boolean> itemLabelCount = this.sgDroppedItems
         .add(
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("label-count")).description("Append the stack size to the label.")).defaultValue(true))
-                    .visible(() -> (Boolean)this.highlightDroppedItems.get() && (Boolean)this.itemLabels.get()))
+                    .visible(() -> this.highlightDroppedItems.get() && this.itemLabels.get()))
                 .build()
         );
     private final Setting<Integer> itemLabelRange = this.sgDroppedItems
@@ -739,7 +739,7 @@ public class VanityESP extends Module {
                         .sliderMin(8)
                         .sliderMax(128)
                         .defaultValue(64))
-                    .visible(() -> (Boolean)this.highlightDroppedItems.get() && (Boolean)this.itemLabels.get()))
+                    .visible(() -> this.highlightDroppedItems.get() && this.itemLabels.get()))
                 .build()
         );
     private final Setting<Double> itemMergeRadius = this.sgDroppedItems
@@ -752,7 +752,7 @@ public class VanityESP extends Module {
                     .sliderMin(0.0)
                     .sliderMax(8.0)
                     .defaultValue(1.5)
-                    .visible(() -> (Boolean)this.highlightDroppedItems.get() && (Boolean)this.itemLabels.get()))
+                    .visible(() -> this.highlightDroppedItems.get() && this.itemLabels.get()))
                 .build()
         );
     private final Setting<Double> itemLabelScale = this.sgDroppedItems
@@ -765,7 +765,7 @@ public class VanityESP extends Module {
                     .sliderMin(0.5)
                     .sliderMax(4.0)
                     .defaultValue(1.0)
-                    .visible(() -> (Boolean)this.highlightDroppedItems.get() && (Boolean)this.itemLabels.get()))
+                    .visible(() -> this.highlightDroppedItems.get() && this.itemLabels.get()))
                 .build()
         );
     private final Setting<SettingColor> itemLabelColor = this.sgDroppedItems
@@ -774,7 +774,7 @@ public class VanityESP extends Module {
                             .name("label-color"))
                         .description("Text color for labels."))
                     .defaultValue(new SettingColor(0, 255, 170, 255))
-                    .visible(() -> (Boolean)this.highlightDroppedItems.get() && (Boolean)this.itemLabels.get()))
+                    .visible(() -> this.highlightDroppedItems.get() && this.itemLabels.get()))
                 .build()
         );
     private final Setting<SettingColor> itemLabelBackground = this.sgDroppedItems
@@ -783,7 +783,7 @@ public class VanityESP extends Module {
                             .name("label-background"))
                         .description("Background color for labels. Alpha 0 draws no background."))
                     .defaultValue(new SettingColor(0, 0, 0, 120))
-                    .visible(() -> (Boolean)this.highlightDroppedItems.get() && (Boolean)this.itemLabels.get()))
+                    .visible(() -> this.highlightDroppedItems.get() && this.itemLabels.get()))
                 .build()
         );
     private final Setting<Boolean> itemChat = this.sgDroppedItems
@@ -798,7 +798,7 @@ public class VanityESP extends Module {
         .add(
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("show-coords")).description("Display coordinates in chat notifications."))
                         .defaultValue(true))
-                    .visible(() -> (Boolean)this.highlightDroppedItems.get() && (Boolean)this.itemChat.get()))
+                    .visible(() -> this.highlightDroppedItems.get() && this.itemChat.get()))
                 .build()
         );
     private final Setting<Boolean> itemSound = this.sgDroppedItems
@@ -818,14 +818,14 @@ public class VanityESP extends Module {
                     .sliderMin(0.0)
                     .sliderMax(5.0)
                     .defaultValue(1.0)
-                    .visible(() -> (Boolean)this.highlightDroppedItems.get() && (Boolean)this.itemSound.get()))
+                    .visible(() -> this.highlightDroppedItems.get() && this.itemSound.get()))
                 .build()
         );
     private final Setting<Boolean> itemWaypoints = this.sgDroppedItems
         .add(
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("add-waypoints")).description("Adds waypoints to your Xaeros map for matching stacks."))
                         .defaultValue(false))
-                    .visible(() -> (Boolean)this.highlightDroppedItems.get() && Utils.XAERO_AVAILABLE))
+                    .visible(() -> this.highlightDroppedItems.get() && Utils.XAERO_AVAILABLE))
                 .build()
         );
     private final Setting<Boolean> itemTempWaypoints = this.sgDroppedItems
@@ -833,7 +833,7 @@ public class VanityESP extends Module {
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("temporary-waypoints"))
                             .description("Temporary waypoints are removed when you disconnect."))
                         .defaultValue(true))
-                    .visible(() -> (Boolean)this.highlightDroppedItems.get() && Utils.XAERO_AVAILABLE && (Boolean)this.itemWaypoints.get()))
+                    .visible(() -> this.highlightDroppedItems.get() && Utils.XAERO_AVAILABLE && this.itemWaypoints.get()))
                 .build()
         );
     private final Set<BlockPos> ominousVaults = Collections.synchronizedSet(new HashSet<>());
@@ -889,7 +889,7 @@ public class VanityESP extends Module {
                     XaeroWaypointManager.resetCategoryTracking("VanityESP");
                     if (this.mc.world != null && this.mc.player != null) {
                         this.initialScanQueue.clear();
-                        int chunkRadius = (Integer)this.mc.options.getViewDistance().getValue();
+                        int chunkRadius = this.mc.options.getViewDistance().getValue();
                         int totalChunks = (2 * chunkRadius + 1) * (2 * chunkRadius + 1);
                         int durationTicks = 70;
                         this.initialScanChunksPerTick = Math.max(1, (int)Math.ceil((double)totalChunks / durationTicks));
@@ -914,9 +914,9 @@ public class VanityESP extends Module {
 
     public void onActivate() {
         if (this.mc.player != null && this.mc.world != null) {
-            if ((Boolean)this.highlightTreasure.get()) {
+            if (this.highlightTreasure.get()) {
                 BlockPos pos = this.mc.player.getBlockPos();
-                int viewDistance = (Integer)this.mc.options.getViewDistance().getValue();
+                int viewDistance = this.mc.options.getViewDistance().getValue();
                 int startChunkX = pos.getX() - viewDistance * 16 >> 4;
                 int endChunkX = pos.getX() + viewDistance * 16 >> 4;
                 int startChunkZ = pos.getZ() - viewDistance * 16 >> 4;
@@ -965,7 +965,7 @@ public class VanityESP extends Module {
             this.updateEntityCaches();
             this.updateStackedEntities();
             this.notifyDroppedItems();
-            if ((Boolean)this.highlightOminousVaults.get()) {
+            if (this.highlightOminousVaults.get()) {
                 if (this.initialScanActive) {
                     int processed = 0;
                     int minY0 = this.mc.world.getBottomY();
@@ -984,7 +984,7 @@ public class VanityESP extends Module {
                 }
 
                 BlockPos playerPos = this.mc.player.getBlockPos();
-                int chunkRadius = (Integer)this.mc.options.getViewDistance().getValue();
+                int chunkRadius = this.mc.options.getViewDistance().getValue();
                 int minY = this.mc.world.getBottomY();
                 int maxY = this.mc.world.getHeight();
                 int playerChunkX = playerPos.getX() >> 4;
@@ -1088,11 +1088,11 @@ public class VanityESP extends Module {
     @EventHandler
     private void onChunkData(ChunkDataEvent event) {
         if (this.mc.world != null && this.mc.player != null) {
-            if ((Boolean)this.highlightOminousVaults.get()) {
+            if (this.highlightOminousVaults.get()) {
                 this.pendingChunks.putIfAbsent(event.chunk().getPos(), 10);
             }
 
-            if ((Boolean)this.highlightTreasure.get()) {
+            if (this.highlightTreasure.get()) {
                 this.scanChunkForTreasure(event.chunk());
             }
         }
@@ -1100,7 +1100,7 @@ public class VanityESP extends Module {
 
     @EventHandler
     private void onBlockUpdate(BlockUpdateEvent event) {
-        if (this.mc.world != null && this.mc.player != null && (Boolean)this.highlightOminousVaults.get()) {
+        if (this.mc.world != null && this.mc.player != null && this.highlightOminousVaults.get()) {
             if (event.oldState.isOf(Blocks.VAULT) || event.newState.isOf(Blocks.VAULT)) {
                 this.pendingChunks.putIfAbsent(new ChunkPos(event.pos), 10);
             }
@@ -1109,13 +1109,13 @@ public class VanityESP extends Module {
 
     @EventHandler
     private void onInteractBlock(InteractBlockEvent event) {
-        if ((Boolean)this.highlightTreasure.get()) {
+        if (this.highlightTreasure.get()) {
             if (this.mc.player != null && this.mc.world != null) {
                 if (this.notifiedTreasure.contains(event.result.getBlockPos())
                     && event.result.getType() == Type.BLOCK
                     && this.mc.world.getBlockState(event.result.getBlockPos()).getBlock() instanceof ChestBlock) {
                     this.lootedTreasure.add(event.result.getBlockPos());
-                    if (XaeroWaypointManager.isAvailable() && (Boolean)this.treasureWaypoints.get()) {
+                    if (XaeroWaypointManager.isAvailable() && this.treasureWaypoints.get()) {
                         XaeroWaypointManager.removeWaypoint("VanityESP", event.result.getBlockPos());
                     }
                 }
@@ -1126,14 +1126,14 @@ public class VanityESP extends Module {
     @EventHandler
     private void onRender(Render3DEvent event) {
         if (this.mc.world != null && this.mc.player != null) {
-            if ((Boolean)this.highlightMapFrames.get()) {
-                ShapeMode mapMode = this.getShapeMode((Boolean)this.mapRenderFill.get(), (Boolean)this.mapRenderOutline.get());
-                if (mapMode != null || (Boolean)this.mapRenderTracer.get()) {
+            if (this.highlightMapFrames.get()) {
+                ShapeMode mapMode = this.getShapeMode(this.mapRenderFill.get(), this.mapRenderOutline.get());
+                if (mapMode != null || this.mapRenderTracer.get()) {
                     SettingColor mapFillSetting = (SettingColor)this.mapFillColor.get();
                     SettingColor mapOutlineSetting = (SettingColor)this.mapOutlineColor.get();
                     Color fill = this.mapFillScratch.set(mapFillSetting.r, mapFillSetting.g, mapFillSetting.b, mapFillSetting.a);
                     Color outline = this.mapOutlineScratch.set(mapOutlineSetting.r, mapOutlineSetting.g, mapOutlineSetting.b, mapOutlineSetting.a);
-                    boolean tracer = (Boolean)this.mapRenderTracer.get();
+                    boolean tracer = this.mapRenderTracer.get();
                     SettingColor tracerCol = (SettingColor)this.mapTracerColor.get();
 
                     for (ItemFrameEntity frame : this.mc
@@ -1170,58 +1170,58 @@ public class VanityESP extends Module {
                 }
             }
 
-            if ((Boolean)this.highlightBanners.get()) {
-                ShapeMode bannerMode = this.getShapeMode((Boolean)this.bannerRenderFill.get(), (Boolean)this.bannerRenderOutline.get());
-                if (bannerMode != null || (Boolean)this.bannerRenderTracer.get()) {
+            if (this.highlightBanners.get()) {
+                ShapeMode bannerMode = this.getShapeMode(this.bannerRenderFill.get(), this.bannerRenderOutline.get());
+                if (bannerMode != null || this.bannerRenderTracer.get()) {
                     this.renderBanners(event, bannerMode);
                 }
             }
 
-            if ((Boolean)this.highlightShulkerFrames.get()) {
-                ShapeMode shulkerMode = this.getShapeMode((Boolean)this.shulkerRenderFill.get(), (Boolean)this.shulkerRenderOutline.get());
-                if (shulkerMode != null || (Boolean)this.shulkerRenderTracer.get()) {
+            if (this.highlightShulkerFrames.get()) {
+                ShapeMode shulkerMode = this.getShapeMode(this.shulkerRenderFill.get(), this.shulkerRenderOutline.get());
+                if (shulkerMode != null || this.shulkerRenderTracer.get()) {
                     this.renderShulkerFrames(event, shulkerMode);
                 }
             }
 
-            if ((Boolean)this.highlightOminousVaults.get()) {
-                ShapeMode vaultMode = this.getShapeMode((Boolean)this.vaultRenderFill.get(), (Boolean)this.vaultRenderOutline.get());
-                if (vaultMode != null || (Boolean)this.vaultRenderTracer.get()) {
+            if (this.highlightOminousVaults.get()) {
+                ShapeMode vaultMode = this.getShapeMode(this.vaultRenderFill.get(), this.vaultRenderOutline.get());
+                if (vaultMode != null || this.vaultRenderTracer.get()) {
                     this.renderOminousVaults(event, vaultMode);
                 }
             }
 
-            if ((Boolean)this.highlightTreasure.get()) {
-                ShapeMode treasureMode = this.getShapeMode((Boolean)this.treasureRenderFill.get(), (Boolean)this.treasureRenderOutline.get());
-                if (treasureMode != null || (Boolean)this.treasureRenderTracer.get()) {
+            if (this.highlightTreasure.get()) {
+                ShapeMode treasureMode = this.getShapeMode(this.treasureRenderFill.get(), this.treasureRenderOutline.get());
+                if (treasureMode != null || this.treasureRenderTracer.get()) {
                     this.renderTreasure(event, treasureMode);
                 }
             }
 
-            if ((Boolean)this.highlightEndermanHolding.get()) {
-                ShapeMode endermanMode = this.getShapeMode((Boolean)this.endermanRenderFill.get(), (Boolean)this.endermanRenderOutline.get());
-                if (endermanMode != null || (Boolean)this.endermanRenderTracer.get()) {
+            if (this.highlightEndermanHolding.get()) {
+                ShapeMode endermanMode = this.getShapeMode(this.endermanRenderFill.get(), this.endermanRenderOutline.get());
+                if (endermanMode != null || this.endermanRenderTracer.get()) {
                     this.renderEndermanHoldingBlocks(event, endermanMode);
                 }
             }
 
-            if ((Boolean)this.highlightXPOrbs.get()) {
-                ShapeMode xpOrbMode = this.getShapeMode((Boolean)this.xpOrbRenderFill.get(), (Boolean)this.xpOrbRenderOutline.get());
-                if (xpOrbMode != null || (Boolean)this.xpOrbRenderTracer.get()) {
+            if (this.highlightXPOrbs.get()) {
+                ShapeMode xpOrbMode = this.getShapeMode(this.xpOrbRenderFill.get(), this.xpOrbRenderOutline.get());
+                if (xpOrbMode != null || this.xpOrbRenderTracer.get()) {
                     this.renderXPOrbs(event, xpOrbMode);
                 }
             }
 
-            if ((Boolean)this.highlightStackedEntities.get()) {
-                ShapeMode stackedMode = this.getShapeMode((Boolean)this.stackedEntitiesRenderFill.get(), (Boolean)this.stackedEntitiesRenderOutline.get());
-                if (stackedMode != null || (Boolean)this.stackedEntitiesRenderTracer.get()) {
+            if (this.highlightStackedEntities.get()) {
+                ShapeMode stackedMode = this.getShapeMode(this.stackedEntitiesRenderFill.get(), this.stackedEntitiesRenderOutline.get());
+                if (stackedMode != null || this.stackedEntitiesRenderTracer.get()) {
                     this.renderStackedEntities(event, stackedMode);
                 }
             }
 
-            if ((Boolean)this.highlightDroppedItems.get()) {
-                ShapeMode itemMode = this.getShapeMode((Boolean)this.itemRenderFill.get(), (Boolean)this.itemRenderOutline.get());
-                if (itemMode != null || (Boolean)this.itemRenderTracer.get()) {
+            if (this.highlightDroppedItems.get()) {
+                ShapeMode itemMode = this.getShapeMode(this.itemRenderFill.get(), this.itemRenderOutline.get());
+                if (itemMode != null || this.itemRenderTracer.get()) {
                     this.renderDroppedItems(event, itemMode);
                 }
             }
@@ -1238,7 +1238,7 @@ public class VanityESP extends Module {
             SettingColor outlineSetting = (SettingColor)this.bannerOutlineColor.get();
             Color fill = this.bannerFillScratch.set(fillSetting.r, fillSetting.g, fillSetting.b, fillSetting.a);
             Color outline = this.bannerOutlineScratch.set(outlineSetting.r, outlineSetting.g, outlineSetting.b, outlineSetting.a);
-            boolean tracer = (Boolean)this.bannerRenderTracer.get();
+            boolean tracer = this.bannerRenderTracer.get();
             SettingColor tracerCol = (SettingColor)this.bannerTracerColor.get();
 
             for (Box box : this.bannerBoxes) {
@@ -1264,7 +1264,7 @@ public class VanityESP extends Module {
     }
 
     private void updateBannerCache() {
-        if (!(Boolean)this.highlightBanners.get()) {
+        if (!this.highlightBanners.get()) {
             if (!this.bannerBoxes.isEmpty()) {
                 this.bannerBoxes.clear();
             }
@@ -1333,30 +1333,30 @@ public class VanityESP extends Module {
             }
 
             return box;
-        } else if (!state.contains(BannerBlock.ROTATION)) {
-            return null;
-        } else {
-            int rotation = (Integer)state.get(BannerBlock.ROTATION);
-            double centerX = pos.getX() + 0.5;
-            double centerZ = pos.getZ() + 0.5;
-            double y1 = pos.getY();
-            double y2 = pos.getY() + 1.85;
-            Box box;
-            if (rotation == 0 || rotation == 8) {
-                double width = 0.45;
-                double depth = 0.03;
-                box = new Box(centerX - width, y1, centerZ - depth, centerX + width, y2, centerZ + depth);
-            } else if (rotation != 4 && rotation != 12) {
-                double size = 0.3;
-                box = new Box(centerX - size, y1, centerZ - size, centerX + size, y2, centerZ + size);
-            } else {
-                double width = 0.03;
-                double depth = 0.45;
-                box = new Box(centerX - width, y1, centerZ - depth, centerX + width, y2, centerZ + depth);
-            }
-
-            return box;
         }
+        if (!state.contains(BannerBlock.ROTATION)) {
+            return null;
+        }
+        int rotation = state.get(BannerBlock.ROTATION);
+        double centerX = pos.getX() + 0.5;
+        double centerZ = pos.getZ() + 0.5;
+        double y1 = pos.getY();
+        double y2 = pos.getY() + 1.85;
+        Box box;
+        if (rotation == 0 || rotation == 8) {
+            double width = 0.45;
+            double depth = 0.03;
+            box = new Box(centerX - width, y1, centerZ - depth, centerX + width, y2, centerZ + depth);
+        } else if (rotation != 4 && rotation != 12) {
+            double size = 0.3;
+            box = new Box(centerX - size, y1, centerZ - size, centerX + size, y2, centerZ + size);
+        } else {
+            double width = 0.03;
+            double depth = 0.45;
+            box = new Box(centerX - width, y1, centerZ - depth, centerX + width, y2, centerZ + depth);
+        }
+
+        return box;
     }
 
     private void renderShulkerFrames(Render3DEvent event, ShapeMode shapeMode) {
@@ -1367,7 +1367,7 @@ public class VanityESP extends Module {
                     event.renderer.box(box, (Color)this.shulkerFillColor.get(), (Color)this.shulkerOutlineColor.get(), shapeMode, 0);
                 }
 
-                if ((Boolean)this.shulkerRenderTracer.get()) {
+                if (this.shulkerRenderTracer.get()) {
                     Vec3d boxCenter = box.getCenter();
                     event.renderer
                         .line(
@@ -1390,7 +1390,7 @@ public class VanityESP extends Module {
                 event.renderer.box(pos, (Color)this.vaultFillColor.get(), (Color)this.vaultOutlineColor.get(), shapeMode, 0);
             }
 
-            if ((Boolean)this.vaultRenderTracer.get()) {
+            if (this.vaultRenderTracer.get()) {
                 event.renderer
                     .line(
                         RenderUtils.center.x,
@@ -1407,7 +1407,7 @@ public class VanityESP extends Module {
 
     private void renderTreasure(Render3DEvent event, ShapeMode shapeMode) {
         BlockPos playerPos = this.mc.player.getBlockPos();
-        double range = (Integer)this.mc.options.getViewDistance().getValue() * 16 + 32;
+        double range = this.mc.options.getViewDistance().getValue() * 16 + 32;
 
         for (BlockPos pos : this.notifiedTreasure) {
             if (pos.isWithinDistance(playerPos, range) && !this.lootedTreasure.contains(pos)) {
@@ -1427,7 +1427,7 @@ public class VanityESP extends Module {
                         );
                 }
 
-                if ((Boolean)this.treasureRenderTracer.get()) {
+                if (this.treasureRenderTracer.get()) {
                     event.renderer
                         .line(
                             RenderUtils.center.x,
@@ -1448,14 +1448,14 @@ public class VanityESP extends Module {
         this.endermanEntities.clear();
         this.xpOrbEntities.clear();
         this.droppedItems.clear();
-        boolean shulkerFrames = (Boolean)this.highlightShulkerFrames.get();
-        boolean endermen = (Boolean)this.highlightEndermanHolding.get();
-        boolean xpOrbs = (Boolean)this.highlightXPOrbs.get();
-        boolean items = (Boolean)this.highlightDroppedItems.get();
+        boolean shulkerFrames = this.highlightShulkerFrames.get();
+        boolean endermen = this.highlightEndermanHolding.get();
+        boolean xpOrbs = this.highlightXPOrbs.get();
+        boolean items = this.highlightDroppedItems.get();
         if (!shulkerFrames && !endermen && !xpOrbs && !items) {
             this.updateItemClusters();
         } else {
-            double itemRangeSq = items ? (double)((Integer)this.itemRange.get()).intValue() * ((Integer)this.itemRange.get()).intValue() : 0.0;
+            double itemRangeSq = items ? (double)(this.itemRange.get()).intValue() * (this.itemRange.get()).intValue() : 0.0;
 
             for (Entity entity : this.mc.world.getEntities()) {
                 if (shulkerFrames && entity instanceof ItemFrameEntity frame) {
@@ -1520,42 +1520,40 @@ public class VanityESP extends Module {
 
             if (!(chunk instanceof WorldChunk)) {
                 return false;
-            } else {
-                Set<BlockPos> foundVaults = new HashSet<>();
-
-                for (BlockEntity blockEntity : ((WorldChunk)chunk).getBlockEntities().values()) {
-                    if (blockEntity.getType() == BlockEntityType.VAULT) {
-                        BlockPos pos = blockEntity.getPos();
-                        BlockState state = this.mc.world.getBlockState(pos);
-                        Property<?> ominousProperty = null;
-
-                        for (Property<?> prop : state.getProperties()) {
-                            if (prop.getName().equals("ominous")) {
-                                ominousProperty = prop;
-                                break;
-                            }
-                        }
-
-                        if (ominousProperty != null && Boolean.TRUE.equals(state.get(ominousProperty))) {
-                            foundVaults.add(pos);
-                        }
-                    }
-                }
-
-                if (!foundVaults.isEmpty()) {
-                    this.chunkVaults.put(chunkPos, foundVaults);
-                    this.ominousVaults.addAll(foundVaults);
-                    if (this.ominousVaults.size() > 1000) {
-                        this.ominousVaults.clear();
-                        this.chunkVaults.clear();
-                    }
-                }
-
-                return true;
             }
-        } else {
-            return false;
+            Set<BlockPos> foundVaults = new HashSet<>();
+
+            for (BlockEntity blockEntity : ((WorldChunk)chunk).getBlockEntities().values()) {
+                if (blockEntity.getType() == BlockEntityType.VAULT) {
+                    BlockPos pos = blockEntity.getPos();
+                    BlockState state = this.mc.world.getBlockState(pos);
+                    Property<?> ominousProperty = null;
+
+                    for (Property<?> prop : state.getProperties()) {
+                        if (prop.getName().equals("ominous")) {
+                            ominousProperty = prop;
+                            break;
+                        }
+                    }
+
+                    if (ominousProperty != null && Boolean.TRUE.equals(state.get(ominousProperty))) {
+                        foundVaults.add(pos);
+                    }
+                }
+            }
+
+            if (!foundVaults.isEmpty()) {
+                this.chunkVaults.put(chunkPos, foundVaults);
+                this.ominousVaults.addAll(foundVaults);
+                if (this.ominousVaults.size() > 1000) {
+                    this.ominousVaults.clear();
+                    this.chunkVaults.clear();
+                }
+            }
+
+            return true;
         }
+        return false;
     }
 
     private void scanChunkForTreasure(WorldChunk chunk) {
@@ -1566,19 +1564,19 @@ public class VanityESP extends Module {
                 int localX = ChunkSectionPos.getLocalCoord(pos.getX());
                 int localZ = ChunkSectionPos.getLocalCoord(pos.getZ());
                 if (localX == 9 && localZ == 9 && this.isBuriedNaturally(pos)) {
-                    if (XaeroWaypointManager.isAvailable() && (Boolean)this.treasureWaypoints.get()) {
+                    if (XaeroWaypointManager.isAvailable() && this.treasureWaypoints.get()) {
                         XaeroWaypointManager.addWaypoint(
-                            "VanityESP", pos, "Buried Treasure", "\u274c", MapUtil.WpColor.Dark_Red, (Boolean)this.treasureTempWaypoints.get()
+                            "VanityESP", pos, "Buried Treasure", "\u274c", MapUtil.WpColor.Dark_Red, this.treasureTempWaypoints.get()
                         );
                     }
 
-                    if ((Boolean)this.treasureSound.get()) {
-                        this.mc.player.playSound(SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, ((Double)this.treasureVolume.get()).floatValue(), 1.0F);
+                    if (this.treasureSound.get()) {
+                        this.mc.player.playSound(SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, (this.treasureVolume.get()).floatValue(), 1.0F);
                     }
 
-                    if ((Boolean)this.treasureChat.get()) {
+                    if (this.treasureChat.get()) {
                         String notification;
-                        if ((Boolean)this.treasureCoords.get()) {
+                        if (this.treasureCoords.get()) {
                             notification = Lang.f(
                                 "\u00a73\u00a7oFound buried treasure at \u00a78[\u00a77\u00a7o%s\u00a78, \u00a77\u00a7o%s\u00a78, \u00a77\u00a7o%s\u00a78]",
                                 pos.getX(),
@@ -1608,18 +1606,17 @@ public class VanityESP extends Module {
     private boolean isBuriedNaturally(BlockPos pos) {
         if (this.mc.world == null) {
             return false;
-        } else {
-            Block block = this.mc.world.getBlockState(pos.up()).getBlock();
-            return block == Blocks.SAND
-                || block == Blocks.DIRT
-                || block == Blocks.GRAVEL
-                || block == Blocks.STONE
-                || block == Blocks.DIORITE
-                || block == Blocks.GRANITE
-                || block == Blocks.ANDESITE
-                || block == Blocks.SANDSTONE
-                || block == Blocks.COAL_ORE;
         }
+        Block block = this.mc.world.getBlockState(pos.up()).getBlock();
+        return block == Blocks.SAND
+            || block == Blocks.DIRT
+            || block == Blocks.GRAVEL
+            || block == Blocks.STONE
+            || block == Blocks.DIORITE
+            || block == Blocks.GRANITE
+            || block == Blocks.ANDESITE
+            || block == Blocks.SANDSTONE
+            || block == Blocks.COAL_ORE;
     }
 
     private void renderEndermanHoldingBlocks(Render3DEvent event, ShapeMode shapeMode) {
@@ -1629,7 +1626,7 @@ public class VanityESP extends Module {
                 event.renderer.box(box, (Color)this.endermanFillColor.get(), (Color)this.endermanOutlineColor.get(), shapeMode, 0);
             }
 
-            if ((Boolean)this.endermanRenderTracer.get()) {
+            if (this.endermanRenderTracer.get()) {
                 Vec3d boxCenter = box.getCenter();
                 event.renderer
                     .line(
@@ -1652,7 +1649,7 @@ public class VanityESP extends Module {
                 event.renderer.box(box, (Color)this.xpOrbFillColor.get(), (Color)this.xpOrbOutlineColor.get(), shapeMode, 0);
             }
 
-            if ((Boolean)this.xpOrbRenderTracer.get()) {
+            if (this.xpOrbRenderTracer.get()) {
                 Vec3d boxCenter = box.getCenter();
                 event.renderer
                     .line(
@@ -1687,7 +1684,7 @@ public class VanityESP extends Module {
         if (!this.cachedStackedGroups.isEmpty()) {
             SettingColor fill = (SettingColor)this.stackedEntitiesFillColor.get();
             SettingColor outline = (SettingColor)this.stackedEntitiesOutlineColor.get();
-            boolean tracer = (Boolean)this.stackedEntitiesRenderTracer.get();
+            boolean tracer = this.stackedEntitiesRenderTracer.get();
             SettingColor tracerCol = (SettingColor)this.stackedEntitiesTracerColor.get();
 
             for (List<Entity> entities : this.cachedStackedGroups) {
@@ -1716,7 +1713,7 @@ public class VanityESP extends Module {
     }
 
     private void updateStackedEntities() {
-        if (!(Boolean)this.highlightStackedEntities.get()) {
+        if (!this.highlightStackedEntities.get()) {
             if (!this.cachedStackedGroups.isEmpty()) {
                 this.cachedStackedGroups.clear();
             }
@@ -1740,7 +1737,7 @@ public class VanityESP extends Module {
             }
         }
 
-        int minCount = (Integer)this.stackedEntitiesMinCount.get();
+        int minCount = this.stackedEntitiesMinCount.get();
         long now = System.currentTimeMillis();
 
         for (Entry<BlockPos, List<Entity>> entry : positionMap.entrySet()) {
@@ -1779,9 +1776,9 @@ public class VanityESP extends Module {
         if (this.mc.player != null) {
             String entityType = this.getEntityTypeName(entities.get(0));
             int count = entities.size();
-            if ((Boolean)this.stackedEntitiesChat.get()) {
+            if (this.stackedEntitiesChat.get()) {
                 String notification;
-                if ((Boolean)this.stackedEntitiesCoords.get()) {
+                if (this.stackedEntitiesCoords.get()) {
                     notification = Lang.f(
                         "\u00a76\u00a7oFound \u00a7e\u00a7l%d \u00a76\u00a7ostacked %s at \u00a78[\u00a77\u00a7o%d\u00a78, \u00a77\u00a7o%d\u00a78, \u00a77\u00a7o%d\u00a78]",
                         count,
@@ -1797,13 +1794,13 @@ public class VanityESP extends Module {
                 MsgUtil.sendModuleMsg(notification, this.name);
             }
 
-            if ((Boolean)this.stackedEntitiesSound.get()) {
-                this.mc.player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, ((Double)this.stackedEntitiesVolume.get()).floatValue(), 0.5F);
+            if (this.stackedEntitiesSound.get()) {
+                this.mc.player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, (this.stackedEntitiesVolume.get()).floatValue(), 0.5F);
             }
 
-            if (XaeroWaypointManager.isAvailable() && (Boolean)this.stackedEntitiesWaypoints.get()) {
+            if (XaeroWaypointManager.isAvailable() && this.stackedEntitiesWaypoints.get()) {
                 String wpName = count + " Stacked " + entityType;
-                XaeroWaypointManager.addWaypoint("VanityESP", pos, wpName, "\u26a0", MapUtil.WpColor.Gold, (Boolean)this.stackedEntitiesTempWaypoints.get());
+                XaeroWaypointManager.addWaypoint("VanityESP", pos, wpName, "\u26a0", MapUtil.WpColor.Gold, this.stackedEntitiesTempWaypoints.get());
             }
         }
     }
@@ -1811,13 +1808,14 @@ public class VanityESP extends Module {
     private String getEntityTypeName(Entity entity) {
         if (entity instanceof HopperMinecartEntity) {
             return "Hopper Minecarts";
-        } else if (entity instanceof StorageMinecartEntity) {
-            return "Chest Minecarts";
-        } else if (entity instanceof ChestBoatEntity) {
-            return "Chest Boats";
-        } else {
-            return entity instanceof Inventory ? "Inventory Entities" : "Entities";
         }
+        if (entity instanceof StorageMinecartEntity) {
+            return "Chest Minecarts";
+        }
+        if (entity instanceof ChestBoatEntity) {
+            return "Chest Boats";
+        }
+        return entity instanceof Inventory ? "Inventory Entities" : "Entities";
     }
 
     private void renderDroppedItems(Render3DEvent event, ShapeMode shapeMode) {
@@ -1826,7 +1824,7 @@ public class VanityESP extends Module {
             SettingColor fill = (SettingColor)this.itemFillColor.get();
             SettingColor outline = (SettingColor)this.itemOutlineColor.get();
             SettingColor tracerCol = (SettingColor)this.itemTracerColor.get();
-            boolean tracer = (Boolean)this.itemRenderTracer.get();
+            boolean tracer = this.itemRenderTracer.get();
 
             for (ItemEntity item : this.droppedItems) {
                 Box box = this.interpolatedBox(item, event.tickDelta);
@@ -1861,11 +1859,11 @@ public class VanityESP extends Module {
     @EventHandler
     private void onRender2D(Render2DEvent event) {
         if (this.mc.world != null && this.mc.player != null) {
-            if ((Boolean)this.highlightDroppedItems.get() && (Boolean)this.itemLabels.get() && !this.itemClusters.isEmpty()) {
+            if (this.highlightDroppedItems.get() && this.itemLabels.get() && !this.itemClusters.isEmpty()) {
                 TextRenderer text = TextRenderer.get();
                 text.setAlpha(1.0);
-                boolean shadow = (Boolean)Config.get().customFont.get();
-                double scale = (Double)this.itemLabelScale.get();
+                boolean shadow = Config.get().customFont.get();
+                double scale = this.itemLabelScale.get();
                 SettingColor textColor = (SettingColor)this.itemLabelColor.get();
                 SettingColor background = (SettingColor)this.itemLabelBackground.get();
 
@@ -1897,21 +1895,20 @@ public class VanityESP extends Module {
 
     private Color itemColor(ItemEntity item, Color scratch, int alpha) {
         if (this.itemColorMode.get() == VanityESP.ItemColorMode.Distance) {
-            double max = ((Integer)this.itemRange.get()).intValue();
+            double max = (this.itemRange.get()).intValue();
             double t = MathHelper.clamp(Math.sqrt(item.squaredDistanceTo(this.mc.player)) / max, 0.0, 1.0);
             return scratch.set((int)(255.0 * t), (int)(255.0 * (1.0 - t)), 40, alpha);
-        } else {
-            return switch (item.getStack().getRarity()) {
-                case UNCOMMON -> scratch.set(255, 255, 85, alpha);
-                case RARE -> scratch.set(85, 255, 255, alpha);
-                case EPIC -> scratch.set(255, 85, 255, alpha);
-                default -> scratch.set(255, 255, 255, alpha);
-            };
         }
+        return switch (item.getStack().getRarity()) {
+            case UNCOMMON -> scratch.set(255, 255, 85, alpha);
+            case RARE -> scratch.set(85, 255, 255, alpha);
+            case EPIC -> scratch.set(255, 85, 255, alpha);
+            default -> scratch.set(255, 255, 255, alpha);
+        };
     }
 
     private boolean passesItemFilter(ItemStack stack) {
-        if (!stack.isEmpty() && stack.getCount() >= (Integer)this.itemMinCount.get()) {
+        if (!stack.isEmpty() && stack.getCount() >= this.itemMinCount.get()) {
             return switch ((VanityESP.ItemFilterMode)this.itemFilterMode.get()) {
                 case Whitelist -> ((List)this.itemFilter.get()).contains(stack.getItem());
                 case Blacklist -> !((List)this.itemFilter.get()).contains(stack.getItem());
@@ -1924,9 +1921,9 @@ public class VanityESP extends Module {
 
     private void updateItemClusters() {
         this.itemClusters.clear();
-        if ((Boolean)this.highlightDroppedItems.get() && (Boolean)this.itemLabels.get() && !this.droppedItems.isEmpty()) {
-            double mergeSq = (Double)this.itemMergeRadius.get() * (Double)this.itemMergeRadius.get();
-            double labelRangeSq = (double)((Integer)this.itemLabelRange.get()).intValue() * ((Integer)this.itemLabelRange.get()).intValue();
+        if (this.highlightDroppedItems.get() && this.itemLabels.get() && !this.droppedItems.isEmpty()) {
+            double mergeSq = this.itemMergeRadius.get() * this.itemMergeRadius.get();
+            double labelRangeSq = (double)(this.itemLabelRange.get()).intValue() * (this.itemLabelRange.get()).intValue();
 
             for (ItemEntity item : this.droppedItems) {
                 if (!(item.squaredDistanceTo(this.mc.player) > labelRangeSq)) {
@@ -1959,38 +1956,36 @@ public class VanityESP extends Module {
         ItemStack primary = cluster.anchor.getStack();
         if (primary.isEmpty()) {
             return "";
-        } else {
-            String name = primary.getName().getString();
-            if (cluster.members.size() != 1) {
-                this.itemLabelCounts.clear();
-
-                for (ItemEntity member : cluster.members) {
-                    ItemStack stack = member.getStack();
-                    if (!stack.isEmpty()) {
-                        this.itemLabelCounts.merge(stack.getItem(), stack.getCount(), Integer::sum);
-                    }
-                }
-
-                StringBuilder sb = new StringBuilder(name);
-                if ((Boolean)this.itemLabelCount.get()) {
-                    Integer total = this.itemLabelCounts.get(primary.getItem());
-                    sb.append(" x").append(total == null ? primary.getCount() : total);
-                }
-
-                int otherTypes = this.itemLabelCounts.size() - 1;
-                if (otherTypes > 0) {
-                    sb.append(" +").append(otherTypes);
-                }
-
-                return sb.toString();
-            } else {
-                return this.itemLabelCount.get() && primary.getCount() > 1 ? name + " x" + primary.getCount() : name;
-            }
         }
+        String name = primary.getName().getString();
+        if (cluster.members.size() != 1) {
+            this.itemLabelCounts.clear();
+
+            for (ItemEntity member : cluster.members) {
+                ItemStack stack = member.getStack();
+                if (!stack.isEmpty()) {
+                    this.itemLabelCounts.merge(stack.getItem(), stack.getCount(), Integer::sum);
+                }
+            }
+
+            StringBuilder sb = new StringBuilder(name);
+            if (this.itemLabelCount.get()) {
+                Integer total = this.itemLabelCounts.get(primary.getItem());
+                sb.append(" x").append(total == null ? primary.getCount() : total);
+            }
+
+            int otherTypes = this.itemLabelCounts.size() - 1;
+            if (otherTypes > 0) {
+                sb.append(" +").append(otherTypes);
+            }
+
+            return sb.toString();
+        }
+        return this.itemLabelCount.get() && primary.getCount() > 1 ? name + " x" + primary.getCount() : name;
     }
 
     private void notifyDroppedItems() {
-        if (!(Boolean)this.highlightDroppedItems.get()) {
+        if (!this.highlightDroppedItems.get()) {
             if (!this.notifiedDroppedItems.isEmpty()) {
                 this.notifiedDroppedItems.clear();
             }
@@ -2001,9 +1996,9 @@ public class VanityESP extends Module {
                 this.notifiedDroppedItems.clear();
             }
 
-            boolean chat = (Boolean)this.itemChat.get();
-            boolean sound = (Boolean)this.itemSound.get();
-            boolean waypoints = (Boolean)this.itemWaypoints.get() && XaeroWaypointManager.isAvailable();
+            boolean chat = this.itemChat.get();
+            boolean sound = this.itemSound.get();
+            boolean waypoints = this.itemWaypoints.get() && XaeroWaypointManager.isAvailable();
             if (chat || sound || waypoints) {
                 for (ItemEntity item : this.droppedItems) {
                     if (this.notifiedDroppedItems.put(item.getId(), now) == null) {
@@ -2013,7 +2008,7 @@ public class VanityESP extends Module {
                             BlockPos pos = item.getBlockPos();
                             if (chat) {
                                 String notification;
-                                if ((Boolean)this.itemCoords.get()) {
+                                if (this.itemCoords.get()) {
                                     notification = Lang.f(
                                         "\u00a73\u00a7oFound \u00a7b\u00a7l%sx %s \u00a73\u00a7oat \u00a78[\u00a77\u00a7o%s\u00a78, \u00a77\u00a7o%s\u00a78, \u00a77\u00a7o%s\u00a78]",
                                         stack.getCount(),
@@ -2030,11 +2025,11 @@ public class VanityESP extends Module {
                             }
 
                             if (sound) {
-                                this.mc.player.playSound(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, ((Double)this.itemVolume.get()).floatValue(), 1.5F);
+                                this.mc.player.playSound(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, (this.itemVolume.get()).floatValue(), 1.5F);
                             }
 
                             if (waypoints) {
-                                XaeroWaypointManager.addWaypoint("VanityESP", pos, name, "\u25c6", MapUtil.WpColor.Aqua, (Boolean)this.itemTempWaypoints.get());
+                                XaeroWaypointManager.addWaypoint("VanityESP", pos, name, "\u25c6", MapUtil.WpColor.Aqua, this.itemTempWaypoints.get());
                             }
                         }
                     }

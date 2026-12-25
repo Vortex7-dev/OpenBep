@@ -32,9 +32,8 @@ public final class Skin {
     private static <T> T need(T value, String name) {
         if (value == null) {
             throw new IllegalStateException("skin." + name + " is not set");
-        } else {
-            return value;
         }
+        return value;
     }
 
     public static final class Builder {

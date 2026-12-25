@@ -70,7 +70,7 @@ public class ShulkerOverviewModule extends Module {
 
                     if (cached.mostCommonItem != null) {
                         boolean hasMultiple = cached.hasMultiple;
-                        int iconSize = (Integer)this.iconSize.get();
+                        int iconSize = this.iconSize.get();
                         int iconX;
                         int iconY;
                         switch ((ShulkerOverviewModule.IconPosition)this.iconPosition.get()) {
@@ -107,7 +107,7 @@ public class ShulkerOverviewModule extends Module {
 
                         context.pose().popMatrix();
                         if (hasMultiple && !((String)this.multipleText.get()).isEmpty()) {
-                            this.renderMultipleIndicator(context, x, y, (String)this.multipleText.get(), (Integer)this.multipleSize.get());
+                            this.renderMultipleIndicator(context, x, y, (String)this.multipleText.get(), this.multipleSize.get());
                         }
                     }
                 }

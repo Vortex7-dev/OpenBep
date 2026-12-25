@@ -63,40 +63,38 @@ public class ServerOrganizer extends System<ServerOrganizer> {
         ServerFolder folder = this.getFolder(folderId);
         if (folder == null) {
             return false;
-        } else {
-            for (ServerMetadata meta : this.serverMetadata.values()) {
-                if (folderId.equals(meta.getFolderId())) {
-                    meta.setFolderId(null);
-                }
-            }
-
-            String parentId = folder.getParentId();
-
-            for (ServerFolder child : this.folders) {
-                if (folderId.equals(child.getParentId())) {
-                    child.setParentId(parentId);
-                }
-            }
-
-            this.folders.remove(folder);
-            this.save();
-            return true;
         }
+        for (ServerMetadata meta : this.serverMetadata.values()) {
+            if (folderId.equals(meta.getFolderId())) {
+                meta.setFolderId(null);
+            }
+        }
+
+        String parentId = folder.getParentId();
+
+        for (ServerFolder child : this.folders) {
+            if (folderId.equals(child.getParentId())) {
+                child.setParentId(parentId);
+            }
+        }
+
+        this.folders.remove(folder);
+        this.save();
+        return true;
     }
 
     @Nullable
     public ServerFolder getFolder(String folderId) {
         if (folderId == null) {
             return null;
-        } else {
-            for (ServerFolder folder : this.folders) {
-                if (folder.getId().equals(folderId)) {
-                    return folder;
-                }
-            }
-
-            return null;
         }
+        for (ServerFolder folder : this.folders) {
+            if (folder.getId().equals(folderId)) {
+                return folder;
+            }
+        }
+
+        return null;
     }
 
     public List<ServerFolder> getFolders() {

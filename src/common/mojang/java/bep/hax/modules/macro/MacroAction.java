@@ -157,12 +157,12 @@ public class MacroAction {
     static Vec3 entityRayHit(AABB box, Vec3 eye, double reach, float yaw, float pitch) {
         if (!eye.isFinite() || !Double.isFinite(reach) || reach <= 0.0 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) {
             return null;
-        } else if (box.contains(eye)) {
-            return eye;
-        } else {
-            Vec3 end = eye.add(Vec3.directionFromRotation(pitch, yaw).scale(reach));
-            return (Vec3)box.clip(eye, end).orElse(null);
         }
+        if (box.contains(eye)) {
+            return eye;
+        }
+        Vec3 end = eye.add(Vec3.directionFromRotation(pitch, yaw).scale(reach));
+        return (Vec3)box.clip(eye, end).orElse(null);
     }
 
     static boolean aimAdmits(AABB box, Vec3 eye, double reach, float serverYaw, float serverPitch, float sentYaw, float sentPitch) {

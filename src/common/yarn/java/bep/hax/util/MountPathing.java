@@ -65,7 +65,7 @@ public final class MountPathing {
     private static void start(IBaritone baritone, Goal goal) {
         Settings settings = BaritoneAPI.getSettings();
         if (autoJumpBefore == null) {
-            autoJumpBefore = (Boolean)settings.elytraAutoJump.value;
+            autoJumpBefore = settings.elytraAutoJump.value;
         }
 
         settings.elytraAutoJump.value = false;
@@ -116,53 +116,50 @@ public final class MountPathing {
     public static Vec3d direction(Vec3d pos, double lookahead) {
         if (!pathing) {
             return null;
-        } else {
-            IElytraProcess elytra = BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess();
-            if (!elytra.isActive()) {
-                tick();
-                return null;
-            } else {
-                BlockPos destination = elytra.currentDestination();
-                if (destination != null) {
-                    remaining = horizontalDistance(pos, destination);
-                }
-
-                if (destination != null && remaining < 3.0) {
-                    stop();
-                    if (command != null) {
-                        command.logDirect("Mount flight arrived at the goal.");
-                    }
-
-                    return null;
-                } else {
-                    List<BetterBlockPos> path = path(elytra);
-                    if (pathLookupFailed) {
-                        stop();
-                        if (command != null) {
-                            command.logDirect("Mount flight stopped: this Baritone build exposes no elytra path.");
-                        }
-
-                        return null;
-                    } else if (path.isEmpty()) {
-                        return null;
-                    } else {
-                        near = nearest(path, pos, Math.min(near, path.size() - 1));
-                        int target = near;
-                        double lookaheadSq = lookahead * lookahead;
-
-                        // Squared distances: no sqrt per node just to compare against the lookahead.
-                        while (target < path.size() - 1 && distanceSq(path.get(target), pos) < lookaheadSq) {
-                            target++;
-                        }
-
-                        BetterBlockPos node = path.get(target);
-                        Vec3d toward = new Vec3d(node.x + 0.5 - pos.x, node.y + 0.5 - pos.y, node.z + 0.5 - pos.z);
-                        double length = toward.length();
-                        return length < 0.001 ? null : toward.multiply(1.0 / length);
-                    }
-                }
-            }
         }
+        IElytraProcess elytra = BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess();
+        if (!elytra.isActive()) {
+            tick();
+            return null;
+        }
+        BlockPos destination = elytra.currentDestination();
+        if (destination != null) {
+            remaining = horizontalDistance(pos, destination);
+        }
+
+        if (destination != null && remaining < 3.0) {
+            stop();
+            if (command != null) {
+                command.logDirect("Mount flight arrived at the goal.");
+            }
+
+            return null;
+        }
+        List<BetterBlockPos> path = path(elytra);
+        if (pathLookupFailed) {
+            stop();
+            if (command != null) {
+                command.logDirect("Mount flight stopped: this Baritone build exposes no elytra path.");
+            }
+
+            return null;
+        }
+        if (path.isEmpty()) {
+            return null;
+        }
+        near = nearest(path, pos, Math.min(near, path.size() - 1));
+        int target = near;
+        double lookaheadSq = lookahead * lookahead;
+
+        // Squared distances: no sqrt per node just to compare against the lookahead.
+        while (target < path.size() - 1 && distanceSq(path.get(target), pos) < lookaheadSq) {
+            target++;
+        }
+
+        BetterBlockPos node = path.get(target);
+        Vec3d toward = new Vec3d(node.x + 0.5 - pos.x, node.y + 0.5 - pos.y, node.z + 0.5 - pos.z);
+        double length = toward.length();
+        return length < 0.001 ? null : toward.multiply(1.0 / length);
     }
 
     private static List<BetterBlockPos> path(IElytraProcess elytra) {

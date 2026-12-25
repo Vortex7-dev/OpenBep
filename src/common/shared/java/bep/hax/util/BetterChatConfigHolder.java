@@ -22,12 +22,11 @@ public class BetterChatConfigHolder {
     }
 
     public static boolean noChatBackground() {
-        if (noChatBackgroundSetting != null && (Boolean)noChatBackgroundSetting.get()) {
+        if (noChatBackgroundSetting != null && noChatBackgroundSetting.get()) {
             BetterChat betterChat = (BetterChat)Modules.get().get(BetterChat.class);
             return betterChat != null && betterChat.isActive();
-        } else {
-            return false;
         }
+        return false;
     }
 
     public static void setAnimationSetting(Setting<BetterChatConfigHolder.ChatAnimation> setting) {
@@ -39,12 +38,11 @@ public class BetterChatConfigHolder {
     }
 
     public static boolean useCustomFont() {
-        if (customFontSetting != null && (Boolean)customFontSetting.get() && !Lang.vanillaFont()) {
+        if (customFontSetting != null && customFontSetting.get() && !Lang.vanillaFont()) {
             BetterChat betterChat = (BetterChat)Modules.get().get(BetterChat.class);
             return betterChat != null && betterChat.isActive();
-        } else {
-            return false;
         }
+        return false;
     }
 
     public static BetterChatConfigHolder.ChatAnimation getAnimation() {
@@ -52,7 +50,7 @@ public class BetterChatConfigHolder {
     }
 
     public static double getAnimationDuration() {
-        return animationDurationSetting == null ? 0.25 : (Double)animationDurationSetting.get();
+        return animationDurationSetting == null ? 0.25 : animationDurationSetting.get();
     }
 
     public static enum ChatAnimation {

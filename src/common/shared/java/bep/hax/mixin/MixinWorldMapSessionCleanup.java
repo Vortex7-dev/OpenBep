@@ -46,6 +46,6 @@ public abstract class MixinWorldMapSessionCleanup {
         remap = false
     )
     private boolean bep$boundedFinishWait(MapProcessor processor, Operation<Boolean> original) {
-        return (Boolean)original.call(processor) || XaeroCleanupGuard.expired();
+        return original.call(processor) || XaeroCleanupGuard.expired();
     }
 }

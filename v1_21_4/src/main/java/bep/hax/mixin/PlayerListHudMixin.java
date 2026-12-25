@@ -73,16 +73,13 @@ public class PlayerListHudMixin {
                     String name = entry.getProfile().getName();
                     if (showOnlyFriends) {
                         return Friends.get().get(entry) != null;
-                    } else {
-                        return hideEnemies ? !EnemyManager.get().isEnemy(name) : true;
                     }
-                } else {
-                    return true;
+                    return hideEnemies ? !EnemyManager.get().isEnemy(name) : true;
                 }
+                return true;
             }).toList());
-        } else {
-            return entries;
         }
+        return entries;
     }
 
     @ModifyExpressionValue(
@@ -162,10 +159,9 @@ public class PlayerListHudMixin {
 
         if (bephax$customFontActive()) {
             TabFontRenderer.get().submit(text, x, y, color);
-            return (Integer) original.call(context, textRenderer, text, x, y, color & 16777215 | 16777216);
-        } else {
-            return (Integer) original.call(context, textRenderer, text, x, y, color);
+            return  original.call(context, textRenderer, text, x, y, color & 16777215 | 16777216);
         }
+        return  original.call(context, textRenderer, text, x, y, color);
     }
 
     @WrapOperation(
@@ -182,10 +178,9 @@ public class PlayerListHudMixin {
 
         if (bephax$customFontActive()) {
             TabFontRenderer.get().submit(text.asOrderedText(), x, y, color);
-            return (Integer) original.call(context, textRenderer, text, x, y, color & 16777215 | 16777216);
-        } else {
-            return (Integer) original.call(context, textRenderer, text, x, y, color);
+            return  original.call(context, textRenderer, text, x, y, color & 16777215 | 16777216);
         }
+        return  original.call(context, textRenderer, text, x, y, color);
     }
 
     @WrapOperation(
@@ -215,7 +210,7 @@ public class PlayerListHudMixin {
             color = BetterTabConfigHolder.applyFadeAlpha(color);
         }
 
-        return (Integer) original.call(context, textRenderer, text, x, y, color);
+        return  original.call(context, textRenderer, text, x, y, color);
     }
 
     @WrapOperation(
@@ -226,7 +221,7 @@ public class PlayerListHudMixin {
         )}
     )
     private int bephax$visitableWidthWithCustomFont(TextRenderer textRenderer, StringVisitable text, Operation<Integer> original) {
-        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : (Integer)original.call(textRenderer, text);
+        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : original.call(textRenderer, text);
     }
 
     @WrapOperation(
@@ -237,7 +232,7 @@ public class PlayerListHudMixin {
         )}
     )
     private int bephax$orderedWidthWithCustomFont(TextRenderer textRenderer, OrderedText text, Operation<Integer> original) {
-        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : (Integer)original.call(textRenderer, text);
+        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : original.call(textRenderer, text);
     }
 
     @WrapOperation(
@@ -248,7 +243,7 @@ public class PlayerListHudMixin {
         )}
     )
     private int bephax$stringWidthWithCustomFont(TextRenderer textRenderer, String text, Operation<Integer> original) {
-        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : (Integer)original.call(textRenderer, text);
+        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : original.call(textRenderer, text);
     }
 
     @ModifyConstant(
@@ -260,9 +255,8 @@ public class PlayerListHudMixin {
     private int bephax$columnPadding(int padding) {
         if (!bephax$customFontActive()) {
             return padding;
-        } else {
-            return BetterTabConfigHolder.shouldHidePing() ? 3 : 10;
         }
+        return BetterTabConfigHolder.shouldHidePing() ? 3 : 10;
     }
 
     @ModifyVariable(
@@ -276,10 +270,9 @@ public class PlayerListHudMixin {
     private int bephax$fixedColumnWidth(int columnWidth) {
         if (!BetterTabConfigHolder.useFixedSectionWidth()) {
             return columnWidth;
-        } else {
-            int max = MeteorClient.mc.getWindow().getScaledWidth() - 50;
-            return Math.min(BetterTabConfigHolder.getSectionWidth(), Math.max(20, max));
         }
+        int max = MeteorClient.mc.getWindow().getScaledWidth() - 50;
+        return Math.min(BetterTabConfigHolder.getSectionWidth(), Math.max(20, max));
     }
 
     @ModifyArg(

@@ -12,10 +12,9 @@ final class InventoryActionState {
     synchronized boolean acquire(Object candidate) {
         if (this.owner != null && this.owner != candidate) {
             return false;
-        } else {
-            this.owner = candidate;
-            return true;
         }
+        this.owner = candidate;
+        return true;
     }
 
     synchronized void release(Object candidate) {

@@ -54,11 +54,10 @@ public enum EmoteEasing {
     public static EmoteEasing fromString(String name) {
         if (name == null) {
             return LINEAR;
-        } else {
-            String key = name.trim().toLowerCase(Locale.ROOT).replace("_", "").replace("-", "");
-            EmoteEasing easing = BY_NAME.get(key);
-            return easing != null ? easing : BY_NAME.getOrDefault("ease" + key, LINEAR);
         }
+        String key = name.trim().toLowerCase(Locale.ROOT).replace("_", "").replace("-", "");
+        EmoteEasing easing = BY_NAME.get(key);
+        return easing != null ? easing : BY_NAME.getOrDefault("ease" + key, LINEAR);
     }
 
     private static float sine(float n) {

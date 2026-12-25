@@ -542,7 +542,7 @@ public class ChestTrackerModule extends Module {
                 }
             }
 
-            if (this.mc.currentScreen != null || !(Boolean)this.autoOpenEnabled.get() || externalPathing()) {
+            if (this.mc.currentScreen != null || !this.autoOpenEnabled.get() || externalPathing()) {
                 this.clearAutoOpenTarget();
             } else if (!this.awaiting) {
                 if (this.autoOpenTarget != null) {
@@ -552,11 +552,11 @@ public class ChestTrackerModule extends Module {
                     && this.mc.player.playerScreenHandler.getCursorStack().isEmpty()
                     && this.getData() != null) {
                     if (!this.userMovementInput() && InventoryManager.getInstance().inventoryClickClean()) {
-                        if (this.tickCounter < (Integer)this.autoOpenDelay.get()) {
+                        if (this.tickCounter < this.autoOpenDelay.get()) {
                             this.tickCounter++;
                         } else {
                             this.tickCounter = 0;
-                            int range = (int)Math.ceil((Double)this.autoOpenRange.get());
+                            int range = (int)Math.ceil(this.autoOpenRange.get());
                             BlockPos playerPos = this.mc.player.getBlockPos();
                             String currentDim = this.getCurrentDimension();
 
@@ -674,7 +674,7 @@ public class ChestTrackerModule extends Module {
     }
 
     private double interactionReach() {
-        return ChestTrackerOpenState.reach((Double)this.autoOpenRange.get(), this.mc.player.getBlockInteractionRange());
+        return ChestTrackerOpenState.reach(this.autoOpenRange.get(), this.mc.player.getBlockInteractionRange());
     }
 
     private BlockHitResult openHit(BlockPos canonical, double reach) {
@@ -715,14 +715,13 @@ public class ChestTrackerModule extends Module {
         double length = direction.length();
         if (length < 1.0E-4) {
             return null;
-        } else {
-            BlockHitResult hit = this.mc
-                .world
-                .raycast(
-                    new RaycastContext(eye, aim.add(direction.multiply(0.1 / length)), ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player)
-                );
-            return hit.getType() == Type.BLOCK && hit.getBlockPos().equals(pos) ? hit : null;
         }
+        BlockHitResult hit = this.mc
+            .world
+            .raycast(
+                new RaycastContext(eye, aim.add(direction.multiply(0.1 / length)), ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player)
+            );
+        return hit.getType() == Type.BLOCK && hit.getBlockPos().equals(pos) ? hit : null;
     }
 
     private boolean touchesContainer(BlockPos pos) {
@@ -969,8 +968,8 @@ public class ChestTrackerModule extends Module {
     private void onRender(Render3DEvent event) {
         if (this.mc.player != null && this.mc.world != null) {
             this.updateRenderCache();
-            if ((Boolean)this.renderTracked.get() || (Boolean)this.renderSearchResults.get()) {
-                double maxDist = ((Integer)this.renderDistance.get()).intValue();
+            if (this.renderTracked.get() || this.renderSearchResults.get()) {
+                double maxDist = (this.renderDistance.get()).intValue();
                 double maxDistSq = maxDist * maxDist;
 
                 for (TrackedContainer container : this.renderCache) {
@@ -981,11 +980,11 @@ public class ChestTrackerModule extends Module {
                         boolean shouldRender = false;
                         SettingColor sideCol = null;
                         SettingColor lineCol = null;
-                        if (isSearchResult && (Boolean)this.renderSearchResults.get()) {
+                        if (isSearchResult && this.renderSearchResults.get()) {
                             shouldRender = true;
                             sideCol = (SettingColor)this.searchColor.get();
                             lineCol = (SettingColor)this.searchLineColor.get();
-                        } else if ((Boolean)this.renderTracked.get()) {
+                        } else if (this.renderTracked.get()) {
                             shouldRender = true;
                             sideCol = (SettingColor)this.trackedColor.get();
                             lineCol = (SettingColor)this.trackedColor.get();
@@ -999,7 +998,7 @@ public class ChestTrackerModule extends Module {
                                     .box(pos.offset(connected), sideCol, lineCol, (ShapeMode)this.shapeMode.get(), Dir.get(connected.getOpposite()));
                             }
 
-                            if (isSearchResult && (Boolean)this.renderSearchResults.get() && (Boolean)this.searchTracers.get()) {
+                            if (isSearchResult && this.renderSearchResults.get() && this.searchTracers.get()) {
                                 event.renderer
                                     .line(
                                         RenderUtils.center.x,
@@ -1021,12 +1020,12 @@ public class ChestTrackerModule extends Module {
     @EventHandler
     private void onRender2D(Render2DEvent event) {
         if (this.mc.player != null && this.mc.world != null) {
-            if ((Boolean)this.renderLabels.get()) {
+            if (this.renderLabels.get()) {
                 if (this.currentSearchItem != null) {
                     this.updateRenderCache();
-                    double maxDist = ((Integer)this.labelMaxDistance.get()).intValue();
+                    double maxDist = (this.labelMaxDistance.get()).intValue();
                     double maxDistSq = maxDist * maxDist;
-                    double iconScale = (Double)this.labelScale.get() * this.mc.getWindow().getScaleFactor();
+                    double iconScale = this.labelScale.get() * this.mc.getWindow().getScaleFactor();
                     Vector3d tempVec = new Vector3d();
                     ItemStack icon = new ItemStack(this.currentSearchItem);
 
@@ -1114,52 +1113,55 @@ public class ChestTrackerModule extends Module {
     private boolean isTrackableContainer(Block block) {
         if (!(block instanceof ChestBlock) && !(block instanceof TrappedChestBlock)) {
             if (block instanceof BarrelBlock) {
-                return (Boolean)this.trackBarrels.get();
-            } else if (block instanceof ShulkerBoxBlock) {
-                return (Boolean)this.trackShulkers.get();
-            } else if (block instanceof EnderChestBlock) {
-                return (Boolean)this.trackEnderChests.get();
-            } else if (block instanceof HopperBlock) {
-                return (Boolean)this.trackHoppers.get();
-            } else {
-                return !(block instanceof DispenserBlock) && !(block instanceof DropperBlock) ? false : (Boolean)this.trackDispensers.get();
+                return this.trackBarrels.get();
             }
-        } else {
-            // 1.21.8 has no copper chests: every chest follows the chest toggle.
-            return (Boolean)this.trackChests.get();
+            if (block instanceof ShulkerBoxBlock) {
+                return this.trackShulkers.get();
+            }
+            if (block instanceof EnderChestBlock) {
+                return this.trackEnderChests.get();
+            }
+            if (block instanceof HopperBlock) {
+                return this.trackHoppers.get();
+            }
+            return !(block instanceof DispenserBlock) && !(block instanceof DropperBlock) ? false : this.trackDispensers.get();
         }
+        // 1.21.8 has no copper chests: every chest follows the chest toggle.
+        return this.trackChests.get();
     }
 
     private String getContainerType(BlockPos pos) {
         if (this.mc.world == null) {
             return "container";
-        } else {
-            Block block = this.mc.world.getBlockState(pos).getBlock();
-            // 1.21.8 has no copper chests.
-            if (block instanceof ChestBlock || block instanceof TrappedChestBlock) {
-                return "chest";
-            } else if (block instanceof BarrelBlock) {
-                return "barrel";
-            } else if (block instanceof ShulkerBoxBlock) {
-                return "shulker_box";
-            } else if (block instanceof EnderChestBlock) {
-                return "ender_chest";
-            } else if (block instanceof HopperBlock) {
-                return "hopper";
-            } else if (block instanceof DispenserBlock) {
-                return "dispenser";
-            } else {
-                return block instanceof DropperBlock ? "dropper" : "container";
-            }
         }
+        Block block = this.mc.world.getBlockState(pos).getBlock();
+        // 1.21.8 has no copper chests.
+        if (block instanceof ChestBlock || block instanceof TrappedChestBlock) {
+            return "chest";
+        }
+        if (block instanceof BarrelBlock) {
+            return "barrel";
+        }
+        if (block instanceof ShulkerBoxBlock) {
+            return "shulker_box";
+        }
+        if (block instanceof EnderChestBlock) {
+            return "ender_chest";
+        }
+        if (block instanceof HopperBlock) {
+            return "hopper";
+        }
+        if (block instanceof DispenserBlock) {
+            return "dispenser";
+        }
+        return block instanceof DropperBlock ? "dropper" : "container";
     }
 
     private boolean isInContainerScreen() {
         if (this.mc.currentScreen == null) {
             return false;
-        } else {
-            return this.mc.player == null ? false : this.mc.player.currentScreenHandler != this.mc.player.playerScreenHandler;
         }
+        return this.mc.player == null ? false : this.mc.player.currentScreenHandler != this.mc.player.playerScreenHandler;
     }
 
     private String getCurrentDimension() {
@@ -1176,6 +1178,6 @@ public class ChestTrackerModule extends Module {
     }
 
     public double getRenderDistance() {
-        return ((Integer)this.renderDistance.get()).intValue();
+        return (this.renderDistance.get()).intValue();
     }
 }

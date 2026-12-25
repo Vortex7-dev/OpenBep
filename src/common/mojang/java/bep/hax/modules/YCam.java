@@ -57,14 +57,14 @@ public class YCam extends Module {
             this.cameraYaw = this.mc.player.getYRot();
             this.cameraPitch = this.mc.player.getXRot();
             this.prePers = this.mc.options.getCameraType();
-            if (this.prePers != CameraType.THIRD_PERSON_BACK && (Boolean)this.togglePerspective.get()) {
+            if (this.prePers != CameraType.THIRD_PERSON_BACK && this.togglePerspective.get()) {
                 this.mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             }
         }
     }
 
     public void onDeactivate() {
-        if (this.mc.options.getCameraType() != this.prePers && (Boolean)this.togglePerspective.get()) {
+        if (this.mc.options.getCameraType() != this.prePers && this.togglePerspective.get()) {
             this.mc.options.setCameraType(this.prePers);
         }
     }
@@ -72,7 +72,7 @@ public class YCam extends Module {
     @EventHandler
     private void onTick(Post event) {
         if (this.mc.player != null) {
-            if ((Boolean)this.syncYaw.get()) {
+            if (this.syncYaw.get()) {
                 this.cameraYaw = this.mc.player.getYRot();
             }
 

@@ -317,9 +317,8 @@ public final class StashScanner {
         String label = sb.toString().replaceAll("[\\p{Cntrl}\u00a7]", "").trim();
         if (label.isEmpty()) {
             return null;
-        } else {
-            return label.length() > 40 ? label.substring(0, 40) : label;
         }
+        return label.length() > 40 ? label.substring(0, 40) : label;
     }
 
     private static boolean has(long evidence, long bit) {

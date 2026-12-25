@@ -91,72 +91,67 @@ public final class GhostFloor {
             int slot = this.floorSlot();
             if (slot < 0) {
                 return GhostFloor.Result.NO_BLOCK;
-            } else {
-                this.aimDown();
-                if (!GrimUtils.sentAimHitsBlock(cell, reach)) {
-                    return GhostFloor.Result.AIM_PENDING;
-                } else if (occupied(cell)) {
-                    return this.block("an entity is in the cell");
-                } else {
-                    BlockHitResult hit = PlacementUtils.getAirPlaceHit(cell, reach);
-                    if (hit != null && hit.getDirection() == Direction.UP) {
-                        BlockPos throwaway = throwawayFor(cell, ghostCell);
-                        if (throwaway == null) {
-                            return this.block("nothing below to place the throwaway into");
-                        } else {
-                            this.refreshBudget(slot);
-                            if (this.budget < 2) {
-                                return GhostFloor.Result.NO_BUDGET;
-                            } else {
-                                int realSlot = SwapManager.getInstance().getServerSlot();
-                                if (realSlot < 0) {
-                                    realSlot = ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot();
-                                }
-
-                                List<Packet<?>> burst = new ArrayList<>(4);
-                                if (slot != realSlot) {
-                                    burst.add(new ServerboundSetCarriedItemPacket(slot));
-                                }
-
-                                int sequence = nextSequence();
-                                burst.add(
-                                    new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, new BlockHitResult(hit.getLocation(), Direction.UP, cell, false), sequence)
-                                );
-                                burst.add(
-                                    new ServerboundUseItemOnPacket(
-                                        InteractionHand.MAIN_HAND,
-                                        new BlockHitResult(Vec3.atCenterOf(throwaway).add(0.0, 0.5, 0.0), Direction.UP, throwaway, false),
-                                        recipe == GhostFloor.Recipe.FRESH ? nextSequence() : sequence
-                                    )
-                                );
-                                if (slot != realSlot) {
-                                    burst.add(new ServerboundSetCarriedItemPacket(realSlot));
-                                }
-
-                                sendInOneFlush(burst);
-                                this.budget -= 2;
-                                this.lastPlaceTick = this.tick;
-                                synchronized (this.ringLock) {
-                                    this.ringSeq[this.ringHead] = sequence;
-                                    this.ringCell[this.ringHead] = cell.asLong();
-                                    this.ringHead = (this.ringHead + 1) % 128;
-                                }
-
-                                this.lastCell = cell.immutable();
-                                this.lastThrowaway = throwaway;
-                                this.lastSequence = sequence;
-                                this.lastPackets = burst.size();
-                                return GhostFloor.Result.PLANTED;
-                            }
-                        }
-                    } else {
-                        return this.block("no top face in reach");
-                    }
-                }
             }
-        } else {
-            return this.block("no player");
+            this.aimDown();
+            if (!GrimUtils.sentAimHitsBlock(cell, reach)) {
+                return GhostFloor.Result.AIM_PENDING;
+            }
+            if (occupied(cell)) {
+                return this.block("an entity is in the cell");
+            }
+            BlockHitResult hit = PlacementUtils.getAirPlaceHit(cell, reach);
+            if (hit != null && hit.getDirection() == Direction.UP) {
+                BlockPos throwaway = throwawayFor(cell, ghostCell);
+                if (throwaway == null) {
+                    return this.block("nothing below to place the throwaway into");
+                }
+                this.refreshBudget(slot);
+                if (this.budget < 2) {
+                    return GhostFloor.Result.NO_BUDGET;
+                }
+                int realSlot = SwapManager.getInstance().getServerSlot();
+                if (realSlot < 0) {
+                    realSlot = ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).getSelectedSlot();
+                }
+
+                List<Packet<?>> burst = new ArrayList<>(4);
+                if (slot != realSlot) {
+                    burst.add(new ServerboundSetCarriedItemPacket(slot));
+                }
+
+                int sequence = nextSequence();
+                burst.add(
+                    new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, new BlockHitResult(hit.getLocation(), Direction.UP, cell, false), sequence)
+                );
+                burst.add(
+                    new ServerboundUseItemOnPacket(
+                        InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(throwaway).add(0.0, 0.5, 0.0), Direction.UP, throwaway, false),
+                        recipe == GhostFloor.Recipe.FRESH ? nextSequence() : sequence
+                    )
+                );
+                if (slot != realSlot) {
+                    burst.add(new ServerboundSetCarriedItemPacket(realSlot));
+                }
+
+                sendInOneFlush(burst);
+                this.budget -= 2;
+                this.lastPlaceTick = this.tick;
+                synchronized (this.ringLock) {
+                    this.ringSeq[this.ringHead] = sequence;
+                    this.ringCell[this.ringHead] = cell.asLong();
+                    this.ringHead = (this.ringHead + 1) % 128;
+                }
+
+                this.lastCell = cell.immutable();
+                this.lastThrowaway = throwaway;
+                this.lastSequence = sequence;
+                this.lastPackets = burst.size();
+                return GhostFloor.Result.PLANTED;
+            }
+            return this.block("no top face in reach");
         }
+        return this.block("no player");
     }
 
     private static void sendInOneFlush(List<Packet<?>> burst) {
@@ -205,20 +200,19 @@ public final class GhostFloor {
     private int floorSlot() {
         if (this.budgetSlot >= 0 && fullBlockCount(this.budgetSlot) >= 2) {
             return this.budgetSlot;
-        } else {
-            int best = -1;
-            int bestCount = 0;
-
-            for (int slot = 0; slot < 9; slot++) {
-                int count = fullBlockCount(slot);
-                if (count > bestCount) {
-                    best = slot;
-                    bestCount = count;
-                }
-            }
-
-            return best;
         }
+        int best = -1;
+        int bestCount = 0;
+
+        for (int slot = 0; slot < 9; slot++) {
+            int count = fullBlockCount(slot);
+            if (count > bestCount) {
+                best = slot;
+                bestCount = count;
+            }
+        }
+
+        return best;
     }
 
     private static int fullBlockCount(int slot) {
@@ -286,9 +280,8 @@ public final class GhostFloor {
             }
 
             return false;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public int budget() {
@@ -313,11 +306,10 @@ public final class GhostFloor {
         synchronized (this.ringLock) {
             if (this.refused.isEmpty()) {
                 return List.of();
-            } else {
-                List<GhostFloor.Refused> out = new ArrayList<>(this.refused);
-                this.refused.clear();
-                return out;
             }
+            List<GhostFloor.Refused> out = new ArrayList<>(this.refused);
+            this.refused.clear();
+            return out;
         }
     }
 

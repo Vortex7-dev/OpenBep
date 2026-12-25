@@ -178,31 +178,29 @@ public class GrimAirPlace extends Module {
     private boolean placeAir(BlockPos target) {
         if (this.mc.player == null || this.mc.world == null || this.mc.interactionManager == null) {
             return false;
-        } else {
-            double reach = this.interactionRange();
-            BlockHitResult hit = PlacementUtils.getAirPlaceHit(target, reach);
-            if (hit == null
-                || this.mc.player.getEyePos().squaredDistanceTo(hit.getPos()) > reach * reach
-                || !this.mc.world.getWorldBorder().contains(target)) {
-                return false;
-            } else if (!GrimUtils.sentAimHitsBlock(target, reach)) {
-                return false;
-            } else {
-                RotationUtils rot = RotationUtils.getInstance();
-                boolean predict = ScaffoldPlacementRules.sameLook(
-                        this.mc.player.getYaw(), this.mc.player.getPitch(), rot.getServerYaw(), rot.getServerPitch()
-                    )
-                    && ScaffoldPlacementRules.sameLook(
-                        this.mc.player.getYaw(), this.mc.player.getPitch(), rot.getSentYaw(), rot.getSentPitch()
-                    );
-                if (predict) {
-                    this.plainPlace(hit);
-                    return true;
-                } else {
-                    return AirPlaceExecutor.airPlace(hit, null);
-                }
-            }
         }
+        double reach = this.interactionRange();
+        BlockHitResult hit = PlacementUtils.getAirPlaceHit(target, reach);
+        if (hit == null
+            || this.mc.player.getEyePos().squaredDistanceTo(hit.getPos()) > reach * reach
+            || !this.mc.world.getWorldBorder().contains(target)) {
+            return false;
+        }
+        if (!GrimUtils.sentAimHitsBlock(target, reach)) {
+            return false;
+        }
+        RotationUtils rot = RotationUtils.getInstance();
+        boolean predict = ScaffoldPlacementRules.sameLook(
+                this.mc.player.getYaw(), this.mc.player.getPitch(), rot.getServerYaw(), rot.getServerPitch()
+            )
+            && ScaffoldPlacementRules.sameLook(
+                this.mc.player.getYaw(), this.mc.player.getPitch(), rot.getSentYaw(), rot.getSentPitch()
+            );
+        if (predict) {
+            this.plainPlace(hit);
+            return true;
+        }
+        return AirPlaceExecutor.airPlace(hit, null);
     }
 
     private void plainPlace(BlockHitResult hit) {
@@ -233,7 +231,7 @@ public class GrimAirPlace extends Module {
 
     private double interactionRange() {
         double attribute = this.mc.player.getBlockInteractionRange();
-        return ScaffoldPlacementRules.reach(this.customRange.get() ? (Double)this.range.get() : attribute, attribute);
+        return ScaffoldPlacementRules.reach(this.customRange.get() ? this.range.get() : attribute, attribute);
     }
 
     @EventHandler
@@ -243,7 +241,7 @@ public class GrimAirPlace extends Module {
             && this.hitResult instanceof BlockHitResult blockHitResult
             && this.mc.world.getBlockState(blockHitResult.getBlockPos()).isReplaceable()
             && this.holdsBlock()
-            && (Boolean)this.render.get()
+            && this.render.get()
             && BepSettings.allowAirPlace()) {
             event.renderer.box(blockHitResult.getBlockPos(), (Color)this.sideColor.get(), (Color)this.lineColor.get(), (ShapeMode)this.shapeMode.get(), 0);
         }
