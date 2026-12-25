@@ -191,7 +191,7 @@ public class GrimShulkerLaunch extends Module {
     private void onTick(Pre event) {
         if (this.correctionReceived.getAndSet(false)) {
             this.lastPos = null;
-            if (this.spending && (Boolean)this.reportSetbacks.get()) {
+            if (this.spending && this.reportSetbacks.get()) {
                 this.warning("Position correction received during a launch. Cause is unknown.");
             }
         }
@@ -229,7 +229,7 @@ public class GrimShulkerLaunch extends Module {
 
     private void reportLaunch() {
         if (this.contactTicks != 0) {
-            if ((Boolean)this.reportSetbacks.get() || BepSettings.debug()) {
+            if (this.reportSetbacks.get() || BepSettings.debug()) {
                 this.info(
                     "Launch: (highlight)%d(default) applied ticks, peak upward velocity (highlight)%.2f(default) b/t (local measurement).",
                     this.contactTicks, this.peakVelocity
@@ -276,15 +276,15 @@ public class GrimShulkerLaunch extends Module {
                 modZ = Math.max(modZ, Math.abs(facing.getOffsetZ() * 0.51));
                 feet = feet.offset(modX, modY, modZ);
                 if (facing.getOffsetX() != 0) {
-                    this.pistonTicks[0] = (Integer)this.holdTicks.get() + 1;
+                    this.pistonTicks[0] = this.holdTicks.get() + 1;
                 }
 
                 if (facing.getOffsetY() != 0) {
-                    this.pistonTicks[1] = (Integer)this.holdTicks.get() + 1;
+                    this.pistonTicks[1] = this.holdTicks.get() + 1;
                 }
 
                 if (facing.getOffsetZ() != 0) {
-                    this.pistonTicks[2] = (Integer)this.holdTicks.get() + 1;
+                    this.pistonTicks[2] = this.holdTicks.get() + 1;
                 }
 
                 this.hardTicks = 3;
@@ -309,21 +309,20 @@ public class GrimShulkerLaunch extends Module {
     private boolean shouldSpend() {
         if (this.mc.player.hasVehicle() || this.mc.player.isSpectator() || this.mc.player.getAbilities().flying) {
             return false;
-        } else {
-            return !this.auto.get() && !((Keybind)this.launchKey.get()).isPressed()
-                ? false
-                : this.pistonTicks[0] + this.pistonTicks[1] + this.pistonTicks[2] > 0 || (Boolean)this.spendOffset.get() && this.hardTicks > 1;
         }
+        return !this.auto.get() && !((Keybind)this.launchKey.get()).isPressed()
+            ? false
+            : this.pistonTicks[0] + this.pistonTicks[1] + this.pistonTicks[2] > 0 || this.spendOffset.get() && this.hardTicks > 1;
     }
 
     private void spend() {
         Vec3d direction = this.aimVector();
         double[] allowance = new double[]{
-            this.pistonTicks[0] > 0 ? 0.51 * (Double)this.safety.get() : 0.0,
-            this.pistonTicks[1] > 0 ? 0.51 * (Double)this.safety.get() : 0.0,
-            this.pistonTicks[2] > 0 ? 0.51 * (Double)this.safety.get() : 0.0
+            this.pistonTicks[0] > 0 ? 0.51 * this.safety.get() : 0.0,
+            this.pistonTicks[1] > 0 ? 0.51 * this.safety.get() : 0.0,
+            this.pistonTicks[2] > 0 ? 0.51 * this.safety.get() : 0.0
         };
-        if ((Boolean)this.bonus.get() && (this.pistonTicks[0] > 0 || this.pistonTicks[1] > 0 || this.pistonTicks[2] > 0)) {
+        if (this.bonus.get() && (this.pistonTicks[0] > 0 || this.pistonTicks[1] > 0 || this.pistonTicks[2] > 0)) {
             allowance[0] += 0.1 * this.safety.get();
             allowance[1] += 0.1 * this.safety.get();
             allowance[2] += 0.1 * this.safety.get();
@@ -340,15 +339,15 @@ public class GrimShulkerLaunch extends Module {
             }
         }
 
-        if ((Boolean)this.spendOffset.get() && this.hardTicks > 1) {
+        if (this.spendOffset.get() && this.hardTicks > 1) {
             this.blink(direction);
         }
     }
 
     private void blink(Vec3d direction) {
-        Vec3d step = direction.multiply(Math.min((Double)this.offsetAmount.get(), 1.2));
+        Vec3d step = direction.multiply(Math.min(this.offsetAmount.get(), 1.2));
         if (!(step.lengthSquared() <= 0.0)) {
-            if (!(Boolean)this.offsetCollide.get() || this.mc.world.isSpaceEmpty(this.mc.player, this.mc.player.getBoundingBox().stretch(step))) {
+            if (!this.offsetCollide.get() || this.mc.world.isSpaceEmpty(this.mc.player, this.mc.player.getBoundingBox().stretch(step))) {
                 Vec3d pos = BepCompat.pos(this.mc.player);
                 this.mc.player.setPosition(pos.x + step.x, pos.y + step.y, pos.z + step.z);
             }

@@ -133,69 +133,68 @@ public class TrackedContainer {
         JsonObject cached = this.json;
         if (cached != null) {
             return cached;
-        } else {
-            JsonObject json = new JsonObject();
-            json.addProperty("x", this.position.getX());
-            json.addProperty("y", this.position.getY());
-            json.addProperty("z", this.position.getZ());
-            json.addProperty("dimension", this.dimension);
-            json.addProperty("type", this.containerType);
-            json.addProperty("lastUpdated", this.lastUpdated);
-            if (this.customName != null) {
-                json.addProperty("customName", this.customName);
-            }
+        }
+        JsonObject json = new JsonObject();
+        json.addProperty("x", this.position.getX());
+        json.addProperty("y", this.position.getY());
+        json.addProperty("z", this.position.getZ());
+        json.addProperty("dimension", this.dimension);
+        json.addProperty("type", this.containerType);
+        json.addProperty("lastUpdated", this.lastUpdated);
+        if (this.customName != null) {
+            json.addProperty("customName", this.customName);
+        }
 
-            JsonObject itemsJson = new JsonObject();
+        JsonObject itemsJson = new JsonObject();
 
-            for (Entry<String, Integer> entry : this.items.entrySet()) {
-                itemsJson.addProperty(entry.getKey(), entry.getValue());
-            }
+        for (Entry<String, Integer> entry : this.items.entrySet()) {
+            itemsJson.addProperty(entry.getKey(), entry.getValue());
+        }
 
-            json.add("items", itemsJson);
-            JsonObject sigsJson = new JsonObject();
+        json.add("items", itemsJson);
+        JsonObject sigsJson = new JsonObject();
 
-            for (Entry<String, Integer> entry : this.sigCounts.entrySet()) {
-                sigsJson.addProperty(entry.getKey(), entry.getValue());
-            }
+        for (Entry<String, Integer> entry : this.sigCounts.entrySet()) {
+            sigsJson.addProperty(entry.getKey(), entry.getValue());
+        }
 
-            json.add("sigs", sigsJson);
-            JsonObject topSigsJson = new JsonObject();
+        json.add("sigs", sigsJson);
+        JsonObject topSigsJson = new JsonObject();
 
-            for (Entry<String, Integer> entry : this.topSigCounts.entrySet()) {
-                topSigsJson.addProperty(entry.getKey(), entry.getValue());
-            }
+        for (Entry<String, Integer> entry : this.topSigCounts.entrySet()) {
+            topSigsJson.addProperty(entry.getKey(), entry.getValue());
+        }
 
-            json.add("topSigs", topSigsJson);
-            JsonArray stacksJson = new JsonArray();
+        json.add("topSigs", topSigsJson);
+        JsonArray stacksJson = new JsonArray();
 
-            for (ItemStack stack : this.itemStacks) {
-                JsonObject s = new JsonObject();
-                s.addProperty("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
-                s.addProperty("count", stack.getCount());
-                if (ContainerGeometry.isShulkerItem(stack)) {
-                    JsonArray nestedJson = new JsonArray();
+        for (ItemStack stack : this.itemStacks) {
+            JsonObject s = new JsonObject();
+            s.addProperty("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+            s.addProperty("count", stack.getCount());
+            if (ContainerGeometry.isShulkerItem(stack)) {
+                JsonArray nestedJson = new JsonArray();
 
-                    for (ItemStack nested : ShulkerDataParser.parseShulkerContentsAsList(stack)) {
-                        if (nested != null && !nested.isEmpty()) {
-                            JsonObject n = new JsonObject();
-                            n.addProperty("id", BuiltInRegistries.ITEM.getKey(nested.getItem()).toString());
-                            n.addProperty("count", nested.getCount());
-                            nestedJson.add(n);
-                        }
-                    }
-
-                    if (!nestedJson.isEmpty()) {
-                        s.add("nested", nestedJson);
+                for (ItemStack nested : ShulkerDataParser.parseShulkerContentsAsList(stack)) {
+                    if (nested != null && !nested.isEmpty()) {
+                        JsonObject n = new JsonObject();
+                        n.addProperty("id", BuiltInRegistries.ITEM.getKey(nested.getItem()).toString());
+                        n.addProperty("count", nested.getCount());
+                        nestedJson.add(n);
                     }
                 }
 
-                stacksJson.add(s);
+                if (!nestedJson.isEmpty()) {
+                    s.add("nested", nestedJson);
+                }
             }
 
-            json.add("stacks", stacksJson);
-            this.json = json;
-            return json;
+            stacksJson.add(s);
         }
+
+        json.add("stacks", stacksJson);
+        this.json = json;
+        return json;
     }
 
     public static TrackedContainer fromJson(JsonObject json) {
@@ -283,9 +282,8 @@ public class TrackedContainer {
     public boolean equals(Object obj) {
         if (this == obj) {
             return true;
-        } else {
-            return !(obj instanceof TrackedContainer other) ? false : this.position.equals(other.position) && this.dimension.equals(other.dimension);
         }
+        return !(obj instanceof TrackedContainer other) ? false : this.position.equals(other.position) && this.dimension.equals(other.dimension);
     }
 
     @Override

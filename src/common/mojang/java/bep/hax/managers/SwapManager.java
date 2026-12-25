@@ -83,90 +83,91 @@ public class SwapManager {
         if (MeteorClient.mc.player != null && MeteorClient.mc.level != null && MeteorClient.mc.getConnection() != null && Inventory.isHotbarSlot(slot)) {
             if (!this.checkDrift() || this.pendingRestoreSlot >= 0 || this.lentSlot >= 0 || DeepSwapManager.getInstance().isReservedByOther(owner, slot)) {
                 return false;
-            } else if (this.owner != null && this.owner != owner && priority <= this.priority) {
-                return false;
-            } else {
-                if (silent || this.owner == owner && this.resumeOwner != null) {
-                    this.syncSelection();
-                }
-
-                int baseline = this.clientSlot();
-                boolean borrowing = this.owner == owner && this.resumeOwner != null;
-                boolean visible = borrowing ? !this.silent : !silent;
-                if (this.inv.getServerSlot() != slot) {
-                    if (this.actionConflict || this.usingMainHandItem() || !this.swapTo(slot, visible)) {
-                        return false;
-                    }
-                } else if (visible) {
-                    ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).setSelectedSlot(slot);
-                }
-
-                if (this.owner == null) {
-                    this.originalSlot = baseline;
-                }
-
-                if (this.owner != owner) {
-                    this.clearResume();
-                }
-
-                this.owner = owner;
-                if (!borrowing) {
-                    this.priority = priority;
-                    this.silent = silent;
-                    this.releaseTicks = Math.max(this.releaseTicks, releaseDelay);
-                    this.pendingRelease = false;
-                }
-
-                this.heldSlot = slot;
-                this.heldStack = MeteorClient.mc.player.getInventory().getItem(slot).copy();
-                this.publishReservations();
-                return true;
             }
-        } else {
-            return false;
+            if (this.owner != null && this.owner != owner && priority <= this.priority) {
+                return false;
+            }
+            if (silent || this.owner == owner && this.resumeOwner != null) {
+                this.syncSelection();
+            }
+
+            int baseline = this.clientSlot();
+            boolean borrowing = this.owner == owner && this.resumeOwner != null;
+            boolean visible = borrowing ? !this.silent : !silent;
+            if (this.inv.getServerSlot() != slot) {
+                if (this.actionConflict || this.usingMainHandItem() || !this.swapTo(slot, visible)) {
+                    return false;
+                }
+            } else if (visible) {
+                ((PlayerInventoryAccessor)MeteorClient.mc.player.getInventory()).setSelectedSlot(slot);
+            }
+
+            if (this.owner == null) {
+                this.originalSlot = baseline;
+            }
+
+            if (this.owner != owner) {
+                this.clearResume();
+            }
+
+            this.owner = owner;
+            if (!borrowing) {
+                this.priority = priority;
+                this.silent = silent;
+                this.releaseTicks = Math.max(this.releaseTicks, releaseDelay);
+                this.pendingRelease = false;
+            }
+
+            this.heldSlot = slot;
+            this.heldStack = MeteorClient.mc.player.getInventory().getItem(slot).copy();
+            this.publishReservations();
+            return true;
         }
+        return false;
     }
 
     public boolean pulse(Object owner, int slot, int priority, int ticks) {
         if (MeteorClient.mc.player != null && MeteorClient.mc.level != null && MeteorClient.mc.getConnection() != null && Inventory.isHotbarSlot(slot)) {
             if (!this.checkDrift() || this.pendingRestoreSlot >= 0 || this.lentSlot >= 0 || DeepSwapManager.getInstance().isReservedByOther(owner, slot)) {
                 return false;
-            } else if (this.owner != null && this.owner != owner) {
+            }
+            if (this.owner != null && this.owner != owner) {
                 if (this.resumeOwner != null) {
                     return false;
-                } else if (this.inv.getServerSlot() == slot) {
-                    return true;
-                } else if (this.actionConflict || this.usingMainHandItem()) {
-                    return false;
-                } else if (!this.swapTo(slot, false)) {
-                    return false;
-                } else {
-                    this.resumeOwner = this.owner;
-                    this.resumePriority = this.priority;
-                    this.resumeSilent = this.silent;
-                    this.resumeSlot = this.heldSlot;
-                    this.resumeStack = this.heldStack.copy();
-                    this.resumeReleaseTicks = Math.max(1, this.releaseTicks);
-                    this.owner = owner;
-                    this.priority = Math.max(priority, this.resumePriority);
-                    this.silent = true;
-                    this.heldSlot = slot;
-                    this.heldStack = MeteorClient.mc.player.getInventory().getItem(slot).copy();
-                    this.releaseTicks = ticks;
-                    this.pendingRelease = false;
-                    this.publishReservations();
+                }
+                if (this.inv.getServerSlot() == slot) {
                     return true;
                 }
-            } else if (!this.hold(owner, slot, priority, true, ticks)) {
-                return false;
-            } else {
-                this.releaseTicks = Math.max(this.releaseTicks, ticks);
+                if (this.actionConflict || this.usingMainHandItem()) {
+                    return false;
+                }
+                if (!this.swapTo(slot, false)) {
+                    return false;
+                }
+                this.resumeOwner = this.owner;
+                this.resumePriority = this.priority;
+                this.resumeSilent = this.silent;
+                this.resumeSlot = this.heldSlot;
+                this.resumeStack = this.heldStack.copy();
+                this.resumeReleaseTicks = Math.max(1, this.releaseTicks);
+                this.owner = owner;
+                this.priority = Math.max(priority, this.resumePriority);
+                this.silent = true;
+                this.heldSlot = slot;
+                this.heldStack = MeteorClient.mc.player.getInventory().getItem(slot).copy();
+                this.releaseTicks = ticks;
                 this.pendingRelease = false;
+                this.publishReservations();
                 return true;
             }
-        } else {
-            return false;
+            if (!this.hold(owner, slot, priority, true, ticks)) {
+                return false;
+            }
+            this.releaseTicks = Math.max(this.releaseTicks, ticks);
+            this.pendingRelease = false;
+            return true;
         }
+        return false;
     }
 
     public boolean isForeignSession(Object owner, int priority) {
@@ -226,9 +227,11 @@ public class SwapManager {
     public boolean bounce(int via) {
         if (MeteorClient.mc.player == null || MeteorClient.mc.getConnection() == null || !Inventory.isHotbarSlot(via)) {
             return false;
-        } else if (!this.checkDrift() || this.pendingRestoreSlot >= 0) {
+        }
+        if (!this.checkDrift() || this.pendingRestoreSlot >= 0) {
             return false;
-        } else if (!this.actionConflict && this.inTickHead && !this.usingMainHandItem()) {
+        }
+        if (!this.actionConflict && this.inTickHead && !this.usingMainHandItem()) {
             int slot = this.inv.getServerSlot();
             if (slot != via && Inventory.isHotbarSlot(slot)) {
                 this.bouncing = true;
@@ -248,18 +251,17 @@ public class SwapManager {
                 }
 
                 return true;
-            } else {
-                return false;
             }
-        } else {
             return false;
         }
+        return false;
     }
 
     public boolean borrow(Object owner, int slot, BooleanSupplier action) {
         if (!this.canBorrow(owner, slot)) {
             return false;
-        } else if (this.inv.getServerSlot() != slot) {
+        }
+        if (this.inv.getServerSlot() != slot) {
             this.bouncing = true;
 
             boolean borrowed;
@@ -275,9 +277,8 @@ public class SwapManager {
             }
 
             return borrowed;
-        } else {
-            return this.actAsHeld(slot, action);
         }
+        return this.actAsHeld(slot, action);
     }
 
     public boolean canBorrow(Object owner, int slot) {
@@ -299,9 +300,8 @@ public class SwapManager {
                     this.glideBurstSending || this.isGlideBurstOnlyConflict()
                 )
                 : false;
-        } else {
-            return false;
         }
+        return false;
     }
 
     static boolean borrowAllowed(
@@ -338,9 +338,8 @@ public class SwapManager {
             }
 
             return held;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public boolean isActingAsHeld() {
@@ -458,9 +457,11 @@ public class SwapManager {
     static boolean blocksAttack(Packet<?> packet) {
         if (packet instanceof ServerboundUseItemPacket || packet instanceof ServerboundUseItemOnPacket) {
             return true;
-        } else if (packet instanceof ServerboundInteractPacket && !((InventoryManager.IPlayerInteractEntityC2SPacket)(Object)packet).isAttackPacket()) {
+        }
+        if (packet instanceof ServerboundInteractPacket && !((InventoryManager.IPlayerInteractEntityC2SPacket)(Object)packet).isAttackPacket()) {
             return true;
-        } else if (packet instanceof ServerboundPlayerActionPacket action) {
+        }
+        if (packet instanceof ServerboundPlayerActionPacket action) {
             return switch (action.getAction()) {
                 case RELEASE_USE_ITEM, START_DESTROY_BLOCK, STOP_DESTROY_BLOCK, ABORT_DESTROY_BLOCK -> true;
                 default -> false;
@@ -556,19 +557,18 @@ public class SwapManager {
             if (this.owner != null && this.inv.getServerSlot() != this.heldSlot) {
                 this.clearSession();
                 return false;
-            } else if (this.owner != null && !HeldItemIdentity.matches(this.heldStack, MeteorClient.mc.player.getInventory().getItem(this.heldSlot))) {
+            }
+            if (this.owner != null && !HeldItemIdentity.matches(this.heldStack, MeteorClient.mc.player.getInventory().getItem(this.heldSlot))) {
                 this.pendingRestoreSlot = this.silent ? this.clientSlot() : this.originalSlot;
                 this.pendingRestoreVisible = !this.silent;
                 this.pendingRestoreToClient = this.silent;
                 this.returnOnly = false;
                 this.clearSession();
                 return false;
-            } else {
-                return true;
             }
-        } else {
             return true;
         }
+        return true;
     }
 
     private void doRelease() {

@@ -98,23 +98,23 @@ public final class SprintAnimationReset {
     public static boolean beforeSend(Connection connection, Packet<?> packet) {
         if (isAttack(packet) && VanillaCrystalAttack.isActive()) {
             return true;
-        } else if (instance == null) {
+        }
+        if (instance == null) {
             return true;
-        } else if (!MeteorClient.mc.isSameThread()) {
+        }
+        if (!MeteorClient.mc.isSameThread()) {
             if (isAttack(packet)) {
                 invalidate();
             }
 
             return true;
-        } else {
-            SprintAnimationReset.State.Attempt sending = instance.sending;
-            if (sending != null && packet == sending.extra) {
-                instance.sync();
-                return instance.state.allowExtra(sending, instance.conditions(connection, (ServerboundInteractPacket)sending.attack));
-            } else {
-                return isAttack(packet) ? instance.attack(connection, (ServerboundInteractPacket)packet) : true;
-            }
         }
+        SprintAnimationReset.State.Attempt sending = instance.sending;
+        if (sending != null && packet == sending.extra) {
+            instance.sync();
+            return instance.state.allowExtra(sending, instance.conditions(connection, (ServerboundInteractPacket)sending.attack));
+        }
+        return isAttack(packet) ? instance.attack(connection, (ServerboundInteractPacket)packet) : true;
     }
 
     public static void withLocalAttack(Packet<?> packet, Runnable send) {
@@ -154,13 +154,13 @@ public final class SprintAnimationReset {
             this.trace.tokens.clear();
         }
 
-        boolean nowSelected = this.module.isActive() && (Boolean)this.keepSprint.get() && (Boolean)this.enabled.get();
+        boolean nowSelected = this.module.isActive() && this.keepSprint.get() && this.enabled.get();
         if (this.selected != nowSelected) {
             this.selected = nowSelected;
             this.state.reset();
         }
 
-        this.trace.enable(this.module.isActive() && (Boolean)this.diagnostics.get());
+        this.trace.enable(this.module.isActive() && this.diagnostics.get());
         int pending = this.notices.getAndSet(0);
         if (pending != 0) {
             this.state.quiet(SprintAnimationReset.Reason.UNCERTAIN);
@@ -197,50 +197,46 @@ public final class SprintAnimationReset {
         this.sync();
         if (!this.selected && !this.trace.enabled) {
             return true;
-        } else {
-            this.report = true;
-            this.reportPhase = this.state.phase;
-            if (!this.selected) {
-                this.state.wireReached = true;
-                this.reportReason = SprintAnimationReset.Reason.BASELINE;
-                return true;
-            } else {
-                SprintAnimationReset.Conditions conditions = this.conditions(outbound, attack);
-                if (this.sending != null) {
-                    this.state.quiet(SprintAnimationReset.Reason.REENTRANT);
-                    this.state.wireReached = true;
-                    this.reportReason = SprintAnimationReset.Reason.REENTRANT;
-                    return SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
-                } else {
-                    Object extra = BepCompat.swingPacket(InteractionHand.MAIN_HAND);
-                    this.reportReason = this.state.begin(outbound, attack, extra, conditions);
-                    if (this.reportReason != SprintAnimationReset.Reason.READY) {
-                        return SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
-                    } else {
-                        SprintAnimationReset.State.Attempt attempt = this.state.attempt();
-                        LocalPlayer attackingPlayer = this.player;
-                        ClientLevel attackingLevel = this.level;
-                        this.sending = attempt;
-
-                        boolean continued;
-                        try {
-                            BepCompat.sendExtra(outbound, extra);
-                            this.sync();
-                            boolean sameContext = MeteorClient.mc.player == attackingPlayer
-                                && MeteorClient.mc.level == attackingLevel
-                                && MeteorClient.mc.getConnection() != null
-                                && MeteorClient.mc.getConnection().getConnection() == outbound;
-                            this.reportReason = this.state.finishExtra(attempt, sameContext, attackingPlayer::resetOnlyAttackStrengthTicker);
-                            continued = SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
-                        } finally {
-                            this.sending = null;
-                        }
-
-                        return continued;
-                    }
-                }
-            }
         }
+        this.report = true;
+        this.reportPhase = this.state.phase;
+        if (!this.selected) {
+            this.state.wireReached = true;
+            this.reportReason = SprintAnimationReset.Reason.BASELINE;
+            return true;
+        }
+        SprintAnimationReset.Conditions conditions = this.conditions(outbound, attack);
+        if (this.sending != null) {
+            this.state.quiet(SprintAnimationReset.Reason.REENTRANT);
+            this.state.wireReached = true;
+            this.reportReason = SprintAnimationReset.Reason.REENTRANT;
+            return SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
+        }
+        Object extra = BepCompat.swingPacket(InteractionHand.MAIN_HAND);
+        this.reportReason = this.state.begin(outbound, attack, extra, conditions);
+        if (this.reportReason != SprintAnimationReset.Reason.READY) {
+            return SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
+        }
+        SprintAnimationReset.State.Attempt attempt = this.state.attempt();
+        LocalPlayer attackingPlayer = this.player;
+        ClientLevel attackingLevel = this.level;
+        this.sending = attempt;
+
+        boolean continued;
+        try {
+            BepCompat.sendExtra(outbound, extra);
+            this.sync();
+            boolean sameContext = MeteorClient.mc.player == attackingPlayer
+                && MeteorClient.mc.level == attackingLevel
+                && MeteorClient.mc.getConnection() != null
+                && MeteorClient.mc.getConnection().getConnection() == outbound;
+            this.reportReason = this.state.finishExtra(attempt, sameContext, attackingPlayer::resetOnlyAttackStrengthTicker);
+            continued = SprintAnimationReset.State.forwardAttack(this.reportReason, this.localAttack == attack, conditions);
+        } finally {
+            this.sending = null;
+        }
+
+        return continued;
     }
 
     private SprintAnimationReset.Conditions conditions(Connection outbound, ServerboundInteractPacket attack) {
@@ -276,10 +272,9 @@ public final class SprintAnimationReset {
     private boolean playerItemPierces() {
         if (this.player == null) {
             return true;
-        } else {
-            int slot = SwapManager.getInstance().getServerSlot();
-            return slot < 0 || slot > 8 || this.player.getInventory().getItem(slot).has(DataComponents.PIERCING_WEAPON);
         }
+        int slot = SwapManager.getInstance().getServerSlot();
+        return slot < 0 || slot > 8 || this.player.getInventory().getItem(slot).has(DataComponents.PIERCING_WEAPON);
     }
 
     @EventHandler(
@@ -447,21 +442,26 @@ public final class SprintAnimationReset {
 
         if (packet instanceof ServerboundMovePlayerPacket) {
             return SprintAnimationReset.Token.F;
-        } else if (packet instanceof ServerboundClientTickEndPacket) {
-            return SprintAnimationReset.Token.E;
-        } else if (packet instanceof ServerboundUseItemPacket || packet instanceof ServerboundUseItemOnPacket) {
-            return SprintAnimationReset.Token.U;
-        } else if (packet instanceof ServerboundSetCarriedItemPacket) {
-            return SprintAnimationReset.Token.S;
-        } else if (packet instanceof ServerboundInteractPacket) {
-            return SprintAnimationReset.Token.I;
-        } else if (packet instanceof ServerboundPlayerCommandPacket) {
-            return SprintAnimationReset.Token.C;
-        } else if (packet instanceof ServerboundPlayerActionPacket action) {
-            return action.getAction() == Action.RELEASE_USE_ITEM ? SprintAnimationReset.Token.R : SprintAnimationReset.Token.D;
-        } else {
-            return !(packet instanceof ServerboundContainerClickPacket) && !(packet instanceof ServerboundContainerClosePacket) ? null : SprintAnimationReset.Token.INV;
         }
+        if (packet instanceof ServerboundClientTickEndPacket) {
+            return SprintAnimationReset.Token.E;
+        }
+        if (packet instanceof ServerboundUseItemPacket || packet instanceof ServerboundUseItemOnPacket) {
+            return SprintAnimationReset.Token.U;
+        }
+        if (packet instanceof ServerboundSetCarriedItemPacket) {
+            return SprintAnimationReset.Token.S;
+        }
+        if (packet instanceof ServerboundInteractPacket) {
+            return SprintAnimationReset.Token.I;
+        }
+        if (packet instanceof ServerboundPlayerCommandPacket) {
+            return SprintAnimationReset.Token.C;
+        }
+        if (packet instanceof ServerboundPlayerActionPacket action) {
+            return action.getAction() == Action.RELEASE_USE_ITEM ? SprintAnimationReset.Token.R : SprintAnimationReset.Token.D;
+        }
+        return !(packet instanceof ServerboundContainerClickPacket) && !(packet instanceof ServerboundContainerClosePacket) ? null : SprintAnimationReset.Token.INV;
     }
 
     record Conditions(boolean enabled, boolean connected, boolean protocol, boolean target, boolean sprinting, boolean usingItem, boolean swapReady) {
@@ -563,18 +563,17 @@ public final class SprintAnimationReset {
             this.applied = false;
             if (this.attempt != null) {
                 return SprintAnimationReset.Reason.REENTRANT;
-            } else {
-                SprintAnimationReset.Reason gate = this.gate(conditions);
-                if (gate != SprintAnimationReset.Reason.READY) {
-                    return gate;
-                } else if (this.attempted) {
-                    return SprintAnimationReset.Reason.TICK_BUDGET;
-                } else {
-                    this.attempted = true;
-                    this.attempt = new SprintAnimationReset.State.Attempt(connection, attack, extra);
-                    return SprintAnimationReset.Reason.READY;
-                }
             }
+            SprintAnimationReset.Reason gate = this.gate(conditions);
+            if (gate != SprintAnimationReset.Reason.READY) {
+                return gate;
+            }
+            if (this.attempted) {
+                return SprintAnimationReset.Reason.TICK_BUDGET;
+            }
+            this.attempted = true;
+            this.attempt = new SprintAnimationReset.State.Attempt(connection, attack, extra);
+            return SprintAnimationReset.Reason.READY;
         }
 
         static boolean forwardAttack(SprintAnimationReset.Reason result, boolean locallyPredicted, SprintAnimationReset.Conditions conditions) {
@@ -590,25 +589,32 @@ public final class SprintAnimationReset {
         private SprintAnimationReset.Reason gate(SprintAnimationReset.Conditions conditions) {
             if (!conditions.enabled) {
                 return SprintAnimationReset.Reason.BASELINE;
-            } else if (!conditions.connected) {
-                return SprintAnimationReset.Reason.CONNECTION;
-            } else if (!conditions.protocol) {
-                return SprintAnimationReset.Reason.PROTOCOL;
-            } else if (!conditions.target) {
-                return SprintAnimationReset.Reason.TARGET;
-            } else if (!conditions.sprinting) {
-                return SprintAnimationReset.Reason.SPRINT;
-            } else if (conditions.usingItem) {
-                return SprintAnimationReset.Reason.USING_ITEM;
-            } else if (this.phase != SprintAnimationReset.Phase.HEAD) {
-                return SprintAnimationReset.Reason.PHASE;
-            } else if (this.quietTicks > 0) {
-                return this.quietReason;
-            } else if (this.dirty) {
-                return SprintAnimationReset.Reason.DIRTY;
-            } else {
-                return !conditions.swapReady ? SprintAnimationReset.Reason.SWAP_BUSY : SprintAnimationReset.Reason.READY;
             }
+            if (!conditions.connected) {
+                return SprintAnimationReset.Reason.CONNECTION;
+            }
+            if (!conditions.protocol) {
+                return SprintAnimationReset.Reason.PROTOCOL;
+            }
+            if (!conditions.target) {
+                return SprintAnimationReset.Reason.TARGET;
+            }
+            if (!conditions.sprinting) {
+                return SprintAnimationReset.Reason.SPRINT;
+            }
+            if (conditions.usingItem) {
+                return SprintAnimationReset.Reason.USING_ITEM;
+            }
+            if (this.phase != SprintAnimationReset.Phase.HEAD) {
+                return SprintAnimationReset.Reason.PHASE;
+            }
+            if (this.quietTicks > 0) {
+                return this.quietReason;
+            }
+            if (this.dirty) {
+                return SprintAnimationReset.Reason.DIRTY;
+            }
+            return !conditions.swapReady ? SprintAnimationReset.Reason.SWAP_BUSY : SprintAnimationReset.Reason.READY;
         }
 
         boolean allowExtra(SprintAnimationReset.State.Attempt sending, SprintAnimationReset.Conditions conditions) {
@@ -634,15 +640,16 @@ public final class SprintAnimationReset {
 
             if (completed != this.attempt) {
                 return SprintAnimationReset.Reason.STALE;
-            } else if (!sameContext) {
+            }
+            if (!sameContext) {
                 this.quiet(SprintAnimationReset.Reason.UNCERTAIN);
                 return SprintAnimationReset.Reason.STALE;
-            } else if (!completed.observed) {
+            }
+            if (!completed.observed) {
                 this.quiet(SprintAnimationReset.Reason.UNCERTAIN);
                 return SprintAnimationReset.Reason.ANIMATION_CANCELLED;
-            } else {
-                return SprintAnimationReset.Reason.READY;
             }
+            return SprintAnimationReset.Reason.READY;
         }
 
         SprintAnimationReset.State.Attempt attempt() {
@@ -785,9 +792,8 @@ public final class SprintAnimationReset {
                     + reason
                     + " seq="
                     + this.tokens;
-            } else {
-                return null;
             }
+            return null;
         }
     }
 }

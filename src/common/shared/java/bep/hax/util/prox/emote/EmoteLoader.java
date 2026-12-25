@@ -35,120 +35,116 @@ public final class EmoteLoader {
         JsonObject root = JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject();
         if (!root.has("emote")) {
             throw new IllegalArgumentException("not an emote animation");
-        } else {
-            int version = root.has("version") ? root.get("version").getAsInt() : 1;
-            if (version > 3) {
-                throw new IllegalArgumentException("emote is version " + version + ", supported up to 3");
-            } else {
-                JsonObject emote = root.getAsJsonObject("emote");
-                boolean applyBend = version < 3 || root.has("applyBendToOtherBones") && root.get("applyBendToOtherBones").getAsBoolean();
-                boolean easeBefore = emote.has("easeBeforeKeyframe") && emote.get("easeBeforeKeyframe").getAsBoolean();
-                float beginTick = emote.has("beginTick") ? emote.get("beginTick").getAsFloat() : 0.0F;
-                float endTick = Math.max(emote.has("endTick") ? emote.get("endTick").getAsFloat() : beginTick + 1.0F, beginTick + 1.0F);
-                if (endTick <= 0.0F) {
-                    throw new IllegalArgumentException("endTick must be greater than 0");
-                } else {
-                    boolean loop = false;
-                    float returnTick = 0.0F;
-                    if (emote.has("isLoop") && emote.has("returnTick") && emote.get("isLoop").getAsBoolean()) {
-                        returnTick = Math.max(emote.get("returnTick").getAsInt() - 1, 0);
-                        if (returnTick > endTick) {
-                            throw new IllegalArgumentException("returnTick must be smaller than endTick");
-                        }
+        }
+        int version = root.has("version") ? root.get("version").getAsInt() : 1;
+        if (version > 3) {
+            throw new IllegalArgumentException("emote is version " + version + ", supported up to 3");
+        }
+        JsonObject emote = root.getAsJsonObject("emote");
+        boolean applyBend = version < 3 || root.has("applyBendToOtherBones") && root.get("applyBendToOtherBones").getAsBoolean();
+        boolean easeBefore = emote.has("easeBeforeKeyframe") && emote.get("easeBeforeKeyframe").getAsBoolean();
+        float beginTick = emote.has("beginTick") ? emote.get("beginTick").getAsFloat() : 0.0F;
+        float endTick = Math.max(emote.has("endTick") ? emote.get("endTick").getAsFloat() : beginTick + 1.0F, beginTick + 1.0F);
+        if (endTick <= 0.0F) {
+            throw new IllegalArgumentException("endTick must be greater than 0");
+        }
+        boolean loop = false;
+        float returnTick = 0.0F;
+        if (emote.has("isLoop") && emote.has("returnTick") && emote.get("isLoop").getAsBoolean()) {
+            returnTick = Math.max(emote.get("returnTick").getAsInt() - 1, 0);
+            if (returnTick > endTick) {
+                throw new IllegalArgumentException("returnTick must be smaller than endTick");
+            }
 
-                        loop = true;
-                    }
+            loop = true;
+        }
 
-                    float length = endTick;
-                    if (!loop) {
-                        float stopTick = emote.has("stopTick") ? emote.get("stopTick").getAsFloat() : 0.0F;
-                        length = stopTick <= endTick ? endTick + 3.0F : stopTick;
-                    }
+        float length = endTick;
+        if (!loop) {
+            float stopTick = emote.has("stopTick") ? emote.get("stopTick").getAsFloat() : 0.0F;
+            length = stopTick <= endTick ? endTick + 3.0F : stopTick;
+        }
 
-                    boolean degrees = !emote.has("degrees") || emote.get("degrees").getAsBoolean();
-                    Map<String, EmoteBoneTrack> bones = readMoves(emote.getAsJsonArray("moves"), degrees, version, length);
-                    EmoteBoneTrack body = bones.get("body");
-                    if (body != null && !body.bend.isEmpty()) {
-                        EmoteBoneTrack torso = bones.computeIfAbsent("torso", n -> new EmoteBoneTrack());
-                        torso.bend.addAll(body.bend);
-                        body.bend.clear();
-                        if (body.isEmpty()) {
-                            bones.remove("body");
-                        }
-                    }
+        boolean degrees = !emote.has("degrees") || emote.get("degrees").getAsBoolean();
+        Map<String, EmoteBoneTrack> bones = readMoves(emote.getAsJsonArray("moves"), degrees, version, length);
+        EmoteBoneTrack body = bones.get("body");
+        if (body != null && !body.bend.isEmpty()) {
+            EmoteBoneTrack torso = bones.computeIfAbsent("torso", n -> new EmoteBoneTrack());
+            torso.bend.addAll(body.bend);
+            body.bend.clear();
+            if (body.isEmpty()) {
+                bones.remove("body");
+            }
+        }
 
-                    if (!easeBefore) {
-                        for (EmoteBoneTrack track : bones.values()) {
-                            for (List<EmoteKeyframe> channel : track.channels()) {
-                                shiftEasings(channel);
-                            }
-                        }
-                    }
-
-                    String name = fallbackName;
-                    if (root.has("name") && root.get("name").isJsonPrimitive()) {
-                        name = root.get("name").getAsString();
-                    }
-
-                    UUID uuid = null;
-                    if (root.has("uuid") && root.get("uuid").isJsonPrimitive()) {
-                        try {
-                            uuid = UUID.fromString(root.get("uuid").getAsString());
-                        } catch (IllegalArgumentException ignored) {
-                        }
-                    }
-
-                    if (uuid == null) {
-                        uuid = UUID.nameUUIDFromBytes(MessageDigest.getInstance("SHA-256").digest(bytes));
-                    }
-
-                    EmoteEffects effects = null;
-                    if (root.has("bephax") && root.get("bephax").isJsonObject()) {
-                        effects = EmoteEffects.parse(root.getAsJsonObject("bephax"));
-                    }
-
-                    return new EmoteAnimation(name, uuid, bones, length, beginTick, endTick, loop, returnTick, applyBend, effects);
+        if (!easeBefore) {
+            for (EmoteBoneTrack track : bones.values()) {
+                for (List<EmoteKeyframe> channel : track.channels()) {
+                    shiftEasings(channel);
                 }
             }
         }
+
+        String name = fallbackName;
+        if (root.has("name") && root.get("name").isJsonPrimitive()) {
+            name = root.get("name").getAsString();
+        }
+
+        UUID uuid = null;
+        if (root.has("uuid") && root.get("uuid").isJsonPrimitive()) {
+            try {
+                uuid = UUID.fromString(root.get("uuid").getAsString());
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+
+        if (uuid == null) {
+            uuid = UUID.nameUUIDFromBytes(MessageDigest.getInstance("SHA-256").digest(bytes));
+        }
+
+        EmoteEffects effects = null;
+        if (root.has("bephax") && root.get("bephax").isJsonObject()) {
+            effects = EmoteEffects.parse(root.getAsJsonObject("bephax"));
+        }
+
+        return new EmoteAnimation(name, uuid, bones, length, beginTick, endTick, loop, returnTick, applyBend, effects);
     }
 
     private static Map<String, EmoteBoneTrack> readMoves(JsonArray moves, boolean degrees, int version, float length) {
         Map<String, EmoteBoneTrack> bones = new HashMap<>();
         if (moves == null) {
             return bones;
-        } else {
-            List<JsonObject> sorted = new ArrayList<>();
+        }
+        List<JsonObject> sorted = new ArrayList<>();
 
-            for (JsonElement element : moves) {
-                sorted.add(element.getAsJsonObject());
-            }
+        for (JsonElement element : moves) {
+            sorted.add(element.getAsJsonObject());
+        }
 
-            sorted.sort((a, b) -> Integer.compare(a.get("tick").getAsInt(), b.get("tick").getAsInt()));
+        sorted.sort((a, b) -> Integer.compare(a.get("tick").getAsInt(), b.get("tick").getAsInt()));
 
-            for (JsonObject move : sorted) {
-                float tick = move.get("tick").getAsFloat();
-                if (!(tick > length)) {
-                    EmoteEasing easing = move.has("easing") ? EmoteEasing.fromString(move.get("easing").getAsString()) : EmoteEasing.LINEAR;
-                    int turn = move.has("turn") ? move.get("turn").getAsInt() : 0;
+        for (JsonObject move : sorted) {
+            float tick = move.get("tick").getAsFloat();
+            if (!(tick > length)) {
+                EmoteEasing easing = move.has("easing") ? EmoteEasing.fromString(move.get("easing").getAsString()) : EmoteEasing.LINEAR;
+                int turn = move.has("turn") ? move.get("turn").getAsInt() : 0;
 
-                    for (Entry<String, JsonElement> entry : move.entrySet()) {
-                        String key = entry.getKey();
-                        if (!key.equals("tick") && !key.equals("easing") && !key.equals("turn") && !key.equals("comment") && entry.getValue().isJsonObject()) {
-                            String bone = normaliseBone(key);
-                            if (version < 3 && bone.equals("torso")) {
-                                bone = "body";
-                            }
-
-                            EmoteBoneTrack track = bones.computeIfAbsent(bone, n -> new EmoteBoneTrack());
-                            readBone(track, bone, entry.getValue().getAsJsonObject(), degrees, tick, easing, turn);
+                for (Entry<String, JsonElement> entry : move.entrySet()) {
+                    String key = entry.getKey();
+                    if (!key.equals("tick") && !key.equals("easing") && !key.equals("turn") && !key.equals("comment") && entry.getValue().isJsonObject()) {
+                        String bone = normaliseBone(key);
+                        if (version < 3 && bone.equals("torso")) {
+                            bone = "body";
                         }
+
+                        EmoteBoneTrack track = bones.computeIfAbsent(bone, n -> new EmoteBoneTrack());
+                        readBone(track, bone, entry.getValue().getAsJsonObject(), degrees, tick, easing, turn);
                     }
                 }
             }
-
-            return bones;
         }
+
+        return bones;
     }
 
     private static void readBone(EmoteBoneTrack track, String bone, JsonObject node, boolean degrees, float tick, EmoteEasing easing, int turn) {

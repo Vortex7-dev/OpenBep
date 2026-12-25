@@ -27,32 +27,32 @@ public final class Geometry {
     private Geometry(Geometry.Builder b) {
         if (b.tabAnchor == null) {
             throw new IllegalStateException("geo.tabAnchor is not set");
-        } else if (b.tabFill == null) {
-            throw new IllegalStateException("geo.tabFill is not set");
-        } else {
-            this.pad = b.pad;
-            this.rowPad = b.rowPad;
-            this.rowGap = b.rowGap;
-            this.windowRadiusK = b.windowRadiusK;
-            this.smallRadiusCap = b.smallRadiusCap;
-            this.toggleAspect = b.toggleAspect;
-            this.knobInset = b.knobInset;
-            this.sliderTrack = b.sliderTrack;
-            this.scrollThumb = b.scrollThumb;
-            this.barWidth = b.barWidth;
-            this.dotSize = b.dotSize;
-            this.shadowBlur = b.shadowBlur;
-            this.shadowDrop = b.shadowDrop;
-            this.tabMargin = b.tabMargin;
-            this.tabPad = b.tabPad;
-            this.tabGap = b.tabGap;
-            this.tabIndent = b.tabIndent;
-            this.brandMargin = b.brandMargin;
-            this.tabAnchor = b.tabAnchor;
-            this.tabFill = b.tabFill;
-            this.barBrand = b.barBrand;
-            this.brandTrailing = b.brandTrailing;
         }
+        if (b.tabFill == null) {
+            throw new IllegalStateException("geo.tabFill is not set");
+        }
+        this.pad = b.pad;
+        this.rowPad = b.rowPad;
+        this.rowGap = b.rowGap;
+        this.windowRadiusK = b.windowRadiusK;
+        this.smallRadiusCap = b.smallRadiusCap;
+        this.toggleAspect = b.toggleAspect;
+        this.knobInset = b.knobInset;
+        this.sliderTrack = b.sliderTrack;
+        this.scrollThumb = b.scrollThumb;
+        this.barWidth = b.barWidth;
+        this.dotSize = b.dotSize;
+        this.shadowBlur = b.shadowBlur;
+        this.shadowDrop = b.shadowDrop;
+        this.tabMargin = b.tabMargin;
+        this.tabPad = b.tabPad;
+        this.tabGap = b.tabGap;
+        this.tabIndent = b.tabIndent;
+        this.brandMargin = b.brandMargin;
+        this.tabAnchor = b.tabAnchor;
+        this.tabFill = b.tabFill;
+        this.barBrand = b.barBrand;
+        this.brandTrailing = b.brandTrailing;
     }
 
     public static final class Builder {

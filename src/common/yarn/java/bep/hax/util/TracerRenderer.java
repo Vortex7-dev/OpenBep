@@ -183,9 +183,8 @@ public final class TracerRenderer {
         double denominator = lateral - radiusPx * span;
         if (denominator <= 0.0) {
             return 1.0;
-        } else {
-            double t = radiusPx * originDepth / denominator;
-            return t <= 0.0 ? 0.0 : Math.min(t, 1.0);
         }
+        double t = radiusPx * originDepth / denominator;
+        return t <= 0.0 ? 0.0 : Math.min(t, 1.0);
     }
 }

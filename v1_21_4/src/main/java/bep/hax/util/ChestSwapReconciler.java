@@ -79,12 +79,12 @@ public final class ChestSwapReconciler {
     public static boolean handUsable(Hand hand) {
         if (MeteorClient.mc.player == null) {
             return false;
-        } else if (hand == Hand.OFF_HAND) {
-            return true;
-        } else {
-            int server = SwapManager.getInstance().getServerSlot();
-            return server < 0 || server == MeteorClient.mc.player.getInventory().selectedSlot;
         }
+        if (hand == Hand.OFF_HAND) {
+            return true;
+        }
+        int server = SwapManager.getInstance().getServerSlot();
+        return server < 0 || server == MeteorClient.mc.player.getInventory().selectedSlot;
     }
 
     public static boolean binding(ItemStack stack) {
@@ -116,9 +116,8 @@ public final class ChestSwapReconciler {
                 && !binding(chest)
                 && !binding(held)
                 && !ItemStack.areItemsAndComponentsEqual(held, chest);
-        } else {
-            return false;
         }
+        return false;
     }
 
     public synchronized int swap(Hand hand, Consumer<String> warning) {
@@ -132,45 +131,43 @@ public final class ChestSwapReconciler {
             ItemStack beforeHand = MeteorClient.mc.player.getInventory().getStack(slot).copy();
             if (!this.ledger.matchesPrediction(slot, beforeChest, beforeHand, ItemStack::areEqual)) {
                 return -1;
-            } else {
-                ItemStack stack = MeteorClient.mc.player.getStackInHand(hand);
-                RotationUtils rotation = RotationUtils.getInstance();
-                if (!rotation.prepareItemUse()) {
+            }
+            ItemStack stack = MeteorClient.mc.player.getStackInHand(hand);
+            RotationUtils rotation = RotationUtils.getInstance();
+            if (!rotation.prepareItemUse()) {
+                return -1;
+            }
+            try (PendingUpdateManager prediction = MeteorClient.mc.world.getPendingUpdateManager().incrementSequence()) {
+                int sequence = prediction.getSequence();
+                if (!this.dispatch(new PlayerInteractItemC2SPacket(hand, sequence, rotation.getSentYaw(), rotation.getSentPitch()))) {
                     return -1;
-                } else {
-                    try (PendingUpdateManager prediction = MeteorClient.mc.world.getPendingUpdateManager().incrementSequence()) {
-                        int sequence = prediction.getSequence();
-                        if (!this.dispatch(new PlayerInteractItemC2SPacket(hand, sequence, rotation.getSentYaw(), rotation.getSentPitch()))) {
-                            return -1;
-                        }
-
-                        this.warning = warning;
-                        this.player = MeteorClient.mc.player;
-                        this.world = MeteorClient.mc.world;
-                        this.connection = MeteorClient.mc.getNetworkHandler().getConnection();
-                        ActionResult result = stack.use(MeteorClient.mc.world, MeteorClient.mc.player, hand);
-                        if (result instanceof Success success && success.getNewHandStack() != null) {
-                            MeteorClient.mc.player.setStackInHand(hand, success.getNewHandStack());
-                        }
-
-                        ItemStack afterChest = MeteorClient.mc.player.getEquippedStack(EquipmentSlot.CHEST).copy();
-                        ItemStack afterHand = MeteorClient.mc.player.getInventory().getStack(slot).copy();
-                        this.ledger.predict(sequence, TickPacer.clientTick(), slot, beforeChest, beforeHand, afterChest, afterHand);
-                        if (ItemStack.areEqual(beforeHand, afterHand) && !ItemStack.areEqual(beforeChest, afterChest)) {
-                            this.ledger.noEchoExpected();
-                        }
-
-                        this.refusals.addLast(refused);
-                        if (result.isAccepted() && ItemStack.areEqual(beforeHand, afterChest)) {
-                            return sequence;
-                        }
-
-                        warning.accept("Chest swap: the item did not equip locally; waiting for the server inventory before retrying.");
-                        return -1;
-                    } finally {
-                        rotation.finishItemUse();
-                    }
                 }
+
+                this.warning = warning;
+                this.player = MeteorClient.mc.player;
+                this.world = MeteorClient.mc.world;
+                this.connection = MeteorClient.mc.getNetworkHandler().getConnection();
+                ActionResult result = stack.use(MeteorClient.mc.world, MeteorClient.mc.player, hand);
+                if (result instanceof Success success && success.getNewHandStack() != null) {
+                    MeteorClient.mc.player.setStackInHand(hand, success.getNewHandStack());
+                }
+
+                ItemStack afterChest = MeteorClient.mc.player.getEquippedStack(EquipmentSlot.CHEST).copy();
+                ItemStack afterHand = MeteorClient.mc.player.getInventory().getStack(slot).copy();
+                this.ledger.predict(sequence, TickPacer.clientTick(), slot, beforeChest, beforeHand, afterChest, afterHand);
+                if (ItemStack.areEqual(beforeHand, afterHand) && !ItemStack.areEqual(beforeChest, afterChest)) {
+                    this.ledger.noEchoExpected();
+                }
+
+                this.refusals.addLast(refused);
+                if (result.isAccepted() && ItemStack.areEqual(beforeHand, afterChest)) {
+                    return sequence;
+                }
+
+                warning.accept("Chest swap: the item did not equip locally; waiting for the server inventory before retrying.");
+                return -1;
+            } finally {
+                rotation.finishItemUse();
             }
         } else {
             return -1;
@@ -229,13 +226,14 @@ public final class ChestSwapReconciler {
     static int inventorySlot(int menuSlot) {
         if (menuSlot >= 5 && menuSlot < 9) {
             return 39 - (menuSlot - 5);
-        } else if (menuSlot >= 9 && menuSlot < 36) {
-            return menuSlot;
-        } else if (menuSlot >= 36 && menuSlot < 45) {
-            return menuSlot - 36;
-        } else {
-            return menuSlot == 45 ? 40 : -1;
         }
+        if (menuSlot >= 9 && menuSlot < 36) {
+            return menuSlot;
+        }
+        if (menuSlot >= 36 && menuSlot < 45) {
+            return menuSlot - 36;
+        }
+        return menuSlot == 45 ? 40 : -1;
     }
 
     @EventHandler(
@@ -408,24 +406,22 @@ public final class ChestSwapReconciler {
             if ((!this.predicted.containsKey(38) || same.test(this.predicted.get(38), chest))
                 && (!this.predicted.containsKey(slot) || same.test(this.predicted.get(slot), hand))) {
                 return true;
-            } else {
-                this.changed = true;
-                this.needsSync = true;
-                return false;
             }
+            this.changed = true;
+            this.needsSync = true;
+            return false;
         }
 
         void predict(int sequence, int tick, int slot, T beforeChest, T beforeHand, T afterChest, T afterHand) {
             if (!this.canPredict(tick)) {
                 throw new IllegalStateException("Unresolved equipment batch");
-            } else {
-                this.tick = tick;
-                this.sequence = sequence;
-                this.before.putIfAbsent(38, beforeChest);
-                this.before.putIfAbsent(slot, beforeHand);
-                this.predicted.put(38, afterChest);
-                this.predicted.put(slot, afterHand);
             }
+            this.tick = tick;
+            this.sequence = sequence;
+            this.before.putIfAbsent(38, beforeChest);
+            this.before.putIfAbsent(slot, beforeHand);
+            this.predicted.put(38, afterChest);
+            this.predicted.put(slot, afterHand);
         }
 
         void acknowledge(int sequence) {
@@ -463,45 +459,44 @@ public final class ChestSwapReconciler {
         Map<Integer, T> settle(IntFunction<T> current, BiPredicate<T, T> same) {
             if (!this.pending()) {
                 return null;
-            } else if (this.acknowledged < this.sequence) {
+            }
+            if (this.acknowledged < this.sequence) {
                 if (!this.syncedSinceExpiry) {
                     return null;
-                } else {
-                    boolean applied = this.predicted
-                        .entrySet()
-                        .stream()
-                        .allMatch(slotx -> same.test(current.apply((Integer)slotx.getKey()), (T)slotx.getValue()));
-                    this.clear();
-                    this.refused = !applied;
-                    return Map.of();
                 }
-            } else if (!this.fullSync && (this.echoExpected || this.changed)) {
+                boolean applied = this.predicted
+                    .entrySet()
+                    .stream()
+                    .allMatch(slotx -> same.test(current.apply(slotx.getKey()), (T)slotx.getValue()));
+                this.clear();
+                this.refused = !applied;
+                return Map.of();
+            }
+            if (!this.fullSync && (this.echoExpected || this.changed)) {
                 if (this.changed) {
                     this.needsSync = true;
                     return null;
-                } else {
-                    Map<Integer, T> restore = new LinkedHashMap<>();
-
-                    for (Entry<Integer, T> slot : this.predicted.entrySet()) {
-                        if (!this.authoritative.contains(slot.getKey())) {
-                            if (!same.test(current.apply(slot.getKey()), slot.getValue())) {
-                                this.needsSync = true;
-                                return null;
-                            }
-
-                            restore.put(slot.getKey(), this.before.get(slot.getKey()));
-                        }
-                    }
-
-                    this.clear();
-                    this.refused = true;
-                    return restore;
                 }
-            } else {
+                Map<Integer, T> restore = new LinkedHashMap<>();
+
+                for (Entry<Integer, T> slot : this.predicted.entrySet()) {
+                    if (!this.authoritative.contains(slot.getKey())) {
+                        if (!same.test(current.apply(slot.getKey()), slot.getValue())) {
+                            this.needsSync = true;
+                            return null;
+                        }
+
+                        restore.put(slot.getKey(), this.before.get(slot.getKey()));
+                    }
+                }
+
                 this.clear();
-                this.refused = false;
-                return Map.of();
+                this.refused = true;
+                return restore;
             }
+            this.clear();
+            this.refused = false;
+            return Map.of();
         }
 
         void clear() {

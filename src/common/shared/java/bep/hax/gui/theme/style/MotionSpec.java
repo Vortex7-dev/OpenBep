@@ -72,9 +72,8 @@ public final class MotionSpec {
     private static <T> T need(T value, String name) {
         if (value == null) {
             throw new IllegalStateException("motion." + name + " is not set");
-        } else {
-            return value;
         }
+        return value;
     }
 
     public static final class Builder {

@@ -79,12 +79,11 @@ public class UnfocusedFpsLimiter extends Module {
         UnfocusedFpsLimiter module = instance;
         if (module != null && module.isActive()) {
             boolean idle = idle(
-                (Boolean)module.idleLimit.get(), latestInputMillis, Util.getMillis(), ((Integer)module.idleAfter.get()).intValue() * 60000L
+                module.idleLimit.get(), latestInputMillis, Util.getMillis(), (module.idleAfter.get()).intValue() * 60000L
             );
-            return cap(MeteorClient.mc.isWindowActive(), (Integer)module.unfocusedFps.get(), idle, (Integer)module.idleFps.get());
-        } else {
-            return 0;
+            return cap(MeteorClient.mc.isWindowActive(), module.unfocusedFps.get(), idle, module.idleFps.get());
         }
+        return 0;
     }
 
     static boolean idle(boolean idleLimit, long latestInputMillis, long nowMillis, long idleAfterMillis) {
@@ -109,9 +108,8 @@ public class UnfocusedFpsLimiter extends Module {
     static int cap(boolean windowActive, int unfocusedFps, boolean idle, int idleFps) {
         if (windowActive) {
             return 0;
-        } else {
-            return idle ? Math.min(idleFps, unfocusedFps) : unfocusedFps;
         }
+        return idle ? Math.min(idleFps, unfocusedFps) : unfocusedFps;
     }
 
     public static enum WorldRender {

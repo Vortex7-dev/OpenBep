@@ -69,7 +69,7 @@ public abstract class SurroundMixin extends Module {
     private static final int BEPHAX$BLOCKS_PER_TICK = 4;
     @Unique
     private boolean bephax$placeAt(BlockPos pos, FindItemResult item) {
-        return BlockUtils.place(pos, item, (Boolean)this.rotate.get(), 100, (Boolean)this.swing.get(), true);
+        return BlockUtils.place(pos, item, this.rotate.get(), 100, this.swing.get(), true);
     }
     @Unique
     private static final double BEPHAX$REACH = 4.5;
@@ -206,13 +206,11 @@ public abstract class SurroundMixin extends Module {
             DeepSwapManager deep = DeepSwapManager.getInstance();
             if (hotbar.found() && deep.stagedSlot(this) != hotbar.slot()) {
                 return hotbar;
-            } else {
-                int slot = deep.reach(this, isGood, 25, 20, true);
-                return slot == -1 ? hotbar : new FindItemResult(slot, this.mc.player.getInventory().getStack(slot).getCount());
             }
-        } else {
-            return hotbar;
+            int slot = deep.reach(this, isGood, 25, 20, true);
+            return slot == -1 ? hotbar : new FindItemResult(slot, this.mc.player.getInventory().getStack(slot).getCount());
         }
+        return hotbar;
     }
 
     @Redirect(
@@ -241,16 +239,15 @@ public abstract class SurroundMixin extends Module {
     private List<Entity> bephax$queueProtect(ClientWorld world, Entity except, Box box, Predicate<? super Entity> predicate) {
         if (this.bephax$protectCrystal != null) {
             return List.of();
-        } else {
-            for (Entity crystal : world.getOtherEntities(except, box, predicate)) {
-                if (!crystal.isRemoved() && (this.bephax$protectRetry <= 0 || crystal.getId() != this.bephax$protectedId)) {
-                    this.bephax$protectCrystal = crystal;
-                    break;
-                }
-            }
-
-            return List.of();
         }
+        for (Entity crystal : world.getOtherEntities(except, box, predicate)) {
+            if (!crystal.isRemoved() && (this.bephax$protectRetry <= 0 || crystal.getId() != this.bephax$protectedId)) {
+                this.bephax$protectCrystal = crystal;
+                break;
+            }
+        }
+
+        return List.of();
     }
 
     @Redirect(
@@ -261,7 +258,7 @@ public abstract class SurroundMixin extends Module {
         )
     )
     private void bephax$keepOffCentre() {
-        if (this.bephax$footprint == null || !(Boolean)this.bephax$footprint.get()) {
+        if (this.bephax$footprint == null || !this.bephax$footprint.get()) {
             PlayerUtils.centerPlayer();
         }
     }
@@ -271,7 +268,7 @@ public abstract class SurroundMixin extends Module {
         at = {@At("TAIL")}
     )
     private void bephax$footprintPlace(Pre event, CallbackInfo ci) {
-        if (this.bephax$footprint == null || !(Boolean)this.bephax$footprint.get()) {
+        if (this.bephax$footprint == null || !this.bephax$footprint.get()) {
             return;
         }
 
@@ -297,7 +294,7 @@ public abstract class SurroundMixin extends Module {
 
         int max = BEPHAX$BLOCKS_PER_TICK;
         int placed = 0;
-        int rows = (Boolean)this.doubleHeight.get() ? 2 : 1;
+        int rows = this.doubleHeight.get() ? 2 : 1;
 
         for (int row = 0; row < rows; row++) {
             int y = feetY + row;
@@ -362,75 +359,73 @@ public abstract class SurroundMixin extends Module {
     private boolean bephax$grimPlace(BlockPos pos, FindItemResult item, SurroundPlaceMode mode) {
         if (this.mc.player == null || this.mc.world == null) {
             return false;
-        } else if (item.found() && BlockUtils.canPlace(pos)) {
+        }
+        if (item.found() && BlockUtils.canPlace(pos)) {
             ItemStack stack = item.isOffhand() ? this.mc.player.getOffHandStack() : this.mc.player.getInventory().getStack(item.slot());
             if (!(stack.getItem() instanceof BlockItem blockItem)) {
                 return false;
-            } else if (this.bephax$windowBudget() <= 0) {
+            }
+            if (this.bephax$windowBudget() <= 0) {
                 return false;
-            } else {
-                BlockState blockState = blockItem.getBlock().getDefaultState();
-                BlockHitResult support = PlacementUtils.getSupportHit(pos, 4.5, blockItem.getBlock());
-                boolean exploit = mode == SurroundPlaceMode.AirPlaceAll || mode == SurroundPlaceMode.AirPlace && support == null;
-                if (exploit) {
-                    BlockHitResult hit = PlacementUtils.getAirPlaceHit(pos, 4.5);
-                    if (hit != null) {
-                        if (!this.bephax$hold(item)) {
-                            return false;
-                        }
-
-                        if (AirPlaceExecutor.place(hit, pos, item.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND, blockState)) {
-                            this.bephax$recordPlace();
-                            return true;
-                        }
-
-                        return false;
-                    }
-                }
-
-                if (support == null) {
-                    return false;
-                } else if (this.bephax$realPlacesThisTick >= 1) {
-                    return false;
-                } else {
-                    if ((Boolean)this.rotate.get()) {
-                        RotationUtils rot = RotationUtils.getInstance();
-                        if (!this.bephax$aimedThisTick) {
-                            float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), support.getPos());
-                            if (!rot.setRotationSilentInstant(this, 25, aim[0], aim[1])) {
-                                return false;
-                            }
-
-                            this.bephax$pending = pos;
-                            this.bephax$aimedThisTick = true;
-                            this.bephax$looksThisTick++;
-                        } else if (!pos.equals(this.bephax$pending)) {
-                            return false;
-                        }
-
-                        if (!rot.isRotating() || !rot.isAlignedFor(this, (Double)this.bephax$alignTolerance.get())) {
-                            return false;
-                        }
-                    }
-
+            }
+            BlockState blockState = blockItem.getBlock().getDefaultState();
+            BlockHitResult support = PlacementUtils.getSupportHit(pos, 4.5, blockItem.getBlock());
+            boolean exploit = mode == SurroundPlaceMode.AirPlaceAll || mode == SurroundPlaceMode.AirPlace && support == null;
+            if (exploit) {
+                BlockHitResult hit = PlacementUtils.getAirPlaceHit(pos, 4.5);
+                if (hit != null) {
                     if (!this.bephax$hold(item)) {
                         return false;
-                    } else {
-                        Hand hand = item.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND;
-                        if (!AirPlaceExecutor.silentPlace(support, pos, blockState, hand, (Boolean)this.swing.get())) {
-                            return false;
-                        } else {
-                            this.bephax$recordPlace();
-                            this.bephax$realPlacesThisTick++;
-                            this.bephax$pending = null;
-                            return true;
-                        }
                     }
+
+                    if (AirPlaceExecutor.place(hit, pos, item.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND, blockState)) {
+                        this.bephax$recordPlace();
+                        return true;
+                    }
+
+                    return false;
                 }
             }
-        } else {
-            return false;
+
+            if (support == null) {
+                return false;
+            }
+            if (this.bephax$realPlacesThisTick >= 1) {
+                return false;
+            }
+            if (this.rotate.get()) {
+                RotationUtils rot = RotationUtils.getInstance();
+                if (!this.bephax$aimedThisTick) {
+                    float[] aim = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), support.getPos());
+                    if (!rot.setRotationSilentInstant(this, 25, aim[0], aim[1])) {
+                        return false;
+                    }
+
+                    this.bephax$pending = pos;
+                    this.bephax$aimedThisTick = true;
+                    this.bephax$looksThisTick++;
+                } else if (!pos.equals(this.bephax$pending)) {
+                    return false;
+                }
+
+                if (!rot.isRotating() || !rot.isAlignedFor(this, this.bephax$alignTolerance.get())) {
+                    return false;
+                }
+            }
+
+            if (!this.bephax$hold(item)) {
+                return false;
+            }
+            Hand hand = item.isOffhand() ? Hand.OFF_HAND : Hand.MAIN_HAND;
+            if (!AirPlaceExecutor.silentPlace(support, pos, blockState, hand, this.swing.get())) {
+                return false;
+            }
+            this.bephax$recordPlace();
+            this.bephax$realPlacesThisTick++;
+            this.bephax$pending = null;
+            return true;
         }
+        return false;
     }
 
     @Unique
@@ -442,13 +437,13 @@ public abstract class SurroundMixin extends Module {
     private boolean bephax$hold(FindItemResult item) {
         if (item.isOffhand()) {
             return true;
-        } else if (!item.isHotbar()) {
-            return false;
-        } else {
-            return !BepSettings.swapEnabled() && item.slot() != this.mc.player.getInventory().selectedSlot
-                ? false
-                : SwapManager.getInstance().hold(this, item.slot(), 25, BepSettings.silentSwap(), 4);
         }
+        if (!item.isHotbar()) {
+            return false;
+        }
+        return !BepSettings.swapEnabled() && item.slot() != this.mc.player.getInventory().selectedSlot
+            ? false
+            : SwapManager.getInstance().hold(this, item.slot(), 25, BepSettings.silentSwap(), 4);
     }
 
     @Unique

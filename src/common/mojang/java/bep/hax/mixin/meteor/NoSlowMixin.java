@@ -170,7 +170,7 @@ public abstract class NoSlowMixin {
     )
     private void bephax$resetBedOnActivate(CallbackInfo ci) {
         this.bephax$releaseWebAttack();
-        this.bephax$dutyTick = (Integer)this.bephax$unslowedTicks.get();
+        this.bephax$dutyTick = this.bephax$unslowedTicks.get();
         this.bephax$unslowed = false;
         NoSlowConfigHolder.resetBedExperiment();
     }
@@ -179,7 +179,7 @@ public abstract class NoSlowMixin {
     @EventHandler
     private void bephax$onDutyTick(Pre event) {
         NoSlow noSlow = (NoSlow)(Object)this;
-        int span = (Integer)this.bephax$unslowedTicks.get();
+        int span = this.bephax$unslowedTicks.get();
         if (MeteorClient.mc.player != null
             && noSlow.isActive()
             && this.bephax$grimMode.get() == NoSlowConfigHolder.Mode.DutyCycle
@@ -207,7 +207,7 @@ public abstract class NoSlowMixin {
 
         if (!NoSlowItemPolicy.permitsOverride(
             MeteorClient.mc.player != null && MeteorClient.mc.player.isFallFlying(),
-            (Boolean)this.bephax$disableOnElytra.get(),
+            this.bephax$disableOnElytra.get(),
             this.bephax$grimMode.get() == NoSlowConfigHolder.Mode.DutyCycle,
             MeteorClient.mc.player != null && MeteorClient.mc.player.isUsingItem(),
             this.bephax$unslowed,
@@ -227,7 +227,7 @@ public abstract class NoSlowMixin {
         if (MeteorClient.mc.player != null && MeteorClient.mc.level != null && MeteorClient.mc.gameMode != null) {
             NoSlow noSlow = (NoSlow)(Object)this;
             if (noSlow.isActive()) {
-                if (!(Boolean)this.bephax$disableOnElytra.get() || !MeteorClient.mc.player.isFallFlying()) {
+                if (!this.bephax$disableOnElytra.get() || !MeteorClient.mc.player.isFallFlying()) {
                     NoSlowConfigHolder.Mode mode = (NoSlowConfigHolder.Mode)this.bephax$grimMode.get();
                     if (mode == NoSlowConfigHolder.Mode.HandSwap && MeteorClient.mc.player.isUsingItem() && !MeteorClient.mc.player.isShiftKeyDown()) {
                         if (MeteorClient.mc.player.getUsedItemHand() == InteractionHand.OFF_HAND
@@ -246,7 +246,7 @@ public abstract class NoSlowMixin {
                     }
 
                     if (mode != NoSlowConfigHolder.Mode.None
-                        && (Boolean)this.bephax$grimWebBypass.get()
+                        && this.bephax$grimWebBypass.get()
                         && MeteorClient.mc.player.isAlive()
                         && !MeteorClient.mc.player.isUsingItem()
                         && MeteorClient.mc.gui.screen() == null
@@ -330,17 +330,16 @@ public abstract class NoSlowMixin {
     private boolean bephax$checkSlowed() {
         if (MeteorClient.mc.player == null) {
             return false;
-        } else {
-            NoSlowConfigHolder.Mode mode = (NoSlowConfigHolder.Mode)this.bephax$grimMode.get();
-            return mode == NoSlowConfigHolder.Mode.V3 && !this.bephax$checkGrimNew()
-                ? false
-                : !MeteorClient.mc.player.isHandsBusy()
-                    && !MeteorClient.mc.player.isShiftKeyDown()
-                    && (
-                        MeteorClient.mc.player.isUsingItem()
-                            || MeteorClient.mc.player.isBlocking() && mode != NoSlowConfigHolder.Mode.V3 && mode != NoSlowConfigHolder.Mode.HandSwap
-                    );
         }
+        NoSlowConfigHolder.Mode mode = (NoSlowConfigHolder.Mode)this.bephax$grimMode.get();
+        return mode == NoSlowConfigHolder.Mode.V3 && !this.bephax$checkGrimNew()
+            ? false
+            : !MeteorClient.mc.player.isHandsBusy()
+                && !MeteorClient.mc.player.isShiftKeyDown()
+                && (
+                    MeteorClient.mc.player.isUsingItem()
+                        || MeteorClient.mc.player.isBlocking() && mode != NoSlowConfigHolder.Mode.V3 && mode != NoSlowConfigHolder.Mode.HandSwap
+                );
     }
 
     @Unique
@@ -362,8 +361,8 @@ public abstract class NoSlowMixin {
         if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
             NoSlow noSlow = (NoSlow)(Object)this;
             if (noSlow.isActive()) {
-                if (!(Boolean)this.bephax$disableOnElytra.get() || !MeteorClient.mc.player.isFallFlying()) {
-                    if ((Boolean)this.bephax$strictMode.get() && event.packet instanceof ServerboundMovePlayerPacket packet) {
+                if (!this.bephax$disableOnElytra.get() || !MeteorClient.mc.player.isFallFlying()) {
+                    if (this.bephax$strictMode.get() && event.packet instanceof ServerboundMovePlayerPacket packet) {
                         if (!packet.hasPosition()) {
                             return;
                         }

@@ -166,20 +166,18 @@ public abstract class BepMultiplayerServerListWidgetMixin extends AlwaysSelected
             }
 
             return folder;
-        } else {
-            return null;
         }
+        return null;
     }
 
     @Unique
     private static boolean bep$sameEntry(MultiplayerServerListWidget.Entry a, MultiplayerServerListWidget.Entry b) {
         if (a instanceof ServerEntry serverA && b instanceof ServerEntry serverB) {
             return serverA.getServer() == serverB.getServer();
-        } else {
-            return a instanceof BepFolderEntry folderA && b instanceof BepFolderEntry folderB
-                ? folderA.getFolder().getId().equals(folderB.getFolder().getId())
-                : a == b;
         }
+        return a instanceof BepFolderEntry folderA && b instanceof BepFolderEntry folderB
+            ? folderA.getFolder().getId().equals(folderB.getFolder().getId())
+            : a == b;
     }
 
     @Unique

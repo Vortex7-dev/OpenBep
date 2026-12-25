@@ -144,7 +144,7 @@ public class ItemSearchBar extends Module {
                                 .name("click-to-search-key"))
                             .description("Key/button to click an item to search for it."))
                         .defaultValue(Keybind.fromButton(2)))
-                    .visible(() -> (Boolean)this.chestTrackerIntegration.get()))
+                    .visible(() -> this.chestTrackerIntegration.get()))
                 .build()
         );
     private final Setting<Integer> fieldWidth = this.sgGUI
@@ -265,7 +265,7 @@ public class ItemSearchBar extends Module {
                             .name("tracer-color"))
                         .description("Color of tracers to item frames."))
                     .defaultValue(new SettingColor(255, 255, 0, 125))
-                    .visible(() -> (Boolean)this.highlightItemFrames.get() && (Boolean)this.frameRenderTracer.get()))
+                    .visible(() -> this.highlightItemFrames.get() && this.frameRenderTracer.get()))
                 .build()
         );
     private ItemStack lastHoveredItem = null;
@@ -279,13 +279,13 @@ public class ItemSearchBar extends Module {
     public void onActivate() {
         this.invalidateCache();
         this.frameLevel = null;
-        if (!((String)this.searchQuery.get()).isEmpty() && (Boolean)this.chestTrackerIntegration.get()) {
+        if (!((String)this.searchQuery.get()).isEmpty() && this.chestTrackerIntegration.get()) {
             this.updateChestTrackerSearch((String)this.searchQuery.get());
         }
     }
 
     public void onDeactivate() {
-        if ((Boolean)this.chestTrackerIntegration.get()) {
+        if (this.chestTrackerIntegration.get()) {
             ChestTrackerModule chestTracker = (ChestTrackerModule)Modules.get().get(ChestTrackerModule.class);
             if (chestTracker != null && chestTracker.isActive()) {
                 chestTracker.searchItem(null);
@@ -311,7 +311,7 @@ public class ItemSearchBar extends Module {
             }
 
             this.updateMatchingFrames();
-            if ((Boolean)this.chestTrackerIntegration.get() && ((Keybind)this.clickToSearchKey.get()).isSet()) {
+            if (this.chestTrackerIntegration.get() && ((Keybind)this.clickToSearchKey.get()).isSet()) {
                 if (this.mc.currentScreen != null && this.mc.currentScreen instanceof HandledScreen<?> screen) {
                     boolean keyPressed = ((Keybind)this.clickToSearchKey.get()).isPressed();
                     Slot hoveredSlot = ((HandledScreenAccessor)screen).getFocusedSlot();
@@ -365,7 +365,7 @@ public class ItemSearchBar extends Module {
         }
 
         this.invalidateCache();
-        if ((Boolean)this.chestTrackerIntegration.get()) {
+        if (this.chestTrackerIntegration.get()) {
             this.updateChestTrackerSearch(query);
         }
     }
@@ -392,7 +392,7 @@ public class ItemSearchBar extends Module {
             if (query != null && !query.trim().isEmpty()) {
                 Item searchItem = null;
                 String searchQuery = query.trim().toLowerCase();
-                if ((Boolean)this.splitQueries.get() && searchQuery.contains(",")) {
+                if (this.splitQueries.get() && searchQuery.contains(",")) {
                     String[] queries = searchQuery.split(",");
                     if (queries.length > 0) {
                         searchQuery = queries[0].trim();
@@ -433,52 +433,50 @@ public class ItemSearchBar extends Module {
     }
 
     public boolean shouldShowSearchField() {
-        return (Boolean)this.showSearchField.get();
+        return this.showSearchField.get();
     }
 
     public int getFieldWidth() {
-        return (Integer)this.fieldWidth.get();
+        return this.fieldWidth.get();
     }
 
     public int getFieldHeight() {
-        return (Integer)this.fieldHeight.get();
+        return this.fieldHeight.get();
     }
 
     public int getOffsetX() {
-        return (Integer)this.offsetX.get();
+        return this.offsetX.get();
     }
 
     public int getOffsetY() {
-        return (Integer)this.offsetY.get();
+        return this.offsetY.get();
     }
 
     public boolean shouldHighlightSlot(ItemStack stack) {
         if (this.mc.player == null) {
             return false;
-        } else if (!stack.isEmpty() && !ScreenHandlerGuard.shouldIgnore(this.mc, this.mc.player, (Boolean)this.ownInventory.get())) {
+        }
+        if (!stack.isEmpty() && !ScreenHandlerGuard.shouldIgnore(this.mc, this.mc.player, this.ownInventory.get())) {
             String query = !this.currentSearchQuery.isEmpty() ? this.currentSearchQuery.trim() : ((String)this.searchQuery.get()).trim();
             if (query.isEmpty()) {
                 return false;
-            } else {
-                this.syncQuery(query);
-                Boolean cached = this.highlightCache.get(stack);
-                if (cached != null) {
-                    return cached;
-                } else {
-                    boolean result = this.computeHighlight(stack, query);
-                    this.highlightCache.put(stack, result);
-                    return result;
-                }
             }
-        } else {
-            return false;
+            this.syncQuery(query);
+            Boolean cached = this.highlightCache.get(stack);
+            if (cached != null) {
+                return cached;
+            }
+            boolean result = this.computeHighlight(stack, query);
+            this.highlightCache.put(stack, result);
+            return result;
         }
+        return false;
     }
 
     private void syncQuery(String query) {
         if (!query.equals(this.cachedQuery)) {
             this.cachedQuery = query;
-            if ((Boolean)this.splitQueries.get() && query.contains(",")) {
+            if (this.splitQueries.get() && query.contains(",")) {
                 this.cachedSplitQueries = query.split(",");
 
                 for (int i = 0; i < this.cachedSplitQueries.length; i++) {
@@ -526,27 +524,26 @@ public class ItemSearchBar extends Module {
             }
 
             return false;
-        } else {
-            return this.matchesItem(stack, query);
         }
+        return this.matchesItem(stack, query);
     }
 
     private boolean matchesItem(ItemStack stack, String query) {
-        if ((Boolean)this.searchItemName.get()) {
+        if (this.searchItemName.get()) {
             String displayName = stack.getName().getString();
             if (this.matchesSearchQuery(displayName, query)) {
                 return true;
             }
         }
 
-        if ((Boolean)this.searchItemType.get()) {
+        if (this.searchItemType.get()) {
             String typeName = stack.getItem().getDefaultStack().getName().getString();
             if (this.matchesSearchQuery(typeName, query)) {
                 return true;
             }
         }
 
-        if ((Boolean)this.searchLore.get()) {
+        if (this.searchLore.get()) {
             String tooltip = stack.getComponents().toString();
             if (this.matchesSearchQuery(tooltip, query)) {
                 return true;
@@ -558,12 +555,12 @@ public class ItemSearchBar extends Module {
 
     private void updateMatchingFrames() {
         this.matchingFrames.clear();
-        if ((Boolean)this.highlightItemFrames.get()) {
+        if (this.highlightItemFrames.get()) {
             String query = ((String)this.searchQuery.get()).trim();
             if (!query.isEmpty()) {
-                if ((Boolean)this.frameRenderFill.get() || (Boolean)this.frameRenderOutline.get() || (Boolean)this.frameRenderTracer.get()) {
+                if (this.frameRenderFill.get() || this.frameRenderOutline.get() || this.frameRenderTracer.get()) {
                     this.syncQuery(query);
-                    double range = ((Integer)this.frameRenderDistance.get()).intValue();
+                    double range = (this.frameRenderDistance.get()).intValue();
                     double rangeSq = range * range;
 
                     for (Entity entity : this.mc.world.getEntities()) {
@@ -582,9 +579,9 @@ public class ItemSearchBar extends Module {
     @EventHandler
     private void onRender3D(Render3DEvent event) {
         if (this.mc.world != null && this.mc.player != null && this.frameLevel == this.mc.world) {
-            if ((Boolean)this.highlightItemFrames.get() && !this.matchingFrames.isEmpty()) {
-                ShapeMode shapeMode = this.getShapeMode((Boolean)this.frameRenderFill.get(), (Boolean)this.frameRenderOutline.get());
-                boolean renderTracer = (Boolean)this.frameRenderTracer.get();
+            if (this.highlightItemFrames.get() && !this.matchingFrames.isEmpty()) {
+                ShapeMode shapeMode = this.getShapeMode(this.frameRenderFill.get(), this.frameRenderOutline.get());
+                boolean renderTracer = this.frameRenderTracer.get();
                 if (shapeMode != null || renderTracer) {
                     SettingColor frameFill = (SettingColor)this.frameFillColor.get();
                     SettingColor frameOutline = (SettingColor)this.frameOutlineColor.get();
@@ -626,10 +623,9 @@ public class ItemSearchBar extends Module {
         Boolean cached = this.frameMatchCache.get(stack);
         if (cached != null) {
             return cached;
-        } else {
-            boolean result = this.matchesItemDirect(stack, query);
-            this.frameMatchCache.put(stack, result);
-            return result;
         }
+        boolean result = this.matchesItemDirect(stack, query);
+        this.frameMatchCache.put(stack, result);
+        return result;
     }
 }

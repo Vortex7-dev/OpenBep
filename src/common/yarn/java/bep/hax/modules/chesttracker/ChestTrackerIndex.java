@@ -136,20 +136,25 @@ public final class ChestTrackerIndex {
             || block == Blocks.WAXED_WEATHERED_COPPER_CHEST
             || block == Blocks.WAXED_OXIDIZED_COPPER_CHEST) {
             return "copper_chest";
-        } else if (block instanceof ChestBlock || block instanceof TrappedChestBlock) {
-            return "chest";
-        } else if (block instanceof BarrelBlock) {
-            return "barrel";
-        } else if (block instanceof ShulkerBoxBlock) {
-            return "shulker_box";
-        } else if (block instanceof EnderChestBlock) {
-            return "ender_chest";
-        } else if (block instanceof HopperBlock) {
-            return "hopper";
-        } else if (block instanceof DispenserBlock) {
-            return "dispenser";
-        } else {
-            return block instanceof DropperBlock ? "dropper" : "container";
         }
+        if (block instanceof ChestBlock || block instanceof TrappedChestBlock) {
+            return "chest";
+        }
+        if (block instanceof BarrelBlock) {
+            return "barrel";
+        }
+        if (block instanceof ShulkerBoxBlock) {
+            return "shulker_box";
+        }
+        if (block instanceof EnderChestBlock) {
+            return "ender_chest";
+        }
+        if (block instanceof HopperBlock) {
+            return "hopper";
+        }
+        if (block instanceof DispenserBlock) {
+            return "dispenser";
+        }
+        return block instanceof DropperBlock ? "dropper" : "container";
     }
 }

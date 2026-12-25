@@ -173,8 +173,8 @@ public class ItemCounterHud extends HudElement {
 
     public void render(HudRenderer renderer) {
         double startX = this.x;
-        double itemSize = 16.0 * (Double)this.itemScale.get();
-        double textHeight = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
+        double itemSize = 16.0 * this.itemScale.get();
+        double textHeight = renderer.textHeight(this.textShadow.get(), this.textScale.get());
         double rowHeight = Math.max(itemSize, textHeight);
         double spacing = 2.0;
         double width = 0.0;
@@ -182,10 +182,10 @@ public class ItemCounterHud extends HudElement {
         if (this.isInEditor()) {
             double titleWidth = 0.0;
             double titleHeight = 0.0;
-            if ((Boolean)this.showTitle.get()) {
+            if (this.showTitle.get()) {
                 String preview = (String)this.titleText.get();
-                renderer.text(preview, this.x, this.y, (Color)this.textColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                titleWidth = renderer.textWidth(preview, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                renderer.text(preview, this.x, this.y, (Color)this.textColor.get(), this.textShadow.get(), this.textScale.get());
+                titleWidth = renderer.textWidth(preview, this.textShadow.get(), this.textScale.get());
                 titleHeight = textHeight + spacing;
             }
 
@@ -193,25 +193,25 @@ public class ItemCounterHud extends HudElement {
             ItemStack diamond = new ItemStack(Items.DIAMOND);
             double editorItemX = this.x;
             double editorItemY = rowY + (rowHeight - itemSize) / 2.0;
-            float editorItemScale = ((Double)this.itemScale.get()).floatValue();
+            float editorItemScale = (this.itemScale.get()).floatValue();
             renderer.post(() -> renderer.item(diamond, (int)editorItemX, (int)editorItemY, editorItemScale, true));
             renderer.text(
                 "64",
                 this.x + itemSize + spacing,
                 rowY + (rowHeight - textHeight) / 2.0,
                 (Color)this.textColor.get(),
-                (Boolean)this.textShadow.get(),
-                (Double)this.textScale.get()
+                this.textShadow.get(),
+                this.textScale.get()
             );
             this.setSize(
-                Math.max(titleWidth, itemSize + spacing + renderer.textWidth("64", (Boolean)this.textShadow.get(), (Double)this.textScale.get())),
+                Math.max(titleWidth, itemSize + spacing + renderer.textWidth("64", this.textShadow.get(), this.textScale.get())),
                 titleHeight + rowHeight
             );
         } else if (MeteorClient.mc.player != null && MeteorClient.mc.level != null) {
-            if ((Boolean)this.showTitle.get()) {
+            if (this.showTitle.get()) {
                 String title = (String)this.titleText.get();
-                renderer.text(title, startX, this.y, (Color)this.textColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                width = Math.max(width, renderer.textWidth(title, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+                renderer.text(title, startX, this.y, (Color)this.textColor.get(), this.textShadow.get(), this.textScale.get());
+                width = Math.max(width, renderer.textWidth(title, this.textShadow.get(), this.textScale.get()));
                 bottom = this.y + textHeight;
             }
 
@@ -231,29 +231,29 @@ public class ItemCounterHud extends HudElement {
             for (Item item : tracked) {
                 int count = this.counts.getInt(item);
                 totalCount += count;
-                if (count != 0 || (Boolean)this.showZero.get()) {
+                if (count != 0 || this.showZero.get()) {
                     ItemCounterHud.ItemDisplay display = this.displayOf(item);
                     ItemStack stack = display.stack;
                     SettingColor countColor = (SettingColor)this.textColor.get();
                     if (count == 0) {
                         countColor = (SettingColor)this.zeroColor.get();
-                    } else if (count < (Integer)this.lowCountThreshold.get()) {
+                    } else if (count < this.lowCountThreshold.get()) {
                         countColor = (SettingColor)this.lowCountColor.get();
                     }
 
                     String countText;
-                    if ((Boolean)this.showStackCount.get() && display.maxStackSize > 1) {
+                    if (this.showStackCount.get() && display.maxStackSize > 1) {
                         double stacks = (double)count / display.maxStackSize;
                         countText = String.format("%.1f", stacks);
                     } else {
                         countText = String.valueOf(count);
                     }
 
-                    if ((Boolean)this.showItemName.get()) {
+                    if (this.showItemName.get()) {
                         countText = countText + " " + display.name;
                     }
 
-                    double itemWidth = itemSize + spacing + renderer.textWidth(countText, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                    double itemWidth = itemSize + spacing + renderer.textWidth(countText, this.textShadow.get(), this.textScale.get());
                     double itemX;
                     double rowY;
                     if (this.layout.get() == ItemCounterHud.Layout.Horizontal) {
@@ -266,7 +266,7 @@ public class ItemCounterHud extends HudElement {
                         contentWidth += itemWidth;
                         contentHeight = rowHeight;
                     } else if (this.layout.get() == ItemCounterHud.Layout.Grid) {
-                        if (itemsInRow >= (Integer)this.maxItemsPerRow.get()) {
+                        if (itemsInRow >= this.maxItemsPerRow.get()) {
                             gridRowWidth = 0.0;
                             gridRowY += rowHeight + spacing;
                             itemsInRow = 0;
@@ -294,12 +294,12 @@ public class ItemCounterHud extends HudElement {
                     }
 
                     double itemY = rowY + (rowHeight - itemSize) / 2.0;
-                    float iScale = ((Double)this.itemScale.get()).floatValue();
+                    float iScale = (this.itemScale.get()).floatValue();
                     double fItemX = itemX;
                     renderer.post(() -> renderer.item(stack, (int)fItemX, (int)itemY, iScale, true));
                     double textX = itemX + itemSize + spacing;
                     double textY = rowY + (rowHeight - textHeight) / 2.0;
-                    renderer.text(countText, textX, textY, countColor, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                    renderer.text(countText, textX, textY, countColor, this.textShadow.get(), this.textScale.get());
                     renderedItems++;
                 }
             }
@@ -309,11 +309,11 @@ public class ItemCounterHud extends HudElement {
                 bottom = contentY + contentHeight;
             }
 
-            if ((Boolean)this.showTotal.get() && totalCount > 0) {
+            if (this.showTotal.get() && totalCount > 0) {
                 String totalText = Lang.f("Total: %s", totalCount);
                 double totalY = bottom + (!this.showTitle.get() && renderedItems <= 0 ? 0.0 : spacing);
-                renderer.text(totalText, startX, totalY, (Color)this.textColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                width = Math.max(width, renderer.textWidth(totalText, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+                renderer.text(totalText, startX, totalY, (Color)this.textColor.get(), this.textShadow.get(), this.textScale.get());
+                width = Math.max(width, renderer.textWidth(totalText, this.textShadow.get(), this.textScale.get()));
                 bottom = totalY + textHeight;
             }
 

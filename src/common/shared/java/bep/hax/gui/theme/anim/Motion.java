@@ -70,9 +70,8 @@ public final class Motion {
         if (dt != Double.POSITIVE_INFINITY && seconds > 0.0) {
             double t = (this.now - from) / seconds;
             return t > 0.0 ? Math.min(t, 1.0) : 0.0;
-        } else {
-            return 1.0;
         }
+        return 1.0;
     }
 
     public static enum Mode {

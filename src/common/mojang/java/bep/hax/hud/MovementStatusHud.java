@@ -218,20 +218,20 @@ public class MovementStatusHud extends HudElement {
             } else if (this.isInEditor()) {
                 this.renderEditorPreview(renderer);
             } else {
-                boolean showSneak = (Boolean)this.showSneaking.get() && isSneaking;
-                boolean showSprint = (Boolean)this.showSprinting.get() && isSprinting;
+                boolean showSneak = this.showSneaking.get() && isSneaking;
+                boolean showSprint = this.showSprinting.get() && isSprinting;
                 if (!showSneak && !showSprint) {
                     switch ((MovementStatusHud.DisplayMode)this.displayMode.get()) {
                         case Text:
                             double widest = Math.max(
-                                renderer.textWidth((String)this.sneakingText.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get()),
-                                renderer.textWidth((String)this.sprintingText.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get())
+                                renderer.textWidth((String)this.sneakingText.get(), this.textShadow.get(), this.textScale.get()),
+                                renderer.textWidth((String)this.sprintingText.get(), this.textShadow.get(), this.textScale.get())
                             );
-                            this.setSize(widest, renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+                            this.setSize(widest, renderer.textHeight(this.textShadow.get(), this.textScale.get()));
                             break;
                         case Icon:
                             this.initIcons();
-                            double iconSize = 16.0 * (Double)this.iconScale.get();
+                            double iconSize = 16.0 * this.iconScale.get();
                             this.setSize(iconSize, iconSize);
                     }
                 } else {
@@ -254,46 +254,46 @@ public class MovementStatusHud extends HudElement {
     }
 
     private void renderEditorPreview(HudRenderer renderer) {
-        if (!(Boolean)this.showSneaking.get() && !(Boolean)this.showSprinting.get() && this.displayMode.get() != MovementStatusHud.DisplayMode.ActionBar) {
+        if (!this.showSneaking.get() && !this.showSprinting.get() && this.displayMode.get() != MovementStatusHud.DisplayMode.ActionBar) {
             String label = Lang.tr("Movement Status");
-            renderer.text(label, this.x, this.y, (Color)this.sneakingColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            renderer.text(label, this.x, this.y, (Color)this.sneakingColor.get(), this.textShadow.get(), this.textScale.get());
             this.setSize(
-                renderer.textWidth(label, (Boolean)this.textShadow.get(), (Double)this.textScale.get()),
-                renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get())
+                renderer.textWidth(label, this.textShadow.get(), this.textScale.get()),
+                renderer.textHeight(this.textShadow.get(), this.textScale.get())
             );
         } else {
             switch ((MovementStatusHud.DisplayMode)this.displayMode.get()) {
                 case Text:
                     double currentYx = this.y;
                     double maxW = 0.0;
-                    double textHeight = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                    double textHeight = renderer.textHeight(this.textShadow.get(), this.textScale.get());
                     if (this.layout.get() == MovementStatusHud.Layout.Vertical) {
-                        if ((Boolean)this.showSneaking.get()) {
+                        if (this.showSneaking.get()) {
                             renderer.text(
                                 (String)this.sneakingText.get(),
                                 this.x,
                                 currentYx,
                                 (Color)this.sneakingColor.get(),
-                                (Boolean)this.textShadow.get(),
-                                (Double)this.textScale.get()
+                                this.textShadow.get(),
+                                this.textScale.get()
                             );
                             maxW = Math.max(
-                                maxW, renderer.textWidth((String)this.sneakingText.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get())
+                                maxW, renderer.textWidth((String)this.sneakingText.get(), this.textShadow.get(), this.textScale.get())
                             );
                             currentYx += textHeight + 2.0;
                         }
 
-                        if ((Boolean)this.showSprinting.get()) {
+                        if (this.showSprinting.get()) {
                             renderer.text(
                                 (String)this.sprintingText.get(),
                                 this.x,
                                 currentYx,
                                 (Color)this.sprintingColor.get(),
-                                (Boolean)this.textShadow.get(),
-                                (Double)this.textScale.get()
+                                this.textShadow.get(),
+                                this.textScale.get()
                             );
                             maxW = Math.max(
-                                maxW, renderer.textWidth((String)this.sprintingText.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get())
+                                maxW, renderer.textWidth((String)this.sprintingText.get(), this.textShadow.get(), this.textScale.get())
                             );
                             currentYx += textHeight + 2.0;
                         }
@@ -301,29 +301,29 @@ public class MovementStatusHud extends HudElement {
                         this.setSize(maxW, currentYx - this.y > 0.0 ? currentYx - this.y - 2.0 : 0.0);
                     } else {
                         double currentXx = this.x;
-                        if ((Boolean)this.showSneaking.get()) {
+                        if (this.showSneaking.get()) {
                             renderer.text(
                                 (String)this.sneakingText.get(),
                                 currentXx,
                                 this.y,
                                 (Color)this.sneakingColor.get(),
-                                (Boolean)this.textShadow.get(),
-                                (Double)this.textScale.get()
+                                this.textShadow.get(),
+                                this.textScale.get()
                             );
-                            currentXx += renderer.textWidth((String)this.sneakingText.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get())
+                            currentXx += renderer.textWidth((String)this.sneakingText.get(), this.textShadow.get(), this.textScale.get())
                                 + 8.0;
                         }
 
-                        if ((Boolean)this.showSprinting.get()) {
+                        if (this.showSprinting.get()) {
                             renderer.text(
                                 (String)this.sprintingText.get(),
                                 currentXx,
                                 this.y,
                                 (Color)this.sprintingColor.get(),
-                                (Boolean)this.textShadow.get(),
-                                (Double)this.textScale.get()
+                                this.textShadow.get(),
+                                this.textScale.get()
                             );
-                            currentXx += renderer.textWidth((String)this.sprintingText.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get())
+                            currentXx += renderer.textWidth((String)this.sprintingText.get(), this.textShadow.get(), this.textScale.get())
                                 + 8.0;
                         }
 
@@ -332,20 +332,20 @@ public class MovementStatusHud extends HudElement {
                     break;
                 case Icon:
                     this.initIcons();
-                    double iconSize = 16.0 * (Double)this.iconScale.get();
-                    float iScale = ((Double)this.iconScale.get()).floatValue();
+                    double iconSize = 16.0 * this.iconScale.get();
+                    float iScale = (this.iconScale.get()).floatValue();
                     ItemStack sneak = this.sneakIcon;
                     ItemStack sprint = this.sprintIcon;
                     if (this.layout.get() == MovementStatusHud.Layout.Vertical) {
                         double currentY = this.y;
-                        if ((Boolean)this.showSneaking.get()) {
+                        if (this.showSneaking.get()) {
                             int ix = this.x;
                             int iy = (int)currentY;
                             renderer.post(() -> renderer.item(sneak, ix, iy, iScale, true));
                             currentY += iconSize + 2.0;
                         }
 
-                        if ((Boolean)this.showSprinting.get()) {
+                        if (this.showSprinting.get()) {
                             int ix = this.x;
                             int iy = (int)currentY;
                             renderer.post(() -> renderer.item(sprint, ix, iy, iScale, true));
@@ -355,14 +355,14 @@ public class MovementStatusHud extends HudElement {
                         this.setSize(iconSize, currentY - this.y > 0.0 ? currentY - this.y - 2.0 : 0.0);
                     } else {
                         double currentX = this.x;
-                        if ((Boolean)this.showSneaking.get()) {
+                        if (this.showSneaking.get()) {
                             int ix = (int)currentX;
                             int iy = this.y;
                             renderer.post(() -> renderer.item(sneak, ix, iy, iScale, true));
                             currentX += iconSize + 4.0;
                         }
 
-                        if ((Boolean)this.showSprinting.get()) {
+                        if (this.showSprinting.get()) {
                             int ix = (int)currentX;
                             int iy = this.y;
                             renderer.post(() -> renderer.item(sprint, ix, iy, iScale, true));
@@ -374,17 +374,17 @@ public class MovementStatusHud extends HudElement {
                     break;
                 case ActionBar:
                     String label = Lang.tr("[ActionBar Mode]");
-                    renderer.text(label, this.x, this.y, (Color)this.sneakingColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                    renderer.text(label, this.x, this.y, (Color)this.sneakingColor.get(), this.textShadow.get(), this.textScale.get());
                     this.setSize(
-                        renderer.textWidth(label, (Boolean)this.textShadow.get(), (Double)this.textScale.get()),
-                        renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get())
+                        renderer.textWidth(label, this.textShadow.get(), this.textScale.get()),
+                        renderer.textHeight(this.textShadow.get(), this.textScale.get())
                     );
             }
         }
     }
 
     private void renderTextMode(HudRenderer renderer, boolean showSneak, boolean showSprint) {
-        double textHeight = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
+        double textHeight = renderer.textHeight(this.textShadow.get(), this.textScale.get());
         double maxW = 0.0;
         if (this.layout.get() == MovementStatusHud.Layout.Vertical) {
             double currentY = this.y;
@@ -394,10 +394,10 @@ public class MovementStatusHud extends HudElement {
                     this.x,
                     currentY,
                     (Color)this.sneakingColor.get(),
-                    (Boolean)this.textShadow.get(),
-                    (Double)this.textScale.get()
+                    this.textShadow.get(),
+                    this.textScale.get()
                 );
-                maxW = Math.max(maxW, renderer.textWidth((String)this.sneakingText.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+                maxW = Math.max(maxW, renderer.textWidth((String)this.sneakingText.get(), this.textShadow.get(), this.textScale.get()));
                 currentY += textHeight + 2.0;
             }
 
@@ -407,10 +407,10 @@ public class MovementStatusHud extends HudElement {
                     this.x,
                     currentY,
                     (Color)this.sprintingColor.get(),
-                    (Boolean)this.textShadow.get(),
-                    (Double)this.textScale.get()
+                    this.textShadow.get(),
+                    this.textScale.get()
                 );
-                maxW = Math.max(maxW, renderer.textWidth((String)this.sprintingText.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+                maxW = Math.max(maxW, renderer.textWidth((String)this.sprintingText.get(), this.textShadow.get(), this.textScale.get()));
                 currentY += textHeight + 2.0;
             }
 
@@ -423,10 +423,10 @@ public class MovementStatusHud extends HudElement {
                     currentX,
                     this.y,
                     (Color)this.sneakingColor.get(),
-                    (Boolean)this.textShadow.get(),
-                    (Double)this.textScale.get()
+                    this.textShadow.get(),
+                    this.textScale.get()
                 );
-                currentX += renderer.textWidth((String)this.sneakingText.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get()) + 8.0;
+                currentX += renderer.textWidth((String)this.sneakingText.get(), this.textShadow.get(), this.textScale.get()) + 8.0;
             }
 
             if (showSprint) {
@@ -435,10 +435,10 @@ public class MovementStatusHud extends HudElement {
                     currentX,
                     this.y,
                     (Color)this.sprintingColor.get(),
-                    (Boolean)this.textShadow.get(),
-                    (Double)this.textScale.get()
+                    this.textShadow.get(),
+                    this.textScale.get()
                 );
-                currentX += renderer.textWidth((String)this.sprintingText.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get()) + 8.0;
+                currentX += renderer.textWidth((String)this.sprintingText.get(), this.textShadow.get(), this.textScale.get()) + 8.0;
             }
 
             this.setSize(currentX - this.x > 0.0 ? currentX - this.x - 8.0 : 0.0, textHeight);
@@ -447,8 +447,8 @@ public class MovementStatusHud extends HudElement {
 
     private void renderIconMode(HudRenderer renderer, boolean showSneak, boolean showSprint) {
         this.initIcons();
-        double iconSize = 16.0 * (Double)this.iconScale.get();
-        float iScale = ((Double)this.iconScale.get()).floatValue();
+        double iconSize = 16.0 * this.iconScale.get();
+        float iScale = (this.iconScale.get()).floatValue();
         ItemStack sneak = this.sneakIcon;
         ItemStack sprint = this.sprintIcon;
         if (this.layout.get() == MovementStatusHud.Layout.Vertical) {
@@ -490,13 +490,13 @@ public class MovementStatusHud extends HudElement {
 
     private void handleActionBar(boolean isSneaking, boolean isSprinting) {
         if (MeteorClient.mc.player != null) {
-            boolean isActive = (Boolean)this.showSneaking.get() && isSneaking || (Boolean)this.showSprinting.get() && isSprinting;
+            boolean isActive = this.showSneaking.get() && isSneaking || this.showSprinting.get() && isSprinting;
             long currentTime = System.currentTimeMillis();
-            long fadeDelayMs = ((Integer)this.actionBarFadeDelay.get()).intValue() * 50L;
+            long fadeDelayMs = (this.actionBarFadeDelay.get()).intValue() * 50L;
             if (isActive) {
                 MutableComponent message = Component.literal((String)this.actionBarPrefix.get());
                 boolean addedSomething = false;
-                if ((Boolean)this.showSneaking.get() && isSneaking) {
+                if (this.showSneaking.get() && isSneaking) {
                     message.append(
                         Component.literal((String)this.sneakingText.get())
                             .withStyle(style -> style.withColor(((SettingColor)this.sneakingColor.get()).getPacked() & 16777215))
@@ -504,7 +504,7 @@ public class MovementStatusHud extends HudElement {
                     addedSomething = true;
                 }
 
-                if ((Boolean)this.showSprinting.get() && isSprinting) {
+                if (this.showSprinting.get() && isSprinting) {
                     if (addedSomething) {
                         message.append(Component.literal((String)this.actionBarSeparator.get()));
                     }

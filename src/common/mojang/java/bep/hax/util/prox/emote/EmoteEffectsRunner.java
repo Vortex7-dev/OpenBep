@@ -201,19 +201,18 @@ public final class EmoteEffectsRunner {
         ParticleOptions cached = PARTICLES.get(name);
         if (cached != null) {
             return cached;
-        } else if (BAD_PARTICLES.contains(name)) {
-            return null;
-        } else {
-            Identifier id = Identifier.tryParse(name);
-            if ((id == null ? null : (ParticleType)BuiltInRegistries.PARTICLE_TYPE.getOptional(id).orElse(null)) instanceof ParticleOptions options) {
-                PARTICLES.put(name, options);
-                return options;
-            } else {
-                BAD_PARTICLES.add(name);
-                LogUtil.warn("Emote particle is unknown or needs data: " + name, "ProxChat");
-                return null;
-            }
         }
+        if (BAD_PARTICLES.contains(name)) {
+            return null;
+        }
+        Identifier id = Identifier.tryParse(name);
+        if ((id == null ? null : (ParticleType)BuiltInRegistries.PARTICLE_TYPE.getOptional(id).orElse(null)) instanceof ParticleOptions options) {
+            PARTICLES.put(name, options);
+            return options;
+        }
+        BAD_PARTICLES.add(name);
+        LogUtil.warn("Emote particle is unknown or needs data: " + name, "ProxChat");
+        return null;
     }
 
     private static void wisp(Vec3 ember, boolean steam) {

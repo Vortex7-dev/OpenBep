@@ -49,42 +49,40 @@ public class IrcParser {
                 msg.command = raw.substring(idx).toUpperCase();
                 msg.params = new String[0];
                 return msg;
-            } else {
-                msg.command = raw.substring(idx, cmdEnd).toUpperCase();
-                idx = cmdEnd + 1;
+            }
+            msg.command = raw.substring(idx, cmdEnd).toUpperCase();
+            idx = cmdEnd + 1;
+
+            while (idx < raw.length() && raw.charAt(idx) == ' ') {
+                idx++;
+            }
+
+            List<String> paramList = new ArrayList<>();
+
+            while (idx < raw.length()) {
+                if (raw.charAt(idx) == ':') {
+                    msg.trailing = raw.substring(idx + 1);
+                    break;
+                }
+
+                int nextSpace = raw.indexOf(32, idx);
+                if (nextSpace == -1) {
+                    paramList.add(raw.substring(idx));
+                    break;
+                }
+
+                paramList.add(raw.substring(idx, nextSpace));
+                idx = nextSpace + 1;
 
                 while (idx < raw.length() && raw.charAt(idx) == ' ') {
                     idx++;
                 }
-
-                List<String> paramList = new ArrayList<>();
-
-                while (idx < raw.length()) {
-                    if (raw.charAt(idx) == ':') {
-                        msg.trailing = raw.substring(idx + 1);
-                        break;
-                    }
-
-                    int nextSpace = raw.indexOf(32, idx);
-                    if (nextSpace == -1) {
-                        paramList.add(raw.substring(idx));
-                        break;
-                    }
-
-                    paramList.add(raw.substring(idx, nextSpace));
-                    idx = nextSpace + 1;
-
-                    while (idx < raw.length() && raw.charAt(idx) == ' ') {
-                        idx++;
-                    }
-                }
-
-                msg.params = paramList.toArray(new String[0]);
-                return msg;
             }
-        } else {
-            return null;
+
+            msg.params = paramList.toArray(new String[0]);
+            return msg;
         }
+        return null;
     }
 
     private static Map<String, String> parseTags(String tagString) {
@@ -104,9 +102,8 @@ public class IrcParser {
             }
 
             return tags;
-        } else {
-            return tags;
         }
+        return tags;
     }
 
     private static String unescapeTagValue(String value) {
@@ -142,9 +139,8 @@ public class IrcParser {
             }
 
             return sb.toString();
-        } else {
-            return value;
         }
+        return value;
     }
 
     public static class ParsedMessage {
@@ -160,32 +156,28 @@ public class IrcParser {
         public long getServerTimestamp() {
             if (this.tags == null) {
                 return -1L;
-            } else {
-                String timeTag = this.tags.get("time");
-                if (timeTag == null) {
-                    return -1L;
-                } else {
-                    try {
-                        Instant instant = Instant.parse(timeTag);
-                        return instant.toEpochMilli();
-                    } catch (DateTimeParseException ignored) {
-                        return -1L;
-                    }
-                }
+            }
+            String timeTag = this.tags.get("time");
+            if (timeTag == null) {
+                return -1L;
+            }
+            try {
+                Instant instant = Instant.parse(timeTag);
+                return instant.toEpochMilli();
+            } catch (DateTimeParseException ignored) {
+                return -1L;
             }
         }
 
         public String getNick() {
             if (this.prefix == null) {
                 return null;
-            } else {
-                int bangIndex = this.prefix.indexOf(33);
-                if (bangIndex > 0) {
-                    return this.prefix.substring(0, bangIndex);
-                } else {
-                    return this.prefix.contains(".") ? null : this.prefix;
-                }
             }
+            int bangIndex = this.prefix.indexOf(33);
+            if (bangIndex > 0) {
+                return this.prefix.substring(0, bangIndex);
+            }
+            return this.prefix.contains(".") ? null : this.prefix;
         }
     }
 }

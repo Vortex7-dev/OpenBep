@@ -81,21 +81,18 @@ public final class ChatInteraction {
             if (MeteorClient.mc.options.chatVisibility().get() != ChatVisiblity.HIDDEN && this.sentVisibility != ChatVisiblity.HIDDEN) {
                 // No sendability check survives on this version: visibility is the only gate.
                 return null;
-            } else {
-                return "Chat is hidden. Enable chat in Minecraft before sending.";
             }
-        } else {
-            return "Join a world with a living player before sending chat.";
+            return "Chat is hidden. Enable chat in Minecraft before sending.";
         }
+        return "Join a world with a living player before sending chat.";
     }
 
     public boolean request(Object owner) {
         if (MeteorClient.mc.player != null && MeteorClient.mc.level != null && this.timing.rateReady(System.nanoTime())) {
             this.timing.request(owner);
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public boolean ready(Object owner) {
@@ -118,12 +115,12 @@ public final class ChatInteraction {
         String restriction = this.restriction(normalized.startsWith("/"));
         if (restriction != null) {
             throw new IllegalStateException(restriction);
-        } else if (!this.ready(owner)) {
-            throw new IllegalStateException("Chat is rate-limited; waiting to send.");
-        } else {
-            this.timing.sent(System.nanoTime());
-            this.dispatch(normalized);
         }
+        if (!this.ready(owner)) {
+            throw new IllegalStateException("Chat is rate-limited; waiting to send.");
+        }
+        this.timing.sent(System.nanoTime());
+        this.dispatch(normalized);
     }
 
     public boolean sendNow(String message) {
@@ -131,16 +128,14 @@ public final class ChatInteraction {
         String restriction = this.restriction(normalized.startsWith("/"));
         if (restriction != null) {
             throw new IllegalStateException(restriction);
-        } else {
-            long now = System.nanoTime();
-            if (!this.timing.rateReady(now)) {
-                return false;
-            } else {
-                this.timing.sent(now);
-                this.dispatch(normalized);
-                return true;
-            }
         }
+        long now = System.nanoTime();
+        if (!this.timing.rateReady(now)) {
+            return false;
+        }
+        this.timing.sent(now);
+        this.dispatch(normalized);
+        return true;
     }
 
     private void dispatch(String normalized) {

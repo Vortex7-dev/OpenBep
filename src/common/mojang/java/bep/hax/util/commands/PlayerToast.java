@@ -78,9 +78,8 @@ public class PlayerToast implements Toast {
         if (MeteorClient.mc.getConnection() != null && name != null) {
             PlayerInfo entry = MeteorClient.mc.getConnection().getPlayerInfo(name);
             return entry != null ? entry.getProfile().id() : null;
-        } else {
-            return null;
         }
+        return null;
     }
 
     private int iconWidth() {
@@ -90,19 +89,18 @@ public class PlayerToast implements Toast {
     public int width() {
         if (MeteorClient.mc.font == null) {
             return 160;
-        } else {
-            int titleWidth = MeteorClient.mc.font.width(this.title);
-            int maxTextWidth = 0;
-            if (this.textLines != null) {
-                for (FormattedCharSequence line : this.textLines) {
-                    int lineWidth = MeteorClient.mc.font.width(line);
-                    maxTextWidth = Math.max(maxTextWidth, lineWidth);
-                }
-            }
-
-            int requiredWidth = this.iconWidth() + Math.max(titleWidth, maxTextWidth) + 12;
-            return Math.min(320, Math.max(160, requiredWidth));
         }
+        int titleWidth = MeteorClient.mc.font.width(this.title);
+        int maxTextWidth = 0;
+        if (this.textLines != null) {
+            for (FormattedCharSequence line : this.textLines) {
+                int lineWidth = MeteorClient.mc.font.width(line);
+                maxTextWidth = Math.max(maxTextWidth, lineWidth);
+            }
+        }
+
+        int requiredWidth = this.iconWidth() + Math.max(titleWidth, maxTextWidth) + 12;
+        return Math.min(320, Math.max(160, requiredWidth));
     }
 
     public int height() {

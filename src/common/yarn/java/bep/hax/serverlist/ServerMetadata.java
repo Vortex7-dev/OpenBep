@@ -83,12 +83,12 @@ public class ServerMetadata implements ISerializable<ServerMetadata> {
     public boolean equals(Object o) {
         if (this == o) {
             return true;
-        } else if (o != null && this.getClass() == o.getClass()) {
+        }
+        if (o != null && this.getClass() == o.getClass()) {
             ServerMetadata that = (ServerMetadata)o;
             return Objects.equals(this.serverAddress, that.serverAddress);
-        } else {
-            return false;
         }
+        return false;
     }
 
     @Override

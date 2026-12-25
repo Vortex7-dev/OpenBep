@@ -262,7 +262,7 @@ public class FlowESP extends Module {
                         .defaultValue(3600))
                     .min(5)
                     .sliderRange(30, 3600)
-                    .visible(() -> (Boolean)this.gradientMode.get() && this.gradientSource.get() != FlowESP.GradientSource.FlowLength))
+                    .visible(() -> this.gradientMode.get() && this.gradientSource.get() != FlowESP.GradientSource.FlowLength))
                 .build()
         );
     private final Setting<Double> alphaFade = this.sgGeneral
@@ -347,7 +347,7 @@ public class FlowESP extends Module {
     }
 
     public void onActivate() {
-        int max = (Integer)this.maxCachedChunks.get();
+        int max = this.maxCachedChunks.get();
         this.processing = ConcurrentHashMap.newKeySet();
         this.scannedOverworldChunks = ConcurrentHashMap.newKeySet();
         this.scannedNetherChunks = ConcurrentHashMap.newKeySet();
@@ -363,12 +363,12 @@ public class FlowESP extends Module {
             t.setDaemon(true);
             return t;
         });
-        if ((Boolean)this.persistCache.get()) {
+        if (this.persistCache.get()) {
             this.loadCache();
         }
 
-        int interval = (Integer)this.saveInterval.get();
-        if (interval > 0 && (Boolean)this.persistCache.get()) {
+        int interval = this.saveInterval.get();
+        if (interval > 0 && this.persistCache.get()) {
             this.autoSave = Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "FlowESP-AutoSave");
                 return t;
@@ -399,7 +399,7 @@ public class FlowESP extends Module {
             }
         }
 
-        if ((Boolean)this.persistCache.get() && this.dirty) {
+        if (this.persistCache.get() && this.dirty) {
             this.saveNow();
         }
 
@@ -588,22 +588,22 @@ public class FlowESP extends Module {
         int minY;
         int maxY;
         if (nether) {
-            if (!(Boolean)this.netherEnabled.get()) {
+            if (!this.netherEnabled.get()) {
                 return null;
             }
 
-            minY = (Integer)this.netherMinY.get();
+            minY = this.netherMinY.get();
             maxY = 128;
         } else {
-            if (!(Boolean)this.overworldEnabled.get()) {
+            if (!this.overworldEnabled.get()) {
                 return null;
             }
 
-            minY = (Integer)this.overworldMinY.get();
-            maxY = (Integer)this.overworldMaxY.get();
+            minY = this.overworldMinY.get();
+            maxY = this.overworldMaxY.get();
         }
 
-        int roofLevel = (Integer)this.roofY.get();
+        int roofLevel = this.roofY.get();
         List<FlowESP.FlowColumn> columns = new ArrayList<>();
         int srcTotal = 0;
         int flowTotal = 0;
@@ -639,7 +639,7 @@ public class FlowESP extends Module {
                         colFlow = 0;
                         colHasSource = false;
                         colRoof = false;
-                    } else if ((!nether || !isWater) && (nether || !isLava || (Boolean)this.detectLavaOverworld.get())) {
+                    } else if ((!nether || !isWater) && (nether || !isLava || this.detectLavaOverworld.get())) {
                         if (isWater) {
                             FluidState fs = state.getFluidState();
                             if (fs.isSource() && this.countAdjSources(chunk, pos) >= 3) {
@@ -701,17 +701,17 @@ public class FlowESP extends Module {
     private boolean shouldCache(FlowESP.ChunkData d) {
         if (d.columns.length == 0) {
             return false;
-        } else if (d.total() >= (Integer)this.minSize.get() && d.total() <= (Integer)this.maxSize.get()) {
+        }
+        if (d.total() >= this.minSize.get() && d.total() <= this.maxSize.get()) {
             for (FlowESP.FlowColumn c : d.columns) {
                 if (c.isRoof()) {
                     return true;
                 }
             }
 
-            return d.flowRatio() >= (Double)this.minFlowRatio.get();
-        } else {
-            return false;
+            return d.flowRatio() >= this.minFlowRatio.get();
         }
+        return false;
     }
 
     @EventHandler
@@ -733,7 +733,7 @@ public class FlowESP extends Module {
         if (this.mc.player != null) {
             int px = this.mc.player.chunkPosition().x();
             int pz = this.mc.player.chunkPosition().z();
-            int dist = (Integer)this.evictDistance.get();
+            int dist = this.evictDistance.get();
             int distSq = dist * dist;
             FlowESP.LRUCache<Long, FlowESP.ChunkData> cache = this.getCache();
             Set<Long> scannedSet = this.getScannedSet();
@@ -772,12 +772,12 @@ public class FlowESP extends Module {
 
             FlowESP.LRUCache<Long, FlowESP.ChunkData> cache = this.getCache();
             Vec3 pp = this.mc.player.position();
-            int rdist = (Integer)this.renderDistance.get();
+            int rdist = this.renderDistance.get();
             int rdistSq = rdist * rdist;
-            this.frameGradient = (Boolean)this.gradientMode.get();
-            this.frameMaxFlowLen = ((Integer)this.maxFlowLength.get()).floatValue();
-            this.frameAlphaFade = ((Double)this.alphaFade.get()).floatValue();
-            this.frameDistFade = ((Double)this.distanceFade.get()).floatValue();
+            this.frameGradient = this.gradientMode.get();
+            this.frameMaxFlowLen = (this.maxFlowLength.get()).floatValue();
+            this.frameAlphaFade = (this.alphaFade.get()).floatValue();
+            this.frameDistFade = (this.distanceFade.get()).floatValue();
             this.frameGradientSource = (FlowESP.GradientSource)this.gradientSource.get();
             if (this.frameGradient) {
                 SettingColor lf = (SettingColor)this.lavaFreshColor.get();
@@ -795,8 +795,8 @@ public class FlowESP extends Module {
                 this.snapshot.addAll(cache.values());
             }
 
-            boolean fade = (Boolean)this.fadeLoad.get();
-            double dur = (Double)this.fadeDuration.get();
+            boolean fade = this.fadeLoad.get();
+            double dur = this.fadeDuration.get();
             long nowNanos = System.nanoTime();
             float dt = this.lastRenderNanos == 0L ? 0.0F : (float)(nowNanos - this.lastRenderNanos) / 1.0E9F;
             this.lastRenderNanos = nowNanos;
@@ -847,7 +847,7 @@ public class FlowESP extends Module {
         int baseX = data.chunkX * 16;
         int baseZ = data.chunkZ * 16;
         long age = data.firstSeen > 0L ? Math.max(0L, nowMs - data.firstSeen) : 0L;
-        float chunkAgeFactor = Math.min(1.0F, (float)age / (((Integer)this.maxAgeSeconds.get()).intValue() * 1000.0F));
+        float chunkAgeFactor = Math.min(1.0F, (float)age / ((this.maxAgeSeconds.get()).intValue() * 1000.0F));
 
         for (FlowESP.FlowColumn col : data.columns) {
             int wx = baseX + col.x;
@@ -923,16 +923,16 @@ public class FlowESP extends Module {
         if (col.isLava()) {
             if (col.isRoof()) {
                 return this.lavaRoof;
-            } else if (ratio > 2.0) {
-                return this.lavaAged;
-            } else {
-                return col.hasSource() ? this.lavaSource : this.lavaFlow;
             }
-        } else if (ratio > 2.0) {
-            return this.waterAged;
-        } else {
-            return col.hasSource() ? this.waterSource : this.waterFlow;
+            if (ratio > 2.0) {
+                return this.lavaAged;
+            }
+            return col.hasSource() ? this.lavaSource : this.lavaFlow;
         }
+        if (ratio > 2.0) {
+            return this.waterAged;
+        }
+        return col.hasSource() ? this.waterSource : this.waterFlow;
     }
 
     private static class ChunkData implements Serializable {
@@ -1020,10 +1020,9 @@ public class FlowESP extends Module {
         protected boolean removeEldestEntry(Entry<K, V> e) {
             if (this.size() <= this.max) {
                 return false;
-            } else {
-                this.scanned.remove(e.getKey());
-                return true;
             }
+            this.scanned.remove(e.getKey());
+            return true;
         }
     }
 

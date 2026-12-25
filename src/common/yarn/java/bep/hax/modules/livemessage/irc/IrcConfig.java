@@ -138,10 +138,9 @@ public class IrcConfig {
     public static String getNickname() {
         if (useCustomServer && nickname != null && !nickname.isEmpty()) {
             return nickname;
-        } else {
-            MinecraftClient mc = MinecraftClient.getInstance();
-            return mc.player != null ? mc.player.getName().getString() : "BepUser" + (int)(Math.random() * 9999.0);
         }
+        MinecraftClient mc = MinecraftClient.getInstance();
+        return mc.player != null ? mc.player.getName().getString() : "BepUser" + (int)(Math.random() * 9999.0);
     }
 
     public static String getOfficialEmail() {

@@ -83,8 +83,8 @@ public class ChatWindow extends LiveWindow {
         } else {
             this.valid = true;
             this.minw = 280;
-            this.w = (Integer)LiveMessage.INSTANCE.defaultChatWidth.get();
-            this.h = (Integer)LiveMessage.INSTANCE.defaultChatHeight.get();
+            this.w = LiveMessage.INSTANCE.defaultChatWidth.get();
+            this.h = LiveMessage.INSTANCE.defaultChatHeight.get();
             this.x = Math.min(this.x, Math.max(0, LivemessageGui.screenWidth - this.w));
             this.y = Math.min(this.y, Math.max(0, LivemessageGui.screenHeight - this.h));
             this.liveProfile = liveProfile;
@@ -144,10 +144,9 @@ public class ChatWindow extends LiveWindow {
         if (restriction != null) {
             ChatUtils.error(restriction);
             return false;
-        } else {
-            this.mc.player.connection.sendCommand(command);
-            return true;
         }
+        this.mc.player.connection.sendCommand(command);
+        return true;
     }
 
     private void ignorePlayer() {

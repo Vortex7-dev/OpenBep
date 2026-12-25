@@ -127,32 +127,31 @@ public class WCardsFrame extends WContainer implements BepWidget {
     public boolean render(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
         if (!this.visible) {
             return true;
-        } else {
-            BepGuiTheme theme = this.theme();
-            Motion m = theme.motion;
-            theme.backdrop(renderer);
-            if (this.intro.kind < 0) {
-                Session session = theme.session;
-                this.intro.arm(m, theme.style.motion, session.pageTime, session.pageFrame, session.pageFull, true, 0.0, 0);
-            }
-
-            double margin = theme.scale(8.0);
-            boolean layer = BepLayer.begin(
-                renderer,
-                theme,
-                this.x - margin,
-                this.y - margin,
-                this.width + 2.0 * margin,
-                this.height + 2.0 * margin,
-                this.intro.alpha(m, theme.style.motion)
-            );
-            boolean hidden = super.render(renderer, mouseX, mouseY, delta);
-            if (layer) {
-                BepLayer.end(renderer, theme);
-            }
-
-            return hidden;
         }
+        BepGuiTheme theme = this.theme();
+        Motion m = theme.motion;
+        theme.backdrop(renderer);
+        if (this.intro.kind < 0) {
+            Session session = theme.session;
+            this.intro.arm(m, theme.style.motion, session.pageTime, session.pageFrame, session.pageFull, true, 0.0, 0);
+        }
+
+        double margin = theme.scale(8.0);
+        boolean layer = BepLayer.begin(
+            renderer,
+            theme,
+            this.x - margin,
+            this.y - margin,
+            this.width + 2.0 * margin,
+            this.height + 2.0 * margin,
+            this.intro.alpha(m, theme.style.motion)
+        );
+        boolean hidden = super.render(renderer, mouseX, mouseY, delta);
+        if (layer) {
+            BepLayer.end(renderer, theme);
+        }
+
+        return hidden;
     }
 
     private static final class WGridView extends WBepView {

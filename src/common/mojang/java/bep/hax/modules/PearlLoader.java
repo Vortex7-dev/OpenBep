@@ -73,14 +73,14 @@ public class PearlLoader extends Module {
         .add(
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("Walk Point 1")).description("First position for anti-AFK walking loop"))
                         .defaultValue(new BlockPos(0, 64, 0)))
-                    .visible(() -> !(Boolean)BepConfig.streamerMode.get()))
+                    .visible(() -> !BepConfig.streamerMode.get()))
                 .build()
         );
     private final Setting<BlockPos> walkPoint2 = this.sgCoordinates
         .add(
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("Walk Point 2")).description("Second position for anti-AFK walking loop"))
                         .defaultValue(new BlockPos(10, 64, 0)))
-                    .visible(() -> !(Boolean)BepConfig.streamerMode.get()))
+                    .visible(() -> !BepConfig.streamerMode.get()))
                 .build()
         );
     private final Setting<Boolean> useWhitelist = this.sgWhitelist
@@ -270,7 +270,7 @@ public class PearlLoader extends Module {
             String keyword = location.triggerKeyword.toLowerCase();
             if (!keyword.isEmpty() && messageLower.contains(keyword)) {
                 String sender = ChatSenderParser.sender(fullMessage);
-                if (!(Boolean)this.useWhitelist.get() || sender != null && this.isPlayerWhitelisted(sender)) {
+                if (!this.useWhitelist.get() || sender != null && this.isPlayerWhitelisted(sender)) {
                     if (location.owner.isEmpty() || location.owner.equalsIgnoreCase(sender)) {
                         if (this.pearlLoadTriggered) {
                             if (location == this.currentLoadLocation) {
@@ -327,7 +327,7 @@ public class PearlLoader extends Module {
 
             if (this.pearlLoadTriggered) {
                 this.sequenceTicks++;
-                if (this.sequenceTicks > (Integer)this.sequenceTimeout.get() * 20) {
+                if (this.sequenceTicks > this.sequenceTimeout.get() * 20) {
                     this.warning("Pearl load stalled in %s, returning to anti-AFK loop", this.currentState);
                     this.finishLoad();
                     return;
@@ -437,28 +437,25 @@ public class PearlLoader extends Module {
     private boolean redirectIfCoverClosed(PearlLoader.State returnState) {
         if (!this.currentLoadLocation.useCover) {
             return false;
-        } else {
-            BlockState cover = this.mc.level.getBlockState(this.coverPos());
-            if (cover.getBlock() instanceof TrapDoorBlock && !(Boolean)cover.getValue(TrapDoorBlock.OPEN)) {
-                if (++this.revertRedirects > 2) {
-                    this.error("Cover trapdoor keeps closing mid-sequence, aborting");
-                    this.finishLoad();
-                    return true;
-                } else {
-                    this.warning("Cover trapdoor closed mid-sequence, reopening (%s/%s)", this.revertRedirects, 2);
-                    this.coverOpenReturn = returnState;
-                    this.currentState = PearlLoader.State.COVER_OPEN;
-                    return true;
-                }
-            } else {
-                return false;
-            }
         }
+        BlockState cover = this.mc.level.getBlockState(this.coverPos());
+        if (cover.getBlock() instanceof TrapDoorBlock && !cover.getValue(TrapDoorBlock.OPEN)) {
+            if (++this.revertRedirects > 2) {
+                this.error("Cover trapdoor keeps closing mid-sequence, aborting");
+                this.finishLoad();
+                return true;
+            }
+            this.warning("Cover trapdoor closed mid-sequence, reopening (%s/%s)", this.revertRedirects, 2);
+            this.coverOpenReturn = returnState;
+            this.currentState = PearlLoader.State.COVER_OPEN;
+            return true;
+        }
+        return false;
     }
 
     private void handleCoverClose() {
         BlockState load = this.mc.level.getBlockState(this.loadPos());
-        if (load.getBlock() instanceof TrapDoorBlock && !(Boolean)load.getValue(TrapDoorBlock.OPEN)) {
+        if (load.getBlock() instanceof TrapDoorBlock && !load.getValue(TrapDoorBlock.OPEN)) {
             if (++this.revertRedirects > 2) {
                 this.error("Load trapdoor keeps reverting to closed, aborting");
                 this.finishLoad();
@@ -582,7 +579,7 @@ public class PearlLoader extends Module {
 
         BlockPos target = this.approachTarget;
         double distance = this.getDistanceToTarget(target);
-        if (distance > (Double)this.reachThreshold.get()) {
+        if (distance > this.reachThreshold.get()) {
             if (this.isPathingDone()) {
                 this.startPathing(target);
             }
@@ -590,7 +587,7 @@ public class PearlLoader extends Module {
             this.stateTicks = 0;
         } else {
             this.stopPathing();
-            if (++this.stateTicks >= (Integer)this.arrivalWaitTicks.get()) {
+            if (++this.stateTicks >= this.arrivalWaitTicks.get()) {
                 PearlLoader.State next = this.resumeState != null
                     ? this.resumeState
                     : (this.currentLoadLocation.useCover ? PearlLoader.State.COVER_OPEN : PearlLoader.State.LOAD_TRIGGER);
@@ -606,7 +603,7 @@ public class PearlLoader extends Module {
     private void handleLoadWait() {
         if (this.stateTicks < 15 && this.mc.level != null) {
             BlockState state = this.mc.level.getBlockState(this.loadPos());
-            if (state.getBlock() instanceof TrapDoorBlock && (Boolean)state.getValue(TrapDoorBlock.OPEN)) {
+            if (state.getBlock() instanceof TrapDoorBlock && state.getValue(TrapDoorBlock.OPEN)) {
                 if (++this.closeRetries > 2) {
                     this.error("Load trapdoor keeps reverting to open, aborting");
                     this.finishLoad();
@@ -635,7 +632,7 @@ public class PearlLoader extends Module {
         }
 
         double distance = this.getDistanceToTarget(target);
-        if (distance > (Double)this.reachThreshold.get()) {
+        if (distance > this.reachThreshold.get()) {
             if (this.isPathingDone()) {
                 this.startPathing(target);
             }
@@ -643,7 +640,7 @@ public class PearlLoader extends Module {
             this.stateTicks = 0;
         } else {
             this.stopPathing();
-            if (++this.stateTicks >= (Integer)this.arrivalWaitTicks.get()) {
+            if (++this.stateTicks >= this.arrivalWaitTicks.get()) {
                 this.currentState = PearlLoader.State.WALK_TO_STAND;
                 if (BepSettings.debug()) {
                     this.info("Arrived at load position, standing");
@@ -663,7 +660,7 @@ public class PearlLoader extends Module {
     }
 
     private void handleDropPearl() {
-        if (!(Boolean)this.dropPearlOnLoad.get()) {
+        if (!this.dropPearlOnLoad.get()) {
             this.finishLoad();
         } else {
             if (this.dropPlayer == null) {
@@ -708,23 +705,23 @@ public class PearlLoader extends Module {
             if (slot < 0 || !menu.getSlot(slot).getItem().is(Items.ENDER_PEARL)) {
                 this.warning("No ender pearls in inventory to drop");
                 return PearlLoader.DropResult.SKIP;
-            } else if (DeepSwapManager.getInstance().reserveInventoryClick(false) && InventoryManager.getInstance().click(menu, slot, 0, ContainerInput.THROW)
+            }
+            if (DeepSwapManager.getInstance().reserveInventoryClick(false) && InventoryManager.getInstance().click(menu, slot, 0, ContainerInput.THROW)
                 )
              {
                 this.info("Dropped a pearl to player");
                 return PearlLoader.DropResult.SENT;
-            } else {
-                return PearlLoader.DropResult.RETRY;
             }
-        } else {
             return PearlLoader.DropResult.RETRY;
         }
+        return PearlLoader.DropResult.RETRY;
     }
 
     private Player resolveDropTarget() {
         if (this.mc.level == null) {
             return null;
-        } else if (this.currentTriggerSender != null && !this.currentTriggerSender.isEmpty()) {
+        }
+        if (this.currentTriggerSender != null && !this.currentTriggerSender.isEmpty()) {
             for (Player p : this.mc.level.players()) {
                 if (p != this.mc.player && p.getName().getString().equalsIgnoreCase(this.currentTriggerSender)) {
                     return p;
@@ -732,22 +729,21 @@ public class PearlLoader extends Module {
             }
 
             return null;
-        } else {
-            Player nearest = null;
-            double bestSq = 256.0;
+        }
+        Player nearest = null;
+        double bestSq = 256.0;
 
-            for (Player px : this.mc.level.players()) {
-                if (px != this.mc.player) {
-                    double d = px.position().distanceToSqr(this.mc.player.position());
-                    if (d < bestSq) {
-                        bestSq = d;
-                        nearest = px;
-                    }
+        for (Player px : this.mc.level.players()) {
+            if (px != this.mc.player) {
+                double d = px.position().distanceToSqr(this.mc.player.position());
+                if (d < bestSq) {
+                    bestSq = d;
+                    nearest = px;
                 }
             }
-
-            return nearest;
         }
+
+        return nearest;
     }
 
     private PearlLoader.StepResult stepTrapdoor(BlockPos pos, boolean wantOpen) {
@@ -756,80 +752,80 @@ public class PearlLoader extends Module {
             if (!(state.getBlock() instanceof TrapDoorBlock)) {
                 this.error("No trapdoor found at %s", pos.toShortString());
                 return PearlLoader.StepResult.FAIL;
-            } else if (state.is(Blocks.IRON_TRAPDOOR)) {
+            }
+            if (state.is(Blocks.IRON_TRAPDOOR)) {
                 this.error("Iron trapdoor at %s can't be opened by hand", pos.toShortString());
                 return PearlLoader.StepResult.FAIL;
-            } else {
-                boolean correct = (Boolean)state.getValue(TrapDoorBlock.OPEN) == wantOpen;
-                if (this.ipPhase == PearlLoader.IPhase.VERIFY) {
-                    if (correct) {
-                        if (BepSettings.debug()) {
-                            this.info("Trapdoor at " + pos.toShortString() + " is now " + (wantOpen ? "OPEN" : "CLOSED"));
-                        }
-
-                        return PearlLoader.StepResult.DONE;
-                    } else if (++this.ipTicks < 4) {
-                        return PearlLoader.StepResult.BUSY;
-                    } else if (++this.ipRetries > 3) {
-                        this.error("Failed to toggle trapdoor at %s", pos.toShortString());
-                        return PearlLoader.StepResult.FAIL;
-                    } else {
-                        this.ipPhase = PearlLoader.IPhase.INTERACT;
-                        this.ipTicks = 0;
-                        return PearlLoader.StepResult.BUSY;
-                    }
-                } else if (correct) {
+            }
+            boolean correct = state.getValue(TrapDoorBlock.OPEN) == wantOpen;
+            if (this.ipPhase == PearlLoader.IPhase.VERIFY) {
+                if (correct) {
                     if (BepSettings.debug()) {
-                        this.info("Trapdoor at " + pos.toShortString() + " already " + (wantOpen ? "OPEN" : "CLOSED"));
+                        this.info("Trapdoor at " + pos.toShortString() + " is now " + (wantOpen ? "OPEN" : "CLOSED"));
                     }
 
                     return PearlLoader.StepResult.DONE;
-                } else {
-                    Vec3 eye = this.mc.player.getEyePosition();
-                    BlockHitResult hit = this.trapdoorHit(pos, state, eye);
-                    if (hit == null) {
-                        if (BepSettings.debug()) {
-                            this.warning("No line of sight to trapdoor at " + pos.toShortString());
-                        }
-
-                        return PearlLoader.StepResult.TOO_FAR;
-                    } else if (eye.distanceTo(hit.getLocation()) > 4.25) {
-                        return PearlLoader.StepResult.TOO_FAR;
-                    } else {
-                        Vec3 aim = hit.getLocation();
-                        switch (this.ipPhase) {
-                            case ROTATE:
-                                float[] rotx = RotationUtils.getRotationsTo(eye, aim);
-                                RotationUtils.getInstance().setRotationSilent(rotx[0], rotx[1], BepSettings.aimTurnSpeed());
-                                this.ipTicks++;
-                                if (RotationUtils.getInstance().isAligned() || this.ipTicks > 30) {
-                                    this.ipPhase = PearlLoader.IPhase.SETTLE;
-                                    this.ipTicks = 0;
-                                }
-                                break;
-                            case SETTLE:
-                                float[] rot = RotationUtils.getRotationsTo(eye, aim);
-                                RotationUtils.getInstance().setRotationSilent(rot[0], rot[1], BepSettings.aimTurnSpeed());
-                                if (++this.ipTicks >= 2) {
-                                    this.ipPhase = PearlLoader.IPhase.INTERACT;
-                                    this.ipTicks = 0;
-                                }
-                                break;
-                            case INTERACT:
-                                this.mc.options.keyShift.setDown(false);
-                                this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit);
-                                BepCompat.swing(this.mc.player, InteractionHand.MAIN_HAND);
-                                this.ipPhase = PearlLoader.IPhase.VERIFY;
-                                this.ipTicks = 0;
-                        }
-
-                        return PearlLoader.StepResult.BUSY;
-                    }
                 }
+                if (++this.ipTicks < 4) {
+                    return PearlLoader.StepResult.BUSY;
+                }
+                if (++this.ipRetries > 3) {
+                    this.error("Failed to toggle trapdoor at %s", pos.toShortString());
+                    return PearlLoader.StepResult.FAIL;
+                }
+                this.ipPhase = PearlLoader.IPhase.INTERACT;
+                this.ipTicks = 0;
+                return PearlLoader.StepResult.BUSY;
             }
-        } else {
+            if (correct) {
+                if (BepSettings.debug()) {
+                    this.info("Trapdoor at " + pos.toShortString() + " already " + (wantOpen ? "OPEN" : "CLOSED"));
+                }
+
+                return PearlLoader.StepResult.DONE;
+            }
+            Vec3 eye = this.mc.player.getEyePosition();
+            BlockHitResult hit = this.trapdoorHit(pos, state, eye);
+            if (hit == null) {
+                if (BepSettings.debug()) {
+                    this.warning("No line of sight to trapdoor at " + pos.toShortString());
+                }
+
+                return PearlLoader.StepResult.TOO_FAR;
+            }
+            if (eye.distanceTo(hit.getLocation()) > 4.25) {
+                return PearlLoader.StepResult.TOO_FAR;
+            }
+            Vec3 aim = hit.getLocation();
+            switch (this.ipPhase) {
+                case ROTATE:
+                    float[] rotx = RotationUtils.getRotationsTo(eye, aim);
+                    RotationUtils.getInstance().setRotationSilent(rotx[0], rotx[1], BepSettings.aimTurnSpeed());
+                    this.ipTicks++;
+                    if (RotationUtils.getInstance().isAligned() || this.ipTicks > 30) {
+                        this.ipPhase = PearlLoader.IPhase.SETTLE;
+                        this.ipTicks = 0;
+                    }
+                    break;
+                case SETTLE:
+                    float[] rot = RotationUtils.getRotationsTo(eye, aim);
+                    RotationUtils.getInstance().setRotationSilent(rot[0], rot[1], BepSettings.aimTurnSpeed());
+                    if (++this.ipTicks >= 2) {
+                        this.ipPhase = PearlLoader.IPhase.INTERACT;
+                        this.ipTicks = 0;
+                    }
+                    break;
+                case INTERACT:
+                    this.mc.options.keyShift.setDown(false);
+                    this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit);
+                    BepCompat.swing(this.mc.player, InteractionHand.MAIN_HAND);
+                    this.ipPhase = PearlLoader.IPhase.VERIFY;
+                    this.ipTicks = 0;
+            }
+
             return PearlLoader.StepResult.BUSY;
         }
+        return PearlLoader.StepResult.BUSY;
     }
 
     private void runStep(BlockPos pos, boolean wantOpen, PearlLoader.State next) {
@@ -929,10 +925,10 @@ public class PearlLoader extends Module {
             BlockPos trapPos = this.loadPos();
             BlockPos cPos = this.coverPos();
             boolean cover = this.currentLoadLocation.useCover;
-            int heightOffset = cover ? (Integer)this.coverStandHeight.get() : 0;
+            int heightOffset = cover ? this.coverStandHeight.get() : 0;
             BlockState loadState = this.mc.level.getBlockState(trapPos);
             BlockState coverState = this.mc.level.getBlockState(cPos);
-            boolean coverClosed = cover && coverState.getBlock() instanceof TrapDoorBlock && !(Boolean)coverState.getValue(TrapDoorBlock.OPEN);
+            boolean coverClosed = cover && coverState.getBlock() instanceof TrapDoorBlock && !coverState.getValue(TrapDoorBlock.OPEN);
             BlockPos bestLos = null;
             BlockPos bestReach = null;
             double bestLosDist = Double.MAX_VALUE;
@@ -968,16 +964,14 @@ public class PearlLoader extends Module {
 
             if (bestLos != null) {
                 return bestLos;
-            } else {
-                if (bestReach != null && BepSettings.debug()) {
-                    this.warning("No stand spot with clear line of sight, using closest in-reach spot");
-                }
-
-                return bestReach;
             }
-        } else {
-            return null;
+            if (bestReach != null && BepSettings.debug()) {
+                this.warning("No stand spot with clear line of sight, using closest in-reach spot");
+            }
+
+            return bestReach;
         }
+        return null;
     }
 
     private boolean isStandable(BlockPos pos) {
@@ -1055,15 +1049,14 @@ public class PearlLoader extends Module {
     private boolean isPlayerWhitelisted(String playerName) {
         if (playerName == null) {
             return false;
-        } else {
-            for (String whitelisted : (List<String>)(Object)this.whitelistedPlayers.get()) {
-                if (whitelisted.equalsIgnoreCase(playerName)) {
-                    return true;
-                }
-            }
-
-            return false;
         }
+        for (String whitelisted : (List<String>)(Object)this.whitelistedPlayers.get()) {
+            if (whitelisted.equalsIgnoreCase(playerName)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     List<String> getWhitelistedPlayers() {
@@ -1101,7 +1094,7 @@ public class PearlLoader extends Module {
         lines.add(Lang.f("Load location: %s", this.currentLoadLocation == null ? Lang.tr("none") : this.currentLoadLocation.triggerKeyword));
         lines.add(Lang.f("Trigger sender: %s", this.currentTriggerSender == null ? Lang.tr("none") : this.currentTriggerSender));
         lines.add(Lang.f("State ticks: %s", this.stateTicks));
-        lines.add(Lang.f("Sequence ticks: %s / %s", this.sequenceTicks, (Integer)this.sequenceTimeout.get() * 20));
+        lines.add(Lang.f("Sequence ticks: %s / %s", this.sequenceTicks, this.sequenceTimeout.get() * 20));
         lines.add(Lang.f("Interact phase: %s (retries %s)", this.ipPhase, this.ipRetries));
         lines.add(Lang.f("Re-approaches: %s / %s", this.reApproaches, 3));
         lines.add(Lang.f("Close retries: %s / %s", this.closeRetries, 2));

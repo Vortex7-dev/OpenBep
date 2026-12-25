@@ -49,22 +49,20 @@ public class ChatFontRenderer {
     public static boolean tryCapture(GuiGraphicsExtractor context, int y, float opacity, FormattedCharSequence text) {
         if (!BetterChatConfigHolder.useCustomFont()) {
             return false;
-        } else {
-            CustomTextRenderer renderer = Fonts.RENDERER;
-            if (renderer != null && !renderer.isBuilding()) {
-                BetterChat betterChat = (BetterChat)Modules.get().get(BetterChat.class);
-                Line line = betterChat.line;
-                betterChat.beforeDrawMessage(context, y, ARGB.white(opacity));
-                betterChat.afterDrawMessage();
-                betterChat.line = null;
-                Matrix3x2fStack pose = context.pose();
-                Vector2f origin = pose.transformPosition(betterChat.modifyChatWidth(0), y, new Vector2f());
-                get().submit(text, origin.x, origin.y, pose.m00(), opacity, line);
-                return true;
-            } else {
-                return false;
-            }
         }
+        CustomTextRenderer renderer = Fonts.RENDERER;
+        if (renderer != null && !renderer.isBuilding()) {
+            BetterChat betterChat = (BetterChat)Modules.get().get(BetterChat.class);
+            Line line = betterChat.line;
+            betterChat.beforeDrawMessage(context, y, ARGB.white(opacity));
+            betterChat.afterDrawMessage();
+            betterChat.line = null;
+            Matrix3x2fStack pose = context.pose();
+            Vector2f origin = pose.transformPosition(betterChat.modifyChatWidth(0), y, new Vector2f());
+            get().submit(text, origin.x, origin.y, pose.m00(), opacity, line);
+            return true;
+        }
+        return false;
     }
 
     public double chatWrapFactor() {
@@ -77,12 +75,10 @@ public class ChatFontRenderer {
             if (!(customWidth <= 0.0) && !(customHeight <= 0.0)) {
                 double factor = vanillaWidth / customWidth * (customHeight / 9.0);
                 return Mth.clamp(factor * 0.98, 1.0, 4.0);
-            } else {
-                return 1.0;
             }
-        } else {
             return 1.0;
         }
+        return 1.0;
     }
 
     public void onMessageReceived() {
@@ -213,14 +209,13 @@ public class ChatFontRenderer {
     private Line newestLine(long messageTime, Line bottomLine) {
         if (bottomLine == null) {
             return null;
-        } else {
-            if (messageTime != this.animatedTimeNanos) {
-                this.animatedTimeNanos = messageTime;
-                this.animatedLine = bottomLine != this.lastBottomLine ? bottomLine : null;
-            }
-
-            return this.animatedLine;
         }
+        if (messageTime != this.animatedTimeNanos) {
+            this.animatedTimeNanos = messageTime;
+            this.animatedLine = bottomLine != this.lastBottomLine ? bottomLine : null;
+        }
+
+        return this.animatedLine;
     }
 
     private double newestGroupTopY(ChatFontRenderer.Entry bottom) {

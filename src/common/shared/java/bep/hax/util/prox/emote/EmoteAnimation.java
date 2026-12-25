@@ -97,38 +97,37 @@ public final class EmoteAnimation {
     public float sample(List<EmoteKeyframe> frames, float tick, boolean loopStarted) {
         if (frames.isEmpty()) {
             return 0.0F;
-        } else {
-            EmoteKeyframe first = this.returnTick == 0.0F ? frames.getFirst() : EmoteKeyframe.at(frames, this.returnTick);
-            float total = 0.0F;
-            boolean found = false;
-            EmoteKeyframe frame = frames.getLast();
-            float startTick = tick;
-
-            for (EmoteKeyframe candidate : frames) {
-                total += candidate.length();
-                if (total > tick) {
-                    if (this.loop && loopStarted && candidate == first) {
-                        float tail = this.length - EmoteKeyframe.totalLength(frames);
-                        frame = new EmoteKeyframe(candidate.length() + tail, frames.getLast().end(), candidate.end(), candidate.easing());
-                        startTick = tick + tail;
-                    } else {
-                        frame = candidate;
-                        startTick = tick - (total - candidate.length());
-                    }
-
-                    found = true;
-                    break;
-                }
-            }
-
-            if (!found && this.loop) {
-                frame = new EmoteKeyframe(first.length() + this.length - total, frames.getLast().end(), first.end(), first.easing());
-                startTick = tick - total;
-            }
-
-            return !(frame.length() <= 0.0F) && !(startTick >= frame.length())
-                ? frame.start() + (frame.end() - frame.start()) * frame.easing().apply(startTick / frame.length())
-                : frame.end();
         }
+        EmoteKeyframe first = this.returnTick == 0.0F ? frames.getFirst() : EmoteKeyframe.at(frames, this.returnTick);
+        float total = 0.0F;
+        boolean found = false;
+        EmoteKeyframe frame = frames.getLast();
+        float startTick = tick;
+
+        for (EmoteKeyframe candidate : frames) {
+            total += candidate.length();
+            if (total > tick) {
+                if (this.loop && loopStarted && candidate == first) {
+                    float tail = this.length - EmoteKeyframe.totalLength(frames);
+                    frame = new EmoteKeyframe(candidate.length() + tail, frames.getLast().end(), candidate.end(), candidate.easing());
+                    startTick = tick + tail;
+                } else {
+                    frame = candidate;
+                    startTick = tick - (total - candidate.length());
+                }
+
+                found = true;
+                break;
+            }
+        }
+
+        if (!found && this.loop) {
+            frame = new EmoteKeyframe(first.length() + this.length - total, frames.getLast().end(), first.end(), first.easing());
+            startTick = tick - total;
+        }
+
+        return !(frame.length() <= 0.0F) && !(startTick >= frame.length())
+            ? frame.start() + (frame.end() - frame.start()) * frame.easing().apply(startTick / frame.length())
+            : frame.end();
     }
 }

@@ -260,16 +260,15 @@ public class CaveAirESP extends Module {
     private boolean isDimensionEnabled() {
         if (this.mc.world == null) {
             return false;
-        } else {
-            RegistryKey<World> key = this.mc.world.getRegistryKey();
-            if (key == World.OVERWORLD) {
-                return (Boolean)this.overworld.get();
-            } else if (key == World.NETHER) {
-                return (Boolean)this.nether.get();
-            } else {
-                return key == World.END ? (Boolean)this.end.get() : false;
-            }
         }
+        RegistryKey<World> key = this.mc.world.getRegistryKey();
+        if (key == World.OVERWORLD) {
+            return this.overworld.get();
+        }
+        if (key == World.NETHER) {
+            return this.nether.get();
+        }
+        return key == World.END ? this.end.get() : false;
     }
 
     public void onActivate() {
@@ -314,7 +313,7 @@ public class CaveAirESP extends Module {
     private void rebuildClusterCache() {
         if (this.mc.player != null) {
             Vec3d playerPos = this.mc.player.getEyePos();
-            int rdist = (Integer)this.renderDistance.get();
+            int rdist = this.renderDistance.get();
             int rdistSq = rdist * rdist;
             List<CaveAirESP.RenderCluster> newClusters = new ArrayList<>();
             List<CaveAirESP.RenderBox> newAirInCave = new ArrayList<>();
@@ -336,7 +335,7 @@ public class CaveAirESP extends Module {
                             }
                         }
 
-                        if ((Boolean)this.highlightAllAirInCave.get() && data.allAirInCave != null) {
+                        if (this.highlightAllAirInCave.get() && data.allAirInCave != null) {
                             for (CaveAirESP.MergedBox box : data.allAirInCave) {
                                 double distSq = this.nearestPointDistanceSq(playerPos, box);
                                 if (distSq <= rdistSq) {
@@ -354,9 +353,9 @@ public class CaveAirESP extends Module {
     }
 
     private void rebuildCaveAirCache() {
-        if (this.mc.player != null && (Boolean)this.showAllCaveAir.get()) {
+        if (this.mc.player != null && this.showAllCaveAir.get()) {
             Vec3d playerPos = this.mc.player.getEyePos();
-            int caRdist = (Integer)this.caveAirRenderDist.get();
+            int caRdist = this.caveAirRenderDist.get();
             int bufferedDist = caRdist + caRdist / 10 + 8;
             int bufferedDistSq = bufferedDist * bufferedDist;
             List<CaveAirESP.RenderBox> newCaveAir = new ArrayList<>();
@@ -540,10 +539,10 @@ public class CaveAirESP extends Module {
             if (chunk != null) {
                 int baseX = cx << 4;
                 int baseZ = cz << 4;
-                int minYVal = (Integer)this.minY.get();
-                int maxYVal = (Integer)this.maxY.get();
-                boolean collectCaveAir = (Boolean)this.showAllCaveAir.get();
-                boolean collectAllAir = (Boolean)this.highlightAllAirInCave.get();
+                int minYVal = this.minY.get();
+                int maxYVal = this.maxY.get();
+                boolean collectCaveAir = this.showAllCaveAir.get();
+                boolean collectAllAir = this.highlightAllAirInCave.get();
                 Set<Long> disturbancePositions = new HashSet<>();
                 Set<Long> caveAirPositions = new HashSet<>();
                 Set<Long> allAirInCavePositions = new HashSet<>();
@@ -611,7 +610,7 @@ public class CaveAirESP extends Module {
                         for (CaveAirESP.DisturbanceCluster cluster : clusters) {
                             long portalKey = this.packPos(cluster.bounds.minX, cluster.bounds.minY, cluster.bounds.minZ);
                             if (this.notifiedPortals.add(portalKey)) {
-                                if ((Boolean)this.portalDetectionSound.get() && this.mc.player != null) {
+                                if (this.portalDetectionSound.get() && this.mc.player != null) {
                                     this.mc.execute(() -> {
                                         if (this.mc.player != null && this.isActive() && this.scanGeneration == generation) {
                                             this.mc.player.playSound((SoundEvent)SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), 1.0F, 1.5F);
@@ -657,8 +656,8 @@ public class CaveAirESP extends Module {
     private List<CaveAirESP.DisturbanceCluster> clusterDisturbances(Set<Long> seeds, int scanCx, int scanCz, CaveAirESP.DisturbanceProbe probe) {
         List<CaveAirESP.DisturbanceCluster> clusters = new ArrayList<>();
         Set<Long> visited = new HashSet<>();
-        int maxW = (Integer)this.maxPortalWidth.get();
-        int maxH = (Integer)this.maxPortalHeight.get();
+        int maxW = this.maxPortalWidth.get();
+        int maxH = this.maxPortalHeight.get();
         int MIN_W = 4;
         int MIN_H = 5;
         int cap = maxW * maxH;
@@ -743,7 +742,7 @@ public class CaveAirESP extends Module {
     }
 
     private boolean validatePortalContext(Set<Long> cells, int minY, boolean facesX, CaveAirESP.DisturbanceProbe probe) {
-        if ((Boolean)this.pondSandwichCheck.get()) {
+        if (this.pondSandwichCheck.get()) {
             int open = 0;
 
             for (long p : cells) {
@@ -757,12 +756,12 @@ public class CaveAirESP extends Module {
                 }
             }
 
-            if (open * 100 > cells.size() * (Integer)this.maxOpenFaces.get()) {
+            if (open * 100 > cells.size() * this.maxOpenFaces.get()) {
                 return false;
             }
         }
 
-        if ((Boolean)this.floorCheck.get()) {
+        if (this.floorCheck.get()) {
             int bottom = 0;
             int supported = 0;
 
@@ -776,7 +775,7 @@ public class CaveAirESP extends Module {
                 }
             }
 
-            if (supported * 100 < bottom * (Integer)this.minFloorPercent.get()) {
+            if (supported * 100 < bottom * this.minFloorPercent.get()) {
                 return false;
             }
         }
@@ -797,9 +796,8 @@ public class CaveAirESP extends Module {
         int noCorners = filledRect - 4;
         if (blockCount == filledRect) {
             return this.validateFilledRectangle(positions, minX, minY, minZ, W, H, facesX);
-        } else {
-            return blockCount == noCorners ? this.validateFrameWithoutCorners(positions, minX, minY, minZ, W, H, facesX, probe) : false;
         }
+        return blockCount == noCorners ? this.validateFrameWithoutCorners(positions, minX, minY, minZ, W, H, facesX, probe) : false;
     }
 
     private boolean validateFilledRectangle(Set<Long> positions, int minX, int minY, int minZ, int W, int H, boolean facesX) {
@@ -895,111 +893,108 @@ public class CaveAirESP extends Module {
     private List<CaveAirESP.MergedBox> greedyMesh(Set<Long> positions) {
         if (positions.isEmpty()) {
             return Collections.emptyList();
-        } else {
-            List<CaveAirESP.MergedBox> boxes = new ArrayList<>();
-            Set<Long> remaining = new HashSet<>(positions);
-            List<Long> sorted = new ArrayList<>(positions);
-            sorted.sort((a, b) -> {
-                int ay = this.unpackY(a);
-                int by = this.unpackY(b);
-                if (ay != by) {
-                    return Integer.compare(ay, by);
-                } else {
-                    int az = this.unpackZ(a);
-                    int bz = this.unpackZ(b);
-                    return az != bz ? Integer.compare(az, bz) : Integer.compare(this.unpackX(a), this.unpackX(b));
-                }
-            });
-
-            for (long start : sorted) {
-                if (remaining.contains(start)) {
-                    remaining.remove(start);
-                    int startX = this.unpackX(start);
-                    int startY = this.unpackY(start);
-                    int startZ = this.unpackZ(start);
-                    int endX = startX;
-
-                    while (remaining.contains(this.packPos(endX + 1, startY, startZ))) {
-                        remaining.remove(this.packPos(++endX, startY, startZ));
-                    }
-
-                    int endZ = startZ;
-                    boolean canExpandZ = true;
-
-                    while (canExpandZ) {
-                        for (int x = startX; x <= endX; x++) {
-                            if (!remaining.contains(this.packPos(x, startY, endZ + 1))) {
-                                canExpandZ = false;
-                                break;
-                            }
-                        }
-
-                        if (canExpandZ) {
-                            endZ++;
-
-                            for (int xx = startX; xx <= endX; xx++) {
-                                remaining.remove(this.packPos(xx, startY, endZ));
-                            }
-                        }
-                    }
-
-                    int endY = startY;
-                    boolean canExpandY = true;
-
-                    while (canExpandY) {
-                        for (int xx = startX; xx <= endX; xx++) {
-                            for (int z = startZ; z <= endZ; z++) {
-                                if (!remaining.contains(this.packPos(xx, endY + 1, z))) {
-                                    canExpandY = false;
-                                    break;
-                                }
-                            }
-
-                            if (!canExpandY) {
-                                break;
-                            }
-                        }
-
-                        if (canExpandY) {
-                            endY++;
-
-                            for (int xx = startX; xx <= endX; xx++) {
-                                for (int zx = startZ; zx <= endZ; zx++) {
-                                    remaining.remove(this.packPos(xx, endY, zx));
-                                }
-                            }
-                        }
-                    }
-
-                    boxes.add(new CaveAirESP.MergedBox(startX, startY, startZ, endX, endY, endZ));
-                }
-            }
-
-            return boxes;
         }
+        List<CaveAirESP.MergedBox> boxes = new ArrayList<>();
+        Set<Long> remaining = new HashSet<>(positions);
+        List<Long> sorted = new ArrayList<>(positions);
+        sorted.sort((a, b) -> {
+            int ay = this.unpackY(a);
+            int by = this.unpackY(b);
+            if (ay != by) {
+                return Integer.compare(ay, by);
+            }
+            int az = this.unpackZ(a);
+            int bz = this.unpackZ(b);
+            return az != bz ? Integer.compare(az, bz) : Integer.compare(this.unpackX(a), this.unpackX(b));
+        });
+
+        for (long start : sorted) {
+            if (remaining.contains(start)) {
+                remaining.remove(start);
+                int startX = this.unpackX(start);
+                int startY = this.unpackY(start);
+                int startZ = this.unpackZ(start);
+                int endX = startX;
+
+                while (remaining.contains(this.packPos(endX + 1, startY, startZ))) {
+                    remaining.remove(this.packPos(++endX, startY, startZ));
+                }
+
+                int endZ = startZ;
+                boolean canExpandZ = true;
+
+                while (canExpandZ) {
+                    for (int x = startX; x <= endX; x++) {
+                        if (!remaining.contains(this.packPos(x, startY, endZ + 1))) {
+                            canExpandZ = false;
+                            break;
+                        }
+                    }
+
+                    if (canExpandZ) {
+                        endZ++;
+
+                        for (int xx = startX; xx <= endX; xx++) {
+                            remaining.remove(this.packPos(xx, startY, endZ));
+                        }
+                    }
+                }
+
+                int endY = startY;
+                boolean canExpandY = true;
+
+                while (canExpandY) {
+                    for (int xx = startX; xx <= endX; xx++) {
+                        for (int z = startZ; z <= endZ; z++) {
+                            if (!remaining.contains(this.packPos(xx, endY + 1, z))) {
+                                canExpandY = false;
+                                break;
+                            }
+                        }
+
+                        if (!canExpandY) {
+                            break;
+                        }
+                    }
+
+                    if (canExpandY) {
+                        endY++;
+
+                        for (int xx = startX; xx <= endX; xx++) {
+                            for (int zx = startZ; zx <= endZ; zx++) {
+                                remaining.remove(this.packPos(xx, endY, zx));
+                            }
+                        }
+                    }
+                }
+
+                boxes.add(new CaveAirESP.MergedBox(startX, startY, startZ, endX, endY, endZ));
+            }
+        }
+
+        return boxes;
     }
 
     private BlockState getBlockStateSafe(BlockPos pos) {
         if (this.mc.world == null) {
             return null;
-        } else {
-            try {
-                return this.mc.world.getBlockState(pos);
-            } catch (Exception ignored) {
-                return null;
-            }
+        }
+        try {
+            return this.mc.world.getBlockState(pos);
+        } catch (Exception ignored) {
+            return null;
         }
     }
 
     private int cacheRadiusChunks() {
-        int wanted = (Integer)this.renderDistance.get();
-        if ((Boolean)this.showAllCaveAir.get()) {
-            wanted = Math.max(wanted, (Integer)this.caveAirRenderDist.get());
+        int wanted = this.renderDistance.get();
+        if (this.showAllCaveAir.get()) {
+            wanted = Math.max(wanted, this.caveAirRenderDist.get());
         }
 
         int radius = wanted / 16 + 2;
         if (this.mc.options != null) {
-            radius = Math.min(radius, (Integer)this.mc.options.getViewDistance().getValue() + 1);
+            radius = Math.min(radius, this.mc.options.getViewDistance().getValue() + 1);
         }
 
         return radius;
@@ -1044,8 +1039,8 @@ public class CaveAirESP extends Module {
             List<CaveAirESP.RenderBox> caveAir = this.renderCaveAir;
             List<CaveAirESP.RenderBox> airInCave = this.renderAirInCave;
             ShapeMode shape = (ShapeMode)this.shapeMode.get();
-            boolean beacon = (Boolean)this.renderBeacon.get();
-            int bHeight = (Integer)this.beaconHeight.get();
+            boolean beacon = this.renderBeacon.get();
+            int bHeight = this.beaconHeight.get();
             SettingColor fillColor = (SettingColor)this.disturbanceColor.get();
             SettingColor outlineColor = (SettingColor)this.lineColor.get();
             int i = 0;
@@ -1064,7 +1059,7 @@ public class CaveAirESP extends Module {
                 }
             }
 
-            if ((Boolean)this.highlightAllAirInCave.get()) {
+            if (this.highlightAllAirInCave.get()) {
                 i = 0;
 
                 for (int n = airInCave.size(); i < n; i++) {
@@ -1073,7 +1068,7 @@ public class CaveAirESP extends Module {
                 }
             }
 
-            if ((Boolean)this.showAllCaveAir.get()) {
+            if (this.showAllCaveAir.get()) {
                 ShapeMode caShape = (ShapeMode)this.caveAirShapeMode.get();
                 SettingColor caveAirFill = (SettingColor)this.caveAirFillColor.get();
                 SettingColor caveAirLine = (SettingColor)this.caveAirLineColor.get();
@@ -1135,12 +1130,11 @@ public class CaveAirESP extends Module {
             return this.loadedChunks.computeIfAbsent(ChunkPos.toLong(cx, cz), k -> {
                 if (CaveAirESP.this.mc.world == null) {
                     return false;
-                } else {
-                    try {
-                        return CaveAirESP.this.mc.world.getChunkManager().isChunkLoaded(cx, cz);
-                    } catch (Exception ignored) {
-                        return false;
-                    }
+                }
+                try {
+                    return CaveAirESP.this.mc.world.getChunkManager().isChunkLoaded(cx, cz);
+                } catch (Exception ignored) {
+                    return false;
                 }
             });
         }
@@ -1149,10 +1143,9 @@ public class CaveAirESP extends Module {
             if (!this.chunkLoaded(x >> 4, z >> 4)) {
                 this.truncated = true;
                 return null;
-            } else {
-                this.pos.set(x, y, z);
-                return CaveAirESP.this.getBlockStateSafe(this.pos);
             }
+            this.pos.set(x, y, z);
+            return CaveAirESP.this.getBlockStateSafe(this.pos);
         }
 
         boolean isDisturbance(int x, int y, int z) {
@@ -1164,44 +1157,43 @@ public class CaveAirESP extends Module {
                 }
 
                 return cached == 1;
-            } else if (!this.chunkLoaded(x >> 4, z >> 4)) {
+            }
+            if (!this.chunkLoaded(x >> 4, z >> 4)) {
                 this.memo.put(key, (byte)3);
                 this.truncated = true;
                 return false;
-            } else {
-                this.pos.set(x, y, z);
-                BlockState state = CaveAirESP.this.getBlockStateSafe(this.pos);
-                if (state != null && state.getBlock() == Blocks.AIR) {
-                    boolean unknownNeighbor = false;
+            }
+            this.pos.set(x, y, z);
+            BlockState state = CaveAirESP.this.getBlockStateSafe(this.pos);
+            if (state != null && state.getBlock() == Blocks.AIR) {
+                boolean unknownNeighbor = false;
 
-                    for (int[] offset : CaveAirESP.OFFSETS) {
-                        int nx = x + offset[0];
-                        int nz = z + offset[2];
-                        if (!this.chunkLoaded(nx >> 4, nz >> 4)) {
-                            unknownNeighbor = true;
-                        } else {
-                            this.pos.set(nx, y + offset[1], nz);
-                            BlockState neighborState = CaveAirESP.this.getBlockStateSafe(this.pos);
-                            if (neighborState != null && neighborState.getBlock() == Blocks.CAVE_AIR) {
-                                this.memo.put(key, (byte)1);
-                                return true;
-                            }
+                for (int[] offset : CaveAirESP.OFFSETS) {
+                    int nx = x + offset[0];
+                    int nz = z + offset[2];
+                    if (!this.chunkLoaded(nx >> 4, nz >> 4)) {
+                        unknownNeighbor = true;
+                    } else {
+                        this.pos.set(nx, y + offset[1], nz);
+                        BlockState neighborState = CaveAirESP.this.getBlockStateSafe(this.pos);
+                        if (neighborState != null && neighborState.getBlock() == Blocks.CAVE_AIR) {
+                            this.memo.put(key, (byte)1);
+                            return true;
                         }
                     }
+                }
 
-                    if (unknownNeighbor) {
-                        this.memo.put(key, (byte)3);
-                        this.truncated = true;
-                    } else {
-                        this.memo.put(key, (byte)2);
-                    }
-
-                    return false;
+                if (unknownNeighbor) {
+                    this.memo.put(key, (byte)3);
+                    this.truncated = true;
                 } else {
                     this.memo.put(key, (byte)2);
-                    return false;
                 }
+
+                return false;
             }
+            this.memo.put(key, (byte)2);
+            return false;
         }
     }
 

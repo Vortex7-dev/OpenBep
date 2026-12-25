@@ -106,9 +106,8 @@ public final class AttackCooldownTracker {
     static boolean resetsCharge(Packet<?> packet) {
         if (isAttack(packet) || BepCompat.isSwingPacket(packet)) {
             return true;
-        } else {
-            return packet instanceof ServerboundPlayerActionPacket action ? resetsCharge(action.getAction(), action.getDirection()) : false;
         }
+        return packet instanceof ServerboundPlayerActionPacket action ? resetsCharge(action.getAction(), action.getDirection()) : false;
     }
 
     static boolean spendsServerCharge(Packet<?> packet) {

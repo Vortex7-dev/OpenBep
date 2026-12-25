@@ -58,18 +58,17 @@ public class MacroFileManager {
         File file = new File(getMacrosFolder(), name + ".json");
         if (!file.exists()) {
             return null;
-        } else {
-            try {
-                MacroFile loaded;
-                try (Reader reader = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
-                    loaded = (MacroFile)GSON.fromJson(reader, MacroFile.class);
-                }
-
-                return loaded;
-            } catch (Exception loadError) {
-                LOGGER.error("Failed to load macro file: {}", name, loadError);
-                return null;
+        }
+        try {
+            MacroFile loaded;
+            try (Reader reader = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
+                loaded = (MacroFile)GSON.fromJson(reader, MacroFile.class);
             }
+
+            return loaded;
+        } catch (Exception loadError) {
+            LOGGER.error("Failed to load macro file: {}", name, loadError);
+            return null;
         }
     }
 }

@@ -527,19 +527,17 @@ public class Printer extends Module {
     }
 
     private boolean holdFire() {
-        if (!(Boolean)this.pauseOnUse.get() || !this.mc.player.isUsingItem() && !this.mc.options.useKey.isPressed()) {
+        if (!this.pauseOnUse.get() || !this.mc.player.isUsingItem() && !this.mc.options.useKey.isPressed()) {
             return this.walking() ? true : this.onMove.get() == Printer.OnMove.Pause && this.hasMovementInput();
-        } else {
-            return true;
         }
+        return true;
     }
 
     private String holdFireReason() {
-        if (!(Boolean)this.pauseOnUse.get() || !this.mc.player.isUsingItem() && !this.mc.options.useKey.isPressed()) {
+        if (!this.pauseOnUse.get() || !this.mc.player.isUsingItem() && !this.mc.options.useKey.isPressed()) {
             return this.walking() ? "walking to " + this.walkTarget.toShortString() + " (auto-walk)" : "moving (Pause mode)";
-        } else {
-            return "using an item (pause-on-use)";
         }
+        return "using an item (pause-on-use)";
     }
 
     private boolean walking() {
@@ -562,7 +560,7 @@ public class Printer extends Module {
     }
 
     private void tickWalk(Printer.Acquire acquired) {
-        if ((Boolean)this.autoWalk.get() && BaritoneHelper.isAvailable()) {
+        if (this.autoWalk.get() && BaritoneHelper.isAvailable()) {
             boolean placing = this.phase == Printer.Phase.ALIGN || this.phase == Printer.Phase.HOLD;
             if (placing || acquired == Printer.Acquire.RETRY) {
                 this.walkIdleTicks = 0;
@@ -686,7 +684,7 @@ public class Printer extends Module {
                 searchRegions,
                 this.mc.player.getEyePos(),
                 this.placementReach(),
-                (Integer)this.mc.options.getViewDistance().getValue() + 1,
+                this.mc.options.getViewDistance().getValue() + 1,
                 this::walkBuildable,
                 (cx, cz) -> this.walkSkipColumns.containsKey(columnKey(cx, cz))
             );
@@ -695,25 +693,27 @@ public class Printer extends Module {
     private boolean walkBuildable(BlockPos pos, BlockState ts, BlockState ws) {
         if (this.walkSkip.containsKey(pos)) {
             return false;
-        } else if (this.walkIgnored.contains(ts.getBlock()) || placedByPartner(ts)) {
-            return false;
-        } else if (!ws.isReplaceable() && !isMergeCandidate(ws, ts)) {
-            return false;
-        } else if (PlacementSolver.statesMatch(ts, ws, pos)) {
-            return false;
-        } else {
-            Boolean cached = this.walkMaterial.get(ts);
-            if (cached == null) {
-                cached = this.materialAvailable(ts, pos);
-                this.walkMaterial.put(ts, cached);
-            }
-
-            if (!cached) {
-                this.walkMissingMaterial = true;
-            }
-
-            return cached;
         }
+        if (this.walkIgnored.contains(ts.getBlock()) || placedByPartner(ts)) {
+            return false;
+        }
+        if (!ws.isReplaceable() && !isMergeCandidate(ws, ts)) {
+            return false;
+        }
+        if (PlacementSolver.statesMatch(ts, ws, pos)) {
+            return false;
+        }
+        Boolean cached = this.walkMaterial.get(ts);
+        if (cached == null) {
+            cached = this.materialAvailable(ts, pos);
+            this.walkMaterial.put(ts, cached);
+        }
+
+        if (!cached) {
+            this.walkMissingMaterial = true;
+        }
+
+        return cached;
     }
 
     private boolean materialAvailable(BlockState ts, BlockPos pos) {
@@ -724,21 +724,19 @@ public class Printer extends Module {
     private boolean walkTargetStillBuildable() {
         if (!this.inBuildSet(this.walkTarget)) {
             return false;
-        } else {
-            BlockState ts = SchematicAccess.getTargetState(this.walkTarget);
-            if (ts != null && !ts.isAir()) {
-                BlockState ws = this.mc.world.getBlockState(this.walkTarget);
-                if (this.walkIgnored.contains(ts.getBlock()) || placedByPartner(ts)) {
-                    return false;
-                } else if (!ws.isReplaceable() && !isMergeCandidate(ws, ts)) {
-                    return false;
-                } else {
-                    return PlacementSolver.statesMatch(ts, ws, this.walkTarget) ? false : this.materialAvailable(ts, this.walkTarget);
-                }
-            } else {
+        }
+        BlockState ts = SchematicAccess.getTargetState(this.walkTarget);
+        if (ts != null && !ts.isAir()) {
+            BlockState ws = this.mc.world.getBlockState(this.walkTarget);
+            if (this.walkIgnored.contains(ts.getBlock()) || placedByPartner(ts)) {
                 return false;
             }
+            if (!ws.isReplaceable() && !isMergeCandidate(ws, ts)) {
+                return false;
+            }
+            return PlacementSolver.statesMatch(ts, ws, this.walkTarget) ? false : this.materialAvailable(ts, this.walkTarget);
         }
+        return false;
     }
 
     private void skipWalkTarget(String reason) {
@@ -795,9 +793,8 @@ public class Printer extends Module {
                     || !this.mc.options.jumpKey.isPressed() && !this.mc.player.input.playerInput.jump()
                 ? this.onMove.get() == Printer.OnMove.Pause && this.hasMovementInput()
                 : true;
-        } else {
-            return true;
         }
+        return true;
     }
 
     private boolean hasMovementInput() {
@@ -808,9 +805,8 @@ public class Printer extends Module {
             return !(this.mc.player.input instanceof InputAccessor in)
                 ? false
                 : Math.abs(in.getMovementForward()) > 1.0E-4F || Math.abs(in.getMovementSideways()) > 1.0E-4F;
-        } else {
-            return true;
         }
+        return true;
     }
 
     private boolean slowedInput() {
@@ -818,7 +814,7 @@ public class Printer extends Module {
     }
 
     private double placementReach() {
-        return ScaffoldPlacementRules.reach((Double)this.range.get(), this.mc.player.getBlockInteractionRange());
+        return ScaffoldPlacementRules.reach(this.range.get(), this.mc.player.getBlockInteractionRange());
     }
 
     private boolean reachableAfterMove() {
@@ -903,7 +899,7 @@ public class Printer extends Module {
                 }
             } else if (this.phase == Printer.Phase.ALIGN && !this.holdFire()) {
                 RotationUtils rot = RotationUtils.getInstance();
-                if (this.solution.anyRotation() || rot.isRotating() && rot.isAlignedFor(this, (Double)this.alignTolerance.get())) {
+                if (this.solution.anyRotation() || rot.isRotating() && rot.isAlignedFor(this, this.alignTolerance.get())) {
                     if (this.solution.latticeK() != null
                         || this.solution.hit().isInsideBlock()
                         || GrimUtils.sentAimHitsBlock(this.solution.hit().getBlockPos(), this.placementReach())) {
@@ -922,7 +918,7 @@ public class Printer extends Module {
             } else if (this.solution.latticeK() == null
                 || PlacementRules.allowsLattice(this.solution.latticeK(), this.mc.player.isSprinting(), this.slowedInput())) {
                 RotationUtils rot = RotationUtils.getInstance();
-                if (this.solution.anyRotation() || rot.isRotating() && rot.isAlignedFor(this, (Double)this.alignTolerance.get())) {
+                if (this.solution.anyRotation() || rot.isRotating() && rot.isAlignedFor(this, this.alignTolerance.get())) {
                     ItemStack required = SchematicAccess.getRequiredItem(this.targetState, this.target);
                     SwapManager swaps = SwapManager.getInstance();
                     int serverSlot = swaps.getServerSlot();
@@ -958,7 +954,7 @@ public class Printer extends Module {
                                     this.latticeClickPitch = this.solution.pitch();
                                 }
 
-                                int hold = !this.solution.anyRotation() && this.solution.latticeK() == null ? (Integer)this.rotationHold.get() : 0;
+                                int hold = !this.solution.anyRotation() && this.solution.latticeK() == null ? this.rotationHold.get() : 0;
                                 this.debug("placed " + this.target.toShortString() + (hold > 0 ? " (holding aim " + hold + "t)" : ""));
                                 if (hold > 0) {
                                     this.preview.remove(this.target);
@@ -980,7 +976,7 @@ public class Printer extends Module {
         this.repeatAbandons = 0;
         this.lastProgressTick = this.tick;
         this.consecutiveResets = 0;
-        this.cooldown.put(this.target.toImmutable(), this.tick + ((Integer)this.replaceCooldown.get()).intValue());
+        this.cooldown.put(this.target.toImmutable(), this.tick + (this.replaceCooldown.get()).intValue());
         this.preview.remove(this.target);
         this.finishTarget();
     }
@@ -1069,67 +1065,63 @@ public class Printer extends Module {
     private static String describeSolution(PlacementSolver.Solution s) {
         if (s.anyRotation()) {
             return "any-rotation";
-        } else {
-            return s.latticeK() != null ? "lattice k=" + s.latticeK() : String.format("aim %.1f/%.1f", s.yaw(), s.pitch());
         }
+        return s.latticeK() != null ? "lattice k=" + s.latticeK() : String.format("aim %.1f/%.1f", s.yaw(), s.pitch());
     }
 
     private BlockState candidateState(BlockPos c, int[] tally) {
         if (this.cooldown.containsKey(c)) {
             tally[0]++;
             return null;
-        } else {
-            BlockState ts = SchematicAccess.getTargetState(c);
-            if (ts != null && !ts.isAir()) {
-                if (!this.mc.world.canPlace(ts, c, ShapeContext.absent())) {
-                    this.cooldown.put(c, this.tick + 10L);
-                    tally[1]++;
-                    return null;
-                } else {
-                    BlockState ws = this.mc.world.getBlockState(c);
-                    if (!ws.isReplaceable() && !isMergeCandidate(ws, ts)) {
-                        this.cooldown.put(c, this.tick + 10L);
-                        tally[2]++;
-                        return null;
-                    } else if (PlacementSolver.statesMatch(ts, ws, c)) {
-                        this.cooldown.put(c, this.tick + 10L);
-                        tally[2]++;
-                        return null;
-                    } else {
-                        return ts;
-                    }
-                }
-            } else {
+        }
+        BlockState ts = SchematicAccess.getTargetState(c);
+        if (ts != null && !ts.isAir()) {
+            if (!this.mc.world.canPlace(ts, c, ShapeContext.absent())) {
+                this.cooldown.put(c, this.tick + 10L);
+                tally[1]++;
+                return null;
+            }
+            BlockState ws = this.mc.world.getBlockState(c);
+            if (!ws.isReplaceable() && !isMergeCandidate(ws, ts)) {
                 this.cooldown.put(c, this.tick + 10L);
                 tally[2]++;
                 return null;
             }
+            if (PlacementSolver.statesMatch(ts, ws, c)) {
+                this.cooldown.put(c, this.tick + 10L);
+                tally[2]++;
+                return null;
+            }
+            return ts;
         }
+        this.cooldown.put(c, this.tick + 10L);
+        tally[2]++;
+        return null;
     }
 
     private boolean hasMaterial(BlockPos c, ItemStack required) {
         if (required == null || required.isEmpty()) {
             this.cooldown.put(c, this.tick + 20L);
             return false;
-        } else if (!this.hasItem(required)) {
+        }
+        if (!this.hasItem(required)) {
             this.cooldown.put(c, this.tick + 20L);
             this.warnMissing(required);
             return false;
-        } else {
-            return true;
         }
+        return true;
     }
 
     private boolean hasItem(ItemStack required) {
         if (required == null || required.isEmpty()) {
             return false;
-        } else if (!BepSettings.swapEnabled()) {
-            return this.mc.player.getMainHandStack().isOf(required.getItem());
-        } else {
-            return InvUtils.find(stack -> stack.isOf(required.getItem()), 0, 8).found()
-                ? true
-                : DeepSwapManager.getInstance().canReach(this, stack -> stack.isOf(required.getItem()));
         }
+        if (!BepSettings.swapEnabled()) {
+            return this.mc.player.getMainHandStack().isOf(required.getItem());
+        }
+        return InvUtils.find(stack -> stack.isOf(required.getItem()), 0, 8).found()
+            ? true
+            : DeepSwapManager.getInstance().canReach(this, stack -> stack.isOf(required.getItem()));
     }
 
     private void finishTarget() {
@@ -1146,35 +1138,34 @@ public class Printer extends Module {
     private boolean selectItem(ItemStack required) {
         if (required == null || required.isEmpty()) {
             return false;
-        } else if (!BepSettings.swapEnabled()) {
+        }
+        if (!BepSettings.swapEnabled()) {
             int selected = this.mc.player.getInventory().selectedSlot;
             return !this.mc.player.getInventory().getStack(selected).isOf(required.getItem()) ? false : this.holdMaterial(selected);
-        } else {
-            DeepSwapManager deep = DeepSwapManager.getInstance();
-            int selectedSlot = this.mc.player.getInventory().selectedSlot;
-            int slot = this.mc.player.getInventory().getStack(selectedSlot).isOf(required.getItem()) ? selectedSlot : -1;
-            if (slot == -1) {
-                FindItemResult res = InvUtils.find(stack -> stack.isOf(required.getItem()), 0, 8);
-                slot = res.found() ? res.slot() : -1;
-            }
-
-            if (slot == -1 || slot == deep.stagedSlot(this)) {
-                slot = deep.reach(this, stack -> stack.isOf(required.getItem()), 35, 4, true);
-            }
-
-            return slot == -1 ? false : this.holdMaterial(slot);
         }
+        DeepSwapManager deep = DeepSwapManager.getInstance();
+        int selectedSlot = this.mc.player.getInventory().selectedSlot;
+        int slot = this.mc.player.getInventory().getStack(selectedSlot).isOf(required.getItem()) ? selectedSlot : -1;
+        if (slot == -1) {
+            FindItemResult res = InvUtils.find(stack -> stack.isOf(required.getItem()), 0, 8);
+            slot = res.found() ? res.slot() : -1;
+        }
+
+        if (slot == -1 || slot == deep.stagedSlot(this)) {
+            slot = deep.reach(this, stack -> stack.isOf(required.getItem()), 35, 4, true);
+        }
+
+        return slot == -1 ? false : this.holdMaterial(slot);
     }
 
     private boolean holdMaterial(int slot) {
         SwapManager swaps = SwapManager.getInstance();
         if (!swaps.hold(this, slot, 35, BepSettings.silentSwap(), 4)) {
             return false;
-        } else {
-            this.materialSlot = slot;
-            this.ownedMaterial = swaps.isHolding(this);
-            return swaps.getServerSlot() == slot;
         }
+        this.materialSlot = slot;
+        this.ownedMaterial = swaps.isHolding(this);
+        return swaps.getServerSlot() == slot;
     }
 
     private void warnMissing(ItemStack required) {
@@ -1227,7 +1218,7 @@ public class Printer extends Module {
         }
 
         out.sort(Comparator.comparingDouble(p -> eye.squaredDistanceTo(Vec3d.ofCenter(p))));
-        if ((Boolean)this.render.get()) {
+        if (this.render.get()) {
             this.preview.addAll(out);
         }
 
@@ -1237,36 +1228,36 @@ public class Printer extends Module {
     private boolean inBuildSet(BlockPos pos) {
         if (!SchematicAccess.isWithinRenderLayers(pos)) {
             return false;
-        } else if (this.regions == null) {
-            return true;
-        } else {
-            for (PrinterRegion r : this.regions) {
-                if (r.contains(pos.getX(), pos.getY(), pos.getZ())) {
-                    return true;
-                }
-            }
-
-            return false;
         }
+        if (this.regions == null) {
+            return true;
+        }
+        for (PrinterRegion r : this.regions) {
+            if (r.contains(pos.getX(), pos.getY(), pos.getZ())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static boolean placedByPartner(BlockState ts) {
         if (ts.contains(Properties.DOUBLE_BLOCK_HALF) && ts.get(Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) {
             return true;
-        } else {
-            return ts.contains(Properties.BED_PART) && ts.get(Properties.BED_PART) == BedPart.HEAD
-                ? true
-                : ts.isOf(Blocks.PISTON_HEAD) || ts.isOf(Blocks.MOVING_PISTON);
         }
+        return ts.contains(Properties.BED_PART) && ts.get(Properties.BED_PART) == BedPart.HEAD
+            ? true
+            : ts.isOf(Blocks.PISTON_HEAD) || ts.isOf(Blocks.MOVING_PISTON);
     }
 
     private static boolean isMergeCandidate(BlockState ws, BlockState ts) {
         if (ws.getBlock() != ts.getBlock()) {
             return false;
-        } else if (!ws.contains(Properties.SLAB_TYPE)) {
+        }
+        if (!ws.contains(Properties.SLAB_TYPE)) {
             for (IntProperty p : COUNT_PROPERTIES) {
                 if (ws.contains(p)) {
-                    return (Integer)ts.get(p) > (Integer)ws.get(p);
+                    return ts.get(p) > ws.get(p);
                 }
             }
 
@@ -1276,8 +1267,8 @@ public class Printer extends Module {
                 for (Direction d : Direction.values()) {
                     BooleanProperty px = MultifaceBlock.getProperty(d);
                     if (px != null && ws.contains(px) && ts.contains(px)) {
-                        boolean have = (Boolean)ws.get(px);
-                        boolean want = (Boolean)ts.get(px);
+                        boolean have = ws.get(px);
+                        boolean want = ts.get(px);
                         if (have && !want) {
                             return false;
                         }
@@ -1289,17 +1280,15 @@ public class Printer extends Module {
                 }
 
                 return missing;
-            } else {
-                return false;
             }
-        } else {
-            return ts.get(Properties.SLAB_TYPE) == SlabType.DOUBLE && ws.get(Properties.SLAB_TYPE) != SlabType.DOUBLE;
+            return false;
         }
+        return ts.get(Properties.SLAB_TYPE) == SlabType.DOUBLE && ws.get(Properties.SLAB_TYPE) != SlabType.DOUBLE;
     }
 
     @EventHandler
     private void onRender(Render3DEvent event) {
-        if ((Boolean)this.render.get()) {
+        if (this.render.get()) {
             for (BlockPos p : this.preview) {
                 event.renderer.box(p, (Color)this.sideColor.get(), (Color)this.lineColor.get(), (ShapeMode)this.shapeMode.get(), 0);
             }

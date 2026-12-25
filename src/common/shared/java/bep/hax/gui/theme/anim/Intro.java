@@ -32,9 +32,8 @@ public final class Intro {
     public double alpha(Motion m, MotionSpec s) {
         if (this.kind == 2) {
             return Ease.apply(Ease.Curve.CubicOut, m.fade(this.start, 0.0, s.fadeSeconds));
-        } else {
-            return this.kind == 1 ? Ease.apply(Ease.Curve.CubicOut, m.fade(this.start, 0.0, s.quickSeconds)) : 1.0;
         }
+        return this.kind == 1 ? Ease.apply(Ease.Curve.CubicOut, m.fade(this.start, 0.0, s.quickSeconds)) : 1.0;
     }
 
     public double travel(Motion m, MotionSpec s) {
@@ -48,8 +47,7 @@ public final class Intro {
     public boolean done(Motion m, MotionSpec s) {
         if (this.kind != 2) {
             return this.kind == 1 ? m.fade(this.start, 0.0, s.quickSeconds) >= 1.0 : true;
-        } else {
-            return m.fade(this.start, 0.0, s.fadeSeconds) >= 1.0 && m.travel(this.start, 0.0, s.travelSeconds) >= 1.0;
         }
+        return m.fade(this.start, 0.0, s.fadeSeconds) >= 1.0 && m.travel(this.start, 0.0, s.travelSeconds) >= 1.0;
     }
 }

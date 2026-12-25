@@ -73,19 +73,19 @@ public class GhostContainer extends Module {
     public boolean canGhost() {
         if (this.mc.player == null || this.mc.world == null) {
             return false;
-        } else if (!(this.mc.currentScreen instanceof HandledScreen)) {
-            return false;
-        } else {
-            ScreenHandler handler = this.mc.player.currentScreenHandler;
-            return handler != null && !(handler instanceof PlayerScreenHandler);
         }
+        if (!(this.mc.currentScreen instanceof HandledScreen)) {
+            return false;
+        }
+        ScreenHandler handler = this.mc.player.currentScreenHandler;
+        return handler != null && !(handler instanceof PlayerScreenHandler);
     }
 
     public void ghostClose() {
         if (this.canGhost()) {
             int syncId = this.mc.player.currentScreenHandler.syncId;
             this.mc.setScreen(null);
-            if ((Boolean)this.notify.get()) {
+            if (this.notify.get()) {
                 this.info("Container left open server-side (syncId (highlight)%d(default)).", syncId);
             }
         }
@@ -93,7 +93,7 @@ public class GhostContainer extends Module {
 
     @EventHandler
     private void onSend(Send event) {
-        if ((Boolean)this.interceptClosePacket.get()) {
+        if (this.interceptClosePacket.get()) {
             if (event.packet instanceof CloseHandledScreenC2SPacket) {
                 if (this.mc.player != null && !(this.mc.player.currentScreenHandler instanceof PlayerScreenHandler)) {
                     event.cancel();

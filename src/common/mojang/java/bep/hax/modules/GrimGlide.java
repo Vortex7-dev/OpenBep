@@ -298,8 +298,8 @@ public class GrimGlide extends Module {
     @EventHandler(priority = 200)
     private void onPacketReceive(Receive event) {
         this.glideSwap.onPacketReceive(event);
-        if (event.packet instanceof ClientboundPlayerPositionPacket && this.grimSetbackTicks <= 0 && (Integer)this.grimSetbackPause.get() > 0) {
-            this.grimSetbackTicks = (Integer)this.grimSetbackPause.get();
+        if (event.packet instanceof ClientboundPlayerPositionPacket && this.grimSetbackTicks <= 0 && this.grimSetbackPause.get() > 0) {
+            this.grimSetbackTicks = this.grimSetbackPause.get();
         }
     }
 
@@ -347,7 +347,7 @@ public class GrimGlide extends Module {
 
         this.blocked(null);
         this.yieldTo();
-        this.glideSwap.tick((Boolean)this.grimSwap.get() && !this.mc.player.onGround());
+        this.glideSwap.tick(this.grimSwap.get() && !this.mc.player.onGround());
         RocketBoost driven = (RocketBoost)Modules.get().get(RocketBoost.class);
         if (driven != null && driven.isActive()) {
             driven.declarePitchFree();
@@ -359,7 +359,7 @@ public class GrimGlide extends Module {
             return true;
         }
 
-        if ((Boolean)this.grimFollowCamera.get()) {
+        if (this.grimFollowCamera.get()) {
             this.grimLockedYaw = this.mc.player.getYRot();
             this.grimYawArmed = true;
         } else if (!this.grimYawArmed) {
@@ -376,12 +376,12 @@ public class GrimGlide extends Module {
         }
 
         float pitch = this.grimServoed((float)this.grimBasePitch(jumpHeld, sneakHeld));
-        if ((Double)this.grimJitter.get() > 0.0) {
+        if (this.grimJitter.get() > 0.0) {
             yaw += (this.grimJitterNegative ? -1.0F : 1.0F) * (float)(double)this.grimJitter.get();
             this.grimJitterNegative = !this.grimJitterNegative;
         }
 
-        if (!RotationUtils.getInstance().setRotationFull(this, 0, yaw, pitch, (Double)this.grimTurnSpeed.get())) {
+        if (!RotationUtils.getInstance().setRotationFull(this, 0, yaw, pitch, this.grimTurnSpeed.get())) {
             return false;
         }
 
@@ -394,9 +394,8 @@ public class GrimGlide extends Module {
     public String state() {
         if (this.isActive() && this.mc.player != null && this.mc.player.isFallFlying()) {
             return String.format("grim glide at pitch %.0f", this.grimSentPitch);
-        } else {
-            return null;
         }
+        return null;
     }
 
     private void blocked(String reason) {
@@ -440,25 +439,24 @@ public class GrimGlide extends Module {
     private boolean grimCanHold() {
         if (this.mc.player == null || this.mc.level == null) {
             return false;
-        } else if (!this.mc.player.isFallFlying()
+        }
+        if (!this.mc.player.isFallFlying()
             || !this.mc.player.isAlive()
             || this.mc.player.isPassenger()
             || this.mc.player.isSpectator()
             || GlideOwnership.diveOwnsFlight()
             || GlideOwnership.bounceOwnsGlide()) {
             return false;
-        } else {
-            ElytraRecast recast = (ElytraRecast)Modules.get().get(ElytraRecast.class);
-            return recast == null || !recast.isActive() || !recast.isRecovering();
         }
+        ElytraRecast recast = (ElytraRecast)Modules.get().get(ElytraRecast.class);
+        return recast == null || !recast.isActive() || !recast.isRecovering();
     }
 
     private double grimBasePitch(boolean jumpHeld, boolean sneakHeld) {
         if (sneakHeld) {
-            return (Double)this.grimDescendPitch.get();
-        } else {
-            return jumpHeld ? (Double)this.grimClimbPitch.get() : (Double)this.grimCruisePitch.get();
+            return this.grimDescendPitch.get();
         }
+        return jumpHeld ? this.grimClimbPitch.get() : this.grimCruisePitch.get();
     }
 
     /**
@@ -467,12 +465,12 @@ public class GrimGlide extends Module {
      * so 12.5 degrees per block per tick. Suspended while a rocket burns: a burning rocket sets the speed.
      */
     private float grimServoed(float pitch) {
-        if (!(Boolean)this.grimSpeedServo.get() || this.grimAttachedRocket() != null) {
+        if (!this.grimSpeedServo.get() || this.grimAttachedRocket() != null) {
             return pitch;
         }
 
         double speed = this.grimHorizontalSpeed();
-        double target = (Double)this.grimTargetSpeed.get();
+        double target = this.grimTargetSpeed.get();
         if (speed <= target) {
             return pitch;
         }
@@ -491,10 +489,10 @@ public class GrimGlide extends Module {
             return;
         }
 
-        if (!(Boolean)this.grimAutoRocket.get()
+        if (!this.grimAutoRocket.get()
             || this.rocketLaunch.pending()
             || this.mc.player.isUsingItem()
-            || this.grimRocketRemaining() > (Integer)this.grimRocketLead.get()) {
+            || this.grimRocketRemaining() > this.grimRocketLead.get()) {
             return;
         }
 
@@ -531,7 +529,7 @@ public class GrimGlide extends Module {
      * 0.99 glide friction carries it.
      */
     private void grimTickSprintJump() {
-        if ((Boolean)this.grimSprintJump.get()
+        if (this.grimSprintJump.get()
             && !this.grimJumpForced
             && InputJumpOverride.get() == null
             && this.mc.player.onGround()) {
@@ -553,7 +551,7 @@ public class GrimGlide extends Module {
      */
     public void tickStartGlide() {
         if (!this.isActive()
-            || !(Boolean)this.grimStartWithoutElytra.get()
+            || !this.grimStartWithoutElytra.get()
             || this.mc.player.isFallFlying()
             || this.mc.player.onGround()
             || this.mc.player.isInWater()
@@ -585,7 +583,7 @@ public class GrimGlide extends Module {
             return;
         }
 
-        this.grimStartCooldown = (Integer)this.grimStartInterval.get();
+        this.grimStartCooldown = this.grimStartInterval.get();
         this.mc.getConnection().send(new ServerboundPlayerCommandPacket(this.mc.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
     }
 
@@ -600,8 +598,7 @@ public class GrimGlide extends Module {
                 this.mc.player.getY(),
                 this.grimAttachedRocket() != null ? "a rocket attached" : "no rocket"
             );
-        } else {
-            return "no player";
         }
+        return "no player";
     }
 }

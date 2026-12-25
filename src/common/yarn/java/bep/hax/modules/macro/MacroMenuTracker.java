@@ -117,9 +117,8 @@ final class MacroMenuTracker {
             }
 
             return this.identity;
-        } else {
-            return null;
         }
+        return null;
     }
 
     void clear() {

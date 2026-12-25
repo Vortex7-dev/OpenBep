@@ -29,7 +29,7 @@ public abstract class FramerateLimitTrackerMixin {
     private void bephax$capBackgroundFps(CallbackInfoReturnable<Integer> cir) {
         int cap = UnfocusedFpsLimiter.frameCap(this.latestInputTime);
         if (cap > 0) {
-            cir.setReturnValue(Math.min(cap, (Integer)this.options.framerateLimit().get()));
+            cir.setReturnValue(Math.min(cap, this.options.framerateLimit().get()));
         }
     }
 }

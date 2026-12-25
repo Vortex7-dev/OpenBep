@@ -26,15 +26,14 @@ record MacroMenuIdentity(int session, String screenClass, String handlerClass, S
                 Object bound = this.menus.get(recorded.session);
                 if (bound != null) {
                     return bound == menu;
-                } else if (this.menus.containsValue(menu)) {
-                    return false;
-                } else {
-                    this.menus.put(recorded.session, menu);
-                    return true;
                 }
-            } else {
-                return false;
+                if (this.menus.containsValue(menu)) {
+                    return false;
+                }
+                this.menus.put(recorded.session, menu);
+                return true;
             }
+            return false;
         }
 
         boolean wasBound(MacroMenuIdentity recorded) {

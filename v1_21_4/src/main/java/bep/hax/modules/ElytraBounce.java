@@ -100,7 +100,7 @@ public class ElytraBounce extends Module {
                                 "Estimate the pitch from your current physics and the local ceiling instead of the manual pitch. Flies the manual pitch until the first solve."
                             ))
                         .defaultValue(true))
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.lockPitch.get()))
+                    .visible(() -> this.bounce.get() && this.lockPitch.get()))
                 .build()
         );
     private final Setting<Boolean> pitchSchedule = this.sgGeneral
@@ -110,7 +110,7 @@ public class ElytraBounce extends Module {
                                 "Let auto-pitch vary the pitch within each hop (steep going up, shallower late in the fall) instead of holding one angle."
                             ))
                         .defaultValue(true))
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.lockPitch.get() && (Boolean)this.autoPitch.get()))
+                    .visible(() -> this.bounce.get() && this.lockPitch.get() && this.autoPitch.get()))
                 .build()
         );
     private final Setting<Double> pitch = this.sgGeneral
@@ -120,7 +120,7 @@ public class ElytraBounce extends Module {
                         .description("Manual pitch. With auto-pitch on, only flown until its first solve after enabling, joining or changing dimension."))
                     .defaultValue(90.0)
                     .sliderRange(-90.0, 90.0)
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.lockPitch.get()))
+                    .visible(() -> this.bounce.get() && this.lockPitch.get()))
                 .build()
         );
     private final Setting<Integer> setbackPause = this.sgGeneral
@@ -160,7 +160,7 @@ public class ElytraBounce extends Module {
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("stuck-notify"))
                             .description("Tell you in chat when auto-walk has not moved you horizontally for 20 ticks."))
                         .defaultValue(true))
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.autoWalk.get()))
+                    .visible(() -> this.bounce.get() && this.autoWalk.get()))
                 .build()
         );
     private final Setting<Boolean> stuckSound = this.sgGeneral
@@ -168,7 +168,7 @@ public class ElytraBounce extends Module {
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("stuck-sound"))
                             .description("Also play a ping when the stuck notice fires."))
                         .defaultValue(true))
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.autoWalk.get() && (Boolean)this.stuckNotify.get()))
+                    .visible(() -> this.bounce.get() && this.autoWalk.get() && this.stuckNotify.get()))
                 .build()
         );
     private final Setting<Boolean> lockYaw = this.sgGeneral
@@ -185,7 +185,7 @@ public class ElytraBounce extends Module {
                             "With lock-yaw, steer back to the highway line when the bounce drifts off it. Uses the line through your start position along the locked yaw."
                         ))
                     .defaultValue(false)
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.lockYaw.get()))
+                    .visible(() -> this.bounce.get() && this.lockYaw.get()))
                 .build()
         );
     private final Setting<Double> recentreTolerance = this.sgGeneral
@@ -196,7 +196,7 @@ public class ElytraBounce extends Module {
                     .defaultValue(32.0)
                     .min(4.0)
                     .sliderRange(4.0, 128.0)
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.lockYaw.get() && (Boolean)this.recentre.get()))
+                    .visible(() -> this.bounce.get() && this.lockYaw.get() && this.recentre.get()))
                 .build()
         );
     private final Setting<Boolean> freePitch = this.sgGeneral
@@ -204,7 +204,7 @@ public class ElytraBounce extends Module {
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("free-pitch"))
                             .description("Move your camera pitch freely without affecting the bounce; the server pitch stays locked while you look around."))
                         .defaultValue(true))
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.lockPitch.get()))
+                    .visible(() -> this.bounce.get() && this.lockPitch.get()))
                 .build()
         );
     private final Setting<Boolean> useCustomYaw = this.sgGeneral
@@ -237,7 +237,7 @@ public class ElytraBounce extends Module {
                         ))
                     .defaultValue(0.0)
                     .sliderRange(0.0, 359.0)
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.useCustomYaw.get()))
+                    .visible(() -> this.bounce.get() && this.useCustomYaw.get()))
                 .build()
         );
     private final Setting<Boolean> highwayObstaclePasser = this.sgObstaclePasser
@@ -260,7 +260,7 @@ public class ElytraBounce extends Module {
                                 "WALK hands the obstacle to Baritone, which walks around it back onto the highway line. MINE breaks the blocks on the line ahead of you and bounces straight on; a hole, a portal trap or unloaded chunks still go to Baritone."
                             ))
                         .defaultValue(ElytraBounce.ObstacleMode.WALK))
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.highwayObstaclePasser.get()))
+                    .visible(() -> this.bounce.get() && this.highwayObstaclePasser.get()))
                 .build()
         );
     private final Setting<Integer> tunnelHeight = this.sgObstaclePasser
@@ -273,8 +273,8 @@ public class ElytraBounce extends Module {
                     .max(4)
                     .sliderRange(2, 4)
                     .visible(
-                        () -> (Boolean)this.bounce.get()
-                            && (Boolean)this.highwayObstaclePasser.get()
+                        () -> this.bounce.get()
+                            && this.highwayObstaclePasser.get()
                             && this.obstacleMode.get() == ElytraBounce.ObstacleMode.MINE
                     ))
                 .build()
@@ -285,7 +285,7 @@ public class ElytraBounce extends Module {
                             .name("distance"))
                         .description("The distance to set the baritone goal for path realignment."))
                     .defaultValue(10.0)
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.highwayObstaclePasser.get()))
+                    .visible(() -> this.bounce.get() && this.highwayObstaclePasser.get()))
                 .build()
         );
     private final Setting<Boolean> lookAhead = this.sgObstaclePasser
@@ -295,7 +295,7 @@ public class ElytraBounce extends Module {
                                 "On landing, probe the highway line ahead and hand a wall or a hole to the obstacle passer before you hit it. Nothing happens when the line is clear."
                             ))
                         .defaultValue(false))
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.highwayObstaclePasser.get()))
+                    .visible(() -> this.bounce.get() && this.highwayObstaclePasser.get()))
                 .build()
         );
     private final Setting<Integer> lookAheadDistance = this.sgObstaclePasser
@@ -306,7 +306,7 @@ public class ElytraBounce extends Module {
                         .defaultValue(12))
                     .min(2)
                     .sliderRange(2, 30)
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.highwayObstaclePasser.get() && (Boolean)this.lookAhead.get()))
+                    .visible(() -> this.bounce.get() && this.highwayObstaclePasser.get() && this.lookAhead.get()))
                 .build()
         );
     private final Setting<Integer> hopClearance = this.sgObstaclePasser
@@ -318,7 +318,7 @@ public class ElytraBounce extends Module {
                     .min(1)
                     .max(6)
                     .sliderRange(1, 6)
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.highwayObstaclePasser.get() && (Boolean)this.lookAhead.get()))
+                    .visible(() -> this.bounce.get() && this.highwayObstaclePasser.get() && this.lookAhead.get()))
                 .build()
         );
     private final Setting<Boolean> avoidPortalTraps = this.sgObstaclePasser
@@ -326,7 +326,7 @@ public class ElytraBounce extends Module {
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("avoid-portal-traps"))
                             .description("Will attempt to detect portal traps on chunk load and avoid them."))
                         .defaultValue(false))
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.highwayObstaclePasser.get()))
+                    .visible(() -> this.bounce.get() && this.highwayObstaclePasser.get()))
                 .build()
         );
     private final Setting<Double> portalAvoidDistance = this.sgObstaclePasser
@@ -337,7 +337,7 @@ public class ElytraBounce extends Module {
                     .defaultValue(20.0)
                     .min(0.0)
                     .sliderMax(50.0)
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.highwayObstaclePasser.get() && (Boolean)this.avoidPortalTraps.get()))
+                    .visible(() -> this.bounce.get() && this.highwayObstaclePasser.get() && this.avoidPortalTraps.get()))
                 .build()
         );
     private final Setting<Integer> portalScanWidth = this.sgObstaclePasser
@@ -348,7 +348,7 @@ public class ElytraBounce extends Module {
                         .defaultValue(5))
                     .min(3)
                     .sliderMax(10)
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.highwayObstaclePasser.get() && (Boolean)this.avoidPortalTraps.get()))
+                    .visible(() -> this.bounce.get() && this.highwayObstaclePasser.get() && this.avoidPortalTraps.get()))
                 .build()
         );
     private final Setting<Boolean> killAuraWhileWalking = this.sgObstaclePasser
@@ -358,7 +358,7 @@ public class ElytraBounce extends Module {
                                 "Enable KillAura only while the bounce is stopped and Baritone walks past an obstacle, then disable it again. Stays off while MINE mode digs: a dig needs ticks without an attack. Previous state restored on deactivate."
                             ))
                         .defaultValue(false))
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.highwayObstaclePasser.get()))
+                    .visible(() -> this.bounce.get() && this.highwayObstaclePasser.get()))
                 .build()
         );
     private final Setting<Boolean> fakeFly = this.sgGeneral
@@ -385,7 +385,7 @@ public class ElytraBounce extends Module {
             ((Builder)((Builder)((Builder)((Builder)new Builder().name("toggle-elytra"))
                             .description("Equips an elytra on activate, and a chestplate on deactivate."))
                         .defaultValue(true))
-                    .visible(() -> !(Boolean)this.fakeFly.get()))
+                    .visible(() -> !this.fakeFly.get()))
                 .build()
         );
     private final Setting<Boolean> ghostFloor = this.sgGhostFloor
@@ -408,7 +408,7 @@ public class ElytraBounce extends Module {
                         .defaultValue(2))
                     .min(1)
                     .sliderRange(1, 10)
-                    .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.ghostFloor.get()))
+                    .visible(() -> this.bounce.get() && this.ghostFloor.get()))
                 .build()
         );
     private final Setting<GhostFloor.Recipe> ghostRecipe = this.sgGhostFloor
@@ -419,7 +419,7 @@ public class ElytraBounce extends Module {
                     "How each ghost cell is dropped into Grim's prediction. ORPHAN: same sequence for the cell and the throwaway; the cell stays in Grim's copy. FRESH: a new sequence per packet; the server ack reverts the cell. Diagnostic only."
                 )
                 .defaultValue(GhostFloor.Recipe.ORPHAN)
-                .visible(() -> (Boolean)this.bounce.get() && (Boolean)this.ghostFloor.get())
+                .visible(() -> this.bounce.get() && this.ghostFloor.get())
                 .build()
         );
     private static final double GHOST_FLOOR_REACH = 4.5;
@@ -570,7 +570,7 @@ public class ElytraBounce extends Module {
             this.ticksSinceJump = 0;
             this.pendingLandingTick = -1;
             this.pendingSwapTick = -1;
-            this.chestMode = (Boolean)this.fakeFly.get();
+            this.chestMode = this.fakeFly.get();
             this.holding = false;
             this.holdReason = null;
             this.deployDefer = 0;
@@ -605,14 +605,14 @@ public class ElytraBounce extends Module {
             this.outAtSendPending = false;
             this.lastResyncTick = -100;
             this.resyncTick = -1;
-            if ((Boolean)this.bounce.get() && this.yawMode.get() == ElytraBounce.YawMode.Highway) {
+            if (this.bounce.get() && this.yawMode.get() == ElytraBounce.YawMode.Highway) {
                 double snapped = Utils.angleOnAxis(this.mc.player.getYaw());
                 this.yaw.set(snapped);
                 this.mc.player.setYaw((float)snapped);
             }
 
             if (!this.mc.player.getAbilities().allowFlying) {
-                if ((Boolean)this.bounce.get()
+                if (this.bounce.get()
                     && this.mc.player.age > 0
                     && this.mc.player.getPos().multiply(1.0, 0.0, 1.0).length() >= 100.0) {
                     if (BaritoneHelper.goalProcess() != null
@@ -620,7 +620,7 @@ public class ElytraBounce extends Module {
                         BaritoneHelper.goalProcess().setGoal(null);
                     }
 
-                    if ((Boolean)this.highwayObstaclePasser.get()) {
+                    if (this.highwayObstaclePasser.get()) {
                         this.startPos = this.mc.player.getBlockPos();
                         this.targetY = this.mc.player.getBlockY();
                         this.highwayCaptured = true;
@@ -629,7 +629,7 @@ public class ElytraBounce extends Module {
                         this.highwayCaptured = false;
                     }
 
-                    if (!(Boolean)this.useCustomYaw.get()) {
+                    if (!this.useCustomYaw.get()) {
                         double playerAngleNormalized = Utils.angleOnAxis(this.mc.player.getYaw());
                         this.yaw.set(playerAngleNormalized);
                     }
@@ -646,11 +646,11 @@ public class ElytraBounce extends Module {
         this.ghostHoldsLook = false;
         GhostFloor.getInstance().release();
         if (this.mc.player != null) {
-            if ((Boolean)this.freePitch.get() && (Boolean)this.lockPitch.get() && (Boolean)this.bounce.get()) {
+            if (this.freePitch.get() && this.lockPitch.get() && this.bounce.get()) {
                 this.mc.player.setPitch(this.cameraPitch);
             }
 
-            if ((Boolean)this.bounce.get()
+            if (this.bounce.get()
                 && BaritoneHelper.goalProcess() != null
                 && (!BaritoneHelper.hasElytraProcess() || BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess().currentDestination() == null)) {
                 BaritoneHelper.goalProcess().setGoal(null);
@@ -659,8 +659,8 @@ public class ElytraBounce extends Module {
             this.mc.player.setSprinting(this.startSprinting);
             if (this.chestMode) {
                 new ElytraBounce.Deferred(1, false, this::equipChestAfterStop);
-            } else if ((Boolean)this.toggleElytra.get()
-                && !(Boolean)this.fakeFly.get()
+            } else if (this.toggleElytra.get()
+                && !this.fakeFly.get()
                 && !isChestArmor(this.mc.player.getEquippedStack(EquipmentSlot.CHEST))) {
                 new ElytraBounce.Deferred(2, true, () -> {
                     if (!this.isActive() && !isChestArmor(this.mc.player.getEquippedStack(EquipmentSlot.CHEST))) {
@@ -680,7 +680,7 @@ public class ElytraBounce extends Module {
         if (this.mc.player != null && this.mc.world != null && !this.mc.player.getAbilities().allowFlying) {
             this.updateBounceState();
             this.updateChestHold();
-            if (this.enabled() && (Boolean)this.bounce.get()) {
+            if (this.enabled() && this.bounce.get()) {
                 TickPacer.arm();
                 if (BepSettings.debug() && this.preTick % 400 == 0) {
                     this.info(this.stats());
@@ -711,11 +711,11 @@ public class ElytraBounce extends Module {
 
                 this.updateAutoPitch();
                 this.serviceGhostFloor();
-                if (this.mining && !(Boolean)this.bounce.get()) {
+                if (this.mining && !this.bounce.get()) {
                     this.stopMining(false);
                 }
 
-                if ((Boolean)this.bounce.get()) {
+                if (this.bounce.get()) {
                     if (this.tempPath != null && this.mc.player.getBlockPos().getSquaredDistance(this.tempPath) < 500.0) {
                         this.tempPath = null;
                         if (BaritoneHelper.goalProcess() != null) BaritoneHelper.goalProcess().setGoal(null);
@@ -743,7 +743,7 @@ public class ElytraBounce extends Module {
                         }
                     }
 
-                    if ((Boolean)this.highwayObstaclePasser.get() && BaritoneHelper.goalProcess() != null && BaritoneHelper.goalProcess().getGoal() != null) {
+                    if (this.highwayObstaclePasser.get() && BaritoneHelper.goalProcess() != null && BaritoneHelper.goalProcess().getGoal() != null) {
                         this.enterPause();
                         return;
                     }
@@ -758,7 +758,7 @@ public class ElytraBounce extends Module {
                         this.lastUnstuckPos = this.mc.player.getPos();
                     }
 
-                    if ((Boolean)this.highwayObstaclePasser.get()
+                    if (this.highwayObstaclePasser.get()
                         && !this.highwayCaptured
                         && this.mc.player.age > 0
                         && this.mc.player.isOnGround()
@@ -774,12 +774,12 @@ public class ElytraBounce extends Module {
                         || this.stuckTimer > 50;
                     boolean portalNear = this.portalTrap != null
                         && this.portalTrap.getSquaredDistance(this.mc.player.getBlockPos())
-                            < (Double)this.portalAvoidDistance.get() * (Double)this.portalAvoidDistance.get();
-                    boolean obstacle = (Boolean)this.highwayObstaclePasser.get()
+                            < this.portalAvoidDistance.get() * this.portalAvoidDistance.get();
+                    boolean obstacle = this.highwayObstaclePasser.get()
                         && this.highwayCaptured
                         && this.mc.player.getPos().multiply(1.0, 0.0, 1.0).length() > 100.0
                         && (hole || blocked || portalNear || this.waitingForChunksToLoad || this.lookAheadBlocked());
-                    if (this.mining && (this.obstacleMode.get() != ElytraBounce.ObstacleMode.MINE || !(Boolean)this.highwayObstaclePasser.get())) {
+                    if (this.mining && (this.obstacleMode.get() != ElytraBounce.ObstacleMode.MINE || !this.highwayObstaclePasser.get())) {
                         this.stopMining(false);
                     }
 
@@ -807,7 +807,7 @@ public class ElytraBounce extends Module {
                         this.waitingForChunksToLoad = false;
                         this.enterPause();
                         BlockPos goal = this.mc.player.getBlockPos();
-                        double currDistance = (Double)this.distance.get();
+                        double currDistance = this.distance.get();
                         if (this.portalTrap != null) {
                             currDistance += this.mc.player.getPos().distanceTo(this.portalTrap.toCenterPos());
                             this.portalTrap = null;
@@ -822,12 +822,12 @@ public class ElytraBounce extends Module {
                                 return;
                             }
 
-                            Vec3d unitYawVec = Utils.yawToDirection((Double)this.yaw.get());
+                            Vec3d unitYawVec = Utils.yawToDirection(this.yaw.get());
                             Vec3d travelVec = this.mc.player.getPos().subtract(this.startPos.toCenterPos());
                             double parallelCurrPosDot = travelVec.multiply(new Vec3d(1.0, 0.0, 1.0)).dotProduct(unitYawVec);
                             Vec3d parallelCurrPosComponent = unitYawVec.multiply(parallelCurrPosDot);
                             Vec3d pos = this.startPos.toCenterPos().add(parallelCurrPosComponent);
-                            pos = Utils.positionInDirection(pos, (Double)this.yaw.get(), currDistance);
+                            pos = Utils.positionInDirection(pos, this.yaw.get(), currDistance);
                             goal = new BlockPos((int)Math.floor(pos.x), this.targetY, (int)Math.floor(pos.z));
                             currDistance++;
                             if (this.mc.world.getBlockState(goal).getBlock() == Blocks.VOID_AIR) {
@@ -849,11 +849,11 @@ public class ElytraBounce extends Module {
                             return;
                         }
 
-                        if (((Boolean)this.lockYaw.get() || this.yawMode.get() == ElytraBounce.YawMode.Highway) && !this.ghostHoldsLook) {
+                        if ((this.lockYaw.get() || this.yawMode.get() == ElytraBounce.YawMode.Highway) && !this.ghostHoldsLook) {
                             this.mc.player.setYaw(this.steeredYaw());
                         }
 
-                        if ((Boolean)this.lockPitch.get() && !this.ghostHoldsLook) {
+                        if (this.lockPitch.get() && !this.ghostHoldsLook) {
                             this.mc.player.setPitch(this.effectivePitch());
                         }
                     }
@@ -866,7 +866,7 @@ public class ElytraBounce extends Module {
     }
 
     private boolean lookAheadBlocked() {
-        if (!(Boolean)this.lookAhead.get()
+        if (!this.lookAhead.get()
             || !this.highwayCaptured
             || !this.mc.player.isOnGround()
             || this.walkTarget != null
@@ -874,10 +874,10 @@ public class ElytraBounce extends Module {
             return false;
         }
 
-        Vec3d dir = Utils.yawToDirection((Double)this.yaw.get());
+        Vec3d dir = Utils.yawToDirection(this.yaw.get());
         int base = this.mc.player.getBlockY();
-        int distance = (Integer)this.lookAheadDistance.get();
-        int clearance = (Integer)this.hopClearance.get();
+        int distance = this.lookAheadDistance.get();
+        int clearance = this.hopClearance.get();
         BlockPos.Mutable pos = new BlockPos.Mutable();
 
         for (int d = 2; d <= distance; d++) {
@@ -905,7 +905,7 @@ public class ElytraBounce extends Module {
     }
 
     private BlockPos clearPointAhead() {
-        Vec3d dir = Utils.yawToDirection((Double)this.yaw.get());
+        Vec3d dir = Utils.yawToDirection(this.yaw.get());
         int base = this.mc.player.getBlockY();
         BlockPos.Mutable pos = new BlockPos.Mutable();
 
@@ -929,17 +929,17 @@ public class ElytraBounce extends Module {
     }
 
     private float steeredYaw() {
-        float locked = ((Double)this.yaw.get()).floatValue();
-        if (!(Boolean)this.recentre.get() || !this.highwayCaptured || this.startPos.equals(BlockPos.ORIGIN)) {
+        float locked = (this.yaw.get()).floatValue();
+        if (!this.recentre.get() || !this.highwayCaptured || this.startPos.equals(BlockPos.ORIGIN)) {
             return locked;
         }
 
-        Vec3d unit = Utils.yawToDirection((Double)this.yaw.get());
+        Vec3d unit = Utils.yawToDirection(this.yaw.get());
         Vec3d origin = new Vec3d(this.startPos.getX() + 0.5, 0.0, this.startPos.getZ() + 0.5);
         Vec3d here = new Vec3d(this.mc.player.getX(), 0.0, this.mc.player.getZ());
         double along = here.subtract(origin).dotProduct(unit);
         Vec3d nearest = origin.add(unit.multiply(along));
-        if (here.distanceTo(nearest) <= (Double)this.recentreTolerance.get()) {
+        if (here.distanceTo(nearest) <= this.recentreTolerance.get()) {
             return locked;
         }
 
@@ -970,15 +970,14 @@ public class ElytraBounce extends Module {
         ElytraBounce bounce = instance;
         if (bounce == null || !bounce.autoWalkActive()) {
             return original;
-        } else {
-            return new PlayerInput(true, original.backward(), original.left(), original.right(), original.jump(), original.sneak(), original.sprint());
         }
+        return new PlayerInput(true, original.backward(), original.left(), original.right(), original.jump(), original.sneak(), original.sprint());
     }
 
     private boolean autoWalkActive() {
         return this.isActive()
-            && (Boolean)this.bounce.get()
-            && (Boolean)this.autoWalk.get()
+            && this.bounce.get()
+            && this.autoWalk.get()
             && !this.paused
             && this.mc.player != null
             && this.mc.currentScreen == null
@@ -987,7 +986,7 @@ public class ElytraBounce extends Module {
 
     private void trackStuck() {
         Vec3d pos = this.mc.player.getPos();
-        if (!(Boolean)this.autoWalk.get() || this.paused) {
+        if (!this.autoWalk.get() || this.paused) {
             this.lastStillPos = pos;
             this.stillTicks = 0;
             this.stuckWarned = false;
@@ -1000,9 +999,9 @@ public class ElytraBounce extends Module {
                     this.stuckWarned = false;
                 } else if (++this.stillTicks >= 20 && !this.stuckWarned) {
                     this.stuckWarned = true;
-                    if ((Boolean)this.stuckNotify.get()) {
+                    if (this.stuckNotify.get()) {
                         this.warning("Bounce is not moving; you may be stuck.");
-                        if ((Boolean)this.stuckSound.get()) {
+                        if (this.stuckSound.get()) {
                             this.mc.player.playSound((SoundEvent)SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
                         }
                     }
@@ -1018,7 +1017,7 @@ public class ElytraBounce extends Module {
     )
     private void onTickLate(Pre event) {
         if (this.mc.player != null && !this.mc.player.getAbilities().allowFlying) {
-            this.holdsClears = this.enabled() && (Boolean)this.bounce.get();
+            this.holdsClears = this.enabled() && this.bounce.get();
             if (!ElytraBounce.Deferred.quiet) {
                 this.updateChestMode();
             }
@@ -1057,37 +1056,35 @@ public class ElytraBounce extends Module {
         BlockPos target = this.nextMineTarget();
         if (target == null) {
             return this.minedAny ? ElytraBounce.MineStep.CLEARED : ElytraBounce.MineStep.FAILED;
-        } else {
-            if (!target.equals(this.mineTarget)) {
-                this.mineTarget = target;
-                this.mineTicks = 0;
-            }
-
-            if (++this.mineTicks > 200) {
-                this.warning(
-                    "Mine mode: the block at %s did not break in %d ticks - handing the obstacle to Baritone.", target.toShortString(), 200
-                );
-                return ElytraBounce.MineStep.FAILED;
-            } else {
-                MiningInput input = MiningInput.getInstance();
-                input.mine(this, target, this.bestToolSlot(this.mc.world.getBlockState(target)));
-                if (BepSettings.debug() && this.mineTicks % 20 == 0) {
-                    BepMine mine = (BepMine)Modules.get().get(BepMine.class);
-                    this.info(
-                        "Mine mode: %s still stands after %d ticks - input: %s; BepMine: %s.",
-                        target.toShortString(), this.mineTicks, input.lastVerdict(this), mine == null ? "absent" : mine.describeJob(target)
-                    );
-                }
-
-                return ElytraBounce.MineStep.WORKING;
-            }
         }
+        if (!target.equals(this.mineTarget)) {
+            this.mineTarget = target;
+            this.mineTicks = 0;
+        }
+
+        if (++this.mineTicks > 200) {
+            this.warning(
+                "Mine mode: the block at %s did not break in %d ticks - handing the obstacle to Baritone.", target.toShortString(), 200
+            );
+            return ElytraBounce.MineStep.FAILED;
+        }
+        MiningInput input = MiningInput.getInstance();
+        input.mine(this, target, this.bestToolSlot(this.mc.world.getBlockState(target)));
+        if (BepSettings.debug() && this.mineTicks % 20 == 0) {
+            BepMine mine = (BepMine)Modules.get().get(BepMine.class);
+            this.info(
+                "Mine mode: %s still stands after %d ticks - input: %s; BepMine: %s.",
+                target.toShortString(), this.mineTicks, input.lastVerdict(this), mine == null ? "absent" : mine.describeJob(target)
+            );
+        }
+
+        return ElytraBounce.MineStep.WORKING;
     }
 
     private BlockPos nextMineTarget() {
-        int top = this.targetY + (Integer)this.tunnelHeight.get() - 1;
+        int top = this.targetY + this.tunnelHeight.get() - 1;
 
-        for (BlockPos column : corridorColumns(this.mc.player.getPos(), (Double)this.yaw.get(), 5.0)) {
+        for (BlockPos column : corridorColumns(this.mc.player.getPos(), this.yaw.get(), 5.0)) {
             for (int y = top; y >= this.targetY; y--) {
                 BlockPos pos = new BlockPos(column.getX(), y, column.getZ());
                 if (this.obstructs(pos) && BepMine.isBreakableState(this.mc.world.getBlockState(pos)) && MiningInput.visibleHit(pos) != null) {
@@ -1154,7 +1151,7 @@ public class ElytraBounce extends Module {
                 this.mc
                     .player
                     .setYaw(
-                        this.mc.player.getYaw() + MathHelper.wrapDegrees(((Double)this.yaw.get()).floatValue() - this.mc.player.getYaw())
+                        this.mc.player.getYaw() + MathHelper.wrapDegrees((this.yaw.get()).floatValue() - this.mc.player.getYaw())
                     );
                 this.mc.player.setPitch(this.preMinePitch);
                 if (BepSettings.debug()) {
@@ -1170,7 +1167,7 @@ public class ElytraBounce extends Module {
         }
 
         if (this.killAura != null) {
-            if (this.isActive() && (Boolean)this.killAuraWhileWalking.get() && (Boolean)this.bounce.get() && (Boolean)this.highwayObstaclePasser.get()) {
+            if (this.isActive() && this.killAuraWhileWalking.get() && this.bounce.get() && this.highwayObstaclePasser.get()) {
                 if (this.killAuraUserState == null) {
                     this.killAuraUserState = this.killAura.isActive();
                 }
@@ -1243,7 +1240,7 @@ public class ElytraBounce extends Module {
     }
 
     private void tickTridentBoost() {
-        if (!this.isActive() || !(Boolean)this.bounce.get() || !(Boolean)this.tridentBoost.get()) {
+        if (!this.isActive() || !this.bounce.get() || !this.tridentBoost.get()) {
             return;
         }
 
@@ -1276,7 +1273,7 @@ public class ElytraBounce extends Module {
     private void serviceGhostFloor() {
         this.ghostHoldsLook = false;
         GhostFloor floor = GhostFloor.getInstance();
-        if ((Boolean)this.ghostFloor.get() && (Boolean)this.bounce.get() && this.isActive() && this.mc.world != null) {
+        if (this.ghostFloor.get() && this.bounce.get() && this.isActive() && this.mc.world != null) {
             if (this.ghostLevel != this.mc.world) {
                 this.ghostLevel = this.mc.world;
                 this.grimCells.clear();
@@ -1474,7 +1471,7 @@ public class ElytraBounce extends Module {
 
     @EventHandler
     private void onGhostCollisionShape(CollisionShapeEvent event) {
-        if ((Boolean)this.ghostFloor.get() && (Boolean)this.bounce.get() && this.isActive() && this.mc.player != null && this.mc.world != null) {
+        if (this.ghostFloor.get() && this.bounce.get() && this.isActive() && this.mc.player != null && this.mc.world != null) {
             if (this.grimCells.contains(event.pos.asLong()) && event.shape != null && event.shape.isEmpty()) {
                 event.shape = VoxelShapes.fullCube();
             }
@@ -1528,9 +1525,8 @@ public class ElytraBounce extends Module {
     private boolean redeployLegalNow() {
         if (this.mc.player.isOnGround() || this.airTicks < 2 || this.preTick - this.glideStartTick < 2) {
             return false;
-        } else {
-            return !this.chestMode ? true : this.lastGroundTick > this.glideStartTick && this.swapInGate() == ElytraBounce.SwapGate.READY;
         }
+        return !this.chestMode ? true : this.lastGroundTick > this.glideStartTick && this.swapInGate() == ElytraBounce.SwapGate.READY;
     }
 
     private void releaseGlideClear() {
@@ -1595,11 +1591,11 @@ public class ElytraBounce extends Module {
                     this.logTeleport(packet, grim);
                 }
 
-                if ((Boolean)this.bounce.get() && (Integer)this.setbackPause.get() > 0) {
-                    this.setbackTicks = (Integer)this.setbackPause.get();
+                if (this.bounce.get() && this.setbackPause.get() > 0) {
+                    this.setbackTicks = this.setbackPause.get();
                 }
 
-                if ((Boolean)this.bounce.get() && (Boolean)this.walkAfterSetback.get()) {
+                if (this.bounce.get() && this.walkAfterSetback.get()) {
                     this.walkPending = true;
                 }
             }
@@ -1668,9 +1664,8 @@ public class ElytraBounce extends Module {
             }
 
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public static boolean holdsGlideClear() {
@@ -1693,11 +1688,10 @@ public class ElytraBounce extends Module {
         int n = Math.min(this.persistCount, 12);
         if (n == 0) {
             return 0;
-        } else {
-            int[] sorted = Arrays.copyOf(this.persistRing, n);
-            Arrays.sort(sorted);
-            return sorted[n / 2];
         }
+        int[] sorted = Arrays.copyOf(this.persistRing, n);
+        Arrays.sort(sorted);
+        return sorted[n / 2];
     }
 
     private void updateAutoPitch() {
@@ -1741,9 +1735,9 @@ public class ElytraBounce extends Module {
     }
 
     private boolean refreshAutoPitchContext() {
-        if ((Boolean)this.autoPitch.get()
-            && (Boolean)this.bounce.get()
-            && (Boolean)this.lockPitch.get()
+        if (this.autoPitch.get()
+            && this.bounce.get()
+            && this.lockPitch.get()
             && this.enabled()
             && this.mc.world != null
             && !this.mc.player.getAbilities().allowFlying) {
@@ -1761,53 +1755,50 @@ public class ElytraBounce extends Module {
                 if (!snapshot.supported()) {
                     this.pauseAutoPitch(snapshot.unsupportedReason());
                     return false;
-                } else {
-                    this.pitchSurface = snapshot.surface();
-                    if (this.mc.player.isOnGround()) {
-                        double horizon = BounceEnvironment.requiredHeadroomHorizon(snapshot.physics());
-                        BounceGeometry.Clearance clearance = BounceGeometry.measure(this.mc.player, this.mc.world, horizon);
-                        if (!clearance.supported()) {
-                            this.pauseAutoPitch(clearance.unsupportedReason());
-                            return false;
-                        }
-
-                        double headroom = clearance.reachesHorizon() ? Double.POSITIVE_INFINITY : BounceSolver.bandHeadroom(clearance.rise());
-                        if (this.pitchKey == null
-                            || !this.pitchKey.physics().equals(snapshot.physics())
-                            || this.pitchKey.schedule() != (Boolean)this.pitchSchedule.get()
-                            || this.pitchKey.chestMode() != (Boolean)this.fakeFly.get()
-                            || !sameHeadroom(this.pitchKey.headroom(), headroom)) {
-                            this.pitchKey = new ElytraBounce.AutoPitchKey(
-                                snapshot.physics(), headroom, (Boolean)this.pitchSchedule.get(), (Boolean)this.fakeFly.get()
-                            );
-                        }
-
-                        BounceSolver.Plan known = this.solvedPlans.get(this.pitchKey);
-                        if (known != null) {
-                            this.pitchPlans.publish(this.mc.player, this.mc.world, this.pitchKey, known);
-                            this.flyingPlan = known;
-                        } else {
-                            this.pitchPlans.update(this.mc.player, this.mc.world, this.pitchKey);
-                        }
-                    } else if (this.pitchKey == null
-                        || !this.pitchKey.physics().equals(snapshot.physics())
-                        || this.pitchKey.schedule() != (Boolean)this.pitchSchedule.get()
-                        || this.pitchKey.chestMode() != (Boolean)this.fakeFly.get()) {
-                        this.pauseAutoPitch("land to recalibrate");
+                }
+                this.pitchSurface = snapshot.surface();
+                if (this.mc.player.isOnGround()) {
+                    double horizon = BounceEnvironment.requiredHeadroomHorizon(snapshot.physics());
+                    BounceGeometry.Clearance clearance = BounceGeometry.measure(this.mc.player, this.mc.world, horizon);
+                    if (!clearance.supported()) {
+                        this.pauseAutoPitch(clearance.unsupportedReason());
                         return false;
                     }
 
-                    this.pitchStatus = this.solveCooldown > 0 ? "solve retry" : "solving";
-                    return true;
+                    double headroom = clearance.reachesHorizon() ? Double.POSITIVE_INFINITY : BounceSolver.bandHeadroom(clearance.rise());
+                    if (this.pitchKey == null
+                        || !this.pitchKey.physics().equals(snapshot.physics())
+                        || this.pitchKey.schedule() != this.pitchSchedule.get()
+                        || this.pitchKey.chestMode() != this.fakeFly.get()
+                        || !sameHeadroom(this.pitchKey.headroom(), headroom)) {
+                        this.pitchKey = new ElytraBounce.AutoPitchKey(
+                            snapshot.physics(), headroom, this.pitchSchedule.get(), this.fakeFly.get()
+                        );
+                    }
+
+                    BounceSolver.Plan known = this.solvedPlans.get(this.pitchKey);
+                    if (known != null) {
+                        this.pitchPlans.publish(this.mc.player, this.mc.world, this.pitchKey, known);
+                        this.flyingPlan = known;
+                    } else {
+                        this.pitchPlans.update(this.mc.player, this.mc.world, this.pitchKey);
+                    }
+                } else if (this.pitchKey == null
+                    || !this.pitchKey.physics().equals(snapshot.physics())
+                    || this.pitchKey.schedule() != this.pitchSchedule.get()
+                    || this.pitchKey.chestMode() != this.fakeFly.get()) {
+                    this.pauseAutoPitch("land to recalibrate");
+                    return false;
                 }
-            } else {
-                this.pauseAutoPitch("turning or obstructed");
-                return false;
+
+                this.pitchStatus = this.solveCooldown > 0 ? "solve retry" : "solving";
+                return true;
             }
-        } else {
-            this.pauseAutoPitch("paused");
+            this.pauseAutoPitch("turning or obstructed");
             return false;
         }
+        this.pauseAutoPitch("paused");
+        return false;
     }
 
     private static boolean sameHeadroom(double a, double b) {
@@ -1847,15 +1838,17 @@ public class ElytraBounce extends Module {
 
     private float effectivePitch() {
         BounceSolver.Plan plan = this.flyingPlan;
-        return this.autoPitch.get() && plan != null ? plan.pitchAt(this.ticksSinceJump) : ((Double)this.pitch.get()).floatValue();
+        return this.autoPitch.get() && plan != null ? plan.pitchAt(this.ticksSinceJump) : (this.pitch.get()).floatValue();
     }
 
     public String getInfoString() {
-        if (this.mining && (Boolean)this.bounce.get()) {
+        if (this.mining && this.bounce.get()) {
             return Lang.tr("mining");
-        } else if (this.chestMode && this.holding && (Boolean)this.bounce.get()) {
+        }
+        if (this.chestMode && this.holding && this.bounce.get()) {
             return Lang.tr("holding");
-        } else if ((Boolean)this.bounce.get() && (Boolean)this.lockPitch.get() && (Boolean)this.autoPitch.get()) {
+        }
+        if (this.bounce.get() && this.lockPitch.get() && this.autoPitch.get()) {
             BounceSolver.Plan plan = this.currentPitchPlan();
             boolean held = plan == null;
             if (held) {
@@ -1864,15 +1857,13 @@ public class ElytraBounce extends Module {
 
             if (plan == null) {
                 return Lang.f("manual: %s", Lang.tr(this.pitchStatus));
-            } else {
-                float lo = plan.minPitch();
-                float hi = plan.maxPitch();
-                String angle = hi - lo < 0.5F ? String.format("%.0f\u00b0", hi) : String.format("%.0f-%.0f\u00b0", lo, hi);
-                return Lang.f("%s~%.0f b/s @ %s", held ? Lang.tr("held") + " " : "", plan.speed, angle);
             }
-        } else {
-            return null;
+            float lo = plan.minPitch();
+            float hi = plan.maxPitch();
+            String angle = hi - lo < 0.5F ? String.format("%.0f\u00b0", hi) : String.format("%.0f-%.0f\u00b0", lo, hi);
+            return Lang.f("%s~%.0f b/s @ %s", held ? Lang.tr("held") + " " : "", plan.speed, angle);
         }
+        return null;
     }
 
     @EventHandler
@@ -1948,21 +1939,21 @@ public class ElytraBounce extends Module {
         return bounce != null
             && bounce.enabled()
             && bounce.chestMode
-            && (Boolean)bounce.bounce.get()
+            && bounce.bounce.get()
             && bounce.mc.player != null
             && bounce.pairHand(bounce.mc.player.getEquippedStack(EquipmentSlot.CHEST)) == Hand.MAIN_HAND;
     }
 
     public boolean isFreePitchEnabled() {
-        return this.enabled() && (Boolean)this.bounce.get() && (Boolean)this.lockPitch.get() && (Boolean)this.freePitch.get();
+        return this.enabled() && this.bounce.get() && this.lockPitch.get() && this.freePitch.get();
     }
 
     public boolean isBounceRenderStabilized() {
-        return this.enabled() && (Boolean)this.bounce.get() && (Boolean)this.lockPitch.get();
+        return this.enabled() && this.bounce.get() && this.lockPitch.get();
     }
 
     public boolean shouldAutoJump() {
-        return (Boolean)this.bounce.get();
+        return this.bounce.get();
     }
 
     public static boolean isQuietInput() {
@@ -2019,7 +2010,7 @@ public class ElytraBounce extends Module {
         return efly != null
             && efly.chestMode
             && efly.isActive()
-            && (Boolean)efly.bounce.get()
+            && efly.bounce.get()
             && !efly.deployEdge
             && MeteorClient.mc.player != null
             && !MeteorClient.mc.player.getAbilities().allowFlying
@@ -2032,8 +2023,8 @@ public class ElytraBounce extends Module {
     }
 
     private void updateChestHold() {
-        this.chestMode = (Boolean)this.fakeFly.get();
-        if (this.chestMode && (Boolean)this.bounce.get()) {
+        this.chestMode = this.fakeFly.get();
+        if (this.chestMode && this.bounce.get()) {
             ItemStack chest = this.mc.player.getEquippedStack(EquipmentSlot.CHEST);
             ElytraBounce.Problem problem = this.chestModeProblem(chest);
             if (problem != null && !problem.askServer() && !this.paused && this.repointToPair(chest)) {
@@ -2087,38 +2078,36 @@ public class ElytraBounce extends Module {
             ItemStack glider = isGlider(chest) ? chest : this.mc.player.getStackInHand(hand);
             if (glider.willBreakNextUse()) {
                 return new ElytraBounce.Problem("Chestplate mode: the elytra is spent - holding until it is repaired or replaced.", false);
-            } else if (ChestSwapReconciler.binding(chest)) {
-                return new ElytraBounce.Problem("Chestplate mode: the worn chest piece has Curse of Binding and cannot be swapped - holding.", false);
-            } else {
-                return ChestSwapReconciler.binding(this.mc.player.getStackInHand(hand))
-                    ? new ElytraBounce.Problem("Chestplate mode: the held chest piece has Curse of Binding and would prevent the next swap - holding.", false)
-                    : null;
             }
-        } else {
-            return !isGlider(chest) || !isGlider(this.mc.player.getMainHandStack()) && !isGlider(this.mc.player.getOffHandStack())
-                ? new ElytraBounce.Problem(
-                    "Chestplate mode: hold the elytra in a hand with a chestplate worn, or the other way round - holding until it is.", false
-                )
-                : new ElytraBounce.Problem(
-                    "Chestplate mode: the client shows an elytra worn and another in hand with no chest piece - asking the server which is right, holding until a chest piece is in a hand.",
-                    true
-                );
+            if (ChestSwapReconciler.binding(chest)) {
+                return new ElytraBounce.Problem("Chestplate mode: the worn chest piece has Curse of Binding and cannot be swapped - holding.", false);
+            }
+            return ChestSwapReconciler.binding(this.mc.player.getStackInHand(hand))
+                ? new ElytraBounce.Problem("Chestplate mode: the held chest piece has Curse of Binding and would prevent the next swap - holding.", false)
+                : null;
         }
+        return !isGlider(chest) || !isGlider(this.mc.player.getMainHandStack()) && !isGlider(this.mc.player.getOffHandStack())
+            ? new ElytraBounce.Problem(
+                "Chestplate mode: hold the elytra in a hand with a chestplate worn, or the other way round - holding until it is.", false
+            )
+            : new ElytraBounce.Problem(
+                "Chestplate mode: the client shows an elytra worn and another in hand with no chest piece - asking the server which is right, holding until a chest piece is in a hand.",
+                true
+            );
     }
 
     private Hand pairHand(ItemStack chest) {
         boolean gliderOn = isGlider(chest);
         if (!gliderOn && !isChestArmor(chest)) {
             return null;
-        } else {
-            for (Hand hand : Hand.values()) {
-                if (isCounterpart(gliderOn, this.mc.player.getStackInHand(hand))) {
-                    return hand;
-                }
-            }
-
-            return null;
         }
+        for (Hand hand : Hand.values()) {
+            if (isCounterpart(gliderOn, this.mc.player.getStackInHand(hand))) {
+                return hand;
+            }
+        }
+
+        return null;
     }
 
     private static boolean isCounterpart(boolean gliderOn, ItemStack held) {
@@ -2129,7 +2118,8 @@ public class ElytraBounce extends Module {
         boolean gliderOn = isGlider(chest);
         if (!gliderOn && !isChestArmor(chest)) {
             return false;
-        } else if (this.preTick - this.lastRepointTick >= 20
+        }
+        if (this.preTick - this.lastRepointTick >= 20
             && !ElytraBounce.Deferred.quiet
             && !this.mc.player.isUsingItem()
             && this.mc.getNetworkHandler() != null) {
@@ -2149,23 +2139,21 @@ public class ElytraBounce extends Module {
 
                 if (slot < 0) {
                     return false;
-                } else if (!InventoryManager.getInstance().setSlotForced(slot)) {
-                    return false;
-                } else {
-                    this.lastRepointTick = this.preTick;
-                    inventory.setSelectedSlot(slot);
-                    if (BepSettings.debug()) {
-                        this.info("Chestplate mode: hotbar slot %d re-selected for the %s.", slot + 1, gliderOn ? "chest piece" : "elytra");
-                    }
-
-                    return true;
                 }
-            } else {
-                return false;
+                if (!InventoryManager.getInstance().setSlotForced(slot)) {
+                    return false;
+                }
+                this.lastRepointTick = this.preTick;
+                inventory.setSelectedSlot(slot);
+                if (BepSettings.debug()) {
+                    this.info("Chestplate mode: hotbar slot %d re-selected for the %s.", slot + 1, gliderOn ? "chest piece" : "elytra");
+                }
+
+                return true;
             }
-        } else {
             return false;
         }
+        return false;
     }
 
     private static boolean handUsable(Hand hand) {
@@ -2175,25 +2163,22 @@ public class ElytraBounce extends Module {
     private ElytraBounce.SwapGate swapInGate() {
         if (!ChestSwapReconciler.get().ready()) {
             return ElytraBounce.SwapGate.WAIT;
-        } else {
-            ItemStack chest = this.mc.player.getEquippedStack(EquipmentSlot.CHEST);
-            if (isGlider(chest)) {
-                return ElytraBounce.SwapGate.READY;
-            } else {
-                Hand hand = this.pairHand(chest);
-                if (hand != null && ChestSwapReconciler.canSwap(hand) && !this.resyncInFlight()) {
-                    return SwapManager.getInstance().isActionConflictTick() ? ElytraBounce.SwapGate.CONFLICT : ElytraBounce.SwapGate.READY;
-                } else {
-                    return ElytraBounce.SwapGate.WAIT;
-                }
-            }
         }
+        ItemStack chest = this.mc.player.getEquippedStack(EquipmentSlot.CHEST);
+        if (isGlider(chest)) {
+            return ElytraBounce.SwapGate.READY;
+        }
+        Hand hand = this.pairHand(chest);
+        if (hand != null && ChestSwapReconciler.canSwap(hand) && !this.resyncInFlight()) {
+            return SwapManager.getInstance().isActionConflictTick() ? ElytraBounce.SwapGate.CONFLICT : ElytraBounce.SwapGate.READY;
+        }
+        return ElytraBounce.SwapGate.WAIT;
     }
 
     private void updateChestMode() {
         this.atomicOutPending = false;
         this.outAtSendPending = false;
-        if (this.chestMode && (Boolean)this.bounce.get() && this.isActive() && !this.resyncInFlight()) {
+        if (this.chestMode && this.bounce.get() && this.isActive() && !this.resyncInFlight()) {
             ItemStack chest = this.mc.player.getEquippedStack(EquipmentSlot.CHEST);
             Hand hand = this.pairHand(chest);
             if (hand != null && handUsable(hand)) {
@@ -2248,13 +2233,12 @@ public class ElytraBounce extends Module {
         int sequence = ChestSwapReconciler.get().swap(hand, message -> this.warning(message), () -> this.swapsRefused++);
         if (sequence < 0) {
             return false;
-        } else {
-            if (out) {
-                this.lastOutTick = this.preTick;
-            }
-
-            return true;
         }
+        if (out) {
+            this.lastOutTick = this.preTick;
+        }
+
+        return true;
     }
 
     private void equipChestAfterStop() {
@@ -2344,7 +2328,7 @@ public class ElytraBounce extends Module {
     }
 
     private void updateElytraToggle() {
-        if (!this.chestMode && (Boolean)this.toggleElytra.get() && !(Boolean)this.fakeFly.get() && !this.elytraToggled) {
+        if (!this.chestMode && this.toggleElytra.get() && !this.fakeFly.get() && !this.elytraToggled) {
             if (isGlider(this.mc.player.getEquippedStack(EquipmentSlot.CHEST))) {
                 this.elytraToggled = true;
             } else if (this.toggleAttempts < 2) {
@@ -2392,12 +2376,12 @@ public class ElytraBounce extends Module {
     static int chestSwapPick(boolean wornGlider, boolean wornChestEquipment, Chestplate preference, List<ElytraBounce.SwapPiece> items) {
         if (wornGlider) {
             return chestplatePick(preference, items);
-        } else if (wornChestEquipment) {
-            return gliderPick(items);
-        } else {
-            int plate = chestplatePick(preference, items);
-            return plate >= 0 ? plate : gliderPick(items);
         }
+        if (wornChestEquipment) {
+            return gliderPick(items);
+        }
+        int plate = chestplatePick(preference, items);
+        return plate >= 0 ? plate : gliderPick(items);
     }
 
     private static int chestplatePick(Chestplate preference, List<ElytraBounce.SwapPiece> items) {
@@ -2461,11 +2445,11 @@ public class ElytraBounce extends Module {
 
     @EventHandler
     private void onChunkData(ChunkDataEvent event) {
-        if ((Boolean)this.avoidPortalTraps.get() && (Boolean)this.highwayObstaclePasser.get()) {
+        if (this.avoidPortalTraps.get() && this.highwayObstaclePasser.get()) {
             int scanY = this.highwayCaptured ? this.targetY : this.mc.player.getBlockY();
             ChunkPos pos = event.chunk().getPos();
             BlockPos centerPos = pos.getCenterAtY(scanY);
-            Vec3d moveDir = Utils.yawToDirection((Double)this.yaw.get());
+            Vec3d moveDir = Utils.yawToDirection(this.yaw.get());
             double distanceToHighway = Utils.distancePointToDirection(Vec3d.of(centerPos), moveDir, this.mc.player.getPos());
             if (!(distanceToHighway > 21.0)) {
                 for (int x = 0; x < 16; x++) {
@@ -2474,7 +2458,7 @@ public class ElytraBounce extends Module {
                             BlockPos position = new BlockPos(pos.x * 16 + x, y, pos.z * 16 + z);
                             if (!(
                                     Utils.distancePointToDirection(Vec3d.of(position), moveDir, this.mc.player.getPos())
-                                        > ((Integer)this.portalScanWidth.get()).intValue()
+                                        > (this.portalScanWidth.get()).intValue()
                                 )
                                 && this.mc.world.getBlockState(position).getBlock().equals(Blocks.NETHER_PORTAL)) {
                                 BlockPos posBehind = position.add((int)Math.round(moveDir.x), 0, (int)Math.round(moveDir.z));

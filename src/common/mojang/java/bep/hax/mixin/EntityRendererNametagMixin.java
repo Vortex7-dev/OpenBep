@@ -30,15 +30,14 @@ public abstract class EntityRendererNametagMixin {
         boolean hasLabel = this.shouldShowName(entity, distanceSq);
         if (!hasLabel) {
             return false;
-        } else {
-            if (entity instanceof Player player) {
-                Nametags nametags = (Nametags)Modules.get().get(Nametags.class);
-                if (nametags != null && nametags.playerNametags() && (!nametags.excludeBots() || EntityUtils.getGameMode(player) != null)) {
-                    return false;
-                }
-            }
-
-            return hasLabel;
         }
+        if (entity instanceof Player player) {
+            Nametags nametags = (Nametags)Modules.get().get(Nametags.class);
+            if (nametags != null && nametags.playerNametags() && (!nametags.excludeBots() || EntityUtils.getGameMode(player) != null)) {
+                return false;
+            }
+        }
+
+        return hasLabel;
     }
 }

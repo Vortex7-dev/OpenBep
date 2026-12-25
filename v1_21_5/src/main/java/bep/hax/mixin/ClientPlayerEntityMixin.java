@@ -218,7 +218,7 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
         )}
     )
     private boolean bephax$vetoFallFlyingStart(ClientPlayerEntity player, Operation<Boolean> original) {
-        return ElytraBounce.vetoesFallFlyingStart() ? false : (Boolean)original.call(player);
+        return ElytraBounce.vetoesFallFlyingStart() ? false : original.call(player);
     }
 
     @WrapOperation(
@@ -264,6 +264,6 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
         )}
     )
     private boolean bephax$blockIllegalSprint(Input clientInput, Operation<Boolean> original) {
-        return RotationUtils.getInstance().isSprintBlocked() ? false : (Boolean)original.call(clientInput);
+        return RotationUtils.getInstance().isSprintBlocked() ? false : original.call(clientInput);
     }
 }

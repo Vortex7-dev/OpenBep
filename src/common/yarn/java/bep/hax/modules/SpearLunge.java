@@ -107,7 +107,7 @@ public class SpearLunge extends Module {
             return;
         }
 
-        if (this.uses >= (Integer)this.amount.get()
+        if (this.uses >= this.amount.get()
             || this.ticks - this.lastStabTick < MIN_INTERVAL
             || !this.spearCharged()) {
             if (this.lookClaimed) {
@@ -185,7 +185,7 @@ public class SpearLunge extends Module {
             return false;
         }
 
-        if ((Boolean)this.swap.get()) {
+        if (this.swap.get()) {
             int spear = this.lungeSpearSlot();
             return spear >= 0 && spear != slot && SpearCompat.chargedForSwap(player, player.getInventory().getStack(spear));
         }
@@ -221,7 +221,7 @@ public class SpearLunge extends Module {
             return false;
         }
 
-        if ((Boolean)this.swap.get()) {
+        if (this.swap.get()) {
             int spear = this.lungeSpearSlot();
             if (spear < 0 || spear == slot) {
                 return false;
@@ -257,7 +257,7 @@ public class SpearLunge extends Module {
     }
 
     private boolean claimLook() {
-        if (!(Boolean)this.levelPitch.get()) {
+        if (!this.levelPitch.get()) {
             return true;
         }
 
@@ -267,7 +267,7 @@ public class SpearLunge extends Module {
     }
 
     private boolean wireLevel() {
-        return !(Boolean)this.levelPitch.get()
+        return !this.levelPitch.get()
             || !Float.isNaN(this.sentPitch) && Math.abs(this.sentPitch) <= WIRE_PITCH;
     }
 

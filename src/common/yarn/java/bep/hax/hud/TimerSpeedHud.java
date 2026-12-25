@@ -74,38 +74,38 @@ public class TimerSpeedHud extends HudElement {
             double curY = this.y;
             double maxWidth = 0.0;
             double height = 0.0;
-            double textHeight = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            double textHeight = renderer.textHeight(this.textShadow.get(), this.textScale.get());
             double spacing = 2.0;
-            if ((Boolean)this.showTitle.get()) {
+            if (this.showTitle.get()) {
                 String title = "Timer";
-                double titleWidth = renderer.textWidth(title, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                renderer.text(title, curX, curY, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                double titleWidth = renderer.textWidth(title, this.textShadow.get(), this.textScale.get());
+                renderer.text(title, curX, curY, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
                 curY += textHeight + spacing;
                 height += textHeight + spacing;
                 maxWidth = Math.max(maxWidth, titleWidth);
             }
 
             String speedText = String.format("%." + this.decimalPlaces.get() + "fx", multiplier);
-            double speedWidth = renderer.textWidth(speedText, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-            renderer.text(speedText, curX, curY, (Color)this.speedColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            double speedWidth = renderer.textWidth(speedText, this.textShadow.get(), this.textScale.get());
+            renderer.text(speedText, curX, curY, (Color)this.speedColor.get(), this.textShadow.get(), this.textScale.get());
             height += textHeight;
             maxWidth = Math.max(maxWidth, speedWidth);
             this.setSize(maxWidth, height);
         } else {
             if (this.isInEditor()) {
-                double textHeight = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                double textHeight = renderer.textHeight(this.textShadow.get(), this.textScale.get());
                 double spacing = 2.0;
-                double width = renderer.textWidth("1.00x", (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                double width = renderer.textWidth("1.00x", this.textShadow.get(), this.textScale.get());
                 double height = textHeight;
                 double speedY = this.y;
-                if ((Boolean)this.showTitle.get()) {
-                    renderer.text("Timer", this.x, this.y, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                    width = Math.max(width, renderer.textWidth("Timer", (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+                if (this.showTitle.get()) {
+                    renderer.text("Timer", this.x, this.y, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
+                    width = Math.max(width, renderer.textWidth("Timer", this.textShadow.get(), this.textScale.get()));
                     height = textHeight + (textHeight + spacing);
                     speedY += textHeight + spacing;
                 }
 
-                renderer.text("1.00x", this.x, speedY, (Color)this.speedColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                renderer.text("1.00x", this.x, speedY, (Color)this.speedColor.get(), this.textShadow.get(), this.textScale.get());
                 this.setSize(width, height);
             } else {
                 this.setSize(0.0, 0.0);

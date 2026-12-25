@@ -510,14 +510,15 @@ public final class PorpoiseSolver {
         public float pitch(boolean descending, int legTick, double rel, double half) {
             if (legTick < 0) {
                 throw new IllegalArgumentException("negative leg tick");
-            } else if (descending) {
-                return legTick == 0 ? this.topTurnIn : this.dive[(legTick - 1) % this.dive.length];
-            } else if (legTick == 0) {
-                return -this.bottomTurnIn;
-            } else {
-                double frac = half <= 0.0 ? 1.0 : (rel + half) / (2.0 * half);
-                return frac < this.climbSwitch ? -this.climbBox : -this.climbCoast;
             }
+            if (descending) {
+                return legTick == 0 ? this.topTurnIn : this.dive[(legTick - 1) % this.dive.length];
+            }
+            if (legTick == 0) {
+                return -this.bottomTurnIn;
+            }
+            double frac = half <= 0.0 ? 1.0 : (rel + half) / (2.0 * half);
+            return frac < this.climbSwitch ? -this.climbBox : -this.climbCoast;
         }
 
         public double ground(boolean descending) {

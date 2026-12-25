@@ -186,7 +186,7 @@ public class ManeWindow extends LiveWindow {
         entry -> entry.username, String.CASE_INSENSITIVE_ORDER
     );
     private void openIrcWindow() {
-        if (!(Boolean)LiveMessage.INSTANCE.ircEnabled.get()) {
+        if (!LiveMessage.INSTANCE.ircEnabled.get()) {
             LiveMessage.LOG.info("IRC is disabled in settings");
         } else {
             for (LiveWindow window : LivemessageGui.liveWindows) {
@@ -210,7 +210,7 @@ public class ManeWindow extends LiveWindow {
             if (btn.id == 0) {
                 btn.iconActive = mainWindowColor != 0;
             } else if (btn.id == 1) {
-                btn.visible = (Boolean)LiveMessage.INSTANCE.ircEnabled.get();
+                btn.visible = LiveMessage.INSTANCE.ircEnabled.get();
                 IrcWindow ircWindow = IrcWindow.getInstance();
                 btn.iconActive = ircWindow != null && ircWindow.getIrcClient().isConnected();
                 if (btn.iconActive) {

@@ -332,9 +332,8 @@ public class BepGuiTheme extends BepStyledTheme {
     private static BepGuiTheme.ActiveIndicator indicator(Defaults defaults) {
         if (defaults.indicatorBar && defaults.indicatorDot) {
             return BepGuiTheme.ActiveIndicator.Both;
-        } else {
-            return defaults.indicatorBar ? BepGuiTheme.ActiveIndicator.Bar : BepGuiTheme.ActiveIndicator.Dot;
         }
+        return defaults.indicatorBar ? BepGuiTheme.ActiveIndicator.Bar : BepGuiTheme.ActiveIndicator.Dot;
     }
 
     private Setting<SettingColor> color(SettingGroup sg, String name, String description, SettingColor color) {
@@ -358,7 +357,7 @@ public class BepGuiTheme extends BepStyledTheme {
 
     public void beforeRender() {
         super.beforeRender();
-        this.motion.frame(System.nanoTime(), this.mode(), (Double)this.animationSpeed.get(), BepPlatform.windowActive(), (Boolean)this.lowPower.get());
+        this.motion.frame(System.nanoTime(), this.mode(), this.animationSpeed.get(), BepPlatform.windowActive(), this.lowPower.get());
         this.session.baseAlpha = BepPlatform.screenAlpha();
         this.tones.faded = this.session.baseAlpha < 1.0;
         this.resolveTones();
@@ -409,7 +408,7 @@ public class BepGuiTheme extends BepStyledTheme {
         this.tones.sliderLeft.set((Color)this.sliderLeft.get());
         this.tones.sliderRight.set((Color)this.sliderRight.get());
         this.tones.flat = this.flat();
-        this.tones.derive(this.style, (Integer)this.backdropDim.get());
+        this.tones.derive(this.style, this.backdropDim.get());
     }
 
     public void backdrop(GuiRenderer renderer) {
@@ -432,7 +431,7 @@ public class BepGuiTheme extends BepStyledTheme {
     }
 
     public double radius() {
-        return this.flat() ? 0.0 : Math.min(BepRender.snap(this.scale(((Integer)this.cornerRadius.get()).intValue())), 12.0);
+        return this.flat() ? 0.0 : Math.min(BepRender.snap(this.scale((this.cornerRadius.get()).intValue())), 12.0);
     }
 
     public double smallRadius() {
@@ -442,10 +441,9 @@ public class BepGuiTheme extends BepStyledTheme {
     public double windowRadius() {
         if (this.flat()) {
             return 0.0;
-        } else {
-            double units = Math.min(((Integer)this.cornerRadius.get()).intValue() * this.style.geo.windowRadiusK, 16.0);
-            return Math.min(BepRender.snap(this.scale(units)), 20.0);
         }
+        double units = Math.min((this.cornerRadius.get()).intValue() * this.style.geo.windowRadiusK, 16.0);
+        return Math.min(BepRender.snap(this.scale(units)), 20.0);
     }
 
     public WWindow window(WWidget icon, String title) {
@@ -611,19 +609,19 @@ public class BepGuiTheme extends BepStyledTheme {
     }
 
     public double scale(double value) {
-        return value * (Double)this.scale.get();
+        return value * this.scale.get();
     }
 
     public boolean categoryIcons() {
-        return (Boolean)this.categoryIcons.get();
+        return this.categoryIcons.get();
     }
 
     public boolean modulesHelpText() {
-        return (Boolean)this.modulesHelpText.get();
+        return this.modulesHelpText.get();
     }
 
     public boolean hideHUD() {
-        return (Boolean)this.hideHUD.get();
+        return this.hideHUD.get();
     }
 
     public static enum ActiveIndicator {

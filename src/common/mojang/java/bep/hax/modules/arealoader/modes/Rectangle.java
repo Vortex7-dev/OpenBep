@@ -120,9 +120,9 @@ public class Rectangle extends AreaLoaderMode {
     }
 
     private void printRectangleEstimate() {
-        double speedBPS = (Double)this.searchArea.boatFlySpeed.get();
+        double speedBPS = this.searchArea.boatFlySpeed.get();
         double rowDistance = Math.abs(this.pd.initialPos.getX() - this.pd.targetPos.getX());
-        int blockGap = 16 * (Integer)this.searchArea.rowGap.get();
+        int blockGap = 16 * this.searchArea.rowGap.get();
         int remainingZDistance = Math.abs(this.pd.currPos.getZ() - this.pd.targetPos.getZ());
         int rowCount = remainingZDistance / blockGap;
         double totalBlocks = rowCount * (rowDistance + blockGap);
@@ -156,7 +156,7 @@ public class Rectangle extends AreaLoaderMode {
                 this.pd.yawDirection = this.mc.player.getZ() < this.pd.targetPos.getZ() ? 0.0F : 180.0F;
                 this.pd.mainPath = false;
             } else if (!this.pd.mainPath
-                && Math.abs(this.mc.player.getZ() - this.pd.lastCompleteRowZ) >= 16 * (Integer)this.searchArea.rowGap.get()) {
+                && Math.abs(this.mc.player.getZ() - this.pd.lastCompleteRowZ) >= 16 * this.searchArea.rowGap.get()) {
                 this.pd.lastCompleteRowZ = (int)this.mc.player.getZ();
                 this.pd.yawDirection = this.mc.player.getX() > (this.pd.initialPos.getX() + this.pd.targetPos.getX()) / 2.0
                     ? 90.0F
@@ -171,8 +171,8 @@ public class Rectangle extends AreaLoaderMode {
         if (this.searchArea.netherPathMode.get() != AreaLoader.NetherPathMode.BARITONE_ELYTRA) {
             this.mc.player.setYRot(this.pd.yawDirection);
         } else {
-            int blockGap = 16 * (Integer)this.searchArea.rowGap.get();
-            int reachDist = (Integer)this.searchArea.netherWaypointReachDistance.get();
+            int blockGap = 16 * this.searchArea.rowGap.get();
+            int reachDist = this.searchArea.netherWaypointReachDistance.get();
             if (!this.tickNetherRecovery(reachDist)) {
                 if (!this.tickNetherGoToStart(reachDist)) {
                     if (this.nextWaypointTarget == null) {
@@ -250,7 +250,7 @@ public class Rectangle extends AreaLoaderMode {
     }
 
     private void calculateNextWaypoint() {
-        int blockGap = 16 * (Integer)this.searchArea.rowGap.get();
+        int blockGap = 16 * this.searchArea.rowGap.get();
         BlockPos currentRef = this.pd.currPos != null ? this.pd.currPos : this.mc.player.blockPosition();
         int targetX;
         int targetZ;
@@ -277,14 +277,14 @@ public class Rectangle extends AreaLoaderMode {
 
     private boolean isFinalRow() {
         int targetZ = this.pd.targetPos.getZ();
-        return 2 * Math.abs(targetZ - this.pd.lastCompleteRowZ) <= 16 * (Integer)this.searchArea.rowGap.get()
+        return 2 * Math.abs(targetZ - this.pd.lastCompleteRowZ) <= 16 * this.searchArea.rowGap.get()
             || Integer.signum(this.pd.lastCompleteRowZ - targetZ) * Integer.signum(this.pd.initialPos.getZ() - targetZ) < 0;
     }
 
     private void onComplete() {
         Utils.setPressed(this.mc.options.keyUp, false);
         this.searchArea.toggle();
-        if ((Boolean)this.searchArea.disconnectOnCompletion.get()) {
+        if (this.searchArea.disconnectOnCompletion.get()) {
             AutoReconnect autoReconnect = (AutoReconnect)Modules.get().get(AutoReconnect.class);
             if (autoReconnect.isActive()) {
                 autoReconnect.toggle();
@@ -297,14 +297,12 @@ public class Rectangle extends AreaLoaderMode {
     private double getRectangleOffTrackDistance() {
         if (this.pd == null) {
             return 0.0;
-        } else {
-            BlockPos currentPos = this.mc.player.blockPosition();
-            if (this.pd.mainPath) {
-                return Math.abs(currentPos.getZ() - this.pd.lastCompleteRowZ);
-            } else {
-                return this.nextWaypointTarget != null ? Math.abs(currentPos.getX() - this.nextWaypointTarget.getX()) : 0.0;
-            }
         }
+        BlockPos currentPos = this.mc.player.blockPosition();
+        if (this.pd.mainPath) {
+            return Math.abs(currentPos.getZ() - this.pd.lastCompleteRowZ);
+        }
+        return this.nextWaypointTarget != null ? Math.abs(currentPos.getX() - this.nextWaypointTarget.getX()) : 0.0;
     }
 
     public static class PathingDataRectangle extends AreaLoaderMode.PathingData {

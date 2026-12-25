@@ -20,18 +20,18 @@ public final class ScreenHandlerGuard {
     public static boolean shouldIgnore(MinecraftClient mc, ClientPlayerEntity player, boolean ownInventory) {
         if (mc.currentScreen == null) {
             return true;
-        } else if (player.currentScreenHandler == null) {
-            return true;
-        } else {
-            ScreenHandler handler = player.currentScreenHandler;
-            return handler instanceof PlayerScreenHandler
-                ? !ownInventory
-                : !(handler instanceof AbstractFurnaceScreenHandler)
-                    && !(handler instanceof GenericContainerScreenHandler)
-                    && !(handler instanceof Generic3x3ContainerScreenHandler)
-                    && !(handler instanceof ShulkerBoxScreenHandler)
-                    && !(handler instanceof HopperScreenHandler)
-                    && !(handler instanceof HorseScreenHandler);
         }
+        if (player.currentScreenHandler == null) {
+            return true;
+        }
+        ScreenHandler handler = player.currentScreenHandler;
+        return handler instanceof PlayerScreenHandler
+            ? !ownInventory
+            : !(handler instanceof AbstractFurnaceScreenHandler)
+                && !(handler instanceof GenericContainerScreenHandler)
+                && !(handler instanceof Generic3x3ContainerScreenHandler)
+                && !(handler instanceof ShulkerBoxScreenHandler)
+                && !(handler instanceof HopperScreenHandler)
+                && !(handler instanceof HorseScreenHandler);
     }
 }

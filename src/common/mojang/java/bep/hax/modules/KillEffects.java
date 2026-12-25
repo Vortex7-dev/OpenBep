@@ -145,13 +145,13 @@ public class KillEffects extends Module {
                                 return;
                             }
 
-                            int maxDist = (Integer)this.maxDistance.get();
+                            int maxDist = this.maxDistance.get();
                             if (this.mc.player.distanceToSqr(entity) > maxDist * maxDist) {
                                 return;
                             }
 
                             long now = System.currentTimeMillis();
-                            if (now - this.lastEffectTime < ((Integer)this.cooldown.get()).intValue()) {
+                            if (now - this.lastEffectTime < (this.cooldown.get()).intValue()) {
                                 return;
                             }
 
@@ -227,7 +227,7 @@ public class KillEffects extends Module {
 
             List<SoundEvent> selectedSounds = (List<SoundEvent>)this.soundEvents.get();
             if (!selectedSounds.isEmpty()) {
-                float volume = ((Integer)this.soundVolume.get()).intValue() / 100.0F;
+                float volume = (this.soundVolume.get()).intValue() / 100.0F;
                 SoundEvent sound = selectedSounds.get(0);
                 this.mc
                     .level

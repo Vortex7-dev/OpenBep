@@ -29,7 +29,7 @@ public class GameMenuScreenMixin extends Screen {
         )}
     )
     private void addIllegalDisconnectButton(CallbackInfo ci, @Local Adder adder) {
-        if (!MeteorClient.mc.isInSingleplayer() && (Boolean)BepConfig.illegalDisconnectButtonSetting.get()) {
+        if (!MeteorClient.mc.isInSingleplayer() && BepConfig.illegalDisconnectButtonSetting.get()) {
             adder.add(ButtonWidget.builder(Text.literal(Lang.tr("Illegal Disconnect")), button -> {
                 button.active = false;
                 Utils.illegalDisconnect(false, (Utils.IllegalDisconnectMethod)BepConfig.illegalDisconnectMethodSetting.get());

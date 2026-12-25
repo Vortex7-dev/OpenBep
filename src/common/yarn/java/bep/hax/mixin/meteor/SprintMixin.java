@@ -67,7 +67,7 @@ public abstract class SprintMixin extends Module {
                                 "Bounce the server-held hotbar slot through another item and back before each attack, so Grim does not require the post-hit slowdown. Only while sprinting."
                             ))
                         .defaultValue(true))
-                    .visible(() -> (Boolean)this.keepSprint.get() && !(Boolean)this.bephax$animationReset.get()))
+                    .visible(() -> this.keepSprint.get() && !this.bephax$animationReset.get()))
                 .build()
         );
         this.bephax$slowWhenBlocked = sg.add(
@@ -76,7 +76,7 @@ public abstract class SprintMixin extends Module {
                                 "When the reset cannot be sent safely, take the vanilla sprint reset for that hit instead of desyncing from Grim's prediction."
                             ))
                         .defaultValue(true))
-                    .visible(() -> (Boolean)this.keepSprint.get() && ((Boolean)this.bephax$cooldownReset.get() || (Boolean)this.bephax$animationReset.get())))
+                    .visible(() -> this.keepSprint.get() && (this.bephax$cooldownReset.get() || this.bephax$animationReset.get())))
                 .build()
         );
         this.bephax$animationReset = sg.add(
@@ -157,49 +157,47 @@ public abstract class SprintMixin extends Module {
 
     @Unique
     private boolean bephax$animationResetEnabled() {
-        return (Boolean)this.bephax$animationReset.get() && (Boolean)this.keepSprint.get();
+        return this.bephax$animationReset.get() && this.keepSprint.get();
     }
 
     @Unique
     private boolean bephax$shouldTakeVanillaSlow() {
-        if ((Boolean)this.bephax$newGrimSlow.get() && (Boolean)this.keepSprint.get()) {
+        if (this.bephax$newGrimSlow.get() && this.keepSprint.get()) {
             return true;
         }
 
         return this.bephax$animationResetEnabled()
-            ? (Boolean)this.bephax$slowWhenBlocked.get() && !SprintAnimationReset.applied()
-            : !this.bephax$bypassed && (Boolean)this.bephax$cooldownReset.get() && (Boolean)this.bephax$slowWhenBlocked.get() && (Boolean)this.keepSprint.get();
+            ? this.bephax$slowWhenBlocked.get() && !SprintAnimationReset.applied()
+            : !this.bephax$bypassed && this.bephax$cooldownReset.get() && this.bephax$slowWhenBlocked.get() && this.keepSprint.get();
     }
 
     @Unique
     private boolean bephax$resetCooldownView(int entityId) {
         if (this.mc.player == null || this.mc.world == null || this.mc.getNetworkHandler() == null) {
             return false;
-        } else if (!(Boolean)this.keepSprint.get() || !(Boolean)this.bephax$cooldownReset.get() || (Boolean)this.bephax$newGrimSlow.get()) {
+        }
+        if (!this.keepSprint.get() || !this.bephax$cooldownReset.get() || this.bephax$newGrimSlow.get()) {
             return false;
-        } else if (!this.mc.player.isSprinting()) {
+        }
+        if (!this.mc.player.isSprinting()) {
             return false;
-        } else {
-            Entity target = this.mc.world.getEntityById(entityId);
-            if (target != null && (!(target instanceof LivingEntity) || target instanceof PlayerEntity)) {
-                SwapManager swap = SwapManager.getInstance();
-                int held = swap.getServerSlot();
-                if (held >= 0 && held <= 8) {
-                    int protocol = ViaProtocolUtil.isPresent() ? ViaProtocolUtil.targetProtocol() : -1;
-                    int knockback = Utils.getEnchantmentLevel(this.mc.player.getInventory().getStack(held), Enchantments.KNOCKBACK);
-                    if (!GrimUtils.cooldownResetLiftsAttackSlow(protocol, knockback, this.mc.player.getAttributeValue(EntityAttributes.ATTACK_SPEED))) {
-                        return false;
-                    } else {
-                        int bounce = this.bephax$bounceSlot(held, swap.referenceSlot());
-                        return bounce != -1 && swap.bounce(bounce);
-                    }
-                } else {
+        }
+        Entity target = this.mc.world.getEntityById(entityId);
+        if (target != null && (!(target instanceof LivingEntity) || target instanceof PlayerEntity)) {
+            SwapManager swap = SwapManager.getInstance();
+            int held = swap.getServerSlot();
+            if (held >= 0 && held <= 8) {
+                int protocol = ViaProtocolUtil.isPresent() ? ViaProtocolUtil.targetProtocol() : -1;
+                int knockback = Utils.getEnchantmentLevel(this.mc.player.getInventory().getStack(held), Enchantments.KNOCKBACK);
+                if (!GrimUtils.cooldownResetLiftsAttackSlow(protocol, knockback, this.mc.player.getAttributeValue(EntityAttributes.ATTACK_SPEED))) {
                     return false;
                 }
-            } else {
-                return false;
+                int bounce = this.bephax$bounceSlot(held, swap.referenceSlot());
+                return bounce != -1 && swap.bounce(bounce);
             }
+            return false;
         }
+        return false;
     }
 
     @Unique
@@ -208,21 +206,20 @@ public abstract class SprintMixin extends Module {
         int last = InventoryManager.getInstance().getLastSentSlot();
         if (preferred != held && preferred != last && this.bephax$differs(preferred, stack)) {
             return preferred;
-        } else {
-            int fallback = -1;
-
-            for (int i = 0; i < 9; i++) {
-                if (i != held && this.bephax$differs(i, stack)) {
-                    if (i != last) {
-                        return i;
-                    }
-
-                    fallback = i;
-                }
-            }
-
-            return fallback;
         }
+        int fallback = -1;
+
+        for (int i = 0; i < 9; i++) {
+            if (i != held && this.bephax$differs(i, stack)) {
+                if (i != last) {
+                    return i;
+                }
+
+                fallback = i;
+            }
+        }
+
+        return fallback;
     }
 
     @Unique

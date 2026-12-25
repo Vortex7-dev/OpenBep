@@ -62,12 +62,10 @@ public class ChatFontRenderer {
             if (!(customWidth <= 0.0) && !(customHeight <= 0.0)) {
                 double factor = vanillaWidth / customWidth * (customHeight / 9.0);
                 return MathHelper.clamp(factor * 0.98, 1.0, 4.0);
-            } else {
-                return 1.0;
             }
-        } else {
             return 1.0;
         }
+        return 1.0;
     }
 
     public void onMessageReceived() {
@@ -194,14 +192,13 @@ public class ChatFontRenderer {
     private Visible newestLine(long messageTime, Visible bottomLine) {
         if (bottomLine == null) {
             return null;
-        } else {
-            if (messageTime != this.animatedTimeNanos) {
-                this.animatedTimeNanos = messageTime;
-                this.animatedLine = bottomLine != this.lastBottomLine ? bottomLine : null;
-            }
-
-            return this.animatedLine;
         }
+        if (messageTime != this.animatedTimeNanos) {
+            this.animatedTimeNanos = messageTime;
+            this.animatedLine = bottomLine != this.lastBottomLine ? bottomLine : null;
+        }
+
+        return this.animatedLine;
     }
 
     private double newestGroupTopY(ChatFontRenderer.Entry bottom) {

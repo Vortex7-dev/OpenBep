@@ -55,11 +55,10 @@ public abstract class EChestFarmerMixin {
     private boolean bephax$leaveSwapToBepMine(int slot, boolean swapBack, Operation<Boolean> original) {
         BepMine bepMine = bephax$delegate();
         if (bepMine == null) {
-            return (Boolean)original.call(slot, swapBack);
-        } else {
-            bepMine.setNoSilkTouchBlock(Blocks.ENDER_CHEST);
-            return true;
+            return original.call(slot, swapBack);
         }
+        bepMine.setNoSilkTouchBlock(Blocks.ENDER_CHEST);
+        return true;
     }
 
     @WrapOperation(
@@ -80,12 +79,11 @@ public abstract class EChestFarmerMixin {
                     );
             }
 
-            return (Boolean)original.call(pos, swing);
-        } else {
-            bepMine.setFarmTarget(pos);
-            bepMine.mineBlock(this, pos, BlockUtils.getDirection(pos));
-            return true;
+            return original.call(pos, swing);
         }
+        bepMine.setFarmTarget(pos);
+        bepMine.mineBlock(this, pos, BlockUtils.getDirection(pos));
+        return true;
     }
 
     @ModifyExpressionValue(
@@ -104,10 +102,9 @@ public abstract class EChestFarmerMixin {
             }
 
             return original;
-        } else {
-            int slot = deep.reach(this, stack -> stack.is(Items.ENDER_CHEST), 10, 40, true);
-            return slot == -1 ? original : new FindItemResult(slot, MeteorClient.mc.player.getInventory().getItem(slot).getCount());
         }
+        int slot = deep.reach(this, stack -> stack.is(Items.ENDER_CHEST), 10, 40, true);
+        return slot == -1 ? original : new FindItemResult(slot, MeteorClient.mc.player.getInventory().getItem(slot).getCount());
     }
 
     @Inject(
@@ -136,7 +133,7 @@ public abstract class EChestFarmerMixin {
     private boolean bephax$noteReplacement(
         BlockPos pos, FindItemResult item, boolean rotate, int priority, boolean checkEntities, Operation<Boolean> original
     ) {
-        boolean placed = (Boolean)original.call(pos, item, rotate, priority, checkEntities);
+        boolean placed = original.call(pos, item, rotate, priority, checkEntities);
         BepMine bepMine = bephax$delegate();
         if (placed && bepMine != null) {
             bepMine.notePlaced(pos);

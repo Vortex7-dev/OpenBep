@@ -80,19 +80,18 @@ public class StashChunk {
     public int naturalScore(StashTuning tuning, int markerMask) {
         if (this.mergedNatural >= 0) {
             return this.mergedNatural;
-        } else {
-            int total = 0;
-
-            for (ContainerKind kind : ContainerKind.VALUES) {
-                if (!kind.playerOnly) {
-                    int lower = Math.max(StructureMarker.allowance(markerMask, kind), tuning.free(kind));
-                    int upper = excused(tuning, kind, markerMask);
-                    total += Math.max(0, Math.min(kind.count(this), upper) - lower) * tuning.weight(kind);
-                }
-            }
-
-            return total;
         }
+        int total = 0;
+
+        for (ContainerKind kind : ContainerKind.VALUES) {
+            if (!kind.playerOnly) {
+                int lower = Math.max(StructureMarker.allowance(markerMask, kind), tuning.free(kind));
+                int upper = excused(tuning, kind, markerMask);
+                total += Math.max(0, Math.min(kind.count(this), upper) - lower) * tuning.weight(kind);
+            }
+        }
+
+        return total;
     }
 
     public int playerScore(StashTuning tuning) {
@@ -135,15 +134,14 @@ public class StashChunk {
     public boolean countsEqual(StashChunk other) {
         if (other == null) {
             return false;
-        } else {
-            for (ContainerKind kind : ContainerKind.VALUES) {
-                if (kind.count(this) != kind.count(other)) {
-                    return false;
-                }
-            }
-
-            return this.markers == other.markers && this.playerBonus == other.playerBonus && this.density == other.density;
         }
+        for (ContainerKind kind : ContainerKind.VALUES) {
+            if (kind.count(this) != kind.count(other)) {
+                return false;
+            }
+        }
+
+        return this.markers == other.markers && this.playerBonus == other.playerBonus && this.density == other.density;
     }
 
     public StashChunk copy() {
@@ -183,42 +181,39 @@ public class StashChunk {
     public boolean observeEntity(UUID id, ContainerKind kind) {
         if (!kind.entityBorne) {
             throw new IllegalArgumentException("Not an entity kind: " + kind);
-        } else {
-            ContainerKind previous = this.entityObservations.get(id);
-            if (previous == kind) {
-                return false;
-            } else {
-                if (previous != null) {
-                    this.removeEntity(id);
-                }
+        }
+        ContainerKind previous = this.entityObservations.get(id);
+        if (previous == kind) {
+            return false;
+        }
+        if (previous != null) {
+            this.removeEntity(id);
+        }
 
-                if (this.entityObservations.size() >= 512) {
-                    this.entityObservations.remove(this.entityObservations.keySet().iterator().next());
-                }
+        if (this.entityObservations.size() >= 512) {
+            this.entityObservations.remove(this.entityObservations.keySet().iterator().next());
+        }
 
-                this.entityObservations.put(id, kind);
-                int observed = 0;
+        this.entityObservations.put(id, kind);
+        int observed = 0;
 
-                for (ContainerKind value : this.entityObservations.values()) {
-                    if (value == kind) {
-                        observed++;
-                    }
-                }
-
-                kind.set(this, Math.max(kind.count(this), observed));
-                return true;
+        for (ContainerKind value : this.entityObservations.values()) {
+            if (value == kind) {
+                observed++;
             }
         }
+
+        kind.set(this, Math.max(kind.count(this), observed));
+        return true;
     }
 
     public boolean removeEntity(UUID id) {
         ContainerKind previous = this.entityObservations.remove(id);
         if (previous == null) {
             return false;
-        } else {
-            previous.set(this, Math.max(0, previous.count(this) - 1));
-            return true;
         }
+        previous.set(this, Math.max(0, previous.count(this) - 1));
+        return true;
     }
 
     public void adoptScan(StashChunk scan) {
@@ -294,12 +289,12 @@ public class StashChunk {
     public boolean equals(Object o) {
         if (this == o) {
             return true;
-        } else if (o != null && this.getClass() == o.getClass()) {
+        }
+        if (o != null && this.getClass() == o.getClass()) {
             StashChunk that = (StashChunk)o;
             return Objects.equals(this.chunkPos, that.chunkPos) && Objects.equals(this.dimension, that.dimension);
-        } else {
-            return false;
         }
+        return false;
     }
 
     @Override

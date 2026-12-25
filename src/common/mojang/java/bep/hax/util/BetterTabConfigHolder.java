@@ -30,12 +30,11 @@ public class BetterTabConfigHolder {
     }
 
     public static boolean useCustomFont() {
-        if (customFontSetting != null && (Boolean)customFontSetting.get() && !Lang.vanillaFont()) {
+        if (customFontSetting != null && customFontSetting.get() && !Lang.vanillaFont()) {
             BetterTab betterTab = (BetterTab)Modules.get().get(BetterTab.class);
             return betterTab != null && betterTab.isActive();
-        } else {
-            return false;
         }
+        return false;
     }
 
     public static void setFixedSectionWidthSetting(Setting<Boolean> setting) {
@@ -47,20 +46,19 @@ public class BetterTabConfigHolder {
     }
 
     public static boolean useFixedSectionWidth() {
-        if (fixedSectionWidthSetting != null && (Boolean)fixedSectionWidthSetting.get()) {
+        if (fixedSectionWidthSetting != null && fixedSectionWidthSetting.get()) {
             BetterTab betterTab = (BetterTab)Modules.get().get(BetterTab.class);
             return betterTab != null && betterTab.isActive();
-        } else {
-            return false;
         }
+        return false;
     }
 
     public static int getSectionWidth() {
-        return sectionWidthSetting != null ? (Integer)sectionWidthSetting.get() : 0;
+        return sectionWidthSetting != null ? sectionWidthSetting.get() : 0;
     }
 
     public static boolean shouldHidePing() {
-        return hidePingSetting != null && (Boolean)hidePingSetting.get();
+        return hidePingSetting != null && hidePingSetting.get();
     }
 
     public static void setHideEnemiesSetting(Setting<Boolean> setting) {
@@ -68,7 +66,7 @@ public class BetterTabConfigHolder {
     }
 
     public static boolean shouldHideEnemies() {
-        return hideEnemiesSetting != null && (Boolean)hideEnemiesSetting.get();
+        return hideEnemiesSetting != null && hideEnemiesSetting.get();
     }
 
     public static void setShowOnlyFriendsSetting(Setting<Boolean> setting) {
@@ -76,7 +74,7 @@ public class BetterTabConfigHolder {
     }
 
     public static boolean shouldShowOnlyFriends() {
-        return showOnlyFriendsSetting != null && (Boolean)showOnlyFriendsSetting.get();
+        return showOnlyFriendsSetting != null && showOnlyFriendsSetting.get();
     }
 
     public static void setHideIconsSetting(Setting<Boolean> setting) {
@@ -84,7 +82,7 @@ public class BetterTabConfigHolder {
     }
 
     public static boolean shouldHideIcons() {
-        return hideIconsSetting != null && (Boolean)hideIconsSetting.get();
+        return hideIconsSetting != null && hideIconsSetting.get();
     }
 
     public static void setFadeSetting(Setting<Boolean> setting) {
@@ -97,7 +95,7 @@ public class BetterTabConfigHolder {
 
     public static boolean isFadeActive() {
         BetterTab betterTab = (BetterTab)Modules.get().get(BetterTab.class);
-        return betterTab != null && betterTab.isActive() && fadeSetting != null && (Boolean)fadeSetting.get();
+        return betterTab != null && betterTab.isActive() && fadeSetting != null && fadeSetting.get();
     }
 
     public static void updateFade(boolean targetVisible) {
@@ -109,7 +107,7 @@ public class BetterTabConfigHolder {
             fadeAlpha = targetVisible ? 1.0F : 0.0F;
         } else {
             float target = targetVisible ? 1.0F : 0.0F;
-            double duration = fadeDurationSetting != null ? (Double)fadeDurationSetting.get() : 0.2;
+            double duration = fadeDurationSetting != null ? fadeDurationSetting.get() : 0.2;
             float step = duration <= 0.0 ? 1.0F : (float)(dt / duration);
             if (fadeAlpha < target) {
                 fadeAlpha = Math.min(target, fadeAlpha + step);

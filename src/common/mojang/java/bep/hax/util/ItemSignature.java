@@ -32,9 +32,8 @@ public final class ItemSignature {
             }
 
             return format(itemId, parts);
-        } else {
-            return "";
         }
+        return "";
     }
 
     public static String format(String itemId, List<String> enchParts) {

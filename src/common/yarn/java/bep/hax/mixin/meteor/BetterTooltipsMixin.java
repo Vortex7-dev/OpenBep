@@ -74,8 +74,8 @@ public class BetterTooltipsMixin extends Module {
     private void appendDurabilityTooltip(ItemStackTooltipEvent event, CallbackInfo ci) {
         if (event.itemStack().isDamageable()) {
             int maxDamage = event.itemStack().getMaxDamage();
-            int damage = (Integer)event.itemStack().getOrDefault(DataComponentTypes.DAMAGE, event.itemStack().getDamage());
-            if (this.rawDamageTag != null && (Boolean)this.rawDamageTag.get()) {
+            int damage = event.itemStack().getOrDefault(DataComponentTypes.DAMAGE, event.itemStack().getDamage());
+            if (this.rawDamageTag != null && this.rawDamageTag.get()) {
                 event.appendEnd(
                     Text.literal(
                         Lang.f("\u00a77Damage\u00a73: \u00a7a\u00a7o%s \u00a78[\u00a77Max\u00a73: \u00a7a\u00a7o%s\u00a78]", damage, maxDamage)
@@ -83,7 +83,7 @@ public class BetterTooltipsMixin extends Module {
                 );
             }
 
-            if (this.trueDurability != null && (Boolean)this.trueDurability.get()) {
+            if (this.trueDurability != null && this.trueDurability.get()) {
                 int durability = maxDamage - damage;
                 event.appendEnd(
                     Text.literal(

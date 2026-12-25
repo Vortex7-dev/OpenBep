@@ -72,9 +72,8 @@ final class MiningInput {
                 .level
                 .clip(new ClipContext(eye, end, Block.OUTLINE, Fluid.NONE, MeteorClient.mc.player));
             return hit.getType() == Type.BLOCK && hit.getBlockPos().equals(pos) ? hit : null;
-        } else {
-            return face;
         }
+        return face;
     }
 
     boolean mine(Object owner, BlockPos pos, int slot, boolean rotate) {
@@ -83,89 +82,98 @@ final class MiningInput {
             || MeteorClient.mc.gameMode == null
             || MeteorClient.mc.getConnection() == null) {
             return this.refuse(owner, "no player");
-        } else if (!MeteorClient.mc.player.isAlive()) {
+        }
+        if (!MeteorClient.mc.player.isAlive()) {
             return this.refuse(owner, "the player is dead");
-        } else if (baritoneActive()) {
+        }
+        if (baritoneActive()) {
             return this.refuse(owner, "Baritone is pathing or one of its processes is in control");
-        } else if (!this.cancellations.isEmpty()) {
+        }
+        if (!this.cancellations.isEmpty()) {
             return this.refuse(owner, "a cancelled dig is still being handed back");
-        } else if (!this.lease.claim(owner)) {
+        }
+        if (!this.lease.claim(owner)) {
             return this.refuse(owner, "another module holds the mining input");
-        } else if (!this.beforeMovement) {
+        }
+        if (!this.beforeMovement) {
             return this.refuse(owner, "asked after this tick's movement packet");
-        } else if (MeteorClient.mc.gui.screen() != null) {
+        }
+        if (MeteorClient.mc.gui.screen() != null) {
             return this.refuse(owner, "a screen is open");
-        } else if (MeteorClient.mc.player.isUsingItem()) {
+        }
+        if (MeteorClient.mc.player.isUsingItem()) {
             return this.refuse(owner, "using an item");
-        } else if (MeteorClient.mc.options.keyUse.isDown()) {
+        }
+        if (MeteorClient.mc.options.keyUse.isDown()) {
             return this.refuse(owner, "the use key is held");
-        } else {
-            BlockHitResult candidate = PlacementUtils.getBlockHit(pos, MeteorClient.mc.player.blockInteractionRange());
-            if (candidate == null) {
-                return this.refuse(owner, "no visible face within reach");
-            } else {
-                BepMine mine = (BepMine)Modules.get().get(BepMine.class);
-                boolean delegate = mine != null
-                    && mine.canDelegateMining()
-                    && !MeteorClient.mc.player.isCreative()
-                    && !MeteorClient.mc.player.isSpectator();
-                RotationUtils rotation = RotationUtils.getInstance();
-                if (rotate) {
-                    float[] aim = RotationUtils.getRotationsTo(MeteorClient.mc.player.getEyePosition(), candidate.getLocation());
-                    if (!rotation.setRotationFull(owner, 10, aim[0], aim[1], BepSettings.aimTurnSpeed())) {
-                        if (delegate && this.delegated.contains(owner) && mine.isMiningBlock(pos)) {
-                            return this.accept(owner, "BepMine holds the aim and the dig");
-                        }
-
-                        return this.refuse(owner, "aim refused: another module owns the rotation at mining priority or above");
-                    }
-
-                    MeteorClient.mc.player.setYRot(rotation.getSentYaw());
-                    MeteorClient.mc.player.setXRot(rotation.getSentPitch());
-                    if (!rotation.isAlignedFor(owner)) {
-                        return this.refuse(owner, "turning onto the block");
-                    }
+        }
+        BlockHitResult candidate = PlacementUtils.getBlockHit(pos, MeteorClient.mc.player.blockInteractionRange());
+        if (candidate == null) {
+            return this.refuse(owner, "no visible face within reach");
+        }
+        BepMine mine = (BepMine)Modules.get().get(BepMine.class);
+        boolean delegate = mine != null
+            && mine.canDelegateMining()
+            && !MeteorClient.mc.player.isCreative()
+            && !MeteorClient.mc.player.isSpectator();
+        RotationUtils rotation = RotationUtils.getInstance();
+        if (rotate) {
+            float[] aim = RotationUtils.getRotationsTo(MeteorClient.mc.player.getEyePosition(), candidate.getLocation());
+            if (!rotation.setRotationFull(owner, 10, aim[0], aim[1], BepSettings.aimTurnSpeed())) {
+                if (delegate && this.delegated.contains(owner) && mine.isMiningBlock(pos)) {
+                    return this.accept(owner, "BepMine holds the aim and the dig");
                 }
 
-                if (!GrimUtils.sentAimHitsBlock(pos)) {
-                    return this.refuse(owner, "the rotation on the wire misses the block");
-                } else {
-                    Vec3 eye = MeteorClient.mc.player.getEyePosition();
-                    Vec3 end = eye.add(
-                        RotationUtils.getRotationVector(rotation.getSentPitch(), rotation.getSentYaw()).scale(MeteorClient.mc.player.blockInteractionRange())
-                    );
-                    BlockHitResult hit = MeteorClient.mc
-                        .level
-                        .clip(new ClipContext(eye, end, Block.OUTLINE, Fluid.NONE, MeteorClient.mc.player));
-                    if (hit.getType() != Type.BLOCK || !hit.getBlockPos().equals(pos)) {
-                        return this.refuse(
-                            owner,
-                            "the sent ray reaches " + (hit.getType() == Type.BLOCK ? hit.getBlockPos().toShortString() : "nothing") + " first"
-                        );
-                    } else if (delegate) {
-                        mine.mineBlock(owner, pos, hit.getDirection());
-                        this.delegated.add(owner);
-                        rotation.release(owner);
-                        return this.accept(owner, "handed to BepMine");
-                    } else if (!MeteorClient.mc.mouseHandler.isMouseGrabbed()) {
-                        return this.refuse(owner, "the game window does not hold the mouse");
-                    } else if (SwapManager.getInstance().isActionConflictTick()) {
-                        return this.refuse(owner, "an attack, use or command already went out this tick");
-                    } else if (!SwapManager.getInstance().hold(owner, slot, 10, false, 2)) {
-                        return this.refuse(owner, "the tool slot could not be held");
-                    } else if (MeteorClient.mc.hitResult instanceof BlockHitResult crosshair
-                        && crosshair.getType() == Type.BLOCK
-                        && crosshair.getBlockPos().equals(pos)
-                        && crosshair.getDirection() == hit.getDirection()) {
-                        MeteorClient.mc.options.keyAttack.setDown(true);
-                        this.attackHeld = true;
-                        return this.accept(owner, "attack key held for the vanilla dig");
-                    } else {
-                        return this.refuse(owner, "the crosshair is not on the block yet");
-                    }
-                }
+                return this.refuse(owner, "aim refused: another module owns the rotation at mining priority or above");
+            }
+
+            MeteorClient.mc.player.setYRot(rotation.getSentYaw());
+            MeteorClient.mc.player.setXRot(rotation.getSentPitch());
+            if (!rotation.isAlignedFor(owner)) {
+                return this.refuse(owner, "turning onto the block");
             }
         }
+
+        if (!GrimUtils.sentAimHitsBlock(pos)) {
+            return this.refuse(owner, "the rotation on the wire misses the block");
+        }
+        Vec3 eye = MeteorClient.mc.player.getEyePosition();
+        Vec3 end = eye.add(
+            RotationUtils.getRotationVector(rotation.getSentPitch(), rotation.getSentYaw()).scale(MeteorClient.mc.player.blockInteractionRange())
+        );
+        BlockHitResult hit = MeteorClient.mc
+            .level
+            .clip(new ClipContext(eye, end, Block.OUTLINE, Fluid.NONE, MeteorClient.mc.player));
+        if (hit.getType() != Type.BLOCK || !hit.getBlockPos().equals(pos)) {
+            return this.refuse(
+                owner,
+                "the sent ray reaches " + (hit.getType() == Type.BLOCK ? hit.getBlockPos().toShortString() : "nothing") + " first"
+            );
+        }
+        if (delegate) {
+            mine.mineBlock(owner, pos, hit.getDirection());
+            this.delegated.add(owner);
+            rotation.release(owner);
+            return this.accept(owner, "handed to BepMine");
+        }
+        if (!MeteorClient.mc.mouseHandler.isMouseGrabbed()) {
+            return this.refuse(owner, "the game window does not hold the mouse");
+        }
+        if (SwapManager.getInstance().isActionConflictTick()) {
+            return this.refuse(owner, "an attack, use or command already went out this tick");
+        }
+        if (!SwapManager.getInstance().hold(owner, slot, 10, false, 2)) {
+            return this.refuse(owner, "the tool slot could not be held");
+        }
+        if (MeteorClient.mc.hitResult instanceof BlockHitResult crosshair
+            && crosshair.getType() == Type.BLOCK
+            && crosshair.getBlockPos().equals(pos)
+            && crosshair.getDirection() == hit.getDirection()) {
+            MeteorClient.mc.options.keyAttack.setDown(true);
+            this.attackHeld = true;
+            return this.accept(owner, "attack key held for the vanilla dig");
+        }
+        return this.refuse(owner, "the crosshair is not on the block yet");
     }
 
     private boolean refuse(Object owner, String why) {

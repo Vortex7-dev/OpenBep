@@ -73,7 +73,7 @@ public class ContainerTooltips extends Module {
                                 .name("show-key"))
                             .description("Key to hold to show tooltip (when auto-show is disabled)."))
                         .defaultValue(Keybind.fromKey(342)))
-                    .visible(() -> !(Boolean)this.showAutomatically.get()))
+                    .visible(() -> !this.showAutomatically.get()))
                 .build()
         );
     private final Setting<Double> maxDistance = this.sgGeneral
@@ -201,12 +201,11 @@ public class ContainerTooltips extends Module {
     }
 
     private boolean shouldHandleTracking() {
-        if (!(Boolean)this.scanContainers.get()) {
+        if (!this.scanContainers.get()) {
             return false;
-        } else {
-            ChestTrackerModule chestTracker = (ChestTrackerModule)Modules.get().get(ChestTrackerModule.class);
-            return chestTracker == null || !chestTracker.isActive();
         }
+        ChestTrackerModule chestTracker = (ChestTrackerModule)Modules.get().get(ChestTrackerModule.class);
+        return chestTracker == null || !chestTracker.isActive();
     }
 
     private ChestTrackerDataV2 getData() {
@@ -315,9 +314,8 @@ public class ContainerTooltips extends Module {
     private boolean isInContainerScreen() {
         if (this.mc.gui.screen() == null) {
             return false;
-        } else {
-            return this.mc.player == null ? false : this.mc.player.containerMenu != this.mc.player.inventoryMenu;
         }
+        return this.mc.player == null ? false : this.mc.player.containerMenu != this.mc.player.inventoryMenu;
     }
 
     private boolean isTrackableContainer(Block block) {
@@ -334,32 +332,35 @@ public class ContainerTooltips extends Module {
     private String getContainerType(BlockPos pos) {
         if (this.mc.level == null) {
             return "container";
-        } else {
-            Block block = this.mc.level.getBlockState(pos).getBlock();
-            if (block instanceof ChestBlock || block instanceof TrappedChestBlock) {
-                return "chest";
-            } else if (block instanceof BarrelBlock) {
-                return "barrel";
-            } else if (block instanceof ShulkerBoxBlock) {
-                return "shulker_box";
-            } else if (block instanceof EnderChestBlock) {
-                return "ender_chest";
-            } else if (block instanceof HopperBlock) {
-                return "hopper";
-            } else if (block instanceof DispenserBlock) {
-                return "dispenser";
-            } else {
-                return block instanceof DropperBlock ? "dropper" : "container";
-            }
         }
+        Block block = this.mc.level.getBlockState(pos).getBlock();
+        if (block instanceof ChestBlock || block instanceof TrappedChestBlock) {
+            return "chest";
+        }
+        if (block instanceof BarrelBlock) {
+            return "barrel";
+        }
+        if (block instanceof ShulkerBoxBlock) {
+            return "shulker_box";
+        }
+        if (block instanceof EnderChestBlock) {
+            return "ender_chest";
+        }
+        if (block instanceof HopperBlock) {
+            return "hopper";
+        }
+        if (block instanceof DispenserBlock) {
+            return "dispenser";
+        }
+        return block instanceof DropperBlock ? "dropper" : "container";
     }
 
     @EventHandler
     private void onRender2D(Render2DEvent event) {
         if (this.mc.player != null && this.mc.level != null) {
-            if ((Boolean)this.hideInScreens.get() && this.mc.gui.screen() != null) {
+            if (this.hideInScreens.get() && this.mc.gui.screen() != null) {
                 this.currentTooltip = null;
-            } else if (!(Boolean)this.showAutomatically.get() && !((Keybind)this.showKey.get()).isPressed()) {
+            } else if (!this.showAutomatically.get() && !((Keybind)this.showKey.get()).isPressed()) {
                 this.currentTooltip = null;
             } else {
                 this.updateTooltipData();
@@ -379,12 +380,12 @@ public class ContainerTooltips extends Module {
                 this.currentTooltip = null;
             } else {
                 double distance = hitResult.getLocation().distanceTo(this.mc.player.getEyePosition());
-                if (distance > (Double)this.maxDistance.get()) {
+                if (distance > this.maxDistance.get()) {
                     this.currentTooltip = null;
                 } else {
                     if (hitResult.getType() == Type.BLOCK && hitResult instanceof BlockHitResult blockHit) {
                         BlockPos pos = blockHit.getBlockPos();
-                        if ((Boolean)this.showTrackedContainers.get()) {
+                        if (this.showTrackedContainers.get()) {
                             ContainerTooltips.TooltipData data = this.getTrackedContainerTooltip(pos);
                             if (data != null) {
                                 this.currentTooltip = data;
@@ -395,7 +396,7 @@ public class ContainerTooltips extends Module {
 
                     if (hitResult.getType() == Type.ENTITY
                         && hitResult instanceof EntityHitResult entityHit
-                        && (Boolean)this.showItemFrameShulkers.get()
+                        && this.showItemFrameShulkers.get()
                         && entityHit.getEntity() instanceof ItemFrame itemFrame) {
                         ContainerTooltips.TooltipData data = this.getItemFrameShulkerTooltip(itemFrame);
                         if (data != null) {
@@ -414,58 +415,53 @@ public class ContainerTooltips extends Module {
         ChestTrackerDataV2 data = this.getData();
         if (data == null) {
             return null;
-        } else {
-            String dimension = this.getCurrentDimension();
-            BlockState state = this.mc.level.getBlockState(pos);
-            Block block = state.getBlock();
-            TrackedContainer container = data.getContainer(pos, dimension);
-            if (container == null && block instanceof ChestBlock) {
-                BlockPos otherHalf = this.findDoubleChestOtherHalf(pos, state);
-                if (otherHalf != null) {
-                    container = data.getContainer(otherHalf, dimension);
-                }
-            }
-
-            if (container == null && block instanceof EnderChestBlock) {
-                container = this.findAnyEnderChest(data, dimension);
-            }
-
-            if (container == null) {
-                return null;
-            } else {
-                List<ItemStack> items = container.getItemStacks();
-                if (items.isEmpty() && !(Boolean)this.showEmptyContainers.get()) {
-                    return null;
-                } else {
-                    String name = this.formatContainerName(container);
-                    String positionStr = this.showPosition.get() ? this.formatPosition(pos) : null;
-                    String lastUpdatedStr = this.showLastUpdated.get() ? this.formatLastUpdated(container.getLastUpdated()) : null;
-                    return new ContainerTooltips.TooltipData(name, items, positionStr, lastUpdatedStr);
-                }
+        }
+        String dimension = this.getCurrentDimension();
+        BlockState state = this.mc.level.getBlockState(pos);
+        Block block = state.getBlock();
+        TrackedContainer container = data.getContainer(pos, dimension);
+        if (container == null && block instanceof ChestBlock) {
+            BlockPos otherHalf = this.findDoubleChestOtherHalf(pos, state);
+            if (otherHalf != null) {
+                container = data.getContainer(otherHalf, dimension);
             }
         }
+
+        if (container == null && block instanceof EnderChestBlock) {
+            container = this.findAnyEnderChest(data, dimension);
+        }
+
+        if (container == null) {
+            return null;
+        }
+        List<ItemStack> items = container.getItemStacks();
+        if (items.isEmpty() && !this.showEmptyContainers.get()) {
+            return null;
+        }
+        String name = this.formatContainerName(container);
+        String positionStr = this.showPosition.get() ? this.formatPosition(pos) : null;
+        String lastUpdatedStr = this.showLastUpdated.get() ? this.formatLastUpdated(container.getLastUpdated()) : null;
+        return new ContainerTooltips.TooltipData(name, items, positionStr, lastUpdatedStr);
     }
 
     private ContainerTooltips.TooltipData getItemFrameShulkerTooltip(ItemFrame itemFrame) {
         ItemStack heldItem = itemFrame.getItem();
         if (heldItem.isEmpty()) {
             return null;
-        } else if (heldItem.getItem() instanceof BlockItem blockItem) {
+        }
+        if (heldItem.getItem() instanceof BlockItem blockItem) {
             if (!(blockItem.getBlock() instanceof ShulkerBoxBlock)) {
                 return null;
-            } else {
-                List<ItemStack> items = ShulkerDataParser.parseShulkerContentsAsList(heldItem);
-                if (items.isEmpty() && !(Boolean)this.showEmptyContainers.get()) {
-                    return null;
-                } else {
-                    String name = heldItem.getHoverName().getString();
-                    String positionStr = this.showPosition.get() ? this.formatPosition(itemFrame.blockPosition()) : null;
-                    return new ContainerTooltips.TooltipData(name, items, positionStr, null);
-                }
             }
-        } else {
-            return null;
+            List<ItemStack> items = ShulkerDataParser.parseShulkerContentsAsList(heldItem);
+            if (items.isEmpty() && !this.showEmptyContainers.get()) {
+                return null;
+            }
+            String name = heldItem.getHoverName().getString();
+            String positionStr = this.showPosition.get() ? this.formatPosition(itemFrame.blockPosition()) : null;
+            return new ContainerTooltips.TooltipData(name, items, positionStr, null);
         }
+        return null;
     }
 
     private void renderTooltip(GuiGraphicsExtractor drawContext, ContainerTooltips.TooltipData data) {
@@ -482,7 +478,7 @@ public class ContainerTooltips extends Module {
         }
 
         int headerHeight = 0;
-        if ((Boolean)this.showContainerName.get() && data.name != null) {
+        if (this.showContainerName.get() && data.name != null) {
             headerHeight += 9 + 2;
             contentWidth = Math.max(contentWidth, textRenderer.width(data.name) + 4);
         }
@@ -527,11 +523,11 @@ public class ContainerTooltips extends Module {
                 y = screenHeight - totalHeight - 10;
         }
 
-        x = Math.max(12, Math.min(x, screenWidth - contentWidth - 12)) + (Integer)this.offsetX.get();
-        y = Math.max(12, Math.min(y, screenHeight - totalHeight - 12)) + (Integer)this.offsetY.get();
+        x = Math.max(12, Math.min(x, screenWidth - contentWidth - 12)) + this.offsetX.get();
+        y = Math.max(12, Math.min(y, screenHeight - totalHeight - 12)) + this.offsetY.get();
         TooltipRenderUtil.extractTooltipBackground(drawContext, x, y, contentWidth, totalHeight, null);
         int currentY = y;
-        if ((Boolean)this.showContainerName.get() && data.name != null) {
+        if (this.showContainerName.get() && data.name != null) {
             drawContext.text(textRenderer, data.name, x, y, -1, true);
             currentY = y + 9 + 2;
         }
@@ -573,9 +569,8 @@ public class ContainerTooltips extends Module {
     private boolean isShulkerBox(ItemStack stack) {
         if (stack.isEmpty()) {
             return false;
-        } else {
-            return stack.getItem() instanceof BlockItem blockItem ? blockItem.getBlock() instanceof ShulkerBoxBlock : false;
         }
+        return stack.getItem() instanceof BlockItem blockItem ? blockItem.getBlock() instanceof ShulkerBoxBlock : false;
     }
 
     private int getItemsOnOneRow(List<ItemStack> items) {
@@ -589,24 +584,23 @@ public class ContainerTooltips extends Module {
     private BlockPos findDoubleChestOtherHalf(BlockPos pos, BlockState state) {
         if (!(state.getBlock() instanceof ChestBlock)) {
             return null;
-        } else {
-            try {
-                if (state.hasProperty(ChestBlock.TYPE)) {
-                    ChestType chestType = (ChestType)state.getValue(ChestBlock.TYPE);
-                    if (chestType == ChestType.SINGLE) {
-                        return null;
-                    }
-
-                    if (state.hasProperty(ChestBlock.FACING)) {
-                        Direction facing = (Direction)state.getValue(ChestBlock.FACING);
-                        return chestType == ChestType.LEFT ? pos.relative(facing.getClockWise()) : pos.relative(facing.getCounterClockWise());
-                    }
-                }
-            } catch (Exception ignored) {
-            }
-
-            return null;
         }
+        try {
+            if (state.hasProperty(ChestBlock.TYPE)) {
+                ChestType chestType = (ChestType)state.getValue(ChestBlock.TYPE);
+                if (chestType == ChestType.SINGLE) {
+                    return null;
+                }
+
+                if (state.hasProperty(ChestBlock.FACING)) {
+                    Direction facing = (Direction)state.getValue(ChestBlock.FACING);
+                    return chestType == ChestType.LEFT ? pos.relative(facing.getClockWise()) : pos.relative(facing.getCounterClockWise());
+                }
+            }
+        } catch (Exception ignored) {
+        }
+
+        return null;
     }
 
     private String getCurrentDimension() {
@@ -631,20 +625,19 @@ public class ContainerTooltips extends Module {
     private String formatContainerType(String type) {
         if (type == null) {
             return Lang.tr("Container");
-        } else {
-            return Lang.tr(switch (type) {
-                case "chest" -> "Chest";
-                case "trapped_chest" -> "Trapped Chest";
-                case "barrel" -> "Barrel";
-                case "shulker_box" -> "Shulker Box";
-                case "ender_chest" -> "Ender Chest";
-                case "hopper" -> "Hopper";
-                case "dispenser" -> "Dispenser";
-                case "dropper" -> "Dropper";
-                case "copper_chest" -> "Copper Chest";
-                default -> "Container";
-            });
         }
+        return Lang.tr(switch (type) {
+            case "chest" -> "Chest";
+            case "trapped_chest" -> "Trapped Chest";
+            case "barrel" -> "Barrel";
+            case "shulker_box" -> "Shulker Box";
+            case "ender_chest" -> "Ender Chest";
+            case "hopper" -> "Hopper";
+            case "dispenser" -> "Dispenser";
+            case "dropper" -> "Dropper";
+            case "copper_chest" -> "Copper Chest";
+            default -> "Container";
+        });
     }
 
     private String formatPosition(BlockPos pos) {
@@ -659,11 +652,11 @@ public class ContainerTooltips extends Module {
         long days = hours / 24L;
         if (days > 0L) {
             return Lang.f("\u00a77Scanned %sd ago", days);
-        } else if (hours > 0L) {
-            return Lang.f("\u00a77Scanned %sh ago", hours);
-        } else {
-            return minutes > 0L ? Lang.f("\u00a77Scanned %sm ago", minutes) : Lang.tr("\u00a77Scanned just now");
         }
+        if (hours > 0L) {
+            return Lang.f("\u00a77Scanned %sh ago", hours);
+        }
+        return minutes > 0L ? Lang.f("\u00a77Scanned %sm ago", minutes) : Lang.tr("\u00a77Scanned just now");
     }
 
     private static class TooltipData {

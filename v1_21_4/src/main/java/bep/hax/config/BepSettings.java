@@ -99,19 +99,19 @@ public class BepSettings {
     }
 
     public static double aimTurnSpeed() {
-        return aimTurnSpeed == null ? 180.0 : (Double)aimTurnSpeed.get();
+        return aimTurnSpeed == null ? 180.0 : aimTurnSpeed.get();
     }
 
     public static boolean snapPlaceAim() {
-        return snapPlaceAim == null || (Boolean)snapPlaceAim.get();
+        return snapPlaceAim == null || snapPlaceAim.get();
     }
 
     public static boolean grimRotations() {
-        return grimRotations == null || (Boolean)grimRotations.get();
+        return grimRotations == null || grimRotations.get();
     }
 
     public static boolean placeOnHeldLook() {
-        return placeOnHeldLook == null || (Boolean)placeOnHeldLook.get();
+        return placeOnHeldLook == null || placeOnHeldLook.get();
     }
 
     public static BepSettings.AutoSwap autoSwap() {
@@ -132,47 +132,47 @@ public class BepSettings {
     }
 
     public static int inventorySwapSlot() {
-        return inventorySwapSlot == null ? 0 : (Integer)inventorySwapSlot.get();
+        return inventorySwapSlot == null ? 0 : inventorySwapSlot.get();
     }
 
     public static boolean allowAirPlace() {
-        return allowAirPlace == null || (Boolean)allowAirPlace.get();
+        return allowAirPlace == null || allowAirPlace.get();
     }
 
     public static int placeDelay() {
-        return placeDelay == null ? 1 : (Integer)placeDelay.get();
+        return placeDelay == null ? 1 : placeDelay.get();
     }
 
     public static int containerOpenDelay() {
-        return containerOpenDelay == null ? 10 : (Integer)containerOpenDelay.get();
+        return containerOpenDelay == null ? 10 : containerOpenDelay.get();
     }
 
     public static int containerContentsDelay() {
-        return containerContentsDelay == null ? 2 : (Integer)containerContentsDelay.get();
+        return containerContentsDelay == null ? 2 : containerContentsDelay.get();
     }
 
     public static int containerCloseDelay() {
-        return containerCloseDelay == null ? 20 : (Integer)containerCloseDelay.get();
+        return containerCloseDelay == null ? 20 : containerCloseDelay.get();
     }
 
     public static int containerTransferSpeed() {
-        return containerTransferSpeed == null ? 12 : (Integer)containerTransferSpeed.get();
+        return containerTransferSpeed == null ? 12 : containerTransferSpeed.get();
     }
 
     public static int containerClickDelay() {
-        return containerClickDelay == null ? 3 : (Integer)containerClickDelay.get();
+        return containerClickDelay == null ? 3 : containerClickDelay.get();
     }
 
     public static int navTimeout() {
-        return navTimeout == null ? 600 : (Integer)navTimeout.get();
+        return navTimeout == null ? 600 : navTimeout.get();
     }
 
     public static boolean pauseOnLag() {
-        return pauseOnLag == null || (Boolean)pauseOnLag.get();
+        return pauseOnLag == null || pauseOnLag.get();
     }
 
     public static boolean debug() {
-        return debug != null && (Boolean)debug.get();
+        return debug != null && debug.get();
     }
 
     public static String discordWebhookUrl() {
@@ -184,27 +184,27 @@ public class BepSettings {
     }
 
     public static boolean catchUpPacing() {
-        return catchUpPacing == null || (Boolean)catchUpPacing.get();
+        return catchUpPacing == null || catchUpPacing.get();
     }
 
     public static int chestSwapInterval() {
-        return chestSwapInterval == null ? 8 : (Integer)chestSwapInterval.get();
+        return chestSwapInterval == null ? 8 : chestSwapInterval.get();
     }
 
     public static boolean serverFolders() {
-        return serverFolders == null || (Boolean)serverFolders.get();
+        return serverFolders == null || serverFolders.get();
     }
 
     public static boolean blockTelemetry() {
-        return blockTelemetry == null || (Boolean)blockTelemetry.get();
+        return blockTelemetry == null || blockTelemetry.get();
     }
 
     public static boolean blockRealms() {
-        return blockRealms != null && (Boolean)blockRealms.get();
+        return blockRealms != null && blockRealms.get();
     }
 
     public static boolean betterEmojis() {
-        return betterEmojis == null || (Boolean)betterEmojis.get();
+        return betterEmojis == null || betterEmojis.get();
     }
 
     public static void initialize() {
@@ -520,17 +520,16 @@ public class BepSettings {
                 Path file = FabricLoader.getInstance().getGameDir().resolve("meteor-client").resolve("bephax.nbt");
                 if (!Files.isRegularFile(file)) {
                     return new NbtCompound();
-                } else {
-                    try {
-                        return NbtIo.read(file).getCompound("settings");
-                    } catch (Exception readError) {
-                        LoggerFactory.getLogger("BepHax")
-                            .warn(
-                                "{} Could not read {} early; the privacy switches use their defaults until it loads.",
-                                MsgUtil.getRawPrefix(), file, readError
-                            );
-                        return new NbtCompound();
-                    }
+                }
+                try {
+                    return NbtIo.read(file).getCompound("settings");
+                } catch (Exception readError) {
+                    LoggerFactory.getLogger("BepHax")
+                        .warn(
+                            "{} Could not read {} early; the privacy switches use their defaults until it loads.",
+                            MsgUtil.getRawPrefix(), file, readError
+                        );
+                    return new NbtCompound();
                 }
             }
 

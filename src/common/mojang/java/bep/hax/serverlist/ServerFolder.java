@@ -82,12 +82,12 @@ public class ServerFolder implements ISerializable<ServerFolder>, Comparable<Ser
     public boolean equals(Object o) {
         if (this == o) {
             return true;
-        } else if (o != null && this.getClass() == o.getClass()) {
+        }
+        if (o != null && this.getClass() == o.getClass()) {
             ServerFolder that = (ServerFolder)o;
             return Objects.equals(this.id, that.id);
-        } else {
-            return false;
         }
+        return false;
     }
 
     @Override

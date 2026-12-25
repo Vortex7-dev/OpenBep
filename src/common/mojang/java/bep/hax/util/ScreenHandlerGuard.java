@@ -20,18 +20,18 @@ public final class ScreenHandlerGuard {
     public static boolean shouldIgnore(Minecraft mc, LocalPlayer player, boolean ownInventory) {
         if (mc.gui.screen() == null) {
             return true;
-        } else if (player.containerMenu == null) {
-            return true;
-        } else {
-            AbstractContainerMenu handler = player.containerMenu;
-            return handler instanceof InventoryMenu
-                ? !ownInventory
-                : !(handler instanceof AbstractFurnaceMenu)
-                    && !(handler instanceof ChestMenu)
-                    && !(handler instanceof DispenserMenu)
-                    && !(handler instanceof ShulkerBoxMenu)
-                    && !(handler instanceof HopperMenu)
-                    && !(handler instanceof HorseInventoryMenu);
         }
+        if (player.containerMenu == null) {
+            return true;
+        }
+        AbstractContainerMenu handler = player.containerMenu;
+        return handler instanceof InventoryMenu
+            ? !ownInventory
+            : !(handler instanceof AbstractFurnaceMenu)
+                && !(handler instanceof ChestMenu)
+                && !(handler instanceof DispenserMenu)
+                && !(handler instanceof ShulkerBoxMenu)
+                && !(handler instanceof HopperMenu)
+                && !(handler instanceof HorseInventoryMenu);
     }
 }

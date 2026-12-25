@@ -114,7 +114,7 @@ public class CompactModulesScreen extends BepModulesScreen {
     }
 
     private void toggle(String key) {
-        CompactLayout.toggle(this.open, key, (Boolean)this.compact.singleOpen.get());
+        CompactLayout.toggle(this.open, key, this.compact.singleOpen.get());
         this.compact.openCategories.set(StateCodec.join(this.open));
         this.rebuild();
     }

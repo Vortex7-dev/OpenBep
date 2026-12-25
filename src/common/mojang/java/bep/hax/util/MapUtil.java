@@ -100,26 +100,24 @@ public class MapUtil {
                 if (targetWorld == null) {
                     LogUtil.warn("Cancelling waypoint with name \"" + name + "\" because the waypoint world is null..!", "MapUtil");
                     return false;
-                } else {
-                    WaypointSet set = targetWorld.getCurrentWaypointSet();
-                    if (set == null) {
-                        LogUtil.warn("Cancelling waypoint with name \"" + name + "\" because the waypoint set is null..!", "MapUtil");
-                        return false;
-                    } else {
-                        for (Waypoint wp : set.getWaypoints()) {
-                            if (wp.getX() == waypointX && wp.getZ() == waypointZ) {
-                                LogUtil.warn("Cancelling duplicate waypoint with name: \"" + name + "\"..!", "MapUtil");
-                                return true;
-                            }
-                        }
-
-                        Waypoint waypoint = new Waypoint(waypointX, waypointY, waypointZ, name, initials, getColor(color), getPurpose(purpose), temp);
-                        set.add(waypoint);
-                        SupportMods.xaeroMinimap.requestWaypointsRefresh();
-                        saveWaypoints(targetWorld);
+                }
+                WaypointSet set = targetWorld.getCurrentWaypointSet();
+                if (set == null) {
+                    LogUtil.warn("Cancelling waypoint with name \"" + name + "\" because the waypoint set is null..!", "MapUtil");
+                    return false;
+                }
+                for (Waypoint wp : set.getWaypoints()) {
+                    if (wp.getX() == waypointX && wp.getZ() == waypointZ) {
+                        LogUtil.warn("Cancelling duplicate waypoint with name: \"" + name + "\"..!", "MapUtil");
                         return true;
                     }
                 }
+
+                Waypoint waypoint = new Waypoint(waypointX, waypointY, waypointZ, name, initials, getColor(color), getPurpose(purpose), temp);
+                set.add(waypoint);
+                SupportMods.xaeroMinimap.requestWaypointsRefresh();
+                saveWaypoints(targetWorld);
+                return true;
             } catch (Exception addError) {
                 LogUtil.error("Error while trying to add waypoint to Xaero map! Why - " + addError, "MapUtil");
                 return false;
@@ -142,23 +140,21 @@ public class MapUtil {
             MinimapSession session = getMinimapSession();
             if (session == null) {
                 return null;
-            } else {
-                MinimapWorldRootContainer rootContainer = session.getWorldManager().getCurrentRootContainer();
-                if (rootContainer == null) {
-                    return null;
-                } else {
-                    for (MinimapWorld world : rootContainer.getWorlds()) {
-                        try {
-                            if ("overworld".equals(world.getDimId().identifier().getPath())) {
-                                return world;
-                            }
-                        } catch (Exception ignored) {
-                        }
+            }
+            MinimapWorldRootContainer rootContainer = session.getWorldManager().getCurrentRootContainer();
+            if (rootContainer == null) {
+                return null;
+            }
+            for (MinimapWorld world : rootContainer.getWorlds()) {
+                try {
+                    if ("overworld".equals(world.getDimId().identifier().getPath())) {
+                        return world;
                     }
-
-                    return null;
+                } catch (Exception ignored) {
                 }
             }
+
+            return null;
         }
 
         static void removeWaypointsInArea(String namePrefix, int minX, int minZ, int maxX, int maxZ, @Nullable String dimension) {

@@ -19,14 +19,13 @@ public final class BouncePlanCache<K, P> {
         Objects.requireNonNull(key, "key");
         if (this.player == player && this.world == world && key.equals(this.key)) {
             return false;
-        } else {
-            this.generation++;
-            this.player = player;
-            this.world = world;
-            this.key = key;
-            this.plan = null;
-            return true;
         }
+        this.generation++;
+        this.player = player;
+        this.world = world;
+        this.key = key;
+        this.plan = null;
+        return true;
     }
 
     public synchronized void publish(Object player, Object world, K key, P plan) {
@@ -39,9 +38,8 @@ public final class BouncePlanCache<K, P> {
         if (this.key != null && this.plan == null && this.inFlight == null) {
             this.inFlight = new BouncePlanCache.Request<>(this.generation, this.player, this.world, this.key);
             return this.inFlight;
-        } else {
-            return null;
         }
+        return null;
     }
 
     public synchronized boolean complete(BouncePlanCache.Request<K> request, P result) {
@@ -54,21 +52,18 @@ public final class BouncePlanCache<K, P> {
                 && Objects.equals(request.key, this.key)) {
                 this.plan = result;
                 return true;
-            } else {
-                return false;
             }
-        } else {
             return false;
         }
+        return false;
     }
 
     public synchronized boolean fail(BouncePlanCache.Request<K> request) {
         if (request != null && request == this.inFlight) {
             this.inFlight = null;
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public synchronized void invalidate() {

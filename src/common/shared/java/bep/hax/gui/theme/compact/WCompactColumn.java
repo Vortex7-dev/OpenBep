@@ -68,7 +68,7 @@ public class WCompactColumn extends WContainer implements BepWidget {
             session.insetBottom,
             theme.scale(1.0),
             theme.hairline(),
-            ((Integer)this.compact.columnWidth.get()).intValue(),
+            (this.compact.columnWidth.get()).intValue(),
             this.right(),
             this.search.height,
             this.screen.helpWidth(),
@@ -102,23 +102,22 @@ public class WCompactColumn extends WContainer implements BepWidget {
     public boolean render(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
         if (!this.visible) {
             return true;
-        } else {
-            BepGuiTheme theme = this.theme();
-            Motion m = theme.motion;
-            theme.backdrop(renderer);
-            if (this.intro.kind < 0) {
-                Session session = theme.session;
-                this.intro.arm(m, theme.style.motion, session.pageTime, session.pageFrame, session.pageFull, true, this.staggerAt(this.x, this.y), 0);
-            }
-
-            boolean layer = BepLayer.begin(renderer, theme, this.x, this.y, this.width, this.height, this.intro.alpha(m, theme.style.motion));
-            boolean hidden = super.render(renderer, mouseX, mouseY, delta);
-            if (layer) {
-                BepLayer.end(renderer, theme);
-            }
-
-            return hidden;
         }
+        BepGuiTheme theme = this.theme();
+        Motion m = theme.motion;
+        theme.backdrop(renderer);
+        if (this.intro.kind < 0) {
+            Session session = theme.session;
+            this.intro.arm(m, theme.style.motion, session.pageTime, session.pageFrame, session.pageFull, true, this.staggerAt(this.x, this.y), 0);
+        }
+
+        boolean layer = BepLayer.begin(renderer, theme, this.x, this.y, this.width, this.height, this.intro.alpha(m, theme.style.motion));
+        boolean hidden = super.render(renderer, mouseX, mouseY, delta);
+        if (layer) {
+            BepLayer.end(renderer, theme);
+        }
+
+        return hidden;
     }
 
     protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {

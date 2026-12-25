@@ -19,20 +19,19 @@ public final class WorldProbe {
     public static boolean standable(BlockPos pos) {
         if (!MeteorClient.mc.world.isPosLoaded(pos)) {
             return false;
-        } else {
-            BlockPos above = pos.up();
-            BlockPos below = pos.down();
-            BlockState feet = MeteorClient.mc.world.getBlockState(pos);
-            BlockState head = MeteorClient.mc.world.getBlockState(above);
-            BlockState floor = MeteorClient.mc.world.getBlockState(below);
-            if (!feet.getCollisionShape(MeteorClient.mc.world, pos).isEmpty()) {
-                return false;
-            } else if (!head.getCollisionShape(MeteorClient.mc.world, above).isEmpty()) {
-                return false;
-            } else {
-                return floor.getCollisionShape(MeteorClient.mc.world, below).isEmpty() ? false : !hazard(feet) && !hazard(head) && !hazard(floor);
-            }
         }
+        BlockPos above = pos.up();
+        BlockPos below = pos.down();
+        BlockState feet = MeteorClient.mc.world.getBlockState(pos);
+        BlockState head = MeteorClient.mc.world.getBlockState(above);
+        BlockState floor = MeteorClient.mc.world.getBlockState(below);
+        if (!feet.getCollisionShape(MeteorClient.mc.world, pos).isEmpty()) {
+            return false;
+        }
+        if (!head.getCollisionShape(MeteorClient.mc.world, above).isEmpty()) {
+            return false;
+        }
+        return floor.getCollisionShape(MeteorClient.mc.world, below).isEmpty() ? false : !hazard(feet) && !hazard(head) && !hazard(floor);
     }
 
     private static boolean hazard(BlockState state) {
@@ -49,15 +48,16 @@ public final class WorldProbe {
     public static boolean rainFallsHere() {
         if (MeteorClient.mc.player == null || MeteorClient.mc.world == null) {
             return false;
-        } else if (MeteorClient.mc.player.isTouchingWater()) {
-            return true;
-        } else if (!MeteorClient.mc.world.isRaining()) {
-            return false;
-        } else {
-            // The server only lets rain fall where the biome accepts it and the sky is visible.
-            BlockPos pos = MeteorClient.mc.player.getBlockPos();
-            return MeteorClient.mc.world.hasRain(pos);
         }
+        if (MeteorClient.mc.player.isTouchingWater()) {
+            return true;
+        }
+        if (!MeteorClient.mc.world.isRaining()) {
+            return false;
+        }
+        // The server only lets rain fall where the biome accepts it and the sky is visible.
+        BlockPos pos = MeteorClient.mc.player.getBlockPos();
+        return MeteorClient.mc.world.hasRain(pos);
     }
 
     /** Whether a hard entity within one block of the player intersects the player's box. */

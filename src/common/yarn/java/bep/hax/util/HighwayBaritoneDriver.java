@@ -76,17 +76,17 @@ public final class HighwayBaritoneDriver {
     private static void applySettings() {
         Settings settings = BaritoneAPI.getSettings();
         if (savedAllowBreak == null) {
-            savedAllowBreak = (Boolean)settings.allowBreak.value;
+            savedAllowBreak = settings.allowBreak.value;
             settings.allowBreak.value = false;
         }
 
         if (savedAllowPlace == null) {
-            savedAllowPlace = (Boolean)settings.allowPlace.value;
+            savedAllowPlace = settings.allowPlace.value;
             settings.allowPlace.value = false;
         }
 
         if (savedRenderBeacon == null) {
-            savedRenderBeacon = (Boolean)settings.renderGoalXZBeacon.value;
+            savedRenderBeacon = settings.renderGoalXZBeacon.value;
             settings.renderGoalXZBeacon.value = false;
         }
     }

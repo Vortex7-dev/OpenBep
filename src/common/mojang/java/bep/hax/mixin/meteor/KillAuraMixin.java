@@ -178,7 +178,7 @@ public abstract class KillAuraMixin extends Module {
                     .min(0.0)
                     .max(32.0)
                     .sliderRange(0.0, 16.0)
-                    .visible(() -> BepSettings.swapEnabled() && (Boolean)this.bephax$preCharge.get()))
+                    .visible(() -> BepSettings.swapEnabled() && this.bephax$preCharge.get()))
                 .build()
         );
     }
@@ -199,13 +199,13 @@ public abstract class KillAuraMixin extends Module {
         if (this.mc.player != null && this.mc.level != null) {
             this.bephax$targetLatch.reset();
             if (this.isActive() && BepSettings.swapEnabled()) {
-                if ((Boolean)this.autoSwitch.get()) {
+                if (this.autoSwitch.get()) {
                     this.autoSwitch.set(false);
                 }
 
                 if (!ElytraBounce.ownsElytraHand()
                     && (this.attacking
-                        || (Boolean)this.bephax$preCharge.get() && !ChestSwapGlide.ownsChestSlot() && this.bephax$preChargeTargetNearby())) {
+                        || this.bephax$preCharge.get() && !ChestSwapGlide.ownsChestSlot() && this.bephax$preChargeTargetNearby())) {
                     int slot = this.bephax$weaponSlot();
                     int priority = this.attacking ? 20 : 3;
                     if (slot != -1 && !this.bephax$useBlocksSwap(slot)) {
@@ -230,7 +230,7 @@ public abstract class KillAuraMixin extends Module {
         remap = true
     )
     private void bephax$grimReachFilter(Entity entity, CallbackInfoReturnable<Boolean> cir) {
-        if (cir.getReturnValueZ() && (Boolean)this.bephax$grimReach.get() && BepSettings.grimRotations()) {
+        if (cir.getReturnValueZ() && this.bephax$grimReach.get() && BepSettings.grimRotations()) {
             if (this.mc.player != null) {
                 double reach = this.mc.player.entityInteractionRange();
                 if (GrimUtils.closestEyeDistanceSqTo(this.mc.player, entity.getBoundingBox()) > reach * reach) {
@@ -242,7 +242,7 @@ public abstract class KillAuraMixin extends Module {
 
     @Unique
     private boolean bephax$preChargeTargetNearby() {
-        double r = (Double)this.range.get() + (Double)this.bephax$preChargeRange.get();
+        double r = this.range.get() + this.bephax$preChargeRange.get();
         double rSq = r * r;
 
         for (Entity entity : this.mc.level.entitiesForRendering()) {
@@ -280,11 +280,10 @@ public abstract class KillAuraMixin extends Module {
     private boolean bephax$canSpoofAim() {
         if (this.mc.player == null || this.mc.level == null) {
             return false;
-        } else {
-            return !this.mc.player.isFallFlying() && !this.mc.player.isSwimming() && !this.mc.player.isPassenger()
-                ? !BepSettings.swapEnabled() || this.bephax$weaponSlot() == -1 || !SwapManager.getInstance().isForeignSession(this, 20)
-                : false;
         }
+        return !this.mc.player.isFallFlying() && !this.mc.player.isSwimming() && !this.mc.player.isPassenger()
+            ? !BepSettings.swapEnabled() || this.bephax$weaponSlot() == -1 || !SwapManager.getInstance().isForeignSession(this, 20)
+            : false;
     }
 
     @Unique
@@ -317,16 +316,15 @@ public abstract class KillAuraMixin extends Module {
     private ItemStack bephax$effectiveWeaponCheck(LocalPlayer player) {
         if (!BepSettings.swapEnabled() || ElytraBounce.ownsElytraHand()) {
             return player.getMainHandItem();
-        } else {
-            int slot = this.bephax$weaponSlot();
-            if (slot == -1) {
-                slot = DeepSwapManager.getInstance().reach(this, this::bephax$preferredWeapon, 20, 20, true);
-            } else if (slot == DeepSwapManager.getInstance().stagedSlot(this)) {
-                DeepSwapManager.getInstance().scheduleRestore(this, 20);
-            }
-
-            return slot == -1 ? player.getMainHandItem() : player.getInventory().getItem(slot);
         }
+        int slot = this.bephax$weaponSlot();
+        if (slot == -1) {
+            slot = DeepSwapManager.getInstance().reach(this, this::bephax$preferredWeapon, 20, 20, true);
+        } else if (slot == DeepSwapManager.getInstance().stagedSlot(this)) {
+            DeepSwapManager.getInstance().scheduleRestore(this, 20);
+        }
+
+        return slot == -1 ? player.getMainHandItem() : player.getInventory().getItem(slot);
     }
 
     @Inject(
@@ -352,7 +350,7 @@ public abstract class KillAuraMixin extends Module {
                 this.bephax$aimAt(target, true);
             }
 
-            if ((Boolean)this.bephax$requireRaytrace.get() && !this.bephax$serverAimIntersects(target)) {
+            if (this.bephax$requireRaytrace.get() && !this.bephax$serverAimIntersects(target)) {
                 return true;
             }
         }
@@ -360,18 +358,17 @@ public abstract class KillAuraMixin extends Module {
         if (SwapManager.getInstance().isAttackBlockedTick() || ElytraBounce.ownsElytraHand()) {
             // Never swap or swing through the elytra/chestplate pair the bounce is holding mid-hop.
             return true;
-        } else if (!BepSettings.swapEnabled()) {
-            return false;
-        } else {
-            int slot = this.bephax$weaponSlot();
-            if (slot != -1 && this.bephax$useBlocksSwap(slot)) {
-                return true;
-            } else {
-                return slot != -1 && !SwapManager.getInstance().hold(this, slot, 20, BepSettings.silentSwap(), 4)
-                    ? true
-                    : AttackCooldownTracker.getInstance().serverCharge() < this.bephax$chargeNeeded(this.bephax$serverStack());
-            }
         }
+        if (!BepSettings.swapEnabled()) {
+            return false;
+        }
+        int slot = this.bephax$weaponSlot();
+        if (slot != -1 && this.bephax$useBlocksSwap(slot)) {
+            return true;
+        }
+        return slot != -1 && !SwapManager.getInstance().hold(this, slot, 20, BepSettings.silentSwap(), 4)
+            ? true
+            : AttackCooldownTracker.getInstance().serverCharge() < this.bephax$chargeNeeded(this.bephax$serverStack());
     }
 
     @Redirect(
@@ -384,7 +381,7 @@ public abstract class KillAuraMixin extends Module {
     )
     private float bephax$serverAttackStrengthScale(LocalPlayer player, float a) {
         double ticks = AttackCooldownTracker.getInstance().serverCharge();
-        if ((Boolean)this.tpsSync.get()) {
+        if (this.tpsSync.get()) {
             float tps = TickRate.INSTANCE.getTickRate();
             if (tps > 0.0F && tps < 19.5F) {
                 ticks *= Math.max(tps, 10.0F) / 20.0;
@@ -453,15 +450,14 @@ public abstract class KillAuraMixin extends Module {
     private boolean bephax$shouldShieldBreak() {
         if (this.shieldMode.get() != ShieldMode.Break) {
             return false;
-        } else {
-            for (Entity target : this.targets) {
-                if (target instanceof Player player && player.isBlocking()) {
-                    return true;
-                }
-            }
-
-            return false;
         }
+        for (Entity target : this.targets) {
+            if (target instanceof Player player && player.isBlocking()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     @Inject(
@@ -480,25 +476,31 @@ public abstract class KillAuraMixin extends Module {
     private boolean bephax$preferredWeapon(ItemStack stack) {
         if (stack.has(DataComponents.PIERCING_WEAPON)) {
             return false;
-        } else if (this.bephax$shouldShieldBreak()) {
-            return BepCompat.isAxe(stack);
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_SWORD) && stack.is(ItemTags.SWORDS)) {
-            return true;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_AXE) && stack.is(ItemTags.AXES)) {
-            return true;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_PICKAXE) && stack.is(ItemTags.PICKAXES)) {
-            return true;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_SHOVEL) && stack.is(ItemTags.SHOVELS)) {
-            return true;
-        } else if (((List)this.weapons.get()).contains(Items.DIAMOND_HOE) && stack.is(ItemTags.HOES)) {
-            return true;
-        } else if (((List)this.weapons.get()).contains(Items.MACE) && stack.getItem() instanceof MaceItem) {
-            return true;
-        } else {
-            return ((List)this.weapons.get()).contains(Items.DIAMOND_SPEAR) && stack.is(ItemTags.SPEARS)
-                ? true
-                : ((List)this.weapons.get()).contains(Items.TRIDENT) && stack.getItem() instanceof TridentItem;
         }
+        if (this.bephax$shouldShieldBreak()) {
+            return BepCompat.isAxe(stack);
+        }
+        if (((List)this.weapons.get()).contains(Items.DIAMOND_SWORD) && stack.is(ItemTags.SWORDS)) {
+            return true;
+        }
+        if (((List)this.weapons.get()).contains(Items.DIAMOND_AXE) && stack.is(ItemTags.AXES)) {
+            return true;
+        }
+        if (((List)this.weapons.get()).contains(Items.DIAMOND_PICKAXE) && stack.is(ItemTags.PICKAXES)) {
+            return true;
+        }
+        if (((List)this.weapons.get()).contains(Items.DIAMOND_SHOVEL) && stack.is(ItemTags.SHOVELS)) {
+            return true;
+        }
+        if (((List)this.weapons.get()).contains(Items.DIAMOND_HOE) && stack.is(ItemTags.HOES)) {
+            return true;
+        }
+        if (((List)this.weapons.get()).contains(Items.MACE) && stack.getItem() instanceof MaceItem) {
+            return true;
+        }
+        return ((List)this.weapons.get()).contains(Items.DIAMOND_SPEAR) && stack.is(ItemTags.SPEARS)
+            ? true
+            : ((List)this.weapons.get()).contains(Items.TRIDENT) && stack.getItem() instanceof TridentItem;
     }
 
     @Unique

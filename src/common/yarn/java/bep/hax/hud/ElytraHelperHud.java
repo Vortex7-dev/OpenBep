@@ -216,7 +216,7 @@ public class ElytraHelperHud extends HudElement {
 
             this.lastSessionUpdateMs = now;
             this.wasFlying = isFlying;
-            if ((Boolean)this.showInventory.get()) {
+            if (this.showInventory.get()) {
                 int elytras = 0;
                 double flightSeconds = 0.0;
 
@@ -258,16 +258,16 @@ public class ElytraHelperHud extends HudElement {
             long now = System.currentTimeMillis();
             double curX = this.x;
             double curY = this.y;
-            double lineH = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
+            double lineH = renderer.textHeight(this.textShadow.get(), this.textScale.get());
             double spacing = 2.0;
             double maxW = 0.0;
-            if ((Boolean)this.showTitle.get()) {
+            if (this.showTitle.get()) {
                 String title = this.compactMode.get() ? Lang.tr("Elytra") : Lang.tr("Elytra Helper");
                 maxW = Math.max(maxW, this.drawText(renderer, title, curX, curY, (SettingColor)this.titleColor.get()));
                 curY += lineH + spacing;
             }
 
-            if ((Boolean)this.showEquipped.get()) {
+            if (this.showEquipped.get()) {
                 ItemStack chest = MeteorClient.mc.player.getEquippedStack(EquipmentSlot.CHEST);
                 if (chest.getItem() == Items.ELYTRA) {
                     int durability = chest.getMaxDamage() - chest.getDamage();
@@ -291,7 +291,7 @@ public class ElytraHelperHud extends HudElement {
                 curY += lineH + spacing;
             }
 
-            if ((Boolean)this.showInventory.get()) {
+            if (this.showInventory.get()) {
                 String invLabel = this.compactMode.get() ? Lang.tr("Inv: ") : Lang.tr("Inventory: ");
                 String invValue = this.invElytras + "x | " + this.formatTime((long)this.invFlightSeconds);
                 SettingColor invColor = this.invElytras > 2
@@ -301,7 +301,7 @@ public class ElytraHelperHud extends HudElement {
                 curY += lineH + spacing;
             }
 
-            if ((Boolean)this.showSession.get()) {
+            if (this.showSession.get()) {
                 maxW = Math.max(
                     maxW,
                     this.drawText(
@@ -341,7 +341,7 @@ public class ElytraHelperHud extends HudElement {
                 }
             }
 
-            if ((Boolean)this.showSpeed.get()) {
+            if (this.showSpeed.get()) {
                 double velX = MeteorClient.mc.player.getVelocity().x;
                 double velZ = MeteorClient.mc.player.getVelocity().z;
                 double velY = MeteorClient.mc.player.getVelocity().y;
@@ -353,7 +353,7 @@ public class ElytraHelperHud extends HudElement {
                 curY += lineH + spacing;
             }
 
-            if ((Boolean)this.showModuleStatus.get()) {
+            if (this.showModuleStatus.get()) {
                 maxW = Math.max(
                     maxW,
                     this.drawText(
@@ -379,8 +379,8 @@ public class ElytraHelperHud extends HudElement {
 
             if (curY == this.y && this.isInEditor()) {
                 String label = this.compactMode.get() ? Lang.tr("Elytra") : Lang.tr("Elytra Helper");
-                renderer.text(label, this.x, this.y, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                this.setSize(Math.max(renderer.textWidth(label, (Boolean)this.textShadow.get(), (Double)this.textScale.get()), 80.0), lineH);
+                renderer.text(label, this.x, this.y, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
+                this.setSize(Math.max(renderer.textWidth(label, this.textShadow.get(), this.textScale.get()), 80.0), lineH);
             } else {
                 this.setSize(Math.max(maxW, 80.0), curY - this.y > 0.0 ? curY - this.y - spacing : 0.0);
             }
@@ -412,21 +412,20 @@ public class ElytraHelperHud extends HudElement {
         int usable = Math.max(0, durability - 1);
         if (usable == 0) {
             return 0.0;
-        } else {
-            return unbreakingLevel <= 0 ? usable : (double)usable * (unbreakingLevel + 1);
         }
+        return unbreakingLevel <= 0 ? usable : (double)usable * (unbreakingLevel + 1);
     }
 
     private double drawText(HudRenderer renderer, String text, double dx, double dy, SettingColor color) {
-        renderer.text(text, dx, dy, color, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-        return renderer.textWidth(text, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+        renderer.text(text, dx, dy, color, this.textShadow.get(), this.textScale.get());
+        return renderer.textWidth(text, this.textShadow.get(), this.textScale.get());
     }
 
     private double drawLabelValue(HudRenderer renderer, String label, String value, double dx, double dy, SettingColor valueCol) {
-        double lw = renderer.textWidth(label, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-        renderer.text(label, dx, dy, (Color)this.labelColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-        renderer.text(value, dx + lw, dy, valueCol, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-        double vw = renderer.textWidth(value, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+        double lw = renderer.textWidth(label, this.textShadow.get(), this.textScale.get());
+        renderer.text(label, dx, dy, (Color)this.labelColor.get(), this.textShadow.get(), this.textScale.get());
+        renderer.text(value, dx + lw, dy, valueCol, this.textShadow.get(), this.textScale.get());
+        double vw = renderer.textWidth(value, this.textShadow.get(), this.textScale.get());
         return lw + vw;
     }
 
@@ -449,9 +448,8 @@ public class ElytraHelperHud extends HudElement {
         long seconds = totalSeconds % 60L;
         if (hours > 0L) {
             return String.format("%dh %02dm %02ds", hours, minutes, seconds);
-        } else {
-            return minutes > 0L ? String.format("%dm %02ds", minutes, seconds) : String.format("%ds", seconds);
         }
+        return minutes > 0L ? String.format("%dm %02ds", minutes, seconds) : String.format("%ds", seconds);
     }
 
     private String formatDistance(double blocks) {
@@ -461,23 +459,21 @@ public class ElytraHelperHud extends HudElement {
     private SettingColor getDurabilityColor(int current, int max) {
         if (max <= 0) {
             return (SettingColor)this.dangerColor.get();
-        } else {
-            double pct = (double)current / max;
-            if (pct > 0.5) {
-                return (SettingColor)this.goodColor.get();
-            } else {
-                return pct > 0.2 ? (SettingColor)this.warnColor.get() : (SettingColor)this.dangerColor.get();
-            }
         }
+        double pct = (double)current / max;
+        if (pct > 0.5) {
+            return (SettingColor)this.goodColor.get();
+        }
+        return pct > 0.2 ? (SettingColor)this.warnColor.get() : (SettingColor)this.dangerColor.get();
     }
 
     private void renderEditorPreview(HudRenderer renderer) {
         double curX = this.x;
         double curY = this.y;
-        double lineH = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
+        double lineH = renderer.textHeight(this.textShadow.get(), this.textScale.get());
         double spacing = 2.0;
         double maxW = 0.0;
-        if ((Boolean)this.showTitle.get()) {
+        if (this.showTitle.get()) {
             maxW = Math.max(
                 maxW,
                 this.drawText(renderer, this.compactMode.get() ? Lang.tr("Elytra") : Lang.tr("Elytra Helper"), curX, curY, (SettingColor)this.titleColor.get())
@@ -485,7 +481,7 @@ public class ElytraHelperHud extends HudElement {
             curY += lineH + spacing;
         }
 
-        if ((Boolean)this.showEquipped.get()) {
+        if (this.showEquipped.get()) {
             String eq = "318/432 (U3) | " + this.formatTime((long)this.calcFlightSeconds(318, 3));
             maxW = Math.max(
                 maxW,
@@ -496,7 +492,7 @@ public class ElytraHelperHud extends HudElement {
             curY += lineH + spacing;
         }
 
-        if ((Boolean)this.showInventory.get()) {
+        if (this.showInventory.get()) {
             String inv = "4x | " + this.formatTime((long)(4.0 * this.calcFlightSeconds(432, 3)));
             maxW = Math.max(
                 maxW,
@@ -507,7 +503,7 @@ public class ElytraHelperHud extends HudElement {
             curY += lineH + spacing;
         }
 
-        if ((Boolean)this.showSession.get()) {
+        if (this.showSession.get()) {
             maxW = Math.max(
                 maxW,
                 this.drawText(
@@ -555,7 +551,7 @@ public class ElytraHelperHud extends HudElement {
             }
         }
 
-        if ((Boolean)this.showSpeed.get()) {
+        if (this.showSpeed.get()) {
             maxW = Math.max(
                 maxW,
                 this.drawLabelValue(
@@ -565,7 +561,7 @@ public class ElytraHelperHud extends HudElement {
             curY += lineH + spacing;
         }
 
-        if ((Boolean)this.showModuleStatus.get()) {
+        if (this.showModuleStatus.get()) {
             maxW = Math.max(
                 maxW,
                 this.drawText(
@@ -587,8 +583,8 @@ public class ElytraHelperHud extends HudElement {
 
         if (curY == this.y && this.isInEditor()) {
             String label = this.compactMode.get() ? Lang.tr("Elytra") : Lang.tr("Elytra Helper");
-            renderer.text(label, this.x, this.y, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-            this.setSize(Math.max(renderer.textWidth(label, (Boolean)this.textShadow.get(), (Double)this.textScale.get()), 80.0), lineH);
+            renderer.text(label, this.x, this.y, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
+            this.setSize(Math.max(renderer.textWidth(label, this.textShadow.get(), this.textScale.get()), 80.0), lineH);
         } else {
             this.setSize(Math.max(maxW, 80.0), curY - this.y > 0.0 ? curY - this.y - spacing : 0.0);
         }

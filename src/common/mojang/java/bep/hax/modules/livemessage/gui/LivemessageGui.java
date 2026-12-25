@@ -71,7 +71,7 @@ public class LivemessageGui extends Screen {
     }
 
     public void setScl() {
-        double guiScale = (Double)LiveMessage.INSTANCE.guiScale.get();
+        double guiScale = LiveMessage.INSTANCE.guiScale.get();
         scl = 1.0 / guiScale;
         screenHeight = (int)(this.minecraft.getWindow().getGuiScaledHeight() / guiScale);
         screenWidth = (int)(this.minecraft.getWindow().getGuiScaledWidth() / guiScale);
@@ -165,8 +165,8 @@ public class LivemessageGui extends Screen {
 
     public boolean mouseDragged(MouseButtonEvent click, double deltaX, double deltaY) {
         if (this.activeWindow != null) {
-            int virtualX = (int)(click.x() / (Double)LiveMessage.INSTANCE.guiScale.get());
-            int virtualY = (int)(click.y() / (Double)LiveMessage.INSTANCE.guiScale.get());
+            int virtualX = (int)(click.x() / LiveMessage.INSTANCE.guiScale.get());
+            int virtualY = (int)(click.y() / LiveMessage.INSTANCE.guiScale.get());
             this.activeWindow.handleMouseDrag(virtualX, virtualY);
         }
 
@@ -175,8 +175,8 @@ public class LivemessageGui extends Screen {
 
     public void mouseMoved(double mouseX, double mouseY) {
         if (!liveWindows.isEmpty()) {
-            int virtualX = (int)(mouseX / (Double)LiveMessage.INSTANCE.guiScale.get());
-            int virtualY = (int)(mouseY / (Double)LiveMessage.INSTANCE.guiScale.get());
+            int virtualX = (int)(mouseX / LiveMessage.INSTANCE.guiScale.get());
+            int virtualY = (int)(mouseY / LiveMessage.INSTANCE.guiScale.get());
             liveWindows.get(liveWindows.size() - 1).mouseMove(virtualX, virtualY);
         }
 
@@ -185,7 +185,7 @@ public class LivemessageGui extends Screen {
 
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         if (!liveWindows.isEmpty()) {
-            double guiScale = (Double)LiveMessage.INSTANCE.guiScale.get();
+            double guiScale = LiveMessage.INSTANCE.guiScale.get();
             int virtualX = (int)(click.x() / guiScale);
             int virtualY = (int)(click.y() / guiScale);
             int button = click.button();
@@ -216,8 +216,8 @@ public class LivemessageGui extends Screen {
 
     public boolean mouseReleased(MouseButtonEvent click) {
         if (this.activeWindow != null) {
-            int virtualX = (int)(click.x() / (Double)LiveMessage.INSTANCE.guiScale.get());
-            int virtualY = (int)(click.y() / (Double)LiveMessage.INSTANCE.guiScale.get());
+            int virtualX = (int)(click.x() / LiveMessage.INSTANCE.guiScale.get());
+            int virtualY = (int)(click.y() / LiveMessage.INSTANCE.guiScale.get());
             this.activeWindow.mouseReleased(virtualX, virtualY, click.button());
             this.activeWindow = null;
         }
@@ -234,9 +234,8 @@ public class LivemessageGui extends Screen {
 
         if (this.isAnyTextFieldFocused()) {
             return input.key() == 256 ? super.keyPressed(input) : true;
-        } else {
-            return super.keyPressed(input);
         }
+        return super.keyPressed(input);
     }
 
     public boolean charTyped(CharacterEvent input) {
@@ -253,86 +252,85 @@ public class LivemessageGui extends Screen {
         LiveProfileCache.LiveProfile profile = LiveProfileCache.getLiveprofileFromName(username);
         if (profile == null) {
             return false;
-        } else {
-            UUID uuid = profile.uuid;
-            boolean doHide = false;
-            if (uuid != null) {
-                try {
-                    Gson gson = new Gson();
-                    FileWriter fw = new FileWriter(LivemessageUtil.MESSAGES_FOLDER.resolve(uuid.toString() + ".jsonl").toFile(), true);
-                    BufferedWriter bw = new BufferedWriter(fw);
-                    bw.write(
-                        gson.toJson(new ChatWindow.ChatMessage(message, sentByMe, System.currentTimeMillis(), Minecraft.getInstance().player.getUUID()))
-                    );
-                    bw.newLine();
-                    bw.close();
-                } catch (Exception writeError) {
-                    LiveMessage.LOG.error("Failed to write message to history file for UUID: {}", uuid, writeError);
-                }
-
-                if (!chats.contains(uuid)) {
-                    chats.add(uuid);
-                    Collections.sort(chats);
-                }
-
-                recentChats.remove(uuid);
-                recentChats.add(0, uuid);
-                if (recentChats.size() > 10) {
-                    recentChats.remove(recentChats.size() - 1);
-                }
-
-                if (!WordFilter.drops(WordFilter.Surface.DIRECT_MESSAGES, message)) {
-                    if (!sentByMe) {
-                        unreadMessages.put(uuid, unreadMessages.getOrDefault(uuid, 0) + 1);
-                        if ((Boolean)LiveMessage.INSTANCE.toastsEnabled.get()) {
-                            Minecraft mc = Minecraft.getInstance();
-                            ToastManager toastManager = mc.gui.toastManager();
-                            toastManager.addToast(
-                                new SystemToast(
-                                    SystemToastId.NARRATOR_TOGGLE,
-                                    Component.literal(Lang.f("DM from %s", username)),
-                                    Component.literal(WordFilter.apply(WordFilter.Surface.DIRECT_MESSAGES, message))
-                                )
-                            );
-                        }
-
-                        if ((Boolean)LiveMessage.INSTANCE.soundsEnabled.get()) {
-                            Minecraft.getInstance().player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
-                        }
-                    } else if ((Boolean)LiveMessage.INSTANCE.readOnReply.get()) {
-                        unreadMessages.put(uuid, 0);
-                    }
-                }
-
-                if ((Boolean)LiveMessage.INSTANCE.hideMessages.get()) {
-                    doHide = true;
-                }
-            }
-
-            for (LiveWindow liveWindow : liveWindows) {
-                if (liveWindow instanceof ChatWindow chatWindow && username.equals(chatWindow.liveProfile.username)) {
-                    chatWindow.chatHistory.add(new ChatWindow.ChatMessage(message, sentByMe, System.currentTimeMillis()));
-                    int excess = chatWindow.chatHistory.size() - 500;
-                    if (excess > 0) {
-                        chatWindow.chatHistory.subList(0, excess).clear();
-                        chatWindow.chatScrollPosition = Math.clamp((long)(chatWindow.chatScrollPosition - excess), 0, chatWindow.chatHistory.size() - 1);
-                    }
-                    break;
-                }
-            }
-
-            return doHide;
         }
+        UUID uuid = profile.uuid;
+        boolean doHide = false;
+        if (uuid != null) {
+            try {
+                Gson gson = new Gson();
+                FileWriter fw = new FileWriter(LivemessageUtil.MESSAGES_FOLDER.resolve(uuid.toString() + ".jsonl").toFile(), true);
+                BufferedWriter bw = new BufferedWriter(fw);
+                bw.write(
+                    gson.toJson(new ChatWindow.ChatMessage(message, sentByMe, System.currentTimeMillis(), Minecraft.getInstance().player.getUUID()))
+                );
+                bw.newLine();
+                bw.close();
+            } catch (Exception writeError) {
+                LiveMessage.LOG.error("Failed to write message to history file for UUID: {}", uuid, writeError);
+            }
+
+            if (!chats.contains(uuid)) {
+                chats.add(uuid);
+                Collections.sort(chats);
+            }
+
+            recentChats.remove(uuid);
+            recentChats.add(0, uuid);
+            if (recentChats.size() > 10) {
+                recentChats.remove(recentChats.size() - 1);
+            }
+
+            if (!WordFilter.drops(WordFilter.Surface.DIRECT_MESSAGES, message)) {
+                if (!sentByMe) {
+                    unreadMessages.put(uuid, unreadMessages.getOrDefault(uuid, 0) + 1);
+                    if (LiveMessage.INSTANCE.toastsEnabled.get()) {
+                        Minecraft mc = Minecraft.getInstance();
+                        ToastManager toastManager = mc.gui.toastManager();
+                        toastManager.addToast(
+                            new SystemToast(
+                                SystemToastId.NARRATOR_TOGGLE,
+                                Component.literal(Lang.f("DM from %s", username)),
+                                Component.literal(WordFilter.apply(WordFilter.Surface.DIRECT_MESSAGES, message))
+                            )
+                        );
+                    }
+
+                    if (LiveMessage.INSTANCE.soundsEnabled.get()) {
+                        Minecraft.getInstance().player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
+                    }
+                } else if (LiveMessage.INSTANCE.readOnReply.get()) {
+                    unreadMessages.put(uuid, 0);
+                }
+            }
+
+            if (LiveMessage.INSTANCE.hideMessages.get()) {
+                doHide = true;
+            }
+        }
+
+        for (LiveWindow liveWindow : liveWindows) {
+            if (liveWindow instanceof ChatWindow chatWindow && username.equals(chatWindow.liveProfile.username)) {
+                chatWindow.chatHistory.add(new ChatWindow.ChatMessage(message, sentByMe, System.currentTimeMillis()));
+                int excess = chatWindow.chatHistory.size() - 500;
+                if (excess > 0) {
+                    chatWindow.chatHistory.subList(0, excess).clear();
+                    chatWindow.chatScrollPosition = Math.clamp((long)(chatWindow.chatScrollPosition - excess), 0, chatWindow.chatHistory.size() - 1);
+                }
+                break;
+            }
+        }
+
+        return doHide;
     }
 
     public void renderBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        if (LiveMessage.INSTANCE != null && (Boolean)LiveMessage.INSTANCE.enableBlur.get()) {
+        if (LiveMessage.INSTANCE != null && LiveMessage.INSTANCE.enableBlur.get()) {
             super.extractBackground(context, mouseX, mouseY, delta);
         }
     }
 
     public void onClose() {
-        boolean fadeEnabled = LiveMessage.INSTANCE != null && (Boolean)LiveMessage.INSTANCE.fadeAnimation.get();
+        boolean fadeEnabled = LiveMessage.INSTANCE != null && LiveMessage.INSTANCE.fadeAnimation.get();
         if (fadeEnabled && !this.closing && currentFadeAlpha > 0.001F) {
             this.closing = true;
         } else {
@@ -342,13 +340,13 @@ public class LivemessageGui extends Screen {
 
     public void render(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         super.extractRenderState(context, mouseX, mouseY, delta);
-        boolean fadeEnabled = LiveMessage.INSTANCE != null && (Boolean)LiveMessage.INSTANCE.fadeAnimation.get();
-        double fadeDur = LiveMessage.INSTANCE != null ? (Double)LiveMessage.INSTANCE.fadeDuration.get() : 0.2;
+        boolean fadeEnabled = LiveMessage.INSTANCE != null && LiveMessage.INSTANCE.fadeAnimation.get();
+        double fadeDur = LiveMessage.INSTANCE != null ? LiveMessage.INSTANCE.fadeDuration.get() : 0.2;
         this.fade.update(!this.closing, fadeDur, fadeEnabled);
         currentFadeAlpha = fadeEnabled ? this.fade.alpha() : 1.0F;
         if (!this.closing || fadeEnabled && !(this.fade.alpha() <= 0.001F)) {
             float reverseGuiScale = (float)(1.0 / scl);
-            if (LiveMessage.INSTANCE != null && (Boolean)LiveMessage.INSTANCE.enableBlur.get()) {
+            if (LiveMessage.INSTANCE != null && LiveMessage.INSTANCE.enableBlur.get()) {
                 boolean shouldDrawBlur = false;
                 int blurAlpha = 0;
 

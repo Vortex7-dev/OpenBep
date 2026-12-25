@@ -321,7 +321,7 @@ public class AutoPortal extends Module {
                                                 return;
                                             }
 
-                                            if (!this.aimAt(hit, (Boolean)this.rotate.get(), 35)) {
+                                            if (!this.aimAt(hit, this.rotate.get(), 35)) {
                                                 return;
                                             }
 
@@ -446,33 +446,32 @@ public class AutoPortal extends Module {
     private boolean aimAt(BlockHitResult hit, boolean requestRotation, int priority) {
         if (this.mc.player.getEyePos().squaredDistanceTo(hit.getPos()) > this.interactionRange() * this.interactionRange()) {
             return false;
-        } else {
-            RotationUtils rotation = RotationUtils.getInstance();
-            if (!requestRotation) {
-                if (rotation.isOwner(this)) {
-                    rotation.clearRotations(this);
-                }
-
-                return true;
-            } else if (this.mc.player.isGliding()
-                || this.mc.player.isSwimming()
-                || this.mc.player.hasVehicle()
-                || this.mc.player.isUsingRiptide()
-                || this.mc.player.isSprinting() && this.mc.player.isOnGround() && this.mc.options.jumpKey.isPressed()) {
-                if (rotation.isOwner(this)) {
-                    rotation.clearRotations(this);
-                }
-
-                return false;
-            } else {
-                float[] rotations = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), hit.getPos());
-                return rotation.setRotationSilentInstant(this, priority, rotations[0], rotations[1])
-                        && rotation.isRotating()
-                        && rotation.isAlignedFor(this)
-                    ? GrimUtils.sentAimHitsBlock(hit.getBlockPos(), this.interactionRange())
-                    : false;
-            }
         }
+        RotationUtils rotation = RotationUtils.getInstance();
+        if (!requestRotation) {
+            if (rotation.isOwner(this)) {
+                rotation.clearRotations(this);
+            }
+
+            return true;
+        }
+        if (this.mc.player.isGliding()
+            || this.mc.player.isSwimming()
+            || this.mc.player.hasVehicle()
+            || this.mc.player.isUsingRiptide()
+            || this.mc.player.isSprinting() && this.mc.player.isOnGround() && this.mc.options.jumpKey.isPressed()) {
+            if (rotation.isOwner(this)) {
+                rotation.clearRotations(this);
+            }
+
+            return false;
+        }
+        float[] rotations = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), hit.getPos());
+        return rotation.setRotationSilentInstant(this, priority, rotations[0], rotations[1])
+                && rotation.isRotating()
+                && rotation.isAlignedFor(this)
+            ? GrimUtils.sentAimHitsBlock(hit.getBlockPos(), this.interactionRange())
+            : false;
     }
 
     private BlockHitResult findIgnitionHit() {
@@ -540,7 +539,7 @@ public class AutoPortal extends Module {
 
     @EventHandler
     private void onRender(Render3DEvent event) {
-        if ((Boolean)this.render.get()) {
+        if (this.render.get()) {
             for (BlockPos pos : this.portalBlocks) {
                 if (this.mc.world == null || this.mc.world.getBlockState(pos).getBlock() != Blocks.OBSIDIAN) {
                     event.renderer.box(pos, (Color)this.sideColor.get(), (Color)this.lineColor.get(), (ShapeMode)this.shapeMode.get(), 0);

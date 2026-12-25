@@ -126,13 +126,12 @@ public class PanelsModulesScreen extends BepModulesScreen {
     private Cell<WWindow> createFavorites(WContainer c) {
         if (ModuleIndex.favorites().isEmpty()) {
             return null;
-        } else {
-            WWindow w = this.theme.window("Favorites");
-            w.id = "favorites";
-            Cell<WWindow> cell = this.panel(c, w, BepPlatform.stack(Items.NETHER_STAR));
-            this.createFavoritesW(w);
-            return cell;
         }
+        WWindow w = this.theme.window("Favorites");
+        w.id = "favorites";
+        Cell<WWindow> cell = this.panel(c, w, BepPlatform.stack(Items.NETHER_STAR));
+        this.createFavoritesW(w);
+        return cell;
     }
 
     private boolean createFavoritesW(WWindow w) {

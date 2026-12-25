@@ -78,11 +78,10 @@ public final class EmoteDroppedProp {
     public Quaternionf rotation(float partialTick) {
         if (this.landed) {
             return new Quaternionf().rotationY((float)Math.toRadians(this.landYaw)).rotateX((float)Math.toRadians(this.lieRoll));
-        } else {
-            return !Float.isNaN(this.spin)
-                ? new Quaternionf().rotationY((float)Math.toRadians(this.spin * (this.age + partialTick))).mul(this.initial)
-                : new Quaternionf().rotationAxis((float)Math.toRadians(this.tumble + partialTick * 25.0F), this.tumbleAxis).mul(this.initial);
         }
+        return !Float.isNaN(this.spin)
+            ? new Quaternionf().rotationY((float)Math.toRadians(this.spin * (this.age + partialTick))).mul(this.initial)
+            : new Quaternionf().rotationAxis((float)Math.toRadians(this.tumble + partialTick * 25.0F), this.tumbleAxis).mul(this.initial);
     }
 
     public Vec3d emberPosition(EmotePropKind kind) {

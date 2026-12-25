@@ -59,8 +59,8 @@ public class DisconnectSound extends Module {
                 .play(
                     BepCompat.ui(
                         (SoundEvent)((List)this.sound.get()).getFirst(),
-                        ((Double)this.soundPitch.get()).floatValue(),
-                        ((Double)this.soundVolume.get()).floatValue()
+                        (this.soundPitch.get()).floatValue(),
+                        (this.soundVolume.get()).floatValue()
                     )
                 );
         }

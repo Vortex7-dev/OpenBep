@@ -151,7 +151,7 @@ public class WebChat extends Module {
 
     public Module fromTag(NbtCompound tag) {
         super.fromTag(tag);
-        if (!(Boolean)this.persistEnabled.get() && this.isActive() && !Utils.canUpdate()) {
+        if (!this.persistEnabled.get() && this.isActive() && !Utils.canUpdate()) {
             this.toggle();
         }
 
@@ -164,7 +164,7 @@ public class WebChat extends Module {
             this.info("Attempting to start web server on port %s...", this.port.get());
             this.startWebServer();
             this.serverRunning = true;
-            int actualPort = this.server != null ? this.server.getAddress().getPort() : (Integer)this.port.get();
+            int actualPort = this.server != null ? this.server.getAddress().getPort() : this.port.get();
             this.info("Web chat server started successfully on port %s", actualPort);
             this.info("Open %s in your browser (keep this session link private)", this.session.url());
             this.info("Or use the 'Open in Browser' button in the module settings");
@@ -199,7 +199,7 @@ public class WebChat extends Module {
     }
 
     private void startWebServer() throws IOException {
-        int actualPort = (Integer)this.port.get();
+        int actualPort = this.port.get();
 
         for (int attempts = 0; attempts < 10; attempts++) {
             try {
@@ -274,8 +274,8 @@ public class WebChat extends Module {
                             response.add("messages", WebChat.this.gson.toJsonTree(WebChat.this.messageHistory));
                         }
 
-                        response.addProperty("showCoordinates", (Boolean)WebChat.this.showCoordinates.get());
-                        if ((Boolean)WebChat.this.showCoordinates.get()) {
+                        response.addProperty("showCoordinates", WebChat.this.showCoordinates.get());
+                        if (WebChat.this.showCoordinates.get()) {
                             response.addProperty("x", WebChat.this.currentX);
                             response.addProperty("y", WebChat.this.currentY);
                             response.addProperty("z", WebChat.this.currentZ);
@@ -357,7 +357,7 @@ public class WebChat extends Module {
         });
         this.server.start();
         int listeningPort = this.server.getAddress().getPort();
-        if (listeningPort != (Integer)this.port.get()) {
+        if (listeningPort != this.port.get()) {
             this.warning("Server started on port %s instead of configured port %s", listeningPort, this.port.get());
         }
 
@@ -371,24 +371,21 @@ public class WebChat extends Module {
         exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
         if (activeSession.acceptsHost(exchange.getRequestHeaders().getFirst("Host"))) {
             return true;
-        } else {
-            this.respond(exchange, 403, "Invalid Web Chat host.");
-            return false;
         }
+        this.respond(exchange, 403, "Invalid Web Chat host.");
+        return false;
     }
 
     private boolean authorize(HttpExchange exchange, WebChatSession activeSession, boolean write) throws IOException {
         if (!this.acceptHost(exchange, activeSession)) {
             return false;
-        } else {
-            Headers headers = exchange.getRequestHeaders();
-            if (activeSession.authorized(headers.getFirst("Host"), headers.getFirst("Origin"), headers.getFirst("X-WebChat-Token"), write)) {
-                return true;
-            } else {
-                this.respond(exchange, 403, "Open Web Chat using the module's session link or Open in Browser button.");
-                return false;
-            }
         }
+        Headers headers = exchange.getRequestHeaders();
+        if (activeSession.authorized(headers.getFirst("Host"), headers.getFirst("Origin"), headers.getFirst("X-WebChat-Token"), write)) {
+            return true;
+        }
+        this.respond(exchange, 403, "Open Web Chat using the module's session link or Open in Browser button.");
+        return false;
     }
 
     private void respond(HttpExchange exchange, int status, String message) throws IOException {
@@ -486,7 +483,7 @@ public class WebChat extends Module {
 
     @EventHandler
     private void onTick(Post event) {
-        if ((Boolean)this.openBrowserButton.get()) {
+        if (this.openBrowserButton.get()) {
             this.openBrowserButton.set(false);
             if (this.serverRunning) {
                 this.openBrowser();
@@ -517,7 +514,7 @@ public class WebChat extends Module {
             }
         }
 
-        if (this.mc.player != null && this.mc.world != null && (Boolean)this.showCoordinates.get()) {
+        if (this.mc.player != null && this.mc.world != null && this.showCoordinates.get()) {
             BlockPos pos = this.mc.player.getBlockPos();
             this.currentX = pos.getX();
             this.currentY = pos.getY();
@@ -561,7 +558,7 @@ public class WebChat extends Module {
         priority = 200
     )
     private void onGameLeft(GameLeftEvent event) {
-        if (!(Boolean)this.persistEnabled.get()) {
+        if (!this.persistEnabled.get()) {
             this.toggle();
             if (this.serverRunning) {
                 this.onDeactivate();
@@ -596,38 +593,37 @@ public class WebChat extends Module {
     private boolean shouldShowMessage(String plainText, Text msg) {
         if (plainText != null && !plainText.isEmpty()) {
             boolean isPlayerChat = plainText.matches("^<[^>]+>.*") || plainText.contains(" whispers") || plainText.contains("-> me");
-            if (isPlayerChat && !(Boolean)this.showPlayerMessages.get()) {
+            if (isPlayerChat && !this.showPlayerMessages.get()) {
                 return false;
-            } else {
-                return !isPlayerChat && !this.showSystemMessages.get() ? false : (Boolean)this.showDeathMessages.get() || !this.isDeathMessage(msg);
             }
-        } else {
-            return false;
+            return !isPlayerChat && !this.showSystemMessages.get() ? false : this.showDeathMessages.get() || !this.isDeathMessage(msg);
         }
+        return false;
     }
 
     private boolean isDeathMessage(Text msg) {
         if (!(msg.getContent() instanceof TranslatableTextContent tc)) {
             return false;
-        } else {
-            String key = tc.getKey();
-            return key != null && key.startsWith("death.");
         }
+        String key = tc.getKey();
+        return key != null && key.startsWith("death.");
     }
 
     private String getColorForMessage(String message, Text text) {
         Style style = text.getStyle();
         if (style != null && style.getColor() != null) {
             return String.format("#%06x", style.getColor().getRgb() & 16777215);
-        } else if (message.contains("[Server]") || message.contains("[System]")) {
-            return "#ffff55";
-        } else if (message.contains("joined the game") || message.contains("left the game")) {
-            return "#aaaaaa";
-        } else if (message.matches("^<[^>]+>.*")) {
-            return "#ffffff";
-        } else {
-            return !message.contains("whispers") && !message.contains("-> me") ? "#c8c8c8" : "#ff55ff";
         }
+        if (message.contains("[Server]") || message.contains("[System]")) {
+            return "#ffff55";
+        }
+        if (message.contains("joined the game") || message.contains("left the game")) {
+            return "#aaaaaa";
+        }
+        if (message.matches("^<[^>]+>.*")) {
+            return "#ffffff";
+        }
+        return !message.contains("whispers") && !message.contains("-> me") ? "#c8c8c8" : "#ff55ff";
     }
 
     private String stripFormatting(String text) {
@@ -635,17 +631,17 @@ public class WebChat extends Module {
     }
 
     public boolean shouldHideInGameChat() {
-        return (Boolean)this.hideChatInGame.get();
+        return this.hideChatInGame.get();
     }
 
     private String getPageTitle() {
         if (!((String)this.pageTitle.get()).isEmpty()) {
             return (String)this.pageTitle.get();
-        } else if (this.mc.getCurrentServerEntry() != null) {
-            return this.mc.getCurrentServerEntry().address;
-        } else {
-            return this.mc.isInSingleplayer() ? "Singleplayer" : "Minecraft Web Chat";
         }
+        if (this.mc.getCurrentServerEntry() != null) {
+            return this.mc.getCurrentServerEntry().address;
+        }
+        return this.mc.isInSingleplayer() ? "Singleplayer" : "Minecraft Web Chat";
     }
 
     private String getHtmlPage() {

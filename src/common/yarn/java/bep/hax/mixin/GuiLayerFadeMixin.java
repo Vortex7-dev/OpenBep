@@ -43,9 +43,8 @@ public abstract class GuiLayerFadeMixin {
             this.bephax$faded = true;
             this.bephax$fadeAlpha = ScreenFade.alpha();
             return new FadedGuiElement(element, this.bephax$fadeAlpha);
-        } else {
-            return (SimpleGuiElementRenderState)(this.bephax$faded ? new FadedGuiElement(element, this.bephax$fadeAlpha) : element);
         }
+        return (SimpleGuiElementRenderState)(this.bephax$faded ? new FadedGuiElement(element, this.bephax$fadeAlpha) : element);
     }
 
     @ModifyVariable(

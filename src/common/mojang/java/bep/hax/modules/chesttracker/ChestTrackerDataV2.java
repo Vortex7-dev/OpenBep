@@ -94,15 +94,16 @@ public class ChestTrackerDataV2 {
     private String getServerIdentifier() {
         if (this.mc == null) {
             return "unknown";
-        } else if (this.mc.getCurrentServer() != null) {
+        }
+        if (this.mc.getCurrentServer() != null) {
             String address = this.mc.getCurrentServer().ip;
             return this.sanitizeFileName(address);
-        } else if (this.mc.isLocalServer() && this.mc.getSingleplayerServer() != null) {
+        }
+        if (this.mc.isLocalServer() && this.mc.getSingleplayerServer() != null) {
             String worldName = this.mc.getSingleplayerServer().getWorldData().getLevelName();
             return "singleplayer_" + this.sanitizeFileName(worldName);
-        } else {
-            return "unknown";
         }
+        return "unknown";
     }
 
     private String sanitizeFileName(String name) {
@@ -158,12 +159,10 @@ public class ChestTrackerDataV2 {
                         && other.relative(ChestBlock.getConnectedDirection(otherState)).equals(pos)
                     ? other
                     : null;
-            } else {
-                return null;
             }
-        } else {
             return null;
         }
+        return null;
     }
 
     public void removeContainer(BlockPos pos, String dimension) {
@@ -501,10 +500,9 @@ public class ChestTrackerDataV2 {
     private String getCurrentDimension() {
         if (this.mc.level == null) {
             return "unknown";
-        } else {
-            ResourceKey<Level> key = this.mc.level.dimension();
-            return key.identifier().toString();
         }
+        ResourceKey<Level> key = this.mc.level.dimension();
+        return key.identifier().toString();
     }
 
     private record PendingSave(ChestTrackerDataV2 owner, JsonObject root, File data, File backup, File temp) {

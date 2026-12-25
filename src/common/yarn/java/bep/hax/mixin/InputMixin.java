@@ -23,9 +23,8 @@ public abstract class InputMixin implements InputAccessor {
     public float getMovementForward() {
         if (!Float.isNaN(this.bephax$overrideForward)) {
             return this.bephax$overrideForward;
-        } else {
-            return this.movementVector != null ? this.movementVector.y : 0.0F;
         }
+        return this.movementVector != null ? this.movementVector.y : 0.0F;
     }
 
     @Override
@@ -38,9 +37,8 @@ public abstract class InputMixin implements InputAccessor {
     public float getMovementSideways() {
         if (!Float.isNaN(this.bephax$overrideSideways)) {
             return this.bephax$overrideSideways;
-        } else {
-            return this.movementVector != null ? this.movementVector.x : 0.0F;
         }
+        return this.movementVector != null ? this.movementVector.x : 0.0F;
     }
 
     @Override

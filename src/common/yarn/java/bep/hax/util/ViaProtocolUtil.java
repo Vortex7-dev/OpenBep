@@ -33,33 +33,30 @@ public final class ViaProtocolUtil {
     public static int targetProtocol() {
         if (!LOADED) {
             return -1;
-        } else {
-            if (!resolved) {
-                resolve();
-            }
+        }
+        if (!resolved) {
+            resolve();
+        }
 
-            if (target == null) {
-                return -1;
-            } else {
-                try {
-                    Object owner = null;
-                    if (holder != null) {
-                        owner = holder.invoke(null);
-                        if (owner == null) {
-                            return -1;
-                        }
-                    }
-
-                    Object version = target.invoke(owner);
-                    if (version == null) {
-                        return -1;
-                    } else {
-                        return getVersion.invoke(version) instanceof Integer number && number >= 0 ? number : -1;
-                    }
-                } catch (Throwable ignored) {
+        if (target == null) {
+            return -1;
+        }
+        try {
+            Object owner = null;
+            if (holder != null) {
+                owner = holder.invoke(null);
+                if (owner == null) {
                     return -1;
                 }
             }
+
+            Object version = target.invoke(owner);
+            if (version == null) {
+                return -1;
+            }
+            return getVersion.invoke(version) instanceof Integer number && number >= 0 ? number : -1;
+        } catch (Throwable ignored) {
+            return -1;
         }
     }
 

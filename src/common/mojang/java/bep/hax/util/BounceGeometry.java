@@ -24,30 +24,29 @@ public final class BounceGeometry {
         Objects.requireNonNull(level, "level");
         if (!validHorizon(horizon)) {
             return unsupported(horizon, "unsupported-clearance-horizon");
-        } else if (player.level() != level) {
+        }
+        if (player.level() != level) {
             return unsupported(horizon, "player-world-mismatch");
-        } else {
-            AABB box = player.getDimensions(Pose.FALL_FLYING).makeBoundingBox(player.position());
-            if (!validBox(box)) {
-                return unsupported(horizon, "invalid-fall-flying-dimensions");
-            } else {
-                AABB swept = box.expandTowards(0.0, horizon, 0.0);
-                int minChunkX = Mth.floor(swept.minX - 1.0E-7) - 1 >> 4;
-                int maxChunkX = Mth.floor(swept.maxX + 1.0E-7) + 1 >> 4;
-                int minChunkZ = Mth.floor(swept.minZ - 1.0E-7) - 1 >> 4;
-                int maxChunkZ = Mth.floor(swept.maxZ + 1.0E-7) + 1 >> 4;
+        }
+        AABB box = player.getDimensions(Pose.FALL_FLYING).makeBoundingBox(player.position());
+        if (!validBox(box)) {
+            return unsupported(horizon, "invalid-fall-flying-dimensions");
+        }
+        AABB swept = box.expandTowards(0.0, horizon, 0.0);
+        int minChunkX = Mth.floor(swept.minX - 1.0E-7) - 1 >> 4;
+        int maxChunkX = Mth.floor(swept.maxX + 1.0E-7) + 1 >> 4;
+        int minChunkZ = Mth.floor(swept.minZ - 1.0E-7) - 1 >> 4;
+        int maxChunkZ = Mth.floor(swept.maxZ + 1.0E-7) + 1 >> 4;
 
-                for (int x = minChunkX; x <= maxChunkX; x++) {
-                    for (int z = minChunkZ; z <= maxChunkZ; z++) {
-                        if (!level.getChunkSource().hasChunk(x, z)) {
-                            return unsupported(horizon, "unloaded-collision-chunks");
-                        }
-                    }
+        for (int x = minChunkX; x <= maxChunkX; x++) {
+            for (int z = minChunkZ; z <= maxChunkZ; z++) {
+                if (!level.getChunkSource().hasChunk(x, z)) {
+                    return unsupported(horizon, "unloaded-collision-chunks");
                 }
-
-                return clipUp(box, Entity.collectAllColliders(player, level, swept), horizon);
             }
         }
+
+        return clipUp(box, Entity.collectAllColliders(player, level, swept), horizon);
     }
 
     public static BounceGeometry.Clearance clipUp(AABB box, List<VoxelShape> colliders, double horizon) {
@@ -55,25 +54,24 @@ public final class BounceGeometry {
         Objects.requireNonNull(colliders, "colliders");
         if (!validHorizon(horizon)) {
             return unsupported(horizon, "unsupported-clearance-horizon");
-        } else if (!validBox(box)) {
+        }
+        if (!validBox(box)) {
             return unsupported(horizon, "invalid-fall-flying-dimensions");
-        } else {
-            VoxelShape initial = Shapes.create(box);
+        }
+        VoxelShape initial = Shapes.create(box);
 
-            for (VoxelShape collider : colliders) {
-                if (Shapes.joinIsNotEmpty(initial, collider, BooleanOp.AND)) {
-                    return unsupported(horizon, "initial-collision-overlap");
-                }
-            }
-
-            double clipped = Shapes.collide(Axis.Y, box, colliders, horizon);
-            if (!Double.isFinite(clipped)) {
-                return unsupported(horizon, "nonfinite-clearance-result");
-            } else {
-                double rise = Math.max(0.0, Math.min(horizon, clipped));
-                return new BounceGeometry.Clearance(rise, horizon, rise < horizon, null);
+        for (VoxelShape collider : colliders) {
+            if (Shapes.joinIsNotEmpty(initial, collider, BooleanOp.AND)) {
+                return unsupported(horizon, "initial-collision-overlap");
             }
         }
+
+        double clipped = Shapes.collide(Axis.Y, box, colliders, horizon);
+        if (!Double.isFinite(clipped)) {
+            return unsupported(horizon, "nonfinite-clearance-result");
+        }
+        double rise = Math.max(0.0, Math.min(horizon, clipped));
+        return new BounceGeometry.Clearance(rise, horizon, rise < horizon, null);
     }
 
     private static BounceGeometry.Clearance unsupported(double horizon, String reason) {

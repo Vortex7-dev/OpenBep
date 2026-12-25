@@ -192,54 +192,55 @@ public class Phase extends Module {
         if (slot == -1) {
             this.error("No ender pearl in the inventory.");
             return false;
-        } else if (this.mc.player.getItemCooldownManager().isCoolingDown(Items.ENDER_PEARL.getDefaultStack())) {
+        }
+        if (this.mc.player.getItemCooldownManager().isCoolingDown(Items.ENDER_PEARL.getDefaultStack())) {
             this.error("Ender pearl still on cooldown.");
             return false;
-        } else {
-            boolean inventoryPearl = slot >= 9 && slot < 36;
-            boolean deep = inventoryPearl && ((Boolean)this.swapAlternative.get() || DeepSwapManager.getInstance().enabled());
-            if (inventoryPearl && !deep) {
-                this.error("The pearl is out of the hotbar - turn on swap-alternative or deep swap.");
-                return false;
-            } else if (!deep || this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler && this.mc.player.currentScreenHandler.getCursorStack().isEmpty()) {
-                Vec3d pearlTargetVec = new Vec3d(
-                    Math.floor(this.mc.player.getX()) + 0.5, 0.0, Math.floor(this.mc.player.getZ()) + 0.5
-                );
-                float[] rotations = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), pearlTargetVec);
-                this.pearlYaw = rotations[0] + 180.0F;
-                this.pearlSlot = slot;
-                this.pearlDeep = deep;
-                this.pearlSourceSlot = deep ? slot : -1;
-                this.pearlStageTick = Integer.MIN_VALUE;
-                this.pearlPrepared = false;
-                this.pearlFramesPrepared = false;
-                this.pearlFramesQueued = false;
-                this.pearlFrames.clear();
-                this.pearlScaffoldingPrepared = false;
-                this.pearlPreparationFailed = false;
-                this.pearlThrown = false;
-                this.pearlClickBlocked = false;
-                this.pearlPlayer = this.mc.player;
-                this.pearlLevel = this.mc.world;
-                this.pearlConnection = this.mc.getNetworkHandler();
-                if (deep) {
-                    this.pearlSlot = -1;
-                }
-
-                this.pearlTicks = 0;
-                return true;
-            } else {
-                this.error("Close the open container before phasing.");
-                return false;
-            }
         }
+        boolean inventoryPearl = slot >= 9 && slot < 36;
+        boolean deep = inventoryPearl && (this.swapAlternative.get() || DeepSwapManager.getInstance().enabled());
+        if (inventoryPearl && !deep) {
+            this.error("The pearl is out of the hotbar - turn on swap-alternative or deep swap.");
+            return false;
+        }
+        if (!deep || this.mc.player.currentScreenHandler == this.mc.player.playerScreenHandler && this.mc.player.currentScreenHandler.getCursorStack().isEmpty()) {
+            Vec3d pearlTargetVec = new Vec3d(
+                Math.floor(this.mc.player.getX()) + 0.5, 0.0, Math.floor(this.mc.player.getZ()) + 0.5
+            );
+            float[] rotations = RotationUtils.getRotationsTo(this.mc.player.getEyePos(), pearlTargetVec);
+            this.pearlYaw = rotations[0] + 180.0F;
+            this.pearlSlot = slot;
+            this.pearlDeep = deep;
+            this.pearlSourceSlot = deep ? slot : -1;
+            this.pearlStageTick = Integer.MIN_VALUE;
+            this.pearlPrepared = false;
+            this.pearlFramesPrepared = false;
+            this.pearlFramesQueued = false;
+            this.pearlFrames.clear();
+            this.pearlScaffoldingPrepared = false;
+            this.pearlPreparationFailed = false;
+            this.pearlThrown = false;
+            this.pearlClickBlocked = false;
+            this.pearlPlayer = this.mc.player;
+            this.pearlLevel = this.mc.world;
+            this.pearlConnection = this.mc.getNetworkHandler();
+            if (deep) {
+                this.pearlSlot = -1;
+            }
+
+            this.pearlTicks = 0;
+            return true;
+        }
+        this.error("Close the open container before phasing.");
+        return false;
     }
 
     private boolean preparePearlThrow() {
         if (this.pearlPrepared) {
             return true;
-        } else if (this.pearlSlot != -1 && !this.mc.player.isUsingItem() && !SwapManager.getInstance().isActionConflictTick()) {
-            if ((Boolean)this.attack.get()) {
+        }
+        if (this.pearlSlot != -1 && !this.mc.player.isUsingItem() && !SwapManager.getInstance().isActionConflictTick()) {
+            if (this.attack.get()) {
                 if (!this.pearlFramesPrepared) {
                     if (this.handlePearlAttacks()) {
                         return false;
@@ -255,26 +256,23 @@ public class Phase extends Module {
 
             this.pearlPrepared = true;
             this.pearlTicks = 0;
-            if ((Boolean)this.selfFill.get()) {
+            if (this.selfFill.get()) {
                 this.handleSelfFill(this.pearlYaw);
                 return false;
-            } else {
-                return true;
             }
-        } else {
-            return false;
+            return true;
         }
+        return false;
     }
 
     private boolean assertPearlAim() {
         if (!this.canAim()) {
             return false;
-        } else {
-            RotationUtils rot = RotationUtils.getInstance();
-            return this.instantRotation.get()
-                ? rot.setRotationSilentInstant(this, 40, this.pearlYaw, ((Integer)this.pitch.get()).intValue())
-                : rot.setRotationSilent(this, 40, this.pearlYaw, ((Integer)this.pitch.get()).intValue(), 360.0);
         }
+        RotationUtils rot = RotationUtils.getInstance();
+        return this.instantRotation.get()
+            ? rot.setRotationSilentInstant(this, 40, this.pearlYaw, (this.pitch.get()).intValue())
+            : rot.setRotationSilent(this, 40, this.pearlYaw, (this.pitch.get()).intValue(), 360.0);
     }
 
     private void tickPearlPhase() {
@@ -316,11 +314,10 @@ public class Phase extends Module {
     static String timeoutReason(boolean usingItem, boolean clickBlocked) {
         if (usingItem) {
             return "Could not throw the pearl while you are using an item - release the use key and phase again.";
-        } else {
-            return clickBlocked
-                ? "Could not swap to the pearl - a held movement or sneak key blocks the inventory swap (the server cancels inventory clicks sent while moving) - release the keys for a tick."
-                : "Could not line up the pearl throw - gliding, swimming or riding leaves no consistent rotation.";
         }
+        return clickBlocked
+            ? "Could not swap to the pearl - a held movement or sneak key blocks the inventory swap (the server cancels inventory clicks sent while moving) - release the keys for a tick."
+            : "Could not line up the pearl throw - gliding, swimming or riding leaves no consistent rotation.";
     }
 
     private int reachPearl() {
@@ -330,22 +327,22 @@ public class Phase extends Module {
             deep.scheduleRestore(this, 4);
             this.pearlClickBlocked = false;
             return this.mc.player.age == this.pearlStageTick ? -1 : staged;
-        } else {
-            this.pearlClickBlocked = true;
-            if (this.pearlSourceSlot >= 0
-                && this.mc.player.getInventory().getStack(this.pearlSourceSlot).isOf(Items.ENDER_PEARL)
-                && deep.stage(this, this.pearlSourceSlot, 40, 4, true, -1)) {
-                this.pearlStageTick = this.mc.player.age;
-            }
-
-            return -1;
         }
+        this.pearlClickBlocked = true;
+        if (this.pearlSourceSlot >= 0
+            && this.mc.player.getInventory().getStack(this.pearlSourceSlot).isOf(Items.ENDER_PEARL)
+            && deep.stage(this, this.pearlSourceSlot, 40, 4, true, -1)) {
+            this.pearlStageTick = this.mc.player.age;
+        }
+
+        return -1;
     }
 
     private boolean throwPearl() {
         if (!this.canAim()) {
             return false;
-        } else if (this.pearlSlot >= 0 && this.mc.player.getInventory().getStack(this.pearlSlot).isOf(Items.ENDER_PEARL)) {
+        }
+        if (this.pearlSlot >= 0 && this.mc.player.getInventory().getStack(this.pearlSlot).isOf(Items.ENDER_PEARL)) {
             SwapManager swaps = SwapManager.getInstance();
             if (!this.mc.player.isUsingItem() && !swaps.isActionConflictTick()) {
                 this.pearlClickBlocked = false;
@@ -364,29 +361,25 @@ public class Phase extends Module {
                     }
 
                     if (this.pearlUseSent && result.isAccepted()) {
-                        if ((Boolean)this.swing.get()) {
+                        if (this.swing.get()) {
                             this.mc.player.swingHand(hand);
                         } else {
                             this.mc.getNetworkHandler().sendPacket(new HandSwingC2SPacket(hand));
                         }
 
                         return true;
-                    } else {
-                        this.error(
-                            this.pearlUseSent ? "The pearl was not thrown - it is still on cooldown." : "The pearl use was cancelled before transmission."
-                        );
-                        this.pearlPreparationFailed = true;
-                        return false;
                     }
-                } else {
+                    this.error(
+                        this.pearlUseSent ? "The pearl was not thrown - it is still on cooldown." : "The pearl use was cancelled before transmission."
+                    );
+                    this.pearlPreparationFailed = true;
                     return false;
                 }
-            } else {
                 return false;
             }
-        } else {
             return false;
         }
+        return false;
     }
 
     private void endPearlPhase() {
@@ -446,20 +439,22 @@ public class Phase extends Module {
         if (!(state.getBlock() instanceof ScaffoldingBlock)) {
             this.pearlScaffoldingPrepared = true;
             return true;
-        } else if (this.mc.player.isBlockBreakingRestricted(this.mc.world, pos, this.mc.interactionManager.getCurrentGameMode())
+        }
+        if (this.mc.player.isBlockBreakingRestricted(this.mc.world, pos, this.mc.interactionManager.getCurrentGameMode())
             || state.calcBlockBreakingDelta(this.mc.player, this.mc.world, pos) < 1.0F) {
             this.failScaffolding();
             return false;
-        } else if (!MiningManager.get().beginPacket(this, pos)) {
-            return false;
-        } else if (!this.breakScaffolding(pos, Direction.UP)) {
-            this.failScaffolding();
-            return false;
-        } else {
-            this.mc.player.swingHand(Hand.MAIN_HAND);
-            this.pearlScaffoldingPrepared = true;
+        }
+        if (!MiningManager.get().beginPacket(this, pos)) {
             return false;
         }
+        if (!this.breakScaffolding(pos, Direction.UP)) {
+            this.failScaffolding();
+            return false;
+        }
+        this.mc.player.swingHand(Hand.MAIN_HAND);
+        this.pearlScaffoldingPrepared = true;
+        return false;
     }
 
     private boolean breakScaffolding(BlockPos pos, Direction face) {

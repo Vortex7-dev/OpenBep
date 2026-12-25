@@ -59,33 +59,32 @@ public final class FallbackTextRenderer implements TextRenderer {
     public double getWidth(String text, int length, boolean shadow) {
         if (text.isEmpty()) {
             return 0.0;
-        } else {
-            String s = length != text.length() ? text.substring(0, length) : text;
-            double width = 0.0;
-            int i = 0;
-            int n = s.length();
+        }
+        String s = length != text.length() ? text.substring(0, length) : text;
+        double width = 0.0;
+        int i = 0;
+        int n = s.length();
+
+        while (i < n) {
+            int cp = s.codePointAt(i);
+            TextRenderer r = this.rendererFor(cp);
+            int runStart = i;
+            i += Character.charCount(cp);
 
             while (i < n) {
-                int cp = s.codePointAt(i);
-                TextRenderer r = this.rendererFor(cp);
-                int runStart = i;
-                i += Character.charCount(cp);
-
-                while (i < n) {
-                    int next = s.codePointAt(i);
-                    if (this.rendererFor(next) != r) {
-                        break;
-                    }
-
-                    i += Character.charCount(next);
+                int next = s.codePointAt(i);
+                if (this.rendererFor(next) != r) {
+                    break;
                 }
 
-                String run = s.substring(runStart, i);
-                width += r.getWidth(run, run.length(), false);
+                i += Character.charCount(next);
             }
 
-            return width + (shadow ? 1 : 0);
+            String run = s.substring(runStart, i);
+            width += r.getWidth(run, run.length(), false);
         }
+
+        return width + (shadow ? 1 : 0);
     }
 
     public double getHeight(boolean shadow) {
@@ -95,33 +94,32 @@ public final class FallbackTextRenderer implements TextRenderer {
     public double render(String text, double x, double y, Color color, boolean shadow) {
         if (text.isEmpty()) {
             return 0.0;
-        } else {
-            double startX = x;
-            int i = 0;
-            int n = text.length();
+        }
+        double startX = x;
+        int i = 0;
+        int n = text.length();
+
+        while (i < n) {
+            int cp = text.codePointAt(i);
+            TextRenderer r = this.rendererFor(cp);
+            int runStart = i;
+            i += Character.charCount(cp);
 
             while (i < n) {
-                int cp = text.codePointAt(i);
-                TextRenderer r = this.rendererFor(cp);
-                int runStart = i;
-                i += Character.charCount(cp);
-
-                while (i < n) {
-                    int next = text.codePointAt(i);
-                    if (this.rendererFor(next) != r) {
-                        break;
-                    }
-
-                    i += Character.charCount(next);
+                int next = text.codePointAt(i);
+                if (this.rendererFor(next) != r) {
+                    break;
                 }
 
-                String run = text.substring(runStart, i);
-                r.render(run, x, y, color, shadow);
-                x += r.getWidth(run, run.length(), false);
+                i += Character.charCount(next);
             }
 
-            return x - startX;
+            String run = text.substring(runStart, i);
+            r.render(run, x, y, color, shadow);
+            x += r.getWidth(run, run.length(), false);
         }
+
+        return x - startX;
     }
 
     public boolean isBuilding() {
@@ -169,13 +167,12 @@ public final class FallbackTextRenderer implements TextRenderer {
         public double getWidth(String text, int length, boolean shadow) {
             if (text.isEmpty()) {
                 return 0.0;
-            } else {
-                if (length != text.length()) {
-                    text = text.substring(0, length);
-                }
-
-                return (MeteorClient.mc.textRenderer.getWidth(text) + (shadow ? 1 : 0)) * this.scale;
             }
+            if (length != text.length()) {
+                text = text.substring(0, length);
+            }
+
+            return (MeteorClient.mc.textRenderer.getWidth(text) + (shadow ? 1 : 0)) * this.scale;
         }
 
         public double getHeight(boolean shadow) {

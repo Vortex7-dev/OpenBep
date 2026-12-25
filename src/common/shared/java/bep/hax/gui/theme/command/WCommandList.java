@@ -98,10 +98,9 @@ public class WCommandList extends WContainer implements BepWidget {
     public boolean reveal() {
         if (!this.model.reveal()) {
             return false;
-        } else {
-            this.sync();
-            return true;
         }
+        this.sync();
+        return true;
     }
 
     void point(int index) {
@@ -181,9 +180,8 @@ public class WCommandList extends WContainer implements BepWidget {
             }
 
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {

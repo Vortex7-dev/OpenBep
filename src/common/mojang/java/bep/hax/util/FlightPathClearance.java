@@ -75,9 +75,8 @@ public final class FlightPathClearance {
             }
 
             return chunksLoaded(box.expandTowards(displacement), loaded) ? FlightPathClearance.Corridor.CLEAR : FlightPathClearance.Corridor.UNKNOWN;
-        } else {
-            return FlightPathClearance.Corridor.UNKNOWN;
         }
+        return FlightPathClearance.Corridor.UNKNOWN;
     }
 
     public static boolean isClear(AABB box, List<VoxelShape> colliders, Vec3 displacement) {
@@ -95,9 +94,8 @@ public final class FlightPathClearance {
             }
 
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     private static boolean overlapsDuringSweep(AABB box, AABB obstacle, Vec3 displacement) {
@@ -144,9 +142,8 @@ public final class FlightPathClearance {
             }
 
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     private static boolean validDisplacement(Vec3 delta) {

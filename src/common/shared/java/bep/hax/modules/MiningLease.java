@@ -18,19 +18,17 @@ final class MiningLease {
             this.owner = candidate;
             this.refreshed = this.tick;
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     boolean release(Object candidate) {
         if (this.owner != candidate) {
             return false;
-        } else {
-            this.owner = null;
-            this.released = this.tick;
-            return true;
         }
+        this.owner = null;
+        this.released = this.tick;
+        return true;
     }
 
     Object staleOwner() {

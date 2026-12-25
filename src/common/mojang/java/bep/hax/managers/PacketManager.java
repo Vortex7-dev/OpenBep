@@ -18,7 +18,7 @@ public class PacketManager {
     )
     private void onReceivePacket(Receive event) {
         if (Utils.canUpdate()) {
-            if ((Boolean)BepConfig.ignoreOverlayMessages.get()) {
+            if (BepConfig.ignoreOverlayMessages.get()) {
                 if (event.packet instanceof ClientboundSetActionBarTextPacket packet) {
                     if (!((List<String>)BepConfig.overlayMessageFilter.get()).isEmpty()
                         && !((List<String>)BepConfig.overlayMessageFilter.get()).stream().allMatch(String::isBlank)) {

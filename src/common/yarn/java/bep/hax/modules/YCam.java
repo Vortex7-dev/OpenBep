@@ -58,14 +58,14 @@ public class YCam extends Module {
             this.cameraYaw = this.mc.player.getYaw();
             this.cameraPitch = this.mc.player.getPitch();
             this.prePers = this.mc.options.getPerspective();
-            if (this.prePers != Perspective.THIRD_PERSON_BACK && (Boolean)this.togglePerspective.get()) {
+            if (this.prePers != Perspective.THIRD_PERSON_BACK && this.togglePerspective.get()) {
                 this.mc.options.setPerspective(Perspective.THIRD_PERSON_BACK);
             }
         }
     }
 
     public void onDeactivate() {
-        if (this.mc.options.getPerspective() != this.prePers && (Boolean)this.togglePerspective.get()) {
+        if (this.mc.options.getPerspective() != this.prePers && this.togglePerspective.get()) {
             this.mc.options.setPerspective(this.prePers);
         }
     }
@@ -73,7 +73,7 @@ public class YCam extends Module {
     @EventHandler
     private void onTick(Post event) {
         if (this.mc.player != null) {
-            if ((Boolean)this.syncYaw.get()) {
+            if (this.syncYaw.get()) {
                 this.cameraYaw = this.mc.player.getYaw();
             }
 

@@ -45,13 +45,13 @@ public final class DivePlanner {
     private static boolean better(DivePlanner.Outcome outcome, DivePlanner.Outcome best) {
         if (outcome.valid() != best.valid()) {
             return outcome.valid();
-        } else if (!outcome.valid()) {
-            return outcome.closest < best.closest - 1.0E-6;
-        } else {
-            double a = score(outcome);
-            double b = score(best);
-            return Math.abs(a - b) > 1.0E-6 ? a < b : outcome.firstInReach < best.firstInReach;
         }
+        if (!outcome.valid()) {
+            return outcome.closest < best.closest - 1.0E-6;
+        }
+        double a = score(outcome);
+        double b = score(best);
+        return Math.abs(a - b) > 1.0E-6 ? a < b : outcome.firstInReach < best.firstInReach;
     }
 
     static double score(DivePlanner.Outcome outcome) {
@@ -185,31 +185,30 @@ public final class DivePlanner {
 
         if (bestDistance > reach) {
             return null;
-        } else {
-            double cx = Math.clamp(feetX, box.minX, box.maxX);
-            double cy = Math.clamp(eyeY, box.minY, box.maxY);
-            double cz = Math.clamp(feetZ, box.minZ, box.maxZ);
-            float[] fallback = null;
+        }
+        double cx = Math.clamp(feetX, box.minX, box.maxX);
+        double cy = Math.clamp(eyeY, box.minY, box.maxY);
+        double cz = Math.clamp(feetZ, box.minZ, box.maxZ);
+        float[] fallback = null;
 
-            for (double depth : AIM_DEPTHS) {
-                double tx = cx + (box.centerX() - cx) * depth;
-                double ty = cy + (box.aimY() - cy) * depth;
-                double tz = cz + (box.centerZ() - cz) * depth;
-                float[] look = lookAt(feetX, eyeY, feetZ, tx, ty, tz);
-                if (look != null) {
-                    double entry = rayEntry(box, feetX, eyeY, feetZ, look[0], look[1]);
-                    if (entry >= 0.0 && entry <= reach) {
-                        return look;
-                    }
+        for (double depth : AIM_DEPTHS) {
+            double tx = cx + (box.centerX() - cx) * depth;
+            double ty = cy + (box.aimY() - cy) * depth;
+            double tz = cz + (box.centerZ() - cz) * depth;
+            float[] look = lookAt(feetX, eyeY, feetZ, tx, ty, tz);
+            if (look != null) {
+                double entry = rayEntry(box, feetX, eyeY, feetZ, look[0], look[1]);
+                if (entry >= 0.0 && entry <= reach) {
+                    return look;
+                }
 
-                    if (fallback == null) {
-                        fallback = look;
-                    }
+                if (fallback == null) {
+                    fallback = look;
                 }
             }
-
-            return fallback;
         }
+
+        return fallback;
     }
 
     public static boolean rayHits(DivePlanner.Box box, double feetX, double feetY, double feetZ, float yaw, float pitch, double reach, double[] eyeHeights) {
@@ -226,32 +225,31 @@ public final class DivePlanner {
     static double rayEntry(DivePlanner.Box box, double ex, double ey, double ez, float yaw, float pitch) {
         if (box.contains(ex, ey, ez)) {
             return 0.0;
-        } else {
-            double[] d = look(yaw, pitch);
-            double near = 0.0;
-            double far = Double.MAX_VALUE;
-            double[] origin = new double[]{ex, ey, ez};
-            double[] min = new double[]{box.minX, box.minY, box.minZ};
-            double[] max = new double[]{box.maxX, box.maxY, box.maxZ};
+        }
+        double[] d = look(yaw, pitch);
+        double near = 0.0;
+        double far = Double.MAX_VALUE;
+        double[] origin = new double[]{ex, ey, ez};
+        double[] min = new double[]{box.minX, box.minY, box.minZ};
+        double[] max = new double[]{box.maxX, box.maxY, box.maxZ};
 
-            for (int axis = 0; axis < 3; axis++) {
-                if (Math.abs(d[axis]) < 1.0E-12) {
-                    if (origin[axis] < min[axis] || origin[axis] > max[axis]) {
-                        return -1.0;
-                    }
-                } else {
-                    double t1 = (min[axis] - origin[axis]) / d[axis];
-                    double t2 = (max[axis] - origin[axis]) / d[axis];
-                    near = Math.max(near, Math.min(t1, t2));
-                    far = Math.min(far, Math.max(t1, t2));
-                    if (near > far) {
-                        return -1.0;
-                    }
+        for (int axis = 0; axis < 3; axis++) {
+            if (Math.abs(d[axis]) < 1.0E-12) {
+                if (origin[axis] < min[axis] || origin[axis] > max[axis]) {
+                    return -1.0;
+                }
+            } else {
+                double t1 = (min[axis] - origin[axis]) / d[axis];
+                double t2 = (max[axis] - origin[axis]) / d[axis];
+                near = Math.max(near, Math.min(t1, t2));
+                far = Math.min(far, Math.max(t1, t2));
+                if (near > far) {
+                    return -1.0;
                 }
             }
-
-            return near;
         }
+
+        return near;
     }
 
     private static float[] lookAt(double fx, double fy, double fz, double tx, double ty, double tz) {
@@ -261,11 +259,10 @@ public final class DivePlanner {
         double horizontal = Math.sqrt(dx * dx + dz * dz);
         if (horizontal < 1.0E-9 && Math.abs(dy) < 1.0E-9) {
             return null;
-        } else {
-            float yaw = (float)Math.toDegrees(Math.atan2(-dx, dz));
-            float pitch = (float)(-Math.toDegrees(Math.atan2(dy, horizontal)));
-            return new float[]{yaw, pitch};
         }
+        float yaw = (float)Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float)(-Math.toDegrees(Math.atan2(dy, horizontal)));
+        return new float[]{yaw, pitch};
     }
 
     public static double closestEye(DivePlanner.Box box, double feetX, double feetY, double feetZ, double[] eyeHeights) {

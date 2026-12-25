@@ -44,7 +44,7 @@ public abstract class RotationMixin extends Module {
     @Unique
     @EventHandler
     private void onGameLeft(GameLeftEvent event) {
-        if ((Boolean)this.toggleOnLeave.get() && this.isActive()) {
+        if (this.toggleOnLeave.get() && this.isActive()) {
             this.toggle();
         }
     }
@@ -52,7 +52,7 @@ public abstract class RotationMixin extends Module {
     @Unique
     @EventHandler
     private void onScreenOpen(OpenScreenEvent event) {
-        if ((Boolean)this.toggleOnLeave.get() && this.isActive()) {
+        if (this.toggleOnLeave.get() && this.isActive()) {
             if (event.screen instanceof DisconnectedScreen) {
                 this.toggle();
             }

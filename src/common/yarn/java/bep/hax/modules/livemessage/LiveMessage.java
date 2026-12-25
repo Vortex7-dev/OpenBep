@@ -165,7 +165,7 @@ public class LiveMessage extends Module {
                                     .name("irc-server-url"))
                                 .description("WebSocket URL for custom IRC server."))
                             .defaultValue("wss://irc.example.com"))
-                        .visible(() -> (Boolean)this.ircUseCustomServer.get()))
+                        .visible(() -> this.ircUseCustomServer.get()))
                     .onChanged(val -> IrcConfig.setServerUrl(val)))
                 .build()
         );
@@ -175,7 +175,7 @@ public class LiveMessage extends Module {
                                     .name("irc-channel"))
                                 .description("IRC channel to join."))
                             .defaultValue("#chat"))
-                        .visible(() -> (Boolean)this.ircUseCustomServer.get()))
+                        .visible(() -> this.ircUseCustomServer.get()))
                     .onChanged(val -> IrcConfig.setChannel(val)))
                 .build()
         );
@@ -185,7 +185,7 @@ public class LiveMessage extends Module {
                                     .name("irc-channel-password"))
                                 .description("Password for the IRC channel (leave empty if none)."))
                             .defaultValue(""))
-                        .visible(() -> (Boolean)this.ircUseCustomServer.get()))
+                        .visible(() -> this.ircUseCustomServer.get()))
                     .onChanged(val -> IrcConfig.setChannelPassword(val)))
                 .build()
         );
@@ -195,7 +195,7 @@ public class LiveMessage extends Module {
                                     .name("irc-nickname"))
                                 .description("Nickname for custom IRC server (leave empty to use MC username)."))
                             .defaultValue(""))
-                        .visible(() -> (Boolean)this.ircUseCustomServer.get()))
+                        .visible(() -> this.ircUseCustomServer.get()))
                     .onChanged(val -> IrcConfig.setNickname(val)))
                 .build()
         );
@@ -205,7 +205,7 @@ public class LiveMessage extends Module {
                                     .name("irc-server-password"))
                                 .description("Password for the IRC server (leave empty if none)."))
                             .defaultValue(""))
-                        .visible(() -> (Boolean)this.ircUseCustomServer.get()))
+                        .visible(() -> this.ircUseCustomServer.get()))
                     .onChanged(val -> IrcConfig.setServerPassword(val)))
                 .build()
         );
@@ -244,9 +244,9 @@ public class LiveMessage extends Module {
 
     public void onActivate() {
         LivemessageUtil.initFolders();
-        IrcConfig.setShowJoinLeave((Boolean)this.ircShowJoinLeave.get());
-        IrcConfig.setSoundNotifications((Boolean)this.ircSoundNotifications.get());
-        IrcConfig.setToastNotifications((Boolean)this.ircToastNotifications.get());
+        IrcConfig.setShowJoinLeave(this.ircShowJoinLeave.get());
+        IrcConfig.setSoundNotifications(this.ircSoundNotifications.get());
+        IrcConfig.setToastNotifications(this.ircToastNotifications.get());
     }
 
     @EventHandler
@@ -259,7 +259,7 @@ public class LiveMessage extends Module {
 
     @EventHandler
     private void onOpenScreen(OpenScreenEvent event) {
-        if ((Boolean)this.openOnChatKey.get()) {
+        if (this.openOnChatKey.get()) {
             if (event.screen != null && event.screen.getClass() == ChatScreen.class) {
                 ChatScreenAccessor chat = (ChatScreenAccessor)event.screen;
                 String initial = chat.bephax$getInitial();

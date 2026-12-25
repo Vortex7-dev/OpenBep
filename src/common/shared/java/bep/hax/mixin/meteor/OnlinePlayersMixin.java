@@ -21,7 +21,7 @@ public class OnlinePlayersMixin {
         cancellable = true
     )
     private static void removeMeteorTelemetry(CallbackInfo ci) {
-        if ((Boolean)BepConfig.disableMeteorClientTelemetry.get()) {
+        if (BepConfig.disableMeteorClientTelemetry.get()) {
             ci.cancel();
         }
     }
@@ -32,7 +32,7 @@ public class OnlinePlayersMixin {
         cancellable = true
     )
     private static void removeMeteorTelemetryOnLeave(CallbackInfo ci) {
-        if ((Boolean)BepConfig.disableMeteorClientTelemetry.get()) {
+        if (BepConfig.disableMeteorClientTelemetry.get()) {
             ci.cancel();
         }
     }

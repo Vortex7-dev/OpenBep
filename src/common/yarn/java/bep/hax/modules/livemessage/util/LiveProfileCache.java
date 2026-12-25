@@ -81,59 +81,58 @@ public class LiveProfileCache {
     public static LiveProfileCache.LiveProfile getLiveprofileFromUUID(UUID uuid, boolean weak) {
         if (cachedProfiles.containsKey(uuid)) {
             return cachedProfiles.get(uuid);
-        } else if (badUUIDs.contains(uuid)) {
-            return null;
-        } else {
-            LivemessageUtil.ChatSettings chatSettings = LivemessageUtil.getChatSettings(uuid);
-            LiveProfileCache.LiveProfile liveProfile = new LiveProfileCache.LiveProfile();
-            liveProfile.uuid = uuid;
-            liveProfile.username = getUsernameFromTab(uuid);
-            if (liveProfile.username == null && chatSettings.lastName != null) {
-                liveProfile.username = chatSettings.lastName;
-            }
-
-            if (liveProfile.username == null) {
-                return banUUID(uuid);
-            } else {
-                UUID offlineUuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + liveProfile.username.toLowerCase(Locale.ROOT)).getBytes());
-                if (!uuid.equals(offlineUuid) && cachedProfiles.containsKey(offlineUuid)) {
-                    LiveMessage.LOG.info("Merging offline UUID {} with real UUID {} for player {}", offlineUuid, uuid, liveProfile.username);
-                    mergeMessageHistories(offlineUuid, uuid);
-                    int offlineIndex = LivemessageGui.recentChats.indexOf(offlineUuid);
-                    if (offlineIndex >= 0) {
-                        LivemessageGui.recentChats.set(offlineIndex, uuid);
-                    }
-
-                    int chatsIndex = LivemessageGui.chats.indexOf(offlineUuid);
-                    if (chatsIndex >= 0) {
-                        LivemessageGui.chats.remove(chatsIndex);
-                        if (!LivemessageGui.chats.contains(uuid)) {
-                            LivemessageGui.chats.add(uuid);
-                            Collections.sort(LivemessageGui.chats);
-                        }
-                    }
-
-                    Integer offlineUnreads = LivemessageGui.unreadMessages.get(offlineUuid);
-                    if (offlineUnreads != null && offlineUnreads > 0) {
-                        int currentUnreads = LivemessageGui.unreadMessages.getOrDefault(uuid, 0);
-                        LivemessageGui.unreadMessages.put(uuid, currentUnreads + offlineUnreads);
-                        LivemessageGui.unreadMessages.remove(offlineUuid);
-                    }
-
-                    cachedProfiles.remove(offlineUuid);
-                    cachedNames.remove(liveProfile.username.toLowerCase(Locale.ROOT));
-                }
-
-                if (!liveProfile.username.equals(chatSettings.lastName)) {
-                    chatSettings.lastName = liveProfile.username;
-                    LivemessageUtil.saveChatSettings(liveProfile.uuid, chatSettings);
-                }
-
-                cachedNames.put(liveProfile.username.toLowerCase(Locale.ROOT), uuid);
-                cachedProfiles.put(uuid, liveProfile);
-                return liveProfile;
-            }
         }
+        if (badUUIDs.contains(uuid)) {
+            return null;
+        }
+        LivemessageUtil.ChatSettings chatSettings = LivemessageUtil.getChatSettings(uuid);
+        LiveProfileCache.LiveProfile liveProfile = new LiveProfileCache.LiveProfile();
+        liveProfile.uuid = uuid;
+        liveProfile.username = getUsernameFromTab(uuid);
+        if (liveProfile.username == null && chatSettings.lastName != null) {
+            liveProfile.username = chatSettings.lastName;
+        }
+
+        if (liveProfile.username == null) {
+            return banUUID(uuid);
+        }
+        UUID offlineUuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + liveProfile.username.toLowerCase(Locale.ROOT)).getBytes());
+        if (!uuid.equals(offlineUuid) && cachedProfiles.containsKey(offlineUuid)) {
+            LiveMessage.LOG.info("Merging offline UUID {} with real UUID {} for player {}", offlineUuid, uuid, liveProfile.username);
+            mergeMessageHistories(offlineUuid, uuid);
+            int offlineIndex = LivemessageGui.recentChats.indexOf(offlineUuid);
+            if (offlineIndex >= 0) {
+                LivemessageGui.recentChats.set(offlineIndex, uuid);
+            }
+
+            int chatsIndex = LivemessageGui.chats.indexOf(offlineUuid);
+            if (chatsIndex >= 0) {
+                LivemessageGui.chats.remove(chatsIndex);
+                if (!LivemessageGui.chats.contains(uuid)) {
+                    LivemessageGui.chats.add(uuid);
+                    Collections.sort(LivemessageGui.chats);
+                }
+            }
+
+            Integer offlineUnreads = LivemessageGui.unreadMessages.get(offlineUuid);
+            if (offlineUnreads != null && offlineUnreads > 0) {
+                int currentUnreads = LivemessageGui.unreadMessages.getOrDefault(uuid, 0);
+                LivemessageGui.unreadMessages.put(uuid, currentUnreads + offlineUnreads);
+                LivemessageGui.unreadMessages.remove(offlineUuid);
+            }
+
+            cachedProfiles.remove(offlineUuid);
+            cachedNames.remove(liveProfile.username.toLowerCase(Locale.ROOT));
+        }
+
+        if (!liveProfile.username.equals(chatSettings.lastName)) {
+            chatSettings.lastName = liveProfile.username;
+            LivemessageUtil.saveChatSettings(liveProfile.uuid, chatSettings);
+        }
+
+        cachedNames.put(liveProfile.username.toLowerCase(Locale.ROOT), uuid);
+        cachedProfiles.put(uuid, liveProfile);
+        return liveProfile;
     }
 
     private static void mergeMessageHistories(UUID offlineUuid, UUID realUuid) {
@@ -185,68 +184,68 @@ public class LiveProfileCache {
         username = username.toLowerCase(Locale.ROOT);
         if (cachedNames.containsKey(username)) {
             return cachedProfiles.get(cachedNames.get(username));
-        } else if (badNames.contains(username)) {
+        }
+        if (badNames.contains(username)) {
             return null;
-        } else if (!username.matches(usernamePattern.pattern())) {
+        }
+        if (!username.matches(usernamePattern.pattern())) {
             return banName(username);
-        } else {
-            UUID uuid = getUUIDFromTab(username);
-            if (uuid == null) {
-                File[] settingsFiles = LivemessageUtil.SETTINGS_FOLDER.toFile().listFiles();
-                if (settingsFiles != null) {
-                    for (File file : settingsFiles) {
-                        if (file.getName().endsWith(".json")) {
-                            try {
-                                UUID savedUuid = UUID.fromString(file.getName().substring(0, 36));
-                                LivemessageUtil.ChatSettings settings = LivemessageUtil.getChatSettings(savedUuid);
-                                if (settings.lastName != null && settings.lastName.equalsIgnoreCase(username)) {
-                                    uuid = savedUuid;
-                                    LiveMessage.LOG.info("Found saved UUID for offline player: {} -> {}", username, savedUuid);
-                                    break;
-                                }
-                            } catch (Exception ignored) {
+        }
+        UUID uuid = getUUIDFromTab(username);
+        if (uuid == null) {
+            File[] settingsFiles = LivemessageUtil.SETTINGS_FOLDER.toFile().listFiles();
+            if (settingsFiles != null) {
+                for (File file : settingsFiles) {
+                    if (file.getName().endsWith(".json")) {
+                        try {
+                            UUID savedUuid = UUID.fromString(file.getName().substring(0, 36));
+                            LivemessageUtil.ChatSettings settings = LivemessageUtil.getChatSettings(savedUuid);
+                            if (settings.lastName != null && settings.lastName.equalsIgnoreCase(username)) {
+                                uuid = savedUuid;
+                                LiveMessage.LOG.info("Found saved UUID for offline player: {} -> {}", username, savedUuid);
+                                break;
                             }
+                        } catch (Exception ignored) {
                         }
                     }
                 }
-            }
-
-            if (uuid == null) {
-                File[] messageFiles = LivemessageUtil.MESSAGES_FOLDER.toFile().listFiles();
-                if (messageFiles != null) {
-                    for (File filex : messageFiles) {
-                        if (filex.getName().endsWith(".jsonl")) {
-                            try {
-                                UUID savedUuid = UUID.fromString(filex.getName().substring(0, 36));
-                                LivemessageUtil.ChatSettings settings = LivemessageUtil.getChatSettings(savedUuid);
-                                if (settings.lastName != null && settings.lastName.equalsIgnoreCase(username)) {
-                                    uuid = savedUuid;
-                                    LiveMessage.LOG.info("Found UUID from message history for offline player: {} -> {}", username, savedUuid);
-                                    break;
-                                }
-                            } catch (Exception ignored) {
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (uuid == null) {
-                uuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + username).getBytes());
-                LiveMessage.LOG.warn("Player {} not found in tab list or saved data - using offline UUID: {}", username, uuid);
-                LiveProfileCache.LiveProfile offlineProfile = new LiveProfileCache.LiveProfile();
-                offlineProfile.uuid = uuid;
-                offlineProfile.username = username;
-                LivemessageUtil.ChatSettings settings = new LivemessageUtil.ChatSettings();
-                settings.lastName = username;
-                LivemessageUtil.saveChatSettings(uuid, settings);
-                cachedNames.put(username, uuid);
-                cachedProfiles.put(uuid, offlineProfile);
-                return offlineProfile;
-            } else {
-                return getLiveprofileFromUUID(uuid, false);
             }
         }
+
+        if (uuid == null) {
+            File[] messageFiles = LivemessageUtil.MESSAGES_FOLDER.toFile().listFiles();
+            if (messageFiles != null) {
+                for (File filex : messageFiles) {
+                    if (filex.getName().endsWith(".jsonl")) {
+                        try {
+                            UUID savedUuid = UUID.fromString(filex.getName().substring(0, 36));
+                            LivemessageUtil.ChatSettings settings = LivemessageUtil.getChatSettings(savedUuid);
+                            if (settings.lastName != null && settings.lastName.equalsIgnoreCase(username)) {
+                                uuid = savedUuid;
+                                LiveMessage.LOG.info("Found UUID from message history for offline player: {} -> {}", username, savedUuid);
+                                break;
+                            }
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+            }
+        }
+
+        if (uuid == null) {
+            uuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + username).getBytes());
+            LiveMessage.LOG.warn("Player {} not found in tab list or saved data - using offline UUID: {}", username, uuid);
+            LiveProfileCache.LiveProfile offlineProfile = new LiveProfileCache.LiveProfile();
+            offlineProfile.uuid = uuid;
+            offlineProfile.username = username;
+            LivemessageUtil.ChatSettings settings = new LivemessageUtil.ChatSettings();
+            settings.lastName = username;
+            LivemessageUtil.saveChatSettings(uuid, settings);
+            cachedNames.put(username, uuid);
+            cachedProfiles.put(uuid, offlineProfile);
+            return offlineProfile;
+        }
+        return getLiveprofileFromUUID(uuid, false);
     }
 
     public static class LiveProfile {

@@ -28,18 +28,16 @@ public final class MiningManager {
     public boolean controllerAction(BlockPos pos) {
         if (!this.context()) {
             return false;
-        } else {
-            double reach = MeteorClient.mc.player.getAttributeValue(EntityAttributes.BLOCK_INTERACTION_RANGE) + 1.0;
-            if (new Box(pos).squaredMagnitude(MeteorClient.mc.player.getEyePos()) >= reach * reach) {
-                this.lease.cancelStop();
-                return false;
-            } else {
-                return this.lease
-                    .control(
-                        CONTROLLER, pos.toImmutable(), !MeteorClient.mc.interactionManager.isBreakingBlock() && !MeteorClient.mc.interactionManager.getCurrentGameMode().isCreative()
-                    );
-            }
         }
+        double reach = MeteorClient.mc.player.getAttributeValue(EntityAttributes.BLOCK_INTERACTION_RANGE) + 1.0;
+        if (new Box(pos).squaredMagnitude(MeteorClient.mc.player.getEyePos()) >= reach * reach) {
+            this.lease.cancelStop();
+            return false;
+        }
+        return this.lease
+            .control(
+                CONTROLLER, pos.toImmutable(), !MeteorClient.mc.interactionManager.isBreakingBlock() && !MeteorClient.mc.interactionManager.getCurrentGameMode().isCreative()
+            );
     }
 
     public boolean controllerMayStop() {
@@ -141,14 +139,14 @@ public final class MiningManager {
         boolean acquire(Object owner, T target) {
             if (owner == null || target == null || this.released == this.tick) {
                 return false;
-            } else if (this.owner != null) {
-                return this.owns(owner, target);
-            } else {
-                this.owner = owner;
-                this.target = target;
-                this.engaged = false;
-                return true;
             }
+            if (this.owner != null) {
+                return this.owns(owner, target);
+            }
+            this.owner = owner;
+            this.target = target;
+            this.engaged = false;
+            return true;
         }
 
         boolean owns(Object owner, T target) {
@@ -158,13 +156,12 @@ public final class MiningManager {
         boolean release(Object owner, T target) {
             if (!this.owns(owner, target)) {
                 return false;
-            } else {
-                this.owner = null;
-                this.target = null;
-                this.engaged = false;
-                this.released = this.tick;
-                return true;
             }
+            this.owner = null;
+            this.target = null;
+            this.engaged = false;
+            this.released = this.tick;
+            return true;
         }
 
         boolean releaseOwner(Object owner) {
@@ -206,11 +203,10 @@ public final class MiningManager {
         boolean mayStop(Object controller, boolean destroying) {
             if (this.owner != null && this.owner != controller) {
                 return false;
-            } else {
-                this.stopping = true;
-                this.stopAborts = destroying;
-                return true;
             }
+            this.stopping = true;
+            this.stopAborts = destroying;
+            return true;
         }
 
         void cancelStop() {

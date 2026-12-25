@@ -69,10 +69,9 @@ public class IrcMessage {
     public boolean isJoinLeaveMessage() {
         if (this.type != IrcMessage.Type.SYSTEM) {
             return false;
-        } else {
-            String lower = this.content.toLowerCase();
-            return lower.contains(" joined the channel") || lower.contains(" left") || lower.contains(" was kicked");
         }
+        String lower = this.content.toLowerCase();
+        return lower.contains(" joined the channel") || lower.contains(" left") || lower.contains(" was kicked");
     }
 
     public String getFormattedTime() {

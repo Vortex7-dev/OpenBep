@@ -52,33 +52,31 @@ public class AntiSpawnSet extends Module {
         if (this.isActive() && this.mc.player != null && this.mc.world != null && hand == Hand.MAIN_HAND) {
             if (ScaffoldPlacementRules.suppressesBlockUse(this.mc.player.shouldCancelInteraction(), mainHand.isEmpty(), offhand.isEmpty())) {
                 return false;
-            } else {
-                BlockPos pos = hit.getBlockPos();
-                BlockState state = this.mc.world.getBlockState(pos);
-                if ((Boolean)this.blockBeds.get() && state.getBlock() instanceof BedBlock) {
-                    if ((Boolean)this.notify.get()) {
-                        MsgUtil.sendModuleMsg(Lang.tr("Blocked bed spawn set."), this.name);
-                    }
-
-                    return true;
-                } else if ((Boolean)this.blockAnchors.get()
-                    && state.getBlock() instanceof RespawnAnchorBlock
-                    && ScaffoldPlacementRules.anchorMaySetSpawn(
-                        (Integer)state.get(RespawnAnchorBlock.CHARGES),
-                        mainHand.isOf(Items.GLOWSTONE),
-                        offhand.isOf(Items.GLOWSTONE)
-                    )) {
-                    if ((Boolean)this.notify.get()) {
-                        MsgUtil.sendModuleMsg(Lang.tr("Blocked respawn anchor interaction."), this.name);
-                    }
-
-                    return true;
-                } else {
-                    return false;
-                }
             }
-        } else {
+            BlockPos pos = hit.getBlockPos();
+            BlockState state = this.mc.world.getBlockState(pos);
+            if (this.blockBeds.get() && state.getBlock() instanceof BedBlock) {
+                if (this.notify.get()) {
+                    MsgUtil.sendModuleMsg(Lang.tr("Blocked bed spawn set."), this.name);
+                }
+
+                return true;
+            }
+            if (this.blockAnchors.get()
+                && state.getBlock() instanceof RespawnAnchorBlock
+                && ScaffoldPlacementRules.anchorMaySetSpawn(
+                    state.get(RespawnAnchorBlock.CHARGES),
+                    mainHand.isOf(Items.GLOWSTONE),
+                    offhand.isOf(Items.GLOWSTONE)
+                )) {
+                if (this.notify.get()) {
+                    MsgUtil.sendModuleMsg(Lang.tr("Blocked respawn anchor interaction."), this.name);
+                }
+
+                return true;
+            }
             return false;
         }
+        return false;
     }
 }

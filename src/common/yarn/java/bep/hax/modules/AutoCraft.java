@@ -218,9 +218,9 @@ public class AutoCraft extends Module {
                         this.craftTickCounter++;
                         if (this.pendingItem != null) {
                             boolean resultApplied = this.session.resultApplied(1, this.outputClicked || menu.getSlot(0).getStack().isOf(this.pendingItem));
-                            if (!resultApplied && this.craftTickCounter >= (Integer)this.resultTimeout.get()) {
+                            if (!resultApplied && this.craftTickCounter >= this.resultTimeout.get()) {
                                 // The server never answered: stop instead of waiting forever.
-                                int seconds = (Integer)this.resultTimeout.get() / 20;
+                                int seconds = this.resultTimeout.get() / 20;
                                 this.stopCrafting(this.session.failure() != null ? this.session.failure() : "No crafting result after " + seconds + " s.");
                                 return;
                             }
@@ -255,7 +255,7 @@ public class AutoCraft extends Module {
                             }
                         } else if (InventoryAutomation.get().clean()) {
                             if (!BepSettings.pauseOnLag() || !(TickRate.INSTANCE.getTimeSinceLastTick() > 2.0F)) {
-                                if ((Boolean)this.antiDesync.get()) {
+                                if (this.antiDesync.get()) {
                                     this.mc.player.getInventory().updateItems();
                                 }
 
@@ -453,9 +453,8 @@ public class AutoCraft extends Module {
             }
 
             return false;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public void activateButton(AutoCraft.CraftButton button) {
@@ -510,23 +509,23 @@ public class AutoCraft extends Module {
     }
 
     public int getButtonX() {
-        return (Integer)this.buttonX.get();
+        return this.buttonX.get();
     }
 
     public int getButtonY() {
-        return (Integer)this.buttonY.get();
+        return this.buttonY.get();
     }
 
     public int getButtonWidth() {
-        return (Integer)this.buttonWidth.get();
+        return this.buttonWidth.get();
     }
 
     public int getButtonHeight() {
-        return (Integer)this.buttonHeight.get();
+        return this.buttonHeight.get();
     }
 
     public int getButtonSpacing() {
-        return (Integer)this.buttonSpacing.get();
+        return this.buttonSpacing.get();
     }
 
     private void debug(String message) {
@@ -542,9 +541,9 @@ public class AutoCraft extends Module {
     }
 
     private int calculateSmartDelay() {
-        int baseDelay = (Integer)this.craftDelay.get();
-        if ((Boolean)this.randomDelay.get()) {
-            int randomAdd = (int)(Math.random() * ((Integer)this.randomDelayRange.get() + 1));
+        int baseDelay = this.craftDelay.get();
+        if (this.randomDelay.get()) {
+            int randomAdd = (int)(Math.random() * (this.randomDelayRange.get() + 1));
             baseDelay += randomAdd;
         }
 

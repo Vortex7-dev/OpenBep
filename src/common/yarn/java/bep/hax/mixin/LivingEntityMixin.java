@@ -101,9 +101,8 @@ public abstract class LivingEntityMixin {
             Vec3d vanilla = (Vec3d)original.call(entity, oldVelocity);
             Vec3d boosted = boost.glideVelocity(oldVelocity, vanilla);
             return boosted != null ? boosted : vanilla;
-        } else {
-            return (Vec3d)original.call(entity, oldVelocity);
         }
+        return (Vec3d)original.call(entity, oldVelocity);
     }
 
     @Inject(

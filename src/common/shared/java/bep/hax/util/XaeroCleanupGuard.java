@@ -30,9 +30,8 @@ public final class XaeroCleanupGuard {
             }
 
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     private static String stalledThreads() {

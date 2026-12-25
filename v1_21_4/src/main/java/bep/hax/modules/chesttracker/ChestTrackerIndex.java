@@ -121,18 +121,22 @@ public final class ChestTrackerIndex {
     private static String typeName(Block block) {
         if (block instanceof ChestBlock || block instanceof TrappedChestBlock) {
             return "chest";
-        } else if (block instanceof BarrelBlock) {
-            return "barrel";
-        } else if (block instanceof ShulkerBoxBlock) {
-            return "shulker_box";
-        } else if (block instanceof EnderChestBlock) {
-            return "ender_chest";
-        } else if (block instanceof HopperBlock) {
-            return "hopper";
-        } else if (block instanceof DispenserBlock) {
-            return "dispenser";
-        } else {
-            return block instanceof DropperBlock ? "dropper" : "container";
         }
+        if (block instanceof BarrelBlock) {
+            return "barrel";
+        }
+        if (block instanceof ShulkerBoxBlock) {
+            return "shulker_box";
+        }
+        if (block instanceof EnderChestBlock) {
+            return "ender_chest";
+        }
+        if (block instanceof HopperBlock) {
+            return "hopper";
+        }
+        if (block instanceof DispenserBlock) {
+            return "dispenser";
+        }
+        return block instanceof DropperBlock ? "dropper" : "container";
     }
 }

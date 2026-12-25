@@ -36,9 +36,8 @@ final class StashMoverGuards {
                 this.saved = true;
                 set.accept(false);
                 return true;
-            } else {
-                return false;
             }
+            return false;
         }
 
         void release(Consumer<Boolean> set) {

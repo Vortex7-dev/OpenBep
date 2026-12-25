@@ -15,24 +15,23 @@ public class SetOutput extends Command {
         builder.executes(context -> {
             if (mc.player == null) {
                 return 0;
-            } else {
-                StashMover module = (StashMover)Modules.get().get(StashMover.class);
-                if (module != null) {
-                    if (module.isSelecting()) {
-                        module.cancelSelection();
-                        this.info("Previous selection cancelled");
-                    }
-
-                    module.startOutputSelection();
-                    this.info("\u00a7bOutput area selection started!");
-                    this.info("\u00a7eLeft-click the first corner block");
-                    this.info("\u00a77Press \u00a7cESC \u00a77to cancel selection");
-                } else {
-                    this.error("StashMover module not found!");
+            }
+            StashMover module = (StashMover)Modules.get().get(StashMover.class);
+            if (module != null) {
+                if (module.isSelecting()) {
+                    module.cancelSelection();
+                    this.info("Previous selection cancelled");
                 }
 
-                return 1;
+                module.startOutputSelection();
+                this.info("\u00a7bOutput area selection started!");
+                this.info("\u00a7eLeft-click the first corner block");
+                this.info("\u00a77Press \u00a7cESC \u00a77to cancel selection");
+            } else {
+                this.error("StashMover module not found!");
             }
+
+            return 1;
         });
     }
 }

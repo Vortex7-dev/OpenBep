@@ -161,7 +161,7 @@ public class RotationDetector extends Module {
         this.totalDetected = 0;
         this.cacheLevel = this.mc.level;
         if (this.mc.level != null && this.mc.player != null) {
-            int viewDist = (Integer)this.mc.options.renderDistance().get();
+            int viewDist = this.mc.options.renderDistance().get();
             ChunkPos playerChunk = ChunkPos.containing(this.mc.player.blockPosition());
 
             for (int dx = -viewDist; dx <= viewDist; dx++) {
@@ -223,50 +223,47 @@ public class RotationDetector extends Module {
         Set<BlockPos> detected = new HashSet<>();
         if (this.mc.level == null) {
             return detected;
-        } else {
-            ChunkPos chunkPos = chunk.getPos();
-            int startX = chunkPos.getMinBlockX();
-            int startZ = chunkPos.getMinBlockZ();
-            int scanMinY = Math.max((Integer)this.minY.get(), this.mc.level.getMinY());
-            int scanMaxY = Math.min((Integer)this.maxY.get(), this.mc.level.getMaxY());
-            MutableBlockPos pos = new MutableBlockPos();
+        }
+        ChunkPos chunkPos = chunk.getPos();
+        int startX = chunkPos.getMinBlockX();
+        int startZ = chunkPos.getMinBlockZ();
+        int scanMinY = Math.max(this.minY.get(), this.mc.level.getMinY());
+        int scanMaxY = Math.min(this.maxY.get(), this.mc.level.getMaxY());
+        MutableBlockPos pos = new MutableBlockPos();
 
-            for (int x = 0; x < 16; x++) {
-                for (int z = 0; z < 16; z++) {
-                    for (int y = scanMinY; y <= scanMaxY; y++) {
-                        pos.set(startX + x, y, startZ + z);
-                        BlockState state = chunk.getBlockState(pos);
-                        if (!state.isAir() && this.isHorizontalUnnatural(state) && (!(Boolean)this.ignoreNearAir.get() || !this.hasAirAbove(pos))) {
-                            detected.add(pos.immutable());
-                        }
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                for (int y = scanMinY; y <= scanMaxY; y++) {
+                    pos.set(startX + x, y, startZ + z);
+                    BlockState state = chunk.getBlockState(pos);
+                    if (!state.isAir() && this.isHorizontalUnnatural(state) && (!this.ignoreNearAir.get() || !this.hasAirAbove(pos))) {
+                        detected.add(pos.immutable());
                     }
                 }
             }
-
-            return detected;
         }
+
+        return detected;
     }
 
     private boolean isHorizontalUnnatural(BlockState state) {
         if (!state.hasProperty(BlockStateProperties.AXIS)) {
             return false;
-        } else {
-            Axis axis = (Axis)state.getValue(BlockStateProperties.AXIS);
-            if (axis == Axis.Y) {
-                return false;
-            } else {
-                Block block = state.getBlock();
-                if ((Boolean)this.detectLogs.get() && this.isLog(block)) {
-                    return true;
-                } else if ((Boolean)this.detectBasalt.get() && this.isBasalt(block)) {
-                    return true;
-                } else {
-                    return this.detectPurpur.get() && block == Blocks.PURPUR_PILLAR
-                        ? true
-                        : (Boolean)this.detectHayBlocks.get() && block == Blocks.HAY_BLOCK;
-                }
-            }
         }
+        Axis axis = (Axis)state.getValue(BlockStateProperties.AXIS);
+        if (axis == Axis.Y) {
+            return false;
+        }
+        Block block = state.getBlock();
+        if (this.detectLogs.get() && this.isLog(block)) {
+            return true;
+        }
+        if (this.detectBasalt.get() && this.isBasalt(block)) {
+            return true;
+        }
+        return this.detectPurpur.get() && block == Blocks.PURPUR_PILLAR
+            ? true
+            : this.detectHayBlocks.get() && block == Blocks.HAY_BLOCK;
     }
 
     private boolean isLog(Block block) {
@@ -289,19 +286,18 @@ public class RotationDetector extends Module {
     private boolean hasAirAbove(BlockPos pos) {
         if (this.mc.level == null) {
             return false;
-        } else {
-            MutableBlockPos check = new MutableBlockPos();
-            int distance = (Integer)this.airCheckDistance.get();
-
-            for (int dy = 1; dy <= distance; dy++) {
-                check.set(pos.getX(), pos.getY() + dy, pos.getZ());
-                if (this.mc.level.getBlockState(check).isAir()) {
-                    return true;
-                }
-            }
-
-            return false;
         }
+        MutableBlockPos check = new MutableBlockPos();
+        int distance = this.airCheckDistance.get();
+
+        for (int dy = 1; dy <= distance; dy++) {
+            check.set(pos.getX(), pos.getY() + dy, pos.getZ());
+            if (this.mc.level.getBlockState(check).isAir()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private double chunkDistSq(long key, double px, double pz) {
@@ -311,7 +307,7 @@ public class RotationDetector extends Module {
     }
 
     private void enforceCacheLimit() {
-        int excess = this.chunkCache.size() - (Integer)this.maxCacheSize.get();
+        int excess = this.chunkCache.size() - this.maxCacheSize.get();
         if (excess > 0) {
             if (this.mc.player == null) {
                 for (Iterator<Long> iter = this.chunkCache.keySet().iterator(); excess > 0 && iter.hasNext(); excess--) {
@@ -360,8 +356,8 @@ public class RotationDetector extends Module {
     private void onRender(Render3DEvent event) {
         this.syncLevel();
         if (this.mc.level != null && this.mc.player != null) {
-            double maxDistSq = (Integer)this.renderDistance.get() * (Integer)this.renderDistance.get();
-            double chunkCullDist = (Integer)this.renderDistance.get() + 16;
+            double maxDistSq = this.renderDistance.get() * this.renderDistance.get();
+            double chunkCullDist = this.renderDistance.get() + 16;
             double chunkCullDistSq = chunkCullDist * chunkCullDist;
             double px = this.mc.player.getX();
             double py = this.mc.player.getY();

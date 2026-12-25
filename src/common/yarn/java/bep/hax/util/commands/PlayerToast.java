@@ -80,9 +80,8 @@ public class PlayerToast implements Toast {
         if (MeteorClient.mc.getNetworkHandler() != null && name != null) {
             PlayerListEntry entry = MeteorClient.mc.getNetworkHandler().getPlayerListEntry(name);
             return entry != null ? BepCompat.profileId(entry.getProfile()) : null;
-        } else {
-            return null;
         }
+        return null;
     }
 
     private int iconWidth() {
@@ -92,19 +91,18 @@ public class PlayerToast implements Toast {
     public int getWidth() {
         if (MeteorClient.mc.textRenderer == null) {
             return 160;
-        } else {
-            int titleWidth = MeteorClient.mc.textRenderer.getWidth(this.title);
-            int maxTextWidth = 0;
-            if (this.textLines != null) {
-                for (OrderedText line : this.textLines) {
-                    int lineWidth = MeteorClient.mc.textRenderer.getWidth(line);
-                    maxTextWidth = Math.max(maxTextWidth, lineWidth);
-                }
-            }
-
-            int requiredWidth = this.iconWidth() + Math.max(titleWidth, maxTextWidth) + 12;
-            return Math.min(320, Math.max(160, requiredWidth));
         }
+        int titleWidth = MeteorClient.mc.textRenderer.getWidth(this.title);
+        int maxTextWidth = 0;
+        if (this.textLines != null) {
+            for (OrderedText line : this.textLines) {
+                int lineWidth = MeteorClient.mc.textRenderer.getWidth(line);
+                maxTextWidth = Math.max(maxTextWidth, lineWidth);
+            }
+        }
+
+        int requiredWidth = this.iconWidth() + Math.max(titleWidth, maxTextWidth) + 12;
+        return Math.min(320, Math.max(160, requiredWidth));
     }
 
     public int getHeight() {

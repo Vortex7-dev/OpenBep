@@ -216,7 +216,7 @@ public class FarmLag extends Module {
     private static boolean reducing(FarmLag module) {
         return module != null
             && module.isActive()
-            && (!(Boolean)module.adaptive.get() || module.busyUntil > System.currentTimeMillis());
+            && (!module.adaptive.get() || module.busyUntil > System.currentTimeMillis());
     }
 
     private static void markBusy(long now) {
@@ -255,15 +255,15 @@ public class FarmLag extends Module {
             module.particleCount = 0;
         }
 
-        if ((Boolean)module.particles.get() && ++module.particleCount > (Integer)module.particleThreshold.get()) {
+        if (module.particles.get() && ++module.particleCount > module.particleThreshold.get()) {
             markBusy(now);
         }
 
-        if (!reducing(module) || !(Boolean)module.particles.get()) {
+        if (!reducing(module) || !module.particles.get()) {
             return false;
         }
 
-        if ((Boolean)module.importantParticles.get() && isImportantParticle(effect)) {
+        if (module.importantParticles.get() && isImportantParticle(effect)) {
             return false;
         }
 
@@ -273,7 +273,7 @@ public class FarmLag extends Module {
 
     public static boolean skipBlockSounds() {
         FarmLag module = instance;
-        if (!reducing(module) || !(Boolean)module.blockSounds.get()) {
+        if (!reducing(module) || !module.blockSounds.get()) {
             return false;
         }
 
@@ -283,7 +283,7 @@ public class FarmLag extends Module {
 
     public static boolean skipPlayerSounds() {
         FarmLag module = instance;
-        if (!reducing(module) || !(Boolean)module.playerSounds.get()) {
+        if (!reducing(module) || !module.playerSounds.get()) {
             return false;
         }
 
@@ -293,7 +293,7 @@ public class FarmLag extends Module {
 
     public static boolean skipPistonAnimation() {
         FarmLag module = instance;
-        return reducing(module) && (Boolean)module.pistonAnimation.get();
+        return reducing(module) && module.pistonAnimation.get();
     }
 
     public static boolean skipItems() {
@@ -302,11 +302,11 @@ public class FarmLag extends Module {
 
     public static boolean skipItemsAt(double distanceSq) {
         FarmLag module = instance;
-        if (!reducing(module) || !(Boolean)module.hideItems.get()) {
+        if (!reducing(module) || !module.hideItems.get()) {
             return false;
         }
 
-        double radius = (Integer)module.playerRadius.get();
+        double radius = module.playerRadius.get();
         return distanceSq > radius * radius;
     }
 
@@ -316,7 +316,7 @@ public class FarmLag extends Module {
 
     public static boolean skipBlockEntitiesAt(BlockPos pos) {
         FarmLag module = instance;
-        if (!reducing(module) || !(Boolean)module.hideBlockEntities.get()) {
+        if (!reducing(module) || !module.hideBlockEntities.get()) {
             return false;
         }
 
@@ -324,18 +324,18 @@ public class FarmLag extends Module {
             return true;
         }
 
-        double radius = (Integer)module.playerRadius.get();
+        double radius = module.playerRadius.get();
         return module.mc.player.squaredDistanceTo(Vec3d.ofCenter(pos)) > radius * radius;
     }
 
     public static boolean skipFarmEntities() {
         FarmLag module = instance;
-        return reducing(module) && (Boolean)module.hideFarmEntities.get();
+        return reducing(module) && module.hideFarmEntities.get();
     }
 
     public static boolean skipEntityTick(Entity entity) {
         FarmLag module = instance;
-        if (!reducing(module) || !(Boolean)module.freezeIdleItems.get()) {
+        if (!reducing(module) || !module.freezeIdleItems.get()) {
             return false;
         }
 
@@ -375,14 +375,14 @@ public class FarmLag extends Module {
 
         BlockPos key = pos.toImmutable();
         int hits = module.posHits.merge(key, 1, Integer::sum);
-        int threshold = (Integer)module.updateThreshold.get();
+        int threshold = module.updateThreshold.get();
         if (++module.rateCount > threshold || hits > REPEAT_THRESHOLD && module.rateCount >= 3) {
             markBusy(now);
         }
 
         if ((module.rateCount <= threshold && hits <= REPEAT_THRESHOLD)
             || !reducing(module)
-            || !(Boolean)module.blockUpdates.get()) {
+            || !module.blockUpdates.get()) {
             return false;
         }
 
@@ -414,12 +414,12 @@ public class FarmLag extends Module {
             this.flush(now);
         }
 
-        if ((Boolean)this.adaptive.get() && ++this.itemScanTick >= 10) {
+        if (this.adaptive.get() && ++this.itemScanTick >= 10) {
             this.itemScanTick = 0;
             ClientWorld world = this.mc.world;
             if (world != null) {
                 int items = 0;
-                int limit = (Integer)this.itemThreshold.get();
+                int limit = this.itemThreshold.get();
 
                 for (Entity entity : world.getEntities()) {
                     if (entity instanceof ItemEntity || entity instanceof ExperienceOrbEntity) {
@@ -435,11 +435,11 @@ public class FarmLag extends Module {
 
     @EventHandler
     private void onRender2D(Render2DEvent event) {
-        if ((Boolean)this.hud.get() && this.mc.player != null && this.mc.world != null) {
+        if (this.hud.get() && this.mc.player != null && this.mc.world != null) {
             long now = System.currentTimeMillis();
             this.rollStats(now);
             boolean busy = this.busyUntil > now;
-            boolean adaptiveOn = (Boolean)this.adaptive.get();
+            boolean adaptiveOn = this.adaptive.get();
             String state = !adaptiveOn ? "ON" : busy ? "ON (farm active)" : "ON (idle)";
             int stateColor = !adaptiveOn || busy ? 0xFF55FF55 : 0xFFAAAAAA;
             String[] lines = new String[]{

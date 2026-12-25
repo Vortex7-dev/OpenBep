@@ -21,15 +21,14 @@ public final class PistonPushSequence {
     public PistonPushSequence(BlockPos piston, BlockPos power, Direction facing, boolean pistonPlaced, int tick) {
         if (power == null && pistonPlaced) {
             throw new IllegalArgumentException("An existing piston needs power to push");
-        } else {
-            this.piston = piston;
-            this.power = power;
-            this.facing = facing;
-            this.pistonPlaced = pistonPlaced;
-            this.pistonConfirmed = pistonPlaced;
-            this.stage = power != null ? PistonPushSequence.Stage.Power : PistonPushSequence.Stage.Piston;
-            this.since = tick;
         }
+        this.piston = piston;
+        this.power = power;
+        this.facing = facing;
+        this.pistonPlaced = pistonPlaced;
+        this.pistonConfirmed = pistonPlaced;
+        this.stage = power != null ? PistonPushSequence.Stage.Power : PistonPushSequence.Stage.Piston;
+        this.since = tick;
     }
 
     public PistonPushSequence.Stage stage() {
@@ -68,7 +67,7 @@ public final class PistonPushSequence {
             if (this.piston.equals(pos)) {
                 if (matchesPiston(state, this.facing)) {
                     this.pistonConfirmed = true;
-                    if ((Boolean)state.get(PistonBlock.EXTENDED)) {
+                    if (state.get(PistonBlock.EXTENDED)) {
                         this.extended(tick);
                     }
                 } else if (!state.isReplaceable()) {

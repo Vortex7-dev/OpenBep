@@ -68,8 +68,8 @@ public class GhostMode extends Module {
     @EventHandler
     private void onTick(Pre event) {
         if (this.active) {
-            float targetHealth = this.maintainHealth.get() ? ((Double)this.healthValue.get()).floatValue() : 1.0F;
-            if (this.mc.player.getHealth() <= 0.0F || (Boolean)this.maintainHealth.get() && this.mc.player.getHealth() != targetHealth) {
+            float targetHealth = this.maintainHealth.get() ? (this.healthValue.get()).floatValue() : 1.0F;
+            if (this.mc.player.getHealth() <= 0.0F || this.maintainHealth.get() && this.mc.player.getHealth() != targetHealth) {
                 this.mc.player.setHealth(targetHealth);
             }
 
@@ -77,7 +77,7 @@ public class GhostMode extends Module {
                 this.mc.player.deathTime = 0;
             }
 
-            if ((Boolean)this.fullFood.get() && this.mc.player.getFoodData().getFoodLevel() < 20) {
+            if (this.fullFood.get() && this.mc.player.getFoodData().getFoodLevel() < 20) {
                 this.mc.player.getFoodData().setFoodLevel(20);
             }
 
@@ -101,7 +101,7 @@ public class GhostMode extends Module {
     @EventHandler
     private void onReceivePacket(Receive event) {
         if (this.active) {
-            if ((Boolean)this.blockDeathPackets.get() && event.packet instanceof ClientboundSetHealthPacket packet) {
+            if (this.blockDeathPackets.get() && event.packet instanceof ClientboundSetHealthPacket packet) {
                 try {
                     Field healthField = packet.getClass().getDeclaredField("health");
                     healthField.setAccessible(true);
@@ -109,14 +109,14 @@ public class GhostMode extends Module {
                     if (health <= 0.0F) {
                         event.cancel();
                         if (this.mc.player != null) {
-                            this.mc.player.setHealth(this.maintainHealth.get() ? ((Double)this.healthValue.get()).floatValue() : 1.0F);
+                            this.mc.player.setHealth(this.maintainHealth.get() ? (this.healthValue.get()).floatValue() : 1.0F);
                         }
                     }
                 } catch (Exception ignored) {
                 }
             }
 
-            if ((Boolean)this.blockDeathPackets.get() && event.packet instanceof ClientboundPlayerCombatKillPacket) {
+            if (this.blockDeathPackets.get() && event.packet instanceof ClientboundPlayerCombatKillPacket) {
                 event.cancel();
             }
         }

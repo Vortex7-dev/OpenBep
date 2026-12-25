@@ -30,36 +30,35 @@ public final class CommandMatcher {
 
         if (name == null) {
             return 4;
-        } else {
-            int n = query.length();
-            if (n == 0) {
-                return 0;
-            } else if (n > name.length()) {
-                return 4;
-            } else if (name.regionMatches(true, 0, query, 0, n)) {
-                return found(range, 0, n, 0);
-            } else {
-                int inside = -1;
+        }
+        int n = query.length();
+        if (n == 0) {
+            return 0;
+        }
+        if (n > name.length()) {
+            return 4;
+        }
+        if (name.regionMatches(true, 0, query, 0, n)) {
+            return found(range, 0, n, 0);
+        }
+        int inside = -1;
 
-                for (int i = 1; i + n <= name.length(); i++) {
-                    if (name.regionMatches(true, i, query, 0, n)) {
-                        if (wordStart(name, i)) {
-                            return found(range, i, i + n, 1);
-                        }
-
-                        if (inside < 0) {
-                            inside = i;
-                        }
-                    }
+        for (int i = 1; i + n <= name.length(); i++) {
+            if (name.regionMatches(true, i, query, 0, n)) {
+                if (wordStart(name, i)) {
+                    return found(range, i, i + n, 1);
                 }
 
-                if (inside >= 0) {
-                    return found(range, inside, inside + n, 2);
-                } else {
-                    return subsequence(query, name) ? 3 : 4;
+                if (inside < 0) {
+                    inside = i;
                 }
             }
         }
+
+        if (inside >= 0) {
+            return found(range, inside, inside + n, 2);
+        }
+        return subsequence(query, name) ? 3 : 4;
     }
 
     private static int found(CommandMatcher.Match range, int from, int to, int kind) {
@@ -92,11 +91,10 @@ public final class CommandMatcher {
     private static boolean same(char a, char b) {
         if (a == b) {
             return true;
-        } else {
-            char upperA = Character.toUpperCase(a);
-            char upperB = Character.toUpperCase(b);
-            return upperA == upperB || Character.toLowerCase(upperA) == Character.toLowerCase(upperB);
         }
+        char upperA = Character.toUpperCase(a);
+        char upperB = Character.toUpperCase(b);
+        return upperA == upperB || Character.toLowerCase(upperA) == Character.toLowerCase(upperB);
     }
 
     public static int rank(int[] kinds, int count, int[] out) {

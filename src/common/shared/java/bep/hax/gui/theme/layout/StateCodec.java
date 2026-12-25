@@ -45,9 +45,8 @@ public final class StateCodec {
             }
 
             return items;
-        } else {
-            return items;
         }
+        return items;
     }
 
     public static void push(List<String> items, String item, int cap) {

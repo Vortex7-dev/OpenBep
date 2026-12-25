@@ -91,9 +91,8 @@ public class BepFolderEntry extends Entry {
             }
 
             return this.countServersRecursive(organizer, this.folder.getId(), listed);
-        } else {
-            return this.entries.size();
         }
+        return this.entries.size();
     }
 
     private int countServersRecursive(ServerOrganizer organizer, String folderId, Map<String, Integer> listed) {

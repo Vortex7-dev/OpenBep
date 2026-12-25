@@ -23,12 +23,11 @@ public final class BaritoneFlight {
     public static boolean isFlying() {
         if (!PRESENT) {
             return false;
-        } else {
-            try {
-                return BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess().isActive();
-            } catch (Throwable ignored) {
-                return false;
-            }
+        }
+        try {
+            return BaritoneAPI.getProvider().getPrimaryBaritone().getElytraProcess().isActive();
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 }

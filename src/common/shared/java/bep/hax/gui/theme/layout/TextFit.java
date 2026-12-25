@@ -24,9 +24,8 @@ public final class TextFit {
 
             String fitted = head(text, low);
             return measure.applyAsDouble(fitted) <= width ? fitted : "";
-        } else {
-            return text;
         }
+        return text;
     }
 
     private static String head(String text, int length) {

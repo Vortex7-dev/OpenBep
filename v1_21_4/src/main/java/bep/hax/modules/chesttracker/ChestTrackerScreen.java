@@ -462,18 +462,16 @@ public class ChestTrackerScreen extends Screen {
             int newOffset = this.scrollbarDragStartOffset + (int)(scrollRatio * this.maxScroll);
             this.scrollOffset = Math.max(0, Math.min(this.maxScroll, newOffset));
             return true;
-        } else {
-            return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
         }
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
     }
 
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (this.isDraggingScrollbar && button == 0) {
             this.isDraggingScrollbar = false;
             return true;
-        } else {
-            return super.mouseReleased(mouseX, mouseY, button);
         }
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {

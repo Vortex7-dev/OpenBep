@@ -17,36 +17,34 @@ public final class RocketLaunchTracker {
     public boolean begin(Set<Integer> attachedIds) {
         if (this.pending) {
             return false;
-        } else {
-            this.baseline = Set.copyOf(attachedIds);
-            this.pending = true;
-            this.uncertain = false;
-            this.age = 0;
-            this.attempts++;
-            return true;
         }
+        this.baseline = Set.copyOf(attachedIds);
+        this.pending = true;
+        this.uncertain = false;
+        this.age = 0;
+        this.attempts++;
+        return true;
     }
 
     public RocketLaunchTracker.Observation tick(Set<Integer> attachedIds) {
         if (!this.pending) {
             return RocketLaunchTracker.Observation.NONE;
-        } else {
-            if (this.age < Integer.MAX_VALUE) {
-                this.age++;
-            }
-
-            if (attachedIds.stream().anyMatch(id -> !this.baseline.contains(id))) {
-                this.observed++;
-                this.clearPending();
-                return RocketLaunchTracker.Observation.ATTACHED;
-            } else if (this.age > 40) {
-                this.clearPending();
-                this.uncertain = true;
-                return RocketLaunchTracker.Observation.UNCONFIRMED;
-            } else {
-                return RocketLaunchTracker.Observation.NONE;
-            }
         }
+        if (this.age < Integer.MAX_VALUE) {
+            this.age++;
+        }
+
+        if (attachedIds.stream().anyMatch(id -> !this.baseline.contains(id))) {
+            this.observed++;
+            this.clearPending();
+            return RocketLaunchTracker.Observation.ATTACHED;
+        }
+        if (this.age > 40) {
+            this.clearPending();
+            this.uncertain = true;
+            return RocketLaunchTracker.Observation.UNCONFIRMED;
+        }
+        return RocketLaunchTracker.Observation.NONE;
     }
 
     public boolean pending() {

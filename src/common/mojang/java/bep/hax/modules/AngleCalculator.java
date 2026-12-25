@@ -63,28 +63,26 @@ public class AngleCalculator extends Module {
     private boolean computeYaw() {
         if (this.mc.player == null) {
             return false;
-        } else {
-            double dx = ((BlockPos)this.to.get()).getX() + 0.5 - this.mc.player.getX();
-            double dz = ((BlockPos)this.to.get()).getZ() + 0.5 - this.mc.player.getZ();
-            if (dx == 0.0 && dz == 0.0) {
-                return false;
-            } else {
-                this.targetYaw = Mth.wrapDegrees((float)(Math.toDegrees(Math.atan2(dz, dx)) - 90.0));
-                return true;
-            }
         }
+        double dx = ((BlockPos)this.to.get()).getX() + 0.5 - this.mc.player.getX();
+        double dz = ((BlockPos)this.to.get()).getZ() + 0.5 - this.mc.player.getZ();
+        if (dx == 0.0 && dz == 0.0) {
+            return false;
+        }
+        this.targetYaw = Mth.wrapDegrees((float)(Math.toDegrees(Math.atan2(dz, dx)) - 90.0));
+        return true;
     }
 
     private void applyView() {
         if (this.mc.player != null) {
             this.mc.player.setYRot(this.targetYaw);
-            if ((Boolean)this.snapPitch.get()) {
+            if (this.snapPitch.get()) {
                 this.mc.player.setXRot(0.0F);
             }
 
             if (this.mc.player.isPassenger()) {
                 this.mc.player.getVehicle().setYRot(this.targetYaw);
-                if ((Boolean)this.snapPitch.get()) {
+                if (this.snapPitch.get()) {
                     this.mc.player.getVehicle().setXRot(0.0F);
                 }
             }

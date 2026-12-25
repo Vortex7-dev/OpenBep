@@ -80,7 +80,7 @@ public class MapDuplicator extends Module {
             this.expectedCursor = ItemStack.EMPTY;
             this.resultWaitTicks = 0;
             this.confirmation = null;
-            if (!(Boolean)this.silentCrafting.get()) {
+            if (!this.silentCrafting.get()) {
                 this.mc.execute(() -> {
                     if (this.isActive() && this.mc.player != null && this.mc.player.containerMenu == this.mc.player.inventoryMenu) {
                         this.mc.gui.setScreen(new InventoryScreen(this.mc.player));
@@ -130,7 +130,7 @@ public class MapDuplicator extends Module {
                     }
 
                     this.craftingMenu = this.mc.player.containerMenu;
-                    if (!this.session.bind(this.craftingMenu, !(Boolean)this.silentCrafting.get())) {
+                    if (!this.session.bind(this.craftingMenu, !this.silentCrafting.get())) {
                         return;
                     }
 
@@ -150,9 +150,9 @@ public class MapDuplicator extends Module {
                     }
 
                     this.analyzeInventory();
-                    int totalEmptyMapsNeeded = this.mapsToDuplicate * (Integer)this.craftingLoops.get();
+                    int totalEmptyMapsNeeded = this.mapsToDuplicate * this.craftingLoops.get();
                     if (this.mapsToDuplicate == 0 || this.emptyMapsAvailable < totalEmptyMapsNeeded) {
-                        if ((Boolean)this.showStatus.get()) {
+                        if (this.showStatus.get()) {
                             if (this.mapsToDuplicate == 0) {
                                 this.info("No maps to duplicate found.");
                             } else {
@@ -252,9 +252,9 @@ public class MapDuplicator extends Module {
             }
         }
 
-        int totalEmptyMapsNeeded = this.mapsToDuplicate * (Integer)this.craftingLoops.get();
+        int totalEmptyMapsNeeded = this.mapsToDuplicate * this.craftingLoops.get();
         if (this.emptyMapsAvailable >= totalEmptyMapsNeeded) {
-            if ((Boolean)this.showStatus.get()) {
+            if (this.showStatus.get()) {
                 this.info(
                     "Found %s filled map stacks and %s empty maps. Will duplicate %s stacks %s times each.",
                     this.mapsToDuplicate, this.emptyMapsAvailable, this.mapsToDuplicate, this.craftingLoops.get()
@@ -265,13 +265,13 @@ public class MapDuplicator extends Module {
 
     private void startCrafting() {
         if (this.craftingQueue.isEmpty()) {
-            if ((Boolean)this.showStatus.get()) {
+            if (this.showStatus.get()) {
                 this.error("Cannot start crafting: no maps to duplicate.");
             }
         } else {
-            int totalEmptyMapsNeeded = this.mapsToDuplicate * (Integer)this.craftingLoops.get();
+            int totalEmptyMapsNeeded = this.mapsToDuplicate * this.craftingLoops.get();
             if (this.emptyMapsAvailable < totalEmptyMapsNeeded) {
-                if ((Boolean)this.showStatus.get()) {
+                if (this.showStatus.get()) {
                     this.error(
                         "Cannot start crafting: insufficient empty maps. Need %s but only have %s.",
                         totalEmptyMapsNeeded, this.emptyMapsAvailable
@@ -282,7 +282,7 @@ public class MapDuplicator extends Module {
                 this.craftingStep = 0;
                 this.isCrafting = true;
                 this.captureCraftingState();
-                if ((Boolean)this.showStatus.get()) {
+                if (this.showStatus.get()) {
                     this.info(
                         "Starting map duplication process for %s crafting tasks (%s stacks \u00d7 %s loops)...",
                         this.craftingQueue.size(), this.mapsToDuplicate, this.craftingLoops.get()
@@ -414,7 +414,7 @@ public class MapDuplicator extends Module {
                     MapDuplicator.CraftingTask nextTask = this.currentTaskIndex + 1 < this.craftingQueue.size()
                         ? this.craftingQueue.get(this.currentTaskIndex + 1)
                         : null;
-                    if ((nextTask == null || nextTask.mapSlot != currentTask.mapSlot) && (Boolean)this.showStatus.get()) {
+                    if ((nextTask == null || nextTask.mapSlot != currentTask.mapSlot) && this.showStatus.get()) {
                         this.info("Map stack completed all %s loop(s)!", this.craftingLoops.get());
                     }
 
@@ -461,19 +461,19 @@ public class MapDuplicator extends Module {
             if (status == MapDuplicator.CraftingConfirmation.Status.CHANGED) {
                 this.abortCrafting("Crafting inventory or cursor changed. Check the cursor and grid before restarting.");
                 return false;
-            } else if (status == MapDuplicator.CraftingConfirmation.Status.TIMED_OUT) {
+            }
+            if (status == MapDuplicator.CraftingConfirmation.Status.TIMED_OUT) {
                 this.abortCrafting("Timed out waiting for the server's crafting revision. Check the cursor and grid before restarting.");
                 return false;
-            } else if (status == MapDuplicator.CraftingConfirmation.Status.WAITING) {
-                return false;
-            } else {
-                this.confirmation = null;
-                return true;
             }
-        } else {
-            this.abortCrafting("Crafting menu changed. Check the cursor and grid before restarting.");
-            return false;
+            if (status == MapDuplicator.CraftingConfirmation.Status.WAITING) {
+                return false;
+            }
+            this.confirmation = null;
+            return true;
         }
+        this.abortCrafting("Crafting menu changed. Check the cursor and grid before restarting.");
+        return false;
     }
 
     private boolean clickSlot(int slot, ContainerInput action) {
@@ -491,20 +491,19 @@ public class MapDuplicator extends Module {
             if (!this.session.click(slot, 0, action)) {
                 this.confirmation = null;
                 return false;
-            } else if (this.mc.player.containerMenu != this.craftingMenu) {
+            }
+            if (this.mc.player.containerMenu != this.craftingMenu) {
                 this.abortCrafting("Crafting menu changed. Check the cursor and grid before restarting.");
                 return false;
-            } else {
-                if (action == ContainerInput.QUICK_MOVE && this.craftingMenu.getSlot(slot).hasItem()) {
-                    this.confirmation = null;
-                }
-
-                this.captureCraftingState();
-                return true;
             }
-        } else {
-            return false;
+            if (action == ContainerInput.QUICK_MOVE && this.craftingMenu.getSlot(slot).hasItem()) {
+                this.confirmation = null;
+            }
+
+            this.captureCraftingState();
+            return true;
         }
+        return false;
     }
 
     private void returnCraftingSlot(int slot) {
@@ -518,18 +517,17 @@ public class MapDuplicator extends Module {
         if (!this.craftingMenu.getCarried().isEmpty()) {
             this.abortCrafting("Items remain on the cursor. Clear it before restarting.");
             return false;
-        } else {
-            int endSlot = this.craftingMenu instanceof InventoryMenu ? 4 : 9;
-
-            for (int slot = 1; slot <= endSlot; slot++) {
-                if (this.craftingMenu.getSlot(slot).hasItem()) {
-                    this.returnCraftingSlot(slot);
-                    return false;
-                }
-            }
-
-            return true;
         }
+        int endSlot = this.craftingMenu instanceof InventoryMenu ? 4 : 9;
+
+        for (int slot = 1; slot <= endSlot; slot++) {
+            if (this.craftingMenu.getSlot(slot).hasItem()) {
+                this.returnCraftingSlot(slot);
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private int findNextEmptyMap() {
@@ -553,7 +551,7 @@ public class MapDuplicator extends Module {
     private void finishCrafting() {
         if (this.clearCraftingGrid()) {
             this.isCrafting = false;
-            if ((Boolean)this.showStatus.get()) {
+            if (this.showStatus.get()) {
                 this.info("Map duplication completed! Duplicated %s maps.", this.currentTaskIndex);
             }
 
@@ -562,7 +560,7 @@ public class MapDuplicator extends Module {
     }
 
     private void abortCrafting(String reason) {
-        if ((Boolean)this.showStatus.get()) {
+        if (this.showStatus.get()) {
             this.error(reason);
         }
 
@@ -594,9 +592,8 @@ public class MapDuplicator extends Module {
         static int resultUpdates(int slot, int gridEnd, boolean canCraftAgain) {
             if (slot == 0) {
                 return canCraftAgain ? 3 : 2;
-            } else {
-                return slot >= 1 && slot <= gridEnd ? 1 : 0;
             }
+            return slot >= 1 && slot <= gridEnd ? 1 : 0;
         }
 
         synchronized void observeSlot(int containerId, int slot, int revision) {
@@ -620,12 +617,10 @@ public class MapDuplicator extends Module {
                     return now - this.startedAt >= 5000000000L
                         ? MapDuplicator.CraftingConfirmation.Status.TIMED_OUT
                         : MapDuplicator.CraftingConfirmation.Status.WAITING;
-                } else {
-                    return MapDuplicator.CraftingConfirmation.Status.CONFIRMED;
                 }
-            } else {
-                return MapDuplicator.CraftingConfirmation.Status.CHANGED;
+                return MapDuplicator.CraftingConfirmation.Status.CONFIRMED;
             }
+            return MapDuplicator.CraftingConfirmation.Status.CHANGED;
         }
 
         private static boolean newer(int revision, int previous) {

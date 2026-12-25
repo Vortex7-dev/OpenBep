@@ -12,15 +12,14 @@ public final class Defaults {
     private Defaults(Defaults.Builder b) {
         if (!b.indicatorBar && !b.indicatorDot) {
             throw new IllegalStateException("defaults: indicatorBar or indicatorDot must be set");
-        } else {
-            this.cornerRadius = b.cornerRadius;
-            this.windowShadow = b.windowShadow;
-            this.indicatorBar = b.indicatorBar;
-            this.indicatorDot = b.indicatorDot;
-            this.categoryIcons = b.categoryIcons;
-            this.reducedMotion = b.reducedMotion;
-            this.backdropDim = b.backdropDim;
         }
+        this.cornerRadius = b.cornerRadius;
+        this.windowShadow = b.windowShadow;
+        this.indicatorBar = b.indicatorBar;
+        this.indicatorDot = b.indicatorDot;
+        this.categoryIcons = b.categoryIcons;
+        this.reducedMotion = b.reducedMotion;
+        this.backdropDim = b.backdropDim;
     }
 
     public static final class Builder {

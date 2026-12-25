@@ -74,16 +74,13 @@ public class PlayerListHudMixin {
                     String name = entry.getProfile().name();
                     if (showOnlyFriends) {
                         return Friends.get().get(entry) != null;
-                    } else {
-                        return hideEnemies ? !EnemyManager.get().isEnemy(name) : true;
                     }
-                } else {
-                    return true;
+                    return hideEnemies ? !EnemyManager.get().isEnemy(name) : true;
                 }
+                return true;
             }).toList());
-        } else {
-            return entries;
         }
+        return entries;
     }
 
 
@@ -206,7 +203,7 @@ public class PlayerListHudMixin {
         )}
     )
     private int bephax$visitableWidthWithCustomFont(Font textRenderer, FormattedText text, Operation<Integer> original) {
-        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : (Integer)original.call(textRenderer, text);
+        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : original.call(textRenderer, text);
     }
 
     @WrapOperation(
@@ -217,7 +214,7 @@ public class PlayerListHudMixin {
         )}
     )
     private int bephax$orderedWidthWithCustomFont(Font textRenderer, FormattedCharSequence text, Operation<Integer> original) {
-        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : (Integer)original.call(textRenderer, text);
+        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : original.call(textRenderer, text);
     }
 
     @WrapOperation(
@@ -228,7 +225,7 @@ public class PlayerListHudMixin {
         )}
     )
     private int bephax$stringWidthWithCustomFont(Font textRenderer, String text, Operation<Integer> original) {
-        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : (Integer)original.call(textRenderer, text);
+        return bephax$customFontActive() ? TabFontRenderer.get().scaledWidth(text) : original.call(textRenderer, text);
     }
 
     @ModifyConstant(
@@ -240,9 +237,8 @@ public class PlayerListHudMixin {
     private int bephax$columnPadding(int padding) {
         if (!bephax$customFontActive()) {
             return padding;
-        } else {
-            return BetterTabConfigHolder.shouldHidePing() ? 3 : 10;
         }
+        return BetterTabConfigHolder.shouldHidePing() ? 3 : 10;
     }
 
     @ModifyVariable(
@@ -256,10 +252,9 @@ public class PlayerListHudMixin {
     private int bephax$fixedColumnWidth(int columnWidth) {
         if (!BetterTabConfigHolder.useFixedSectionWidth()) {
             return columnWidth;
-        } else {
-            int max = MeteorClient.mc.getWindow().getGuiScaledWidth() - 50;
-            return Math.min(BetterTabConfigHolder.getSectionWidth(), Math.max(20, max));
         }
+        int max = MeteorClient.mc.getWindow().getGuiScaledWidth() - 50;
+        return Math.min(BetterTabConfigHolder.getSectionWidth(), Math.max(20, max));
     }
 
     @ModifyArg(

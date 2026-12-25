@@ -66,17 +66,16 @@ public final class GrimUtils {
     public static boolean sentAimHitsBlock(BlockPos pos, double reach) {
         if (MeteorClient.mc.player == null) {
             return false;
-        } else {
-            RotationUtils rotations = RotationUtils.getInstance();
-            return rayHitsBox(
-                MeteorClient.mc.player.position(),
-                getPossibleEyeHeights(MeteorClient.mc.player),
-                rotations.getServerYaw(),
-                rotations.getServerPitch(),
-                reach,
-                new AABB(pos)
-            );
         }
+        RotationUtils rotations = RotationUtils.getInstance();
+        return rayHitsBox(
+            MeteorClient.mc.player.position(),
+            getPossibleEyeHeights(MeteorClient.mc.player),
+            rotations.getServerYaw(),
+            rotations.getServerPitch(),
+            reach,
+            new AABB(pos)
+        );
     }
 
     static boolean rayHitsBox(Vec3 base, double[] eyeHeights, float yaw, float pitch, double reach, AABB box) {
@@ -106,12 +105,11 @@ public final class GrimUtils {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
             return 0;
-        } else {
-            BlockStatePredictionHandler manager = mc.level.getBlockStatePredictionHandler();
-            int seq = manager.startPredicting().currentSequence();
-            manager.close();
-            return seq;
         }
+        BlockStatePredictionHandler manager = mc.level.getBlockStatePredictionHandler();
+        int seq = manager.startPredicting().currentSequence();
+        manager.close();
+        return seq;
     }
 
     public static synchronized int nextGhostSequence() {

@@ -126,7 +126,7 @@ public class MacroRecorder extends Module {
     public void onDeactivate() {
         if (this.macroFile != null && !this.macroFile.frames.isEmpty()) {
             int recorded = this.macroFile.frames.size();
-            if ((Boolean)this.skipIdle.get()) {
+            if (this.skipIdle.get()) {
                 this.macroFile.frames = MacroPlaybackRules.withoutIdle(this.macroFile.frames);
             }
 
@@ -153,7 +153,7 @@ public class MacroRecorder extends Module {
             if (this.mc.player == this.recordingPlayer && this.mc.level == this.recordingWorld && !this.mc.player.isDeadOrDying()) {
                 this.menuTracker.tick();
                 MacroFrame frame = new MacroFrame();
-                frame.hasMovement = (Boolean)this.recordMovement.get();
+                frame.hasMovement = this.recordMovement.get();
                 if (frame.hasMovement) {
                     frame.yaw = this.mc.player.getYRot();
                     frame.pitch = this.mc.player.getXRot();
@@ -177,7 +177,7 @@ public class MacroRecorder extends Module {
                 }
 
                 this.macroFile.frames.add(frame);
-                if ((Integer)this.autoStopTicks.get() > 0 && this.macroFile.frames.size() >= (Integer)this.autoStopTicks.get()) {
+                if (this.autoStopTicks.get() > 0 && this.macroFile.frames.size() >= this.autoStopTicks.get()) {
                     this.info("Auto-stop reached (%s ticks).", this.autoStopTicks.get());
                     this.toggle();
                 }
@@ -203,20 +203,20 @@ public class MacroRecorder extends Module {
                 }
             } else {
                 MacroAction action = null;
-                if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof ServerboundContainerClickPacket packet) {
+                if (this.recordGuiClicks.get() && event.packet instanceof ServerboundContainerClickPacket packet) {
                     String screenHandler = this.mc.player != null && this.mc.player.containerMenu != null
                         ? this.mc.player.containerMenu.getClass().getSimpleName()
                         : "Unknown";
                     action = MacroAction.clickSlot(packet.slotNum(), packet.buttonNum(), packet.containerInput().name(), screenHandler);
-                } else if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof ServerboundContainerButtonClickPacket packet) {
+                } else if (this.recordGuiClicks.get() && event.packet instanceof ServerboundContainerButtonClickPacket packet) {
                     action = MacroAction.containerButton(packet.buttonId());
-                } else if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof ServerboundRenameItemPacket packet) {
+                } else if (this.recordGuiClicks.get() && event.packet instanceof ServerboundRenameItemPacket packet) {
                     action = MacroAction.renameItem(packet.getName());
-                } else if ((Boolean)this.recordGuiClicks.get() && event.packet instanceof ServerboundSelectTradePacket packet) {
+                } else if (this.recordGuiClicks.get() && event.packet instanceof ServerboundSelectTradePacket packet) {
                     action = MacroAction.selectTrade(packet.getItem());
                 } else if (event.packet instanceof ServerboundContainerClosePacket) {
                     action = MacroAction.closeScreen();
-                } else if ((Boolean)this.recordInteractions.get() && event.packet instanceof ServerboundUseItemOnPacket packet) {
+                } else if (this.recordInteractions.get() && event.packet instanceof ServerboundUseItemOnPacket packet) {
                     BlockPos pos = BepCompat.hitResult(packet).getBlockPos();
                     Vec3 hit = BepCompat.hitResult(packet).getLocation();
                     action = MacroAction.interactBlock(
@@ -229,7 +229,7 @@ public class MacroRecorder extends Module {
                         BepCompat.hitResult(packet).getDirection().name(),
                         BepCompat.hand(packet).name()
                     );
-                } else if ((Boolean)this.recordInteractions.get() && event.packet instanceof ServerboundUseItemPacket packet) {
+                } else if (this.recordInteractions.get() && event.packet instanceof ServerboundUseItemPacket packet) {
                     action = MacroAction.interactItem(BepCompat.hand(packet).name());
                 } else if (event.packet instanceof ServerboundPlayerActionPacket packet) {
                     Action packetAction = packet.getAction();
@@ -237,7 +237,7 @@ public class MacroRecorder extends Module {
                         action = MacroAction.dropItem(false);
                     } else if (packetAction == Action.DROP_ALL_ITEMS) {
                         action = MacroAction.dropItem(true);
-                    } else if ((Boolean)this.recordInteractions.get() && (packetAction == Action.START_DESTROY_BLOCK || packetAction == Action.STOP_DESTROY_BLOCK)) {
+                    } else if (this.recordInteractions.get() && (packetAction == Action.START_DESTROY_BLOCK || packetAction == Action.STOP_DESTROY_BLOCK)) {
                         action = MacroAction.attackBlock(
                             packet.getPos().getX(),
                             packet.getPos().getY(),
@@ -247,9 +247,9 @@ public class MacroRecorder extends Module {
                     }
                 } else if (event.packet instanceof ServerboundSetCarriedItemPacket packetx) {
                     action = MacroAction.swapHotbarSlot(packetx.getSlot());
-                } else if ((Boolean)this.recordChat.get() && event.packet instanceof ServerboundChatPacket packetx) {
+                } else if (this.recordChat.get() && event.packet instanceof ServerboundChatPacket packetx) {
                     action = MacroAction.sendChat(packetx.message());
-                } else if ((Boolean)this.recordInteractions.get()
+                } else if (this.recordInteractions.get()
                     && event.packet instanceof ServerboundInteractPacket packetx
                     && this.mc.player != null
                     && this.mc.level != null) {

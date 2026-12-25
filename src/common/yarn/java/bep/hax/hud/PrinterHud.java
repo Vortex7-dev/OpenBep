@@ -121,23 +121,23 @@ public class PrinterHud extends HudElement {
         double y = this.y;
         double width = 0.0;
         double height = 0.0;
-        double itemSize = 16.0 * (Double)this.itemScale.get();
-        double textHeight = renderer.textHeight((Boolean)this.textShadow.get(), (Double)this.textScale.get());
+        double itemSize = 16.0 * this.itemScale.get();
+        double textHeight = renderer.textHeight(this.textShadow.get(), this.textScale.get());
         double rowHeight = Math.max(itemSize, textHeight);
         double spacing = 2.0;
         if (this.isInEditor()) {
             double headerWidth = 0.0;
             double headerHeight = 0.0;
-            if ((Boolean)this.showTitle.get()) {
+            if (this.showTitle.get()) {
                 String header = Lang.f("Printer - %s materials", 3);
-                renderer.text(header, x, y, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
-                headerWidth = renderer.textWidth(header, (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                renderer.text(header, x, y, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
+                headerWidth = renderer.textWidth(header, this.textShadow.get(), this.textScale.get());
                 headerHeight = textHeight + spacing;
             }
 
             double iy = y + headerHeight;
             ItemStack demo = new ItemStack(Items.OBSIDIAN);
-            float s = ((Double)this.itemScale.get()).floatValue();
+            float s = (this.itemScale.get()).floatValue();
             double demoY = iy + (rowHeight - itemSize) / 2.0;
             renderer.post(() -> renderer.item(demo, (int)x, (int)demoY, s, true));
             renderer.text(
@@ -145,34 +145,34 @@ public class PrinterHud extends HudElement {
                 x + itemSize + spacing,
                 iy + (rowHeight - textHeight) / 2.0,
                 (Color)this.textColor.get(),
-                (Boolean)this.textShadow.get(),
-                (Double)this.textScale.get()
+                this.textShadow.get(),
+                this.textScale.get()
             );
             this.setSize(
-                Math.max(headerWidth, itemSize + spacing + renderer.textWidth("x 128", (Boolean)this.textShadow.get(), (Double)this.textScale.get())),
+                Math.max(headerWidth, itemSize + spacing + renderer.textWidth("x 128", this.textShadow.get(), this.textScale.get())),
                 headerHeight + rowHeight
             );
         } else if (LITEMATICA && MeteorClient.mc.player != null) {
             List<PrinterMaterial> mats = this.count.get() == PrinterHud.Count.Restock ? this.counter.restock() : this.counter.remaining();
-            if ((Boolean)this.showTitle.get()) {
+            if (this.showTitle.get()) {
                 String title = this.title(mats);
-                renderer.text(title, x, y, (Color)this.titleColor.get(), (Boolean)this.textShadow.get(), (Double)this.textScale.get());
+                renderer.text(title, x, y, (Color)this.titleColor.get(), this.textShadow.get(), this.textScale.get());
                 y += textHeight + spacing;
                 height += textHeight + spacing;
-                width = Math.max(width, renderer.textWidth(title, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+                width = Math.max(width, renderer.textWidth(title, this.textShadow.get(), this.textScale.get()));
             }
 
             int rows = 0;
 
             for (PrinterMaterial m : mats) {
-                if (rows >= (Integer)this.maxRows.get()) {
+                if (rows >= this.maxRows.get()) {
                     break;
                 }
 
                 rows++;
                 ItemStack stack = m.stack();
                 double iy = y + (rowHeight - itemSize) / 2.0;
-                float s = ((Double)this.itemScale.get()).floatValue();
+                float s = (this.itemScale.get()).floatValue();
                 renderer.post(() -> renderer.item(stack, (int)x, (int)iy, s, true));
                 String txt = "x " + this.shown(m);
                 renderer.text(
@@ -180,10 +180,10 @@ public class PrinterHud extends HudElement {
                     x + itemSize + spacing,
                     y + (rowHeight - textHeight) / 2.0,
                     (Color)this.textColor.get(),
-                    (Boolean)this.textShadow.get(),
-                    (Double)this.textScale.get()
+                    this.textShadow.get(),
+                    this.textScale.get()
                 );
-                width = Math.max(width, itemSize + spacing + renderer.textWidth(txt, (Boolean)this.textShadow.get(), (Double)this.textScale.get()));
+                width = Math.max(width, itemSize + spacing + renderer.textWidth(txt, this.textShadow.get(), this.textScale.get()));
                 y += rowHeight + spacing;
                 height += rowHeight + spacing;
             }
@@ -201,21 +201,21 @@ public class PrinterHud extends HudElement {
     private String title(List<PrinterMaterial> mats) {
         if (!this.counter.hasPlacement()) {
             return Lang.tr("Printer - no placement");
-        } else if (this.counter.outsideHeight()) {
-            return Lang.tr("Printer - placement outside the build height");
-        } else if (!this.counter.completed()) {
-            return Lang.tr("Printer - counting");
-        } else {
-            int pending = this.counter.pendingChunks();
-            if (this.counter.countedChunks() == 0) {
-                return Lang.f("Printer - %s chunks pending", pending);
-            } else {
-                String title = this.counter.remaining().isEmpty()
-                    ? Lang.tr("Printer - complete")
-                    : (mats.isEmpty() ? Lang.tr("Printer - stocked") : Lang.f("Printer - %s materials", mats.size()));
-                return pending > 0 ? Lang.f("%s (%s chunks pending)", title, pending) : title;
-            }
         }
+        if (this.counter.outsideHeight()) {
+            return Lang.tr("Printer - placement outside the build height");
+        }
+        if (!this.counter.completed()) {
+            return Lang.tr("Printer - counting");
+        }
+        int pending = this.counter.pendingChunks();
+        if (this.counter.countedChunks() == 0) {
+            return Lang.f("Printer - %s chunks pending", pending);
+        }
+        String title = this.counter.remaining().isEmpty()
+            ? Lang.tr("Printer - complete")
+            : (mats.isEmpty() ? Lang.tr("Printer - stocked") : Lang.f("Printer - %s materials", mats.size()));
+        return pending > 0 ? Lang.f("%s (%s chunks pending)", title, pending) : title;
     }
 
     public static enum Count {

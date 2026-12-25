@@ -62,10 +62,9 @@ public final class PrinterNavigator {
     public boolean externalPathing() {
         if (this.target != null) {
             return false;
-        } else {
-            IBaritone b = baritone();
-            return b != null && (b.getPathingBehavior().isPathing() || b.getPathingControlManager().mostRecentInControl().isPresent());
         }
+        IBaritone b = baritone();
+        return b != null && (b.getPathingBehavior().isPathing() || b.getPathingControlManager().mostRecentInControl().isPresent());
     }
 
     public void start(BlockPos target, boolean column, double reach) {
@@ -90,74 +89,71 @@ public final class PrinterNavigator {
                 this.failure = "Baritone is unavailable";
                 this.stop();
                 return PrinterNavigator.Status.UNREACHABLE;
-            } else if (this.issued != null && b.getCustomGoalProcess().isActive() && b.getCustomGoalProcess().getGoal() != this.issued) {
+            }
+            if (this.issued != null && b.getCustomGoalProcess().isActive() && b.getCustomGoalProcess().getGoal() != this.issued) {
                 this.failure = "Baritone was given another goal";
                 this.target = null;
                 this.issued = null;
                 this.setSafePathing(false);
                 return PrinterNavigator.Status.UNREACHABLE;
-            } else {
-                if (this.budget < 0) {
-                    this.budget = BepSettings.navTimeout() + (int)(this.distanceToTarget() * 10.0);
+            }
+            if (this.budget < 0) {
+                this.budget = BepSettings.navTimeout() + (int)(this.distanceToTarget() * 10.0);
+            }
+
+            if (++this.ticks > this.budget) {
+                this.failure = "couldn't reach it in time";
+                this.stop();
+                return PrinterNavigator.Status.UNREACHABLE;
+            }
+            this.sinceIssue++;
+            BlockPos feet = MeteorClient.mc.player.blockPosition();
+            boolean idle = this.issued != null
+                && this.sinceIssue > 20
+                && !b.getPathingBehavior().isPathing()
+                && b.getPathingBehavior().getInProgress().isEmpty()
+                && !b.getCustomGoalProcess().isActive();
+            if (idle && this.issued.isInGoal(feet)) {
+                this.stop();
+                return PrinterNavigator.Status.ARRIVED;
+            }
+            if (this.issued == null || idle) {
+                if (idle) {
+                    this.tier++;
                 }
 
-                if (++this.ticks > this.budget) {
-                    this.failure = "couldn't reach it in time";
+                Goal goal = this.goalFor(this.tier);
+                if (goal == null) {
+                    this.failure = "Baritone couldn't find a way there";
                     this.stop();
                     return PrinterNavigator.Status.UNREACHABLE;
-                } else {
-                    this.sinceIssue++;
-                    BlockPos feet = MeteorClient.mc.player.blockPosition();
-                    boolean idle = this.issued != null
-                        && this.sinceIssue > 20
-                        && !b.getPathingBehavior().isPathing()
-                        && b.getPathingBehavior().getInProgress().isEmpty()
-                        && !b.getCustomGoalProcess().isActive();
-                    if (idle && this.issued.isInGoal(feet)) {
-                        this.stop();
-                        return PrinterNavigator.Status.ARRIVED;
-                    } else {
-                        if (this.issued == null || idle) {
-                            if (idle) {
-                                this.tier++;
-                            }
-
-                            Goal goal = this.goalFor(this.tier);
-                            if (goal == null) {
-                                this.failure = "Baritone couldn't find a way there";
-                                this.stop();
-                                return PrinterNavigator.Status.UNREACHABLE;
-                            }
-
-                            if (goal.isInGoal(feet)) {
-                                this.stop();
-                                return PrinterNavigator.Status.ARRIVED;
-                            }
-
-                            this.issued = goal;
-                            this.sinceIssue = 0;
-                            b.getCustomGoalProcess().setGoalAndPath(goal);
-                        }
-
-                        double dist = this.distanceToTarget();
-                        if (dist < this.bestDist - 0.5) {
-                            this.bestDist = dist;
-                            this.stallTicks = 0;
-                        } else if (++this.stallTicks > 300) {
-                            this.failure = "stopped making progress towards it";
-                            this.stop();
-                            return PrinterNavigator.Status.UNREACHABLE;
-                        }
-
-                        return PrinterNavigator.Status.TRAVELLING;
-                    }
                 }
+
+                if (goal.isInGoal(feet)) {
+                    this.stop();
+                    return PrinterNavigator.Status.ARRIVED;
+                }
+
+                this.issued = goal;
+                this.sinceIssue = 0;
+                b.getCustomGoalProcess().setGoalAndPath(goal);
             }
-        } else {
-            this.failure = "not in a world";
-            this.stop();
-            return PrinterNavigator.Status.UNREACHABLE;
+
+            double dist = this.distanceToTarget();
+            if (dist < this.bestDist - 0.5) {
+                this.bestDist = dist;
+                this.stallTicks = 0;
+            } else if (++this.stallTicks > 300) {
+                this.failure = "stopped making progress towards it";
+                this.stop();
+                return PrinterNavigator.Status.UNREACHABLE;
+            }
+
+            return PrinterNavigator.Status.TRAVELLING;
         }
+        this.failure = "not in a world";
+        this.stop();
+        return PrinterNavigator.Status.UNREACHABLE;
     }
 
     private double distanceToTarget() {
@@ -190,32 +186,30 @@ public final class PrinterNavigator {
     private Goal goalFor(int attempt) {
         if (this.column) {
             return attempt == 0 ? new GoalXZ(this.target.getX(), this.target.getZ()) : null;
-        } else {
-            if (attempt == 0) {
-                List<BlockPos> spots = standSpots(this.target, this.reach - 0.5);
-                if (!spots.isEmpty()) {
-                    return composite(spots);
-                }
-
-                this.tier = 1;
+        }
+        if (attempt == 0) {
+            List<BlockPos> spots = standSpots(this.target, this.reach - 0.5);
+            if (!spots.isEmpty()) {
+                return composite(spots);
             }
 
-            return attempt <= 1 ? new GoalNear(this.target, 3) : null;
+            this.tier = 1;
         }
+
+        return attempt <= 1 ? new GoalNear(this.target, 3) : null;
     }
 
     private static Goal composite(List<BlockPos> spots) {
         if (spots.size() == 1) {
             return new GoalBlock(spots.get(0));
-        } else {
-            Goal[] goals = new Goal[spots.size()];
-
-            for (int i = 0; i < goals.length; i++) {
-                goals[i] = new GoalBlock(spots.get(i));
-            }
-
-            return new GoalComposite(goals);
         }
+        Goal[] goals = new Goal[spots.size()];
+
+        for (int i = 0; i < goals.length; i++) {
+            goals[i] = new GoalBlock(spots.get(i));
+        }
+
+        return new GoalComposite(goals);
     }
 
     static List<BlockPos> standSpots(BlockPos target, double reach) {
@@ -236,29 +230,27 @@ public final class PrinterNavigator {
 
         if (candidates.isEmpty()) {
             return List.of();
-        } else {
-            Vec3 me = MeteorClient.mc.player.position();
-            candidates.sort(Comparator.comparingDouble(px -> me.distanceToSqr(Vec3.atCenterOf(px))));
-            List<BlockPos> visible = new ArrayList<>();
-            int traced = 0;
+        }
+        Vec3 me = MeteorClient.mc.player.position();
+        candidates.sort(Comparator.comparingDouble(px -> me.distanceToSqr(Vec3.atCenterOf(px))));
+        List<BlockPos> visible = new ArrayList<>();
+        int traced = 0;
 
-            for (BlockPos p : candidates) {
-                if (visible.size() >= 16 || traced >= 64) {
-                    break;
-                }
-
-                traced++;
-                if (clearLine(eyeAt(p), target)) {
-                    visible.add(p);
-                }
+        for (BlockPos p : candidates) {
+            if (visible.size() >= 16 || traced >= 64) {
+                break;
             }
 
-            if (!visible.isEmpty()) {
-                return visible;
-            } else {
-                return candidates.size() <= 16 ? candidates : candidates.subList(0, 16);
+            traced++;
+            if (clearLine(eyeAt(p), target)) {
+                visible.add(p);
             }
         }
+
+        if (!visible.isEmpty()) {
+            return visible;
+        }
+        return candidates.size() <= 16 ? candidates : candidates.subList(0, 16);
     }
 
     private static Vec3 eyeAt(BlockPos feet) {
@@ -277,8 +269,8 @@ public final class PrinterNavigator {
             Settings s = BaritoneAPI.getSettings();
             if (on) {
                 if (this.savedAllowBreak == null) {
-                    this.savedAllowBreak = (Boolean)s.allowBreak.value;
-                    this.savedAllowPlace = (Boolean)s.allowPlace.value;
+                    this.savedAllowBreak = s.allowBreak.value;
+                    this.savedAllowPlace = s.allowPlace.value;
                 }
 
                 s.allowBreak.value = false;

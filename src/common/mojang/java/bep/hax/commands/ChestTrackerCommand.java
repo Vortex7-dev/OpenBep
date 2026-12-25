@@ -28,19 +28,18 @@ public class ChestTrackerCommand extends Command {
             if (module == null || !module.isActive()) {
                 this.error("\u00a7cModule off!");
                 return 1;
-            } else if (mc.player == null) {
+            }
+            if (mc.player == null) {
                 this.error("\u00a7cNot in-game!");
                 return 1;
-            } else {
-                ItemStack held = mc.player.getMainHandItem();
-                if (held.isEmpty()) {
-                    this.error("\u00a7cHand empty!");
-                    return 1;
-                } else {
-                    this.searchAndDisplay(module, held.getItem());
-                    return 1;
-                }
             }
+            ItemStack held = mc.player.getMainHandItem();
+            if (held.isEmpty()) {
+                this.error("\u00a7cHand empty!");
+                return 1;
+            }
+            this.searchAndDisplay(module, held.getItem());
+            return 1;
         }))).then(argument("item", StringArgumentType.greedyString()).executes(context -> {
             ChestTrackerModule module = (ChestTrackerModule)Modules.get().get(ChestTrackerModule.class);
             if (module != null && module.isActive()) {
@@ -49,14 +48,12 @@ public class ChestTrackerCommand extends Command {
                 if (item == null) {
                     this.error("\u00a7cUnknown: %s", itemName);
                     return 1;
-                } else {
-                    this.searchAndDisplay(module, item);
-                    return 1;
                 }
-            } else {
-                this.error("\u00a7cModule off!");
+                this.searchAndDisplay(module, item);
                 return 1;
             }
+            this.error("\u00a7cModule off!");
+            return 1;
         })));
         builder.then(((LiteralArgumentBuilder)literal("clear").then(literal("all").executes(context -> {
             ChestTrackerModule module = (ChestTrackerModule)Modules.get().get(ChestTrackerModule.class);
@@ -64,20 +61,18 @@ public class ChestTrackerCommand extends Command {
                 module.getSharedData().clearAll();
                 this.info("\u00a7aCleared all");
                 return 1;
-            } else {
-                this.error("\u00a7cModule off!");
-                return 1;
             }
+            this.error("\u00a7cModule off!");
+            return 1;
         }))).then(literal("dimension").executes(context -> {
             ChestTrackerModule module = (ChestTrackerModule)Modules.get().get(ChestTrackerModule.class);
             if (module != null && module.isActive()) {
                 module.getSharedData().clearCurrentDimension();
                 this.info("\u00a7aCleared dimension");
                 return 1;
-            } else {
-                this.error("\u00a7cModule off!");
-                return 1;
             }
+            this.error("\u00a7cModule off!");
+            return 1;
         })));
         builder.then(literal("export").executes(context -> {
             ChestTrackerModule module = (ChestTrackerModule)Modules.get().get(ChestTrackerModule.class);
@@ -91,10 +86,9 @@ public class ChestTrackerCommand extends Command {
                 }
 
                 return 1;
-            } else {
-                this.error("\u00a7cModule off!");
-                return 1;
             }
+            this.error("\u00a7cModule off!");
+            return 1;
         }));
         builder.then(
             literal("nearby")
@@ -107,40 +101,38 @@ public class ChestTrackerCommand extends Command {
                                     if (mc.player == null) {
                                         this.error("\u00a7cNot in-game!");
                                         return 1;
-                                    } else {
-                                        int r = IntegerArgumentType.getInteger(context, "radius");
-                                        List<TrackedContainer> all = module.getSharedData().getAllContainers();
-                                        int found = 0;
-                                        this.info("\u00a7e\u00a7lNearby (<%sm):", r);
-
-                                        for (TrackedContainer c : all) {
-                                            BlockPos p = c.getPosition();
-                                            double d = Math.sqrt(
-                                                mc.player.distanceToSqr(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5)
-                                            );
-                                            if (d <= r) {
-                                                String col = d <= module.getRenderDistance() ? "\u00a7a" : "\u00a77";
-                                                this.info(
-                                                    "%s[%d,%d,%d] \u00a7e%.0fm \u00a7b%d\u00a77items%s",
-                                                    col,
-                                                    p.getX(),
-                                                    p.getY(),
-                                                    p.getZ(),
-                                                    d,
-                                                    c.getItems().size(),
-                                                    c.isEmpty() ? " \u00a7c\u2717" : ""
-                                                );
-                                                found++;
-                                            }
-                                        }
-
-                                        this.info(found > 0 ? "\u00a7a%s found" : "\u00a7cNone found", found);
-                                        return 1;
                                     }
-                                } else {
-                                    this.error("\u00a7cModule off!");
+                                    int r = IntegerArgumentType.getInteger(context, "radius");
+                                    List<TrackedContainer> all = module.getSharedData().getAllContainers();
+                                    int found = 0;
+                                    this.info("\u00a7e\u00a7lNearby (<%sm):", r);
+
+                                    for (TrackedContainer c : all) {
+                                        BlockPos p = c.getPosition();
+                                        double d = Math.sqrt(
+                                            mc.player.distanceToSqr(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5)
+                                        );
+                                        if (d <= r) {
+                                            String col = d <= module.getRenderDistance() ? "\u00a7a" : "\u00a77";
+                                            this.info(
+                                                "%s[%d,%d,%d] \u00a7e%.0fm \u00a7b%d\u00a77items%s",
+                                                col,
+                                                p.getX(),
+                                                p.getY(),
+                                                p.getZ(),
+                                                d,
+                                                c.getItems().size(),
+                                                c.isEmpty() ? " \u00a7c\u2717" : ""
+                                            );
+                                            found++;
+                                        }
+                                    }
+
+                                    this.info(found > 0 ? "\u00a7a%s found" : "\u00a7cNone found", found);
                                     return 1;
                                 }
+                                this.error("\u00a7cModule off!");
+                                return 1;
                             }
                         )
                 )
@@ -188,15 +180,14 @@ public class ChestTrackerCommand extends Command {
         Identifier id = Identifier.tryParse("minecraft:" + query);
         if (id != null && BuiltInRegistries.ITEM.containsKey(id)) {
             return (Item)BuiltInRegistries.ITEM.getValue(id);
-        } else {
-            for (Identifier itemId : BuiltInRegistries.ITEM.keySet()) {
-                String path = itemId.getPath();
-                if (path.contains(query)) {
-                    return (Item)BuiltInRegistries.ITEM.getValue(itemId);
-                }
-            }
-
-            return null;
         }
+        for (Identifier itemId : BuiltInRegistries.ITEM.keySet()) {
+            String path = itemId.getPath();
+            if (path.contains(query)) {
+                return (Item)BuiltInRegistries.ITEM.getValue(itemId);
+            }
+        }
+
+        return null;
     }
 }

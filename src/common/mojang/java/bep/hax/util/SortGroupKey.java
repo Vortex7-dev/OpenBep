@@ -30,45 +30,43 @@ public final class SortGroupKey {
     public static String of(ItemStack s) {
         if (s == null || s.isEmpty()) {
             return "";
-        } else if (!ContainerGeometry.isShulkerItem(s)) {
+        }
+        if (!ContainerGeometry.isShulkerItem(s)) {
             return ItemSignature.of(s);
-        } else {
-            Map<Item, Integer> stackShare = new HashMap<>();
-            int totalStacks = 0;
+        }
+        Map<Item, Integer> stackShare = new HashMap<>();
+        int totalStacks = 0;
 
-            for (ItemStack nested : ShulkerDataParser.parseShulkerContentsAsList(s)) {
-                if (nested != null && !nested.isEmpty()) {
-                    stackShare.merge(nested.getItem(), 1, Integer::sum);
-                    totalStacks++;
-                }
-            }
-
-            if (stackShare.isEmpty()) {
-                return "shulker#empty";
-            } else {
-                Item top = null;
-                int topStacks = 0;
-
-                for (Entry<Item, Integer> e : stackShare.entrySet()) {
-                    if (e.getValue() > topStacks) {
-                        top = e.getKey();
-                        topStacks = e.getValue();
-                    }
-                }
-
-                if (stackShare.size() != 1 && topStacks * 100 < 60 * totalStacks) {
-                    List<String> ids = new ArrayList<>();
-
-                    for (Item item : stackShare.keySet()) {
-                        ids.add(BuiltInRegistries.ITEM.getKey(item).toString());
-                    }
-
-                    return format(ids);
-                } else {
-                    return "shulker#" + BuiltInRegistries.ITEM.getKey(top);
-                }
+        for (ItemStack nested : ShulkerDataParser.parseShulkerContentsAsList(s)) {
+            if (nested != null && !nested.isEmpty()) {
+                stackShare.merge(nested.getItem(), 1, Integer::sum);
+                totalStacks++;
             }
         }
+
+        if (stackShare.isEmpty()) {
+            return "shulker#empty";
+        }
+        Item top = null;
+        int topStacks = 0;
+
+        for (Entry<Item, Integer> e : stackShare.entrySet()) {
+            if (e.getValue() > topStacks) {
+                top = e.getKey();
+                topStacks = e.getValue();
+            }
+        }
+
+        if (stackShare.size() != 1 && topStacks * 100 < 60 * totalStacks) {
+            List<String> ids = new ArrayList<>();
+
+            for (Item item : stackShare.keySet()) {
+                ids.add(BuiltInRegistries.ITEM.getKey(item).toString());
+            }
+
+            return format(ids);
+        }
+        return "shulker#" + BuiltInRegistries.ITEM.getKey(top);
     }
 
     public static boolean isExactKitKey(String key) {
@@ -78,9 +76,8 @@ public final class SortGroupKey {
     public static String fallbackKey(String key) {
         if (isExactKitKey(key)) {
             return "shulker#kits";
-        } else {
-            return isShulkerKey(key) && !"shulker#empty".equals(key) && !"shulker#kits".equals(key) && !"shulker#overflow".equals(key) ? "shulker#misc" : key;
         }
+        return isShulkerKey(key) && !"shulker#empty".equals(key) && !"shulker#kits".equals(key) && !"shulker#overflow".equals(key) ? "shulker#misc" : key;
     }
 
     public static String overflowKey(String key) {
@@ -106,34 +103,38 @@ public final class SortGroupKey {
     public static String friendlyName(String key) {
         if ("shulker#empty".equals(key)) {
             return "empty shulkers";
-        } else if ("shulker#kits".equals(key)) {
+        }
+        if ("shulker#kits".equals(key)) {
             return "kit shulkers";
-        } else if ("shulker#misc".equals(key)) {
+        }
+        if ("shulker#misc".equals(key)) {
             return "misc shulkers";
-        } else if ("shulker#overflow".equals(key)) {
+        }
+        if ("shulker#overflow".equals(key)) {
             return "mixed shulkers";
-        } else if ("mixed#items".equals(key)) {
+        }
+        if ("mixed#items".equals(key)) {
             return "mixed items";
-        } else if ("mixed#overflow".equals(key)) {
+        }
+        if ("mixed#overflow".equals(key)) {
             return "overflow items";
-        } else if (isShulkerKey(key)) {
+        }
+        if (isShulkerKey(key)) {
             String[] ids = key.substring("shulker#".length()).split(",");
             if (ids.length == 1) {
                 return path(ids[0]) + " shulkers";
-            } else {
-                StringBuilder sb = new StringBuilder("kits (").append(path(ids[0])).append(", ").append(path(ids[1]));
-                if (ids.length > 2) {
-                    sb.append(", +").append(ids.length - 2).append(" more");
-                }
-
-                return sb.append(")").toString();
             }
-        } else {
-            int bar = key.indexOf(124);
-            String name = path(bar >= 0 ? key.substring(0, bar) : key);
-            boolean enchanted = bar >= 0 && bar < key.length() - 1;
-            return enchanted ? name + " (enchanted)" : name;
+            StringBuilder sb = new StringBuilder("kits (").append(path(ids[0])).append(", ").append(path(ids[1]));
+            if (ids.length > 2) {
+                sb.append(", +").append(ids.length - 2).append(" more");
+            }
+
+            return sb.append(")").toString();
         }
+        int bar = key.indexOf(124);
+        String name = path(bar >= 0 ? key.substring(0, bar) : key);
+        boolean enchanted = bar >= 0 && bar < key.length() - 1;
+        return enchanted ? name + " (enchanted)" : name;
     }
 
     public static String looseItemId(String key) {
@@ -154,9 +155,8 @@ public final class SortGroupKey {
     public static ItemStack iconStack(String key) {
         if ("mixed#items".equals(key) || "mixed#overflow".equals(key)) {
             return new ItemStack(Items.CHEST);
-        } else {
-            return isShulkerKey(key) ? new ItemStack(Items.SHULKER_BOX) : stackFromId(looseItemId(key));
         }
+        return isShulkerKey(key) ? new ItemStack(Items.SHULKER_BOX) : stackFromId(looseItemId(key));
     }
 
     public static ItemStack badgeStack(String key) {

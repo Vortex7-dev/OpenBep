@@ -95,7 +95,7 @@ public class GrimGhostJump extends Module {
 
         GhostFloor floor = GhostFloor.getInstance();
         this.trackFall();
-        if (this.fall > (Double)this.maxFall.get()) {
+        if (this.fall > this.maxFall.get()) {
             this.warning("Ghost jump: stopped after a fall of %.1f blocks.", this.fall);
             this.toggle();
             return;

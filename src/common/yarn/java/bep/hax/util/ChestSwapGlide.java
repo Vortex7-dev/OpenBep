@@ -188,21 +188,19 @@ public class ChestSwapGlide {
     public static ItemStack gliderStack() {
         if (MeteorClient.mc.player == null) {
             return ItemStack.EMPTY;
-        } else {
-            ItemStack chest = MeteorClient.mc.player.getEquippedStack(EquipmentSlot.CHEST);
-            if (ChestPieces.isGlider(chest)) {
-                return chest;
-            } else {
-                ChestSwapGlide swap = instance;
-                if (swap != null && PlayerInventory.isValidHotbarIndex(swap.pairSlot) && ChestPieces.isGlider(pairStack(swap.pairSlot))) {
-                    return pairStack(swap.pairSlot);
-                } else if (ChestPieces.isGlider(MeteorClient.mc.player.getOffHandStack())) {
-                    return MeteorClient.mc.player.getOffHandStack();
-                } else {
-                    return ChestPieces.isGlider(MeteorClient.mc.player.getMainHandStack()) ? MeteorClient.mc.player.getMainHandStack() : ItemStack.EMPTY;
-                }
-            }
         }
+        ItemStack chest = MeteorClient.mc.player.getEquippedStack(EquipmentSlot.CHEST);
+        if (ChestPieces.isGlider(chest)) {
+            return chest;
+        }
+        ChestSwapGlide swap = instance;
+        if (swap != null && PlayerInventory.isValidHotbarIndex(swap.pairSlot) && ChestPieces.isGlider(pairStack(swap.pairSlot))) {
+            return pairStack(swap.pairSlot);
+        }
+        if (ChestPieces.isGlider(MeteorClient.mc.player.getOffHandStack())) {
+            return MeteorClient.mc.player.getOffHandStack();
+        }
+        return ChestPieces.isGlider(MeteorClient.mc.player.getMainHandStack()) ? MeteorClient.mc.player.getMainHandStack() : ItemStack.EMPTY;
     }
 
     public static boolean gliderAtHand() {
@@ -546,40 +544,39 @@ public class ChestSwapGlide {
         if (MeteorClient.mc.world == null) {
             this.attachedFireworks.clear();
             return false;
-        } else {
-            boolean scanHadRockets;
-            try {
-                MeteorClient.mc
-                    .world
-                    .collectEntitiesByType(
-                        FIREWORK_TYPE,
-                        MeteorClient.mc.player.getBoundingBox().expand(2.0),
-                        rocketx -> ((FireworkRocketEntityAccessor)rocketx).getAttachedToEntity() == MeteorClient.mc.player,
-                        this.attachedFireworkScan
-                    );
+        }
+        boolean scanHadRockets;
+        try {
+            MeteorClient.mc
+                .world
+                .collectEntitiesByType(
+                    FIREWORK_TYPE,
+                    MeteorClient.mc.player.getBoundingBox().expand(2.0),
+                    rocketx -> ((FireworkRocketEntityAccessor)rocketx).getAttachedToEntity() == MeteorClient.mc.player,
+                    this.attachedFireworkScan
+                );
 
-                for (FireworkRocketEntity rocket : this.attachedFireworkScan) {
-                    this.attachedFireworks.remove(rocket.getId());
-                }
-
-                boolean gone = !this.attachedFireworks.isEmpty();
-                this.attachedFireworks.clear();
-
-                for (FireworkRocketEntity rocket : this.attachedFireworkScan) {
-                    this.attachedFireworks.add(rocket.getId());
-                }
-
-                scanHadRockets = gone;
-            } finally {
-                boolean oversized = this.attachedFireworkScan.size() > 64;
-                this.attachedFireworkScan.clear();
-                if (oversized) {
-                    this.attachedFireworkScan.trimToSize();
-                }
+            for (FireworkRocketEntity rocket : this.attachedFireworkScan) {
+                this.attachedFireworks.remove(rocket.getId());
             }
 
-            return scanHadRockets;
+            boolean gone = !this.attachedFireworks.isEmpty();
+            this.attachedFireworks.clear();
+
+            for (FireworkRocketEntity rocket : this.attachedFireworkScan) {
+                this.attachedFireworks.add(rocket.getId());
+            }
+
+            scanHadRockets = gone;
+        } finally {
+            boolean oversized = this.attachedFireworkScan.size() > 64;
+            this.attachedFireworkScan.clear();
+            if (oversized) {
+                this.attachedFireworkScan.trimToSize();
+            }
         }
+
+        return scanHadRockets;
     }
 
     private String recentTicks() {
@@ -603,37 +600,35 @@ public class ChestSwapGlide {
     private String swapState() {
         if (MeteorClient.mc.player == null) {
             return "no player";
-        } else {
-            String groundState = this.groundObserved
-                ? String.format("%s (%.1f needed)", this.groundWasClear ? "clear" : "within reach", this.groundNeeded)
-                : "unknown";
-            String worn = ChestPieces.isGlider(MeteorClient.mc.player.getEquippedStack(EquipmentSlot.CHEST)) ? "elytra worn" : "chest armour worn";
-            if (!this.engaged) {
-                return "off, " + worn + ", ground " + groundState;
-            } else {
-                String hold = this.holdActive
-                    ? "clear held " + this.holdTicks + " ticks"
-                    : (
-                        this.clearHeld
-                            ? "clear in hand"
-                            : (
-                                this.outTick >= 0
-                                    ? "swap-out unanswered " + (this.preTick - this.outTick) + " ticks" + this.swapOut.describe()
-                                    : "no clear in flight"
-                            )
-                    );
-                return String.format(
-                    "engaged, %s, last burst %d ticks ago, %s, %d pongs held, ground %s%s%s",
-                    worn,
-                    this.preTick - this.burstTick,
-                    hold,
-                    heldPongs.size(),
-                    groundState,
-                    this.exposed ? ", exposed" : "",
-                    this.finishing ? ", handing back" : ""
-                );
-            }
         }
+        String groundState = this.groundObserved
+            ? String.format("%s (%.1f needed)", this.groundWasClear ? "clear" : "within reach", this.groundNeeded)
+            : "unknown";
+        String worn = ChestPieces.isGlider(MeteorClient.mc.player.getEquippedStack(EquipmentSlot.CHEST)) ? "elytra worn" : "chest armour worn";
+        if (!this.engaged) {
+            return "off, " + worn + ", ground " + groundState;
+        }
+        String hold = this.holdActive
+            ? "clear held " + this.holdTicks + " ticks"
+            : (
+                this.clearHeld
+                    ? "clear in hand"
+                    : (
+                        this.outTick >= 0
+                            ? "swap-out unanswered " + (this.preTick - this.outTick) + " ticks" + this.swapOut.describe()
+                            : "no clear in flight"
+                    )
+            );
+        return String.format(
+            "engaged, %s, last burst %d ticks ago, %s, %d pongs held, ground %s%s%s",
+            worn,
+            this.preTick - this.burstTick,
+            hold,
+            heldPongs.size(),
+            groundState,
+            this.exposed ? ", exposed" : "",
+            this.finishing ? ", handing back" : ""
+        );
     }
 
     private void logTeleport(PlayerPositionLookS2CPacket packet) {
@@ -680,21 +675,20 @@ public class ChestSwapGlide {
     private boolean engage() {
         if (!claimClearHold(this)) {
             return false;
-        } else {
-            this.engaged = true;
-            instance = this;
-            this.finishing = false;
-            this.burstTick = this.preTick;
-            this.outTick = -1;
-            this.conflictDefer = this.postDefer = 0;
-            this.settleYielded = false;
-            this.lastProblem = null;
-            this.lastDamage = -1;
-            this.pairSeen = false;
-            this.restoreOwedSince = -1;
-            this.restoreOwedPlayer = null;
-            return true;
         }
+        this.engaged = true;
+        instance = this;
+        this.finishing = false;
+        this.burstTick = this.preTick;
+        this.outTick = -1;
+        this.conflictDefer = this.postDefer = 0;
+        this.settleYielded = false;
+        this.lastProblem = null;
+        this.lastDamage = -1;
+        this.pairSeen = false;
+        this.restoreOwedSince = -1;
+        this.restoreOwedPlayer = null;
+        return true;
     }
 
     private boolean due() {
@@ -778,9 +772,8 @@ public class ChestSwapGlide {
         if (MeteorClient.mc.player != null && !gliderWorn()) {
             int pair = this.findPair(MeteorClient.mc.player.getEquippedStack(EquipmentSlot.CHEST));
             return pair < 0 || this.bracketedUse(pair, false);
-        } else {
-            return true;
         }
+        return true;
     }
 
     private void handBackGlider() {
@@ -848,7 +841,8 @@ public class ChestSwapGlide {
             boolean gliderOn = ChestPieces.isGlider(chest);
             if (!gliderOn && !ChestSwapReconciler.get().ready()) {
                 return false;
-            } else if (gliderOn || pair >= 0 && ChestSwapReconciler.canEquip(pairStack(pair))) {
+            }
+            if (gliderOn || pair >= 0 && ChestSwapReconciler.canEquip(pairStack(pair))) {
                 ItemStack glider = gliderOn ? chest : pairStack(pair);
                 SwapManager swaps = SwapManager.getInstance();
                 boolean conflictWait = swaps.isActionConflictTick() && this.conflictDefer < 2;
@@ -868,75 +862,71 @@ public class ChestSwapGlide {
                         }
 
                         return false;
-                    } else {
-                        int used = gliderOn && (!swapOut || pair < 0 || !ChestSwapReconciler.get().ready() || !ChestSwapReconciler.canEquip(pairStack(pair)))
-                            ? -1
-                            : pair;
-                        boolean borrowed = used >= 0 && used != 40 && !pairInHand(used);
-                        if (borrowed && !swaps.canBorrow(this, used)) {
-                            if (!gliderOn) {
-                                return false;
-                            }
-
-                            used = -1;
-                            borrowed = false;
+                    }
+                    int used = gliderOn && (!swapOut || pair < 0 || !ChestSwapReconciler.get().ready() || !ChestSwapReconciler.canEquip(pairStack(pair)))
+                        ? -1
+                        : pair;
+                    boolean borrowed = used >= 0 && used != 40 && !pairInHand(used);
+                    if (borrowed && !swaps.canBorrow(this, used)) {
+                        if (!gliderOn) {
+                            return false;
                         }
 
-                        this.conflictDefer = this.postDefer = 0;
-                        this.settleYielded = false;
-                        int held = this.holdTicks;
-                        int batchPair = used;
-                        swaps.glideBurst(true);
+                        used = -1;
+                        borrowed = false;
+                    }
 
-                        boolean batchedOk;
-                        try {
-                            flushHeldPongs();
-                            swaps.syncSelection();
-                            if (!borrowed) {
-                                return this.sendBatch(gliderOn, batchPair, swapOut, held);
-                            }
+                    this.conflictDefer = this.postDefer = 0;
+                    this.settleYielded = false;
+                    int held = this.holdTicks;
+                    int batchPair = used;
+                    swaps.glideBurst(true);
 
-                            boolean[] batched = new boolean[1];
-                            if (!swaps.borrow(this, batchPair, () -> {
-                                batched[0] = true;
-                                return this.sendBatch(gliderOn, batchPair, swapOut, held);
-                            })) {
-                                if (!batched[0]) {
-                                    this.problem("Chest swap: the pair's hotbar slot could not be lent to the server; the glide restart waits for it.");
-                                    this.exposeHeldClear();
-                                }
-
-                                return false;
-                            }
-
-                            batchedOk = true;
-                        } finally {
-                            swaps.glideBurst(false);
+                    boolean batchedOk;
+                    try {
+                        flushHeldPongs();
+                        swaps.syncSelection();
+                        if (!borrowed) {
+                            return this.sendBatch(gliderOn, batchPair, swapOut, held);
                         }
 
-                        return batchedOk;
-                    }
-                } else {
-                    if (conflictWait) {
-                        this.conflictDefer++;
+                        boolean[] batched = new boolean[1];
+                        if (!swaps.borrow(this, batchPair, () -> {
+                            batched[0] = true;
+                            return this.sendBatch(gliderOn, batchPair, swapOut, held);
+                        })) {
+                            if (!batched[0]) {
+                                this.problem("Chest swap: the pair's hotbar slot could not be lent to the server; the glide restart waits for it.");
+                                this.exposeHeldClear();
+                            }
+
+                            return false;
+                        }
+
+                        batchedOk = true;
+                    } finally {
+                        swaps.glideBurst(false);
                     }
 
-                    if (postWait) {
-                        this.postDefer++;
-                    }
-
-                    if (settleWait) {
-                        this.settleYielded = true;
-                    }
-
-                    return false;
+                    return batchedOk;
                 }
-            } else {
+                if (conflictWait) {
+                    this.conflictDefer++;
+                }
+
+                if (postWait) {
+                    this.postDefer++;
+                }
+
+                if (settleWait) {
+                    this.settleYielded = true;
+                }
+
                 return false;
             }
-        } else {
             return false;
         }
+        return false;
     }
 
     private boolean sendBatch(boolean gliderOn, int pair, boolean swapOut, int held) {
@@ -944,33 +934,33 @@ public class ChestSwapGlide {
             this.problem("Chest swap: the elytra could not be equipped; the glide restart waits for it.");
             this.exposeHeldClear();
             return false;
-        } else if (!sendConfirmed(new ClientCommandC2SPacket(MeteorClient.mc.player, Mode.START_FALL_FLYING))) {
+        }
+        if (!sendConfirmed(new ClientCommandC2SPacket(MeteorClient.mc.player, Mode.START_FALL_FLYING))) {
             this.problem("Chest swap: another module cancelled the glide start; the elytra stays on and the restart is retried.");
             this.exposeHeldClear();
             return false;
-        } else {
-            this.holdActive = false;
-            this.clearHeld = false;
-            this.exposed = false;
-            this.exposedTicks = 0;
-            this.holdTicks = 0;
-            startAwaitsMove = true;
-            jumpPulse.press(MeteorClient.mc.player);
-            this.burstNow = true;
-            this.burstTick = this.preTick;
-            this.bursts++;
-            this.rocketBurstDue = false;
-            if (BepSettings.debug() && held > this.intervalTicks.getAsInt()) {
-                this.owner.info("Chest swap: held the clear %d ticks before the burst.", held);
-            }
-
-            this.outTick = -1;
-            if (swapOut && pair >= 0 && ChestPieces.isChestArmor(pairStack(pair)) && this.usePair(pair, true)) {
-                this.outTick = this.preTick;
-            }
-
-            return true;
         }
+        this.holdActive = false;
+        this.clearHeld = false;
+        this.exposed = false;
+        this.exposedTicks = 0;
+        this.holdTicks = 0;
+        startAwaitsMove = true;
+        jumpPulse.press(MeteorClient.mc.player);
+        this.burstNow = true;
+        this.burstTick = this.preTick;
+        this.bursts++;
+        this.rocketBurstDue = false;
+        if (BepSettings.debug() && held > this.intervalTicks.getAsInt()) {
+            this.owner.info("Chest swap: held the clear %d ticks before the burst.", held);
+        }
+
+        this.outTick = -1;
+        if (swapOut && pair >= 0 && ChestPieces.isChestArmor(pairStack(pair)) && this.usePair(pair, true)) {
+            this.outTick = this.preTick;
+        }
+
+        return true;
     }
 
     private void release(String why) {
@@ -1044,23 +1034,21 @@ public class ChestSwapGlide {
             }
 
             return clear;
-        } else {
-            this.groundClearTicks = clear ? this.groundClearTicks + 1 : 0;
-            if (this.groundClearTicks >= 10) {
-                this.groundNoted = false;
-                return true;
-            } else {
-                if (!clear && !this.groundNoted) {
-                    this.groundNoted = true;
-                    if (BepSettings.debug()) {
-                        this.owner
-                            .info("Chest swap: %.1f blocks of air below needed before the first swap - gliding on the elytra until then.", need);
-                    }
-                }
-
-                return false;
+        }
+        this.groundClearTicks = clear ? this.groundClearTicks + 1 : 0;
+        if (this.groundClearTicks >= 10) {
+            this.groundNoted = false;
+            return true;
+        }
+        if (!clear && !this.groundNoted) {
+            this.groundNoted = true;
+            if (BepSettings.debug()) {
+                this.owner
+                    .info("Chest swap: %.1f blocks of air below needed before the first swap - gliding on the elytra until then.", need);
             }
         }
+
+        return false;
     }
 
     private static boolean airBelow(double depth) {
@@ -1093,10 +1081,9 @@ public class ChestSwapGlide {
     public static boolean holdPongsFor(Object owner, long ms) {
         if (!claimClearHold(owner)) {
             return false;
-        } else {
-            genericHoldUntil = System.currentTimeMillis() + ms;
-            return true;
         }
+        genericHoldUntil = System.currentTimeMillis() + ms;
+        return true;
     }
 
     public static void releasePongs(Object owner) {
@@ -1109,29 +1096,27 @@ public class ChestSwapGlide {
     public static boolean genericHoldPong(int id) {
         if (genericHoldUntil == 0L) {
             return false;
-        } else {
-            Object h = clearHolder.get();
-            if (h == null) {
-                genericHoldUntil = 0L;
-                return false;
-            } else if (System.currentTimeMillis() < genericHoldUntil) {
-                return keepPong(h, id);
-            } else {
-                genericHoldUntil = 0L;
-                flushHeldPongs();
-                clearHolder.compareAndSet(h, null);
-                return false;
-            }
         }
+        Object h = clearHolder.get();
+        if (h == null) {
+            genericHoldUntil = 0L;
+            return false;
+        }
+        if (System.currentTimeMillis() < genericHoldUntil) {
+            return keepPong(h, id);
+        }
+        genericHoldUntil = 0L;
+        flushHeldPongs();
+        clearHolder.compareAndSet(h, null);
+        return false;
     }
 
     public static boolean keepPong(Object holder, int id) {
         if (clearHolder.get() != holder) {
             return false;
-        } else {
-            heldPongs.addLast(id);
-            return true;
         }
+        heldPongs.addLast(id);
+        return true;
     }
 
     public static void flushHeldPongs() {
@@ -1165,18 +1150,17 @@ public class ChestSwapGlide {
     private boolean holdPong(int id) {
         if (!this.holdActive) {
             return false;
-        } else {
-            int from = this.holdPingId;
-            if (from != Integer.MIN_VALUE && this.keptFromPingId != from) {
-                if (id != from) {
-                    return false;
-                }
-
-                this.keptFromPingId = from;
+        }
+        int from = this.holdPingId;
+        if (from != Integer.MIN_VALUE && this.keptFromPingId != from) {
+            if (id != from) {
+                return false;
             }
 
-            return keepPong(this, id);
+            this.keptFromPingId = from;
         }
+
+        return keepPong(this, id);
     }
 
     public static void beforeTeleportApplied(PlayerPositionLookS2CPacket packet) {
@@ -1211,9 +1195,8 @@ public class ChestSwapGlide {
             this.exposed = true;
             this.exposedTicks = 0;
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public static boolean onGlideClearApplied() {
@@ -1230,9 +1213,8 @@ public class ChestSwapGlide {
             }
 
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public static boolean pongsHeld() {
@@ -1275,25 +1257,23 @@ public class ChestSwapGlide {
         ChestSwapGlide engaged = instance;
         if (engaged != null) {
             return engaged.heldPairSlot();
-        } else {
-            for (ChestSwapGlide swap : watchers) {
-                int slot = swap.heldPairSlot();
-                if (slot >= 0) {
-                    return slot;
-                }
-            }
-
-            return -1;
         }
+        for (ChestSwapGlide swap : watchers) {
+            int slot = swap.heldPairSlot();
+            if (slot >= 0) {
+                return slot;
+            }
+        }
+
+        return -1;
     }
 
     private int heldPairSlot() {
         if (MeteorClient.mc.player != null && (this.engaged || this.owner.isActive()) && PlayerInventory.isValidHotbarIndex(this.pairSlot)) {
             ItemStack stack = pairStack(this.pairSlot);
             return !ChestPieces.isGlider(stack) && !ChestPieces.isChestArmor(stack) ? -1 : this.pairSlot;
-        } else {
-            return -1;
         }
+        return -1;
     }
 
     private static boolean sendConfirmed(Packet<?> packet) {
@@ -1312,16 +1292,15 @@ public class ChestSwapGlide {
     public static Boolean jumpKeyOverride() {
         if (readingRawJump) {
             return null;
-        } else if (jumpPulse.isDown(MeteorClient.mc.player)) {
-            return Boolean.TRUE;
-        } else {
-            ChestSwapGlide swap = instance;
-            if (swap == null) {
-                return null;
-            } else {
-                return swap.engaged ? Boolean.FALSE : null;
-            }
         }
+        if (jumpPulse.isDown(MeteorClient.mc.player)) {
+            return Boolean.TRUE;
+        }
+        ChestSwapGlide swap = instance;
+        if (swap == null) {
+            return null;
+        }
+        return swap.engaged ? Boolean.FALSE : null;
     }
 
     public static boolean startOwesJump() {
@@ -1388,28 +1367,26 @@ public class ChestSwapGlide {
         });
         if (sequence < 0) {
             return false;
-        } else {
-            if (out) {
-                this.lastOutTick = this.preTick;
-                this.swapOut.open(sequence);
-                this.stallNoted = false;
-            }
-
-            return true;
         }
+        if (out) {
+            this.lastOutTick = this.preTick;
+            this.swapOut.open(sequence);
+            this.stallNoted = false;
+        }
+
+        return true;
     }
 
     private boolean usePair(int pair, boolean out) {
         if (pair == 40) {
             return this.sendSwap(Hand.OFF_HAND, out);
-        } else {
-            return pairInHand(pair)
-                ? this.sendSwap(Hand.MAIN_HAND, out)
-                : PlayerInventory.isValidHotbarIndex(pair)
-                    && ChestSwapReconciler.get().ready()
-                    && ChestSwapReconciler.canEquip(pairStack(pair))
-                    && SwapManager.getInstance().borrow(this, pair, () -> this.sendSwap(Hand.MAIN_HAND, out));
         }
+        return pairInHand(pair)
+            ? this.sendSwap(Hand.MAIN_HAND, out)
+            : PlayerInventory.isValidHotbarIndex(pair)
+                && ChestSwapReconciler.get().ready()
+                && ChestSwapReconciler.canEquip(pairStack(pair))
+                && SwapManager.getInstance().borrow(this, pair, () -> this.sendSwap(Hand.MAIN_HAND, out));
     }
 
     private boolean bracketedUse(int pair, boolean out) {
@@ -1440,23 +1417,21 @@ public class ChestSwapGlide {
         boolean gliderOn = ChestPieces.isGlider(chest);
         if (!gliderOn && !ChestPieces.isChestArmor(chest)) {
             return -1;
-        } else {
-            Predicate<ItemStack> other = gliderOn ? stack -> ChestPieces.isChestArmor(stack) && ChestPieces.wearable(stack) : ChestPieces::isChestGlider;
-            PlayerInventory inventory = MeteorClient.mc.player.getInventory();
-            if (other.test(MeteorClient.mc.player.getOffHandStack())) {
-                return 40;
-            } else {
-                int selected = BepCompat.selectedSlot(inventory);
-                if (other.test(inventory.getStack(selected))) {
-                    return selected;
-                } else if (PlayerInventory.isValidHotbarIndex(this.pairSlot) && other.test(inventory.getStack(this.pairSlot))) {
-                    return this.pairSlot;
-                } else {
-                    DeepSwapManager deep = DeepSwapManager.getInstance();
-                    return ChestPieces.bestPiece(!gliderOn, 0, 9, slot -> deep.isReservedByOther(null, slot));
-                }
-            }
         }
+        Predicate<ItemStack> other = gliderOn ? stack -> ChestPieces.isChestArmor(stack) && ChestPieces.wearable(stack) : ChestPieces::isChestGlider;
+        PlayerInventory inventory = MeteorClient.mc.player.getInventory();
+        if (other.test(MeteorClient.mc.player.getOffHandStack())) {
+            return 40;
+        }
+        int selected = BepCompat.selectedSlot(inventory);
+        if (other.test(inventory.getStack(selected))) {
+            return selected;
+        }
+        if (PlayerInventory.isValidHotbarIndex(this.pairSlot) && other.test(inventory.getStack(this.pairSlot))) {
+            return this.pairSlot;
+        }
+        DeepSwapManager deep = DeepSwapManager.getInstance();
+        return ChestPieces.bestPiece(!gliderOn, 0, 9, slot -> deep.isReservedByOther(null, slot));
     }
 
     static final class JumpPulse {
@@ -1544,9 +1519,8 @@ public class ChestSwapGlide {
         synchronized String restartReason() {
             if (this.acked) {
                 return "the server acknowledged it";
-            } else {
-                return this.setbacks >= 3 ? this.setbacks + " Grim setbacks since" : null;
             }
+            return this.setbacks >= 3 ? this.setbacks + " Grim setbacks since" : null;
         }
 
         synchronized String describe() {

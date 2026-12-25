@@ -178,17 +178,17 @@ public class AutoRespond extends Module {
             String messageText = event.getMessage().getString();
             AutoRespond.ChatMessage parsedMessage = this.parseMessage(messageText);
             if (parsedMessage == null) {
-                if ((Boolean)this.logTriggers.get()) {
+                if (this.logTriggers.get()) {
                     this.info("Failed to parse message: %s", messageText);
                 }
-            } else if (!(Boolean)this.ignoreServerMessages.get() || parsedMessage.playerName != null) {
-                if ((Boolean)this.respondToSelf.get() || !parsedMessage.isFromSelf) {
-                    if ((Boolean)this.respondToWhispers.get() || !parsedMessage.isWhisper) {
+            } else if (!this.ignoreServerMessages.get() || parsedMessage.playerName != null) {
+                if (this.respondToSelf.get() || !parsedMessage.isFromSelf) {
+                    if (this.respondToWhispers.get() || !parsedMessage.isWhisper) {
                         if (this.messageContainsTrigger(parsedMessage.content)) {
                             long currentTime = System.currentTimeMillis();
-                            long cooldownMs = ((Integer)this.cooldown.get()).intValue() * 1000L;
+                            long cooldownMs = (this.cooldown.get()).intValue() * 1000L;
                             if (currentTime - this.lastResponseTime < cooldownMs) {
-                                if ((Boolean)this.logTriggers.get()) {
+                                if (this.logTriggers.get()) {
                                     this.info(
                                         "Trigger detected but on cooldown (%d seconds remaining)",
                                         (cooldownMs - (currentTime - this.lastResponseTime)) / 1000L
@@ -208,20 +208,20 @@ public class AutoRespond extends Module {
                                     }
 
                                     this.clearPending();
-                                    int delayMs = (Integer)this.minDelay.get()
-                                        + this.random.nextInt(Math.max(1, (Integer)this.maxDelay.get() - (Integer)this.minDelay.get() + 1));
+                                    int delayMs = this.minDelay.get()
+                                        + this.random.nextInt(Math.max(1, this.maxDelay.get() - this.minDelay.get() + 1));
                                     this.responseScheduledTime = currentTime + delayMs;
                                     this.pendingResponse = selectedResponse;
                                     this.pendingTargetPlayer = target;
                                     this.pendingConnection = this.mc.getConnection();
                                     this.pendingLevel = this.mc.level;
                                     this.lastResponseTime = currentTime;
-                                    if ((Boolean)this.logTriggers.get()) {
+                                    if (this.logTriggers.get()) {
                                         String targetInfo = this.pendingTargetPlayer != null ? Lang.f(" to %s", this.pendingTargetPlayer) : "";
                                         this.info("Trigger detected! Responding%s in %dms", targetInfo, delayMs);
                                     }
                                 } else {
-                                    if ((Boolean)this.logTriggers.get()) {
+                                    if (this.logTriggers.get()) {
                                         this.info("No valid response available");
                                     }
                                 }
@@ -267,16 +267,16 @@ public class AutoRespond extends Module {
     private boolean pendingReady() {
         if (this.pendingResponse == null) {
             return false;
-        } else if (this.mc.player != null
+        }
+        if (this.mc.player != null
             && this.mc.level != null
             && this.mc.player.isAlive()
             && this.pendingConnection == this.mc.getConnection()
             && this.pendingLevel == this.mc.level) {
             return System.currentTimeMillis() >= this.responseScheduledTime;
-        } else {
-            this.clearPending();
-            return false;
         }
+        this.clearPending();
+        return false;
     }
 
     private String getNextResponse() {
@@ -298,61 +298,56 @@ public class AutoRespond extends Module {
     private AutoRespond.ChatMessage parseMessage(String rawMessage) {
         if (this.mc.player == null) {
             return null;
-        } else {
-            String playerName = this.mc.player.getName().getString();
-            Matcher chatMatcher = CHAT_PATTERN_2B2T.matcher(rawMessage);
-            if (chatMatcher.matches()) {
-                String sender = chatMatcher.group(1);
-                String content = chatMatcher.group(2);
-                return new AutoRespond.ChatMessage(sender, content, false, sender.equals(playerName));
-            } else {
-                Matcher whisperMatcher = WHISPER_PATTERN_2B2T.matcher(rawMessage);
-                if (whisperMatcher.matches()) {
-                    String sender = whisperMatcher.group(1);
-                    String content = whisperMatcher.group(2);
-                    return new AutoRespond.ChatMessage(sender, content, true, sender.equals(playerName));
-                } else {
-                    Matcher toMatcher = TO_PATTERN_2B2T.matcher(rawMessage);
-                    if (toMatcher.matches()) {
-                        String recipient = toMatcher.group(1);
-                        String content = toMatcher.group(2);
-                        return new AutoRespond.ChatMessage(recipient, content, true, true);
-                    } else {
-                        if (rawMessage.contains(">")) {
-                            int startIdx = rawMessage.indexOf(60);
-                            int endIdx = rawMessage.indexOf(62);
-                            if (startIdx >= 0 && endIdx > startIdx) {
-                                String sender = rawMessage.substring(startIdx + 1, endIdx);
-                                String content = rawMessage.substring(endIdx + 1).trim();
-                                if (sender.matches("[a-zA-Z0-9_]{1,16}")) {
-                                    return new AutoRespond.ChatMessage(sender, content, false, sender.equals(playerName));
-                                }
-                            }
-                        }
-
-                        return new AutoRespond.ChatMessage(null, rawMessage, false, false);
-                    }
+        }
+        String playerName = this.mc.player.getName().getString();
+        Matcher chatMatcher = CHAT_PATTERN_2B2T.matcher(rawMessage);
+        if (chatMatcher.matches()) {
+            String sender = chatMatcher.group(1);
+            String content = chatMatcher.group(2);
+            return new AutoRespond.ChatMessage(sender, content, false, sender.equals(playerName));
+        }
+        Matcher whisperMatcher = WHISPER_PATTERN_2B2T.matcher(rawMessage);
+        if (whisperMatcher.matches()) {
+            String sender = whisperMatcher.group(1);
+            String content = whisperMatcher.group(2);
+            return new AutoRespond.ChatMessage(sender, content, true, sender.equals(playerName));
+        }
+        Matcher toMatcher = TO_PATTERN_2B2T.matcher(rawMessage);
+        if (toMatcher.matches()) {
+            String recipient = toMatcher.group(1);
+            String content = toMatcher.group(2);
+            return new AutoRespond.ChatMessage(recipient, content, true, true);
+        }
+        if (rawMessage.contains(">")) {
+            int startIdx = rawMessage.indexOf(60);
+            int endIdx = rawMessage.indexOf(62);
+            if (startIdx >= 0 && endIdx > startIdx) {
+                String sender = rawMessage.substring(startIdx + 1, endIdx);
+                String content = rawMessage.substring(endIdx + 1).trim();
+                if (sender.matches("[a-zA-Z0-9_]{1,16}")) {
+                    return new AutoRespond.ChatMessage(sender, content, false, sender.equals(playerName));
                 }
             }
         }
+
+        return new AutoRespond.ChatMessage(null, rawMessage, false, false);
     }
 
     private boolean messageContainsTrigger(String message) {
         String triggerText = (String)this.trigger.get();
         if (triggerText.isEmpty()) {
             return false;
-        } else {
-            String messageToCheck = this.caseSensitive.get() ? message : message.toLowerCase();
-            String triggerToCheck = this.caseSensitive.get() ? triggerText : triggerText.toLowerCase();
-
-            return switch ((AutoRespond.MatchMode)this.matchMode.get()) {
-                case Contains -> messageToCheck.contains(triggerToCheck);
-                case StartsWith -> messageToCheck.startsWith(triggerToCheck);
-                case EndsWith -> messageToCheck.endsWith(triggerToCheck);
-                case Exact -> messageToCheck.equals(triggerToCheck);
-                case Word -> this.containsWord(messageToCheck, triggerToCheck);
-            };
         }
+        String messageToCheck = this.caseSensitive.get() ? message : message.toLowerCase();
+        String triggerToCheck = this.caseSensitive.get() ? triggerText : triggerText.toLowerCase();
+
+        return switch ((AutoRespond.MatchMode)this.matchMode.get()) {
+            case Contains -> messageToCheck.contains(triggerToCheck);
+            case StartsWith -> messageToCheck.startsWith(triggerToCheck);
+            case EndsWith -> messageToCheck.endsWith(triggerToCheck);
+            case Exact -> messageToCheck.equals(triggerToCheck);
+            case Word -> this.containsWord(messageToCheck, triggerToCheck);
+        };
     }
 
     private boolean containsWord(String message, String word) {
@@ -363,7 +358,7 @@ public class AutoRespond extends Module {
     private void sendResponse(String message, String targetPlayer) {
         String finalMessage = ChatText.response(message, targetPlayer);
         this.chat.send(this, finalMessage);
-        if ((Boolean)this.logTriggers.get()) {
+        if (this.logTriggers.get()) {
             this.info("Sent response: %s", finalMessage);
         }
     }
@@ -376,7 +371,7 @@ public class AutoRespond extends Module {
             }
         }
 
-        long cooldownRemaining = ((Integer)this.cooldown.get()).intValue() * 1000L - (System.currentTimeMillis() - this.lastResponseTime);
+        long cooldownRemaining = (this.cooldown.get()).intValue() * 1000L - (System.currentTimeMillis() - this.lastResponseTime);
         return cooldownRemaining > 0L && this.lastResponseTime > 0L ? Lang.f("Cooldown: %ds", cooldownRemaining / 1000L) : null;
     }
 

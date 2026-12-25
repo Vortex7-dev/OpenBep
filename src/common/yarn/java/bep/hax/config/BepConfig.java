@@ -32,10 +32,9 @@ public class BepConfig {
     public static double getRotationTurnSpeed() {
         if (rotationTurnSpeedMode == null) {
             return 45.0;
-        } else {
-            BepConfig.TurnSpeedMode mode = (BepConfig.TurnSpeedMode)rotationTurnSpeedMode.get();
-            return mode == BepConfig.TurnSpeedMode.Custom ? (Double)rotationTurnSpeedCustom.get() : mode.speed;
         }
+        BepConfig.TurnSpeedMode mode = (BepConfig.TurnSpeedMode)rotationTurnSpeedMode.get();
+        return mode == BepConfig.TurnSpeedMode.Custom ? rotationTurnSpeedCustom.get() : mode.speed;
     }
 
     public static void initialize() {

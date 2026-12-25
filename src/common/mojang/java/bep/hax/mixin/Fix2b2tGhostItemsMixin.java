@@ -31,7 +31,7 @@ public class Fix2b2tGhostItemsMixin<T extends AbstractContainerMenu> {
     )
     public void onMouseDragged(CallbackInfoReturnable<Boolean> cir) {
         InvFix2b2t module = (InvFix2b2t)Modules.get().get(InvFix2b2t.class);
-        if (module != null && module.isActive() && (Boolean)module.fixGhostItems.get()) {
+        if (module != null && module.isActive() && module.fixGhostItems.get()) {
             Minecraft client = Minecraft.getInstance();
             if (client.player == null || !client.player.isCreative()) {
                 ItemStack cursorStack = this.menu.getCarried();

@@ -17,11 +17,11 @@ public final class MaceSmash {
     public static double bonusDamage(double fall) {
         if (fall <= 0.0) {
             return 0.0;
-        } else if (fall <= 3.0) {
-            return 4.0 * fall;
-        } else {
-            return fall <= 8.0 ? 12.0 + 2.0 * (fall - 3.0) : 22.0 + (fall - 8.0);
         }
+        if (fall <= 3.0) {
+            return 4.0 * fall;
+        }
+        return fall <= 8.0 ? 12.0 + 2.0 * (fall - 3.0) : 22.0 + (fall - 8.0);
     }
 
     public static int critChargeTicks(double attackSpeed) {
@@ -32,9 +32,8 @@ public final class MaceSmash {
     public static int ticksToImpact(double distance, double closingSpeed) {
         if (distance <= 0.0) {
             return 0;
-        } else {
-            return closingSpeed <= 0.05 ? 400 : (int)Math.ceil(distance / closingSpeed);
         }
+        return closingSpeed <= 0.05 ? 400 : (int)Math.ceil(distance / closingSpeed);
     }
 
     public static final class FallLedger {

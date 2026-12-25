@@ -205,21 +205,18 @@ public class WBepTopBar extends WTopBar implements BepWidget {
         private double covered() {
             if (Double.isNaN(WBepTopBar.this.markAcross)) {
                 return 0.0;
-            } else {
-                boolean vertical = WBepTopBar.this.vertical();
-                if ((vertical ? this.x : this.y) != WBepTopBar.this.markAcross) {
-                    return 0.0;
-                } else {
-                    double start = vertical ? this.y : this.x;
-                    double length = vertical ? this.height : this.width;
-                    if (length <= 0.0) {
-                        return 0.0;
-                    } else {
-                        double overlap = Math.min(WBepTopBar.this.markTo, start + length) - Math.max(WBepTopBar.this.markFrom, start);
-                        return overlap > 0.0 ? Math.min(overlap / length, 1.0) : 0.0;
-                    }
-                }
             }
+            boolean vertical = WBepTopBar.this.vertical();
+            if ((vertical ? this.x : this.y) != WBepTopBar.this.markAcross) {
+                return 0.0;
+            }
+            double start = vertical ? this.y : this.x;
+            double length = vertical ? this.height : this.width;
+            if (length <= 0.0) {
+                return 0.0;
+            }
+            double overlap = Math.min(WBepTopBar.this.markTo, start + length) - Math.max(WBepTopBar.this.markFrom, start);
+            return overlap > 0.0 ? Math.min(overlap / length, 1.0) : 0.0;
         }
 
         private double inset() {

@@ -14,15 +14,13 @@ public final class ChatSenderParser {
         if (cleaned.startsWith("<")) {
             int end = cleaned.indexOf(62);
             return end < 0 ? null : name(cleaned.substring(1, end));
-        } else {
-            int whispers = cleaned.indexOf(" whispers: ");
-            if (whispers >= 0 && !cleaned.substring(0, whispers).contains(": ")) {
-                return name(cleaned.substring(0, whispers));
-            } else {
-                int colon = cleaned.indexOf(": ");
-                return colon > 0 ? name(cleaned.substring(0, colon)) : null;
-            }
         }
+        int whispers = cleaned.indexOf(" whispers: ");
+        if (whispers >= 0 && !cleaned.substring(0, whispers).contains(": ")) {
+            return name(cleaned.substring(0, whispers));
+        }
+        int colon = cleaned.indexOf(": ");
+        return colon > 0 ? name(cleaned.substring(0, colon)) : null;
     }
 
     private static String name(String header) {

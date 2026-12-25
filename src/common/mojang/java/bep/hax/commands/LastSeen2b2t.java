@@ -77,26 +77,23 @@ public class LastSeen2b2t extends Command {
         long totalMinutes = ChronoUnit.MINUTES.between(instant, Instant.now());
         if (totalMinutes < 1L) {
             return Lang.tr("now");
-        } else if (totalMinutes < 60L) {
-            return totalMinutes + "m";
-        } else {
-            long hours = totalMinutes / 60L;
-            if (hours < 24L) {
-                return hours + "h";
-            } else {
-                long days = hours / 24L;
-                if (days < 30L) {
-                    return days + "d";
-                } else {
-                    long months = days / 30L;
-                    if (months < 12L) {
-                        return months + "mo";
-                    } else {
-                        long years = months / 12L;
-                        return years + "y " + months % 12L + "mo";
-                    }
-                }
-            }
         }
+        if (totalMinutes < 60L) {
+            return totalMinutes + "m";
+        }
+        long hours = totalMinutes / 60L;
+        if (hours < 24L) {
+            return hours + "h";
+        }
+        long days = hours / 24L;
+        if (days < 30L) {
+            return days + "d";
+        }
+        long months = days / 30L;
+        if (months < 12L) {
+            return months + "mo";
+        }
+        long years = months / 12L;
+        return years + "y " + months % 12L + "mo";
     }
 }

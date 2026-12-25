@@ -67,23 +67,20 @@ public final class RideWindow {
             Vec3d heading = heading(look, predicted, w, yawAlignDeg, pitchAlignDeg, anti);
             if (aligned) {
                 return intersectRay(heading, w, cap);
-            } else {
-                double reach = reach(heading, w, anti);
-                if (reach <= 1.0E-9) {
-                    return null;
-                } else {
-                    Vec3d ride = heading.multiply(Math.min(reach, cap / heading.length()));
-                    Vec3d clamped = new Vec3d(
-                        MathHelper.clamp(ride.x, w[0], w[3]),
-                        MathHelper.clamp(ride.y, w[1], w[4]),
-                        MathHelper.clamp(ride.z, w[2], w[5])
-                    );
-                    return clamped.lengthSquared() <= cap * cap * 1.000000000001 ? clamped : null;
-                }
             }
-        } else {
-            return null;
+            double reach = reach(heading, w, anti);
+            if (reach <= 1.0E-9) {
+                return null;
+            }
+            Vec3d ride = heading.multiply(Math.min(reach, cap / heading.length()));
+            Vec3d clamped = new Vec3d(
+                MathHelper.clamp(ride.x, w[0], w[3]),
+                MathHelper.clamp(ride.y, w[1], w[4]),
+                MathHelper.clamp(ride.z, w[2], w[5])
+            );
+            return clamped.lengthSquared() <= cap * cap * 1.000000000001 ? clamped : null;
         }
+        return null;
     }
 
     private static Vec3d intersectRay(Vec3d direction, double[] window, double cap) {
@@ -116,25 +113,23 @@ public final class RideWindow {
     private static Vec3d heading(Vec3d look, Vec3d predicted, double[] w, double yawAlignDeg, double pitchAlignDeg, double anti) {
         if (yawAlignDeg <= 1.0E-6 && pitchAlignDeg <= 1.0E-6) {
             return look;
-        } else {
-            boolean vertical = look.horizontalLength() < anti;
-            Vec3d corner = new Vec3d(
-                axisEdge(look.x, predicted.x, w[0], w[3], anti, vertical),
-                axisEdge(look.y, 0.0, w[1], w[4], anti, true),
-                axisEdge(look.z, predicted.z, w[2], w[5], anti, vertical)
-            );
-            if (corner.lengthSquared() <= 1.0E-18) {
-                return look;
-            } else {
-                double lookYaw = Math.toDegrees(Math.atan2(-look.x, look.z));
-                double lookPitch = Math.toDegrees(-Math.atan2(look.y, look.horizontalLength()));
-                double cornerYaw = corner.horizontalLength() <= 1.0E-9 ? lookYaw : Math.toDegrees(Math.atan2(-corner.x, corner.z));
-                double cornerPitch = Math.toDegrees(-Math.atan2(corner.y, corner.horizontalLength()));
-                double yaw = lookYaw + MathHelper.clamp(MathHelper.wrapDegrees(cornerYaw - lookYaw), -yawAlignDeg, yawAlignDeg);
-                double pitch = lookPitch + MathHelper.clamp(cornerPitch - lookPitch, -pitchAlignDeg, pitchAlignDeg);
-                return Vec3d.fromPolar((float)pitch, (float)yaw);
-            }
         }
+        boolean vertical = look.horizontalLength() < anti;
+        Vec3d corner = new Vec3d(
+            axisEdge(look.x, predicted.x, w[0], w[3], anti, vertical),
+            axisEdge(look.y, 0.0, w[1], w[4], anti, true),
+            axisEdge(look.z, predicted.z, w[2], w[5], anti, vertical)
+        );
+        if (corner.lengthSquared() <= 1.0E-18) {
+            return look;
+        }
+        double lookYaw = Math.toDegrees(Math.atan2(-look.x, look.z));
+        double lookPitch = Math.toDegrees(-Math.atan2(look.y, look.horizontalLength()));
+        double cornerYaw = corner.horizontalLength() <= 1.0E-9 ? lookYaw : Math.toDegrees(Math.atan2(-corner.x, corner.z));
+        double cornerPitch = Math.toDegrees(-Math.atan2(corner.y, corner.horizontalLength()));
+        double yaw = lookYaw + MathHelper.clamp(MathHelper.wrapDegrees(cornerYaw - lookYaw), -yawAlignDeg, yawAlignDeg);
+        double pitch = lookPitch + MathHelper.clamp(cornerPitch - lookPitch, -pitchAlignDeg, pitchAlignDeg);
+        return Vec3d.fromPolar((float)pitch, (float)yaw);
     }
 
     private static double reach(Vec3d dir, double[] w, double anti) {
@@ -148,19 +143,18 @@ public final class RideWindow {
     private static double axisReach(double dir, double lo, double hi, double anti) {
         if (dir > anti) {
             return hi <= 0.0 ? 0.0 : hi / dir;
-        } else if (dir < -anti) {
-            return lo >= 0.0 ? 0.0 : lo / dir;
-        } else {
-            return Double.MAX_VALUE;
         }
+        if (dir < -anti) {
+            return lo >= 0.0 ? 0.0 : lo / dir;
+        }
+        return Double.MAX_VALUE;
     }
 
     private static double axisEdge(double dir, double keep, double lo, double hi, double anti, boolean holdZero) {
         if (dir > anti) {
             return hi;
-        } else {
-            return dir < -anti ? lo : MathHelper.clamp(holdZero ? 0.0 : keep, lo, hi);
         }
+        return dir < -anti ? lo : MathHelper.clamp(holdZero ? 0.0 : keep, lo, hi);
     }
 
     private static double[] axisBox(Vec3d look, Vec3d lastLook, double threshold, double a) {

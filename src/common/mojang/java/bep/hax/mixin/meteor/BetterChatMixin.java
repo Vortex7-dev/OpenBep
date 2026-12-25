@@ -89,7 +89,7 @@ public class BetterChatMixin {
                                     .name("receive-animation"))
                                 .description("Animates incoming messages when using the custom font."))
                             .defaultValue(BetterChatConfigHolder.ChatAnimation.None))
-                        .visible(() -> (Boolean)this.bephax$customFont.get()))
+                        .visible(() -> this.bephax$customFont.get()))
                     .build()
             );
         BetterChatConfigHolder.setAnimationSetting(this.bephax$chatAnimation);
@@ -101,7 +101,7 @@ public class BetterChatMixin {
                         .defaultValue(0.25)
                         .min(0.0)
                         .sliderRange(0.0, 1.0)
-                        .visible(() -> (Boolean)this.bephax$customFont.get() && this.bephax$chatAnimation.get() != BetterChatConfigHolder.ChatAnimation.None))
+                        .visible(() -> this.bephax$customFont.get() && this.bephax$chatAnimation.get() != BetterChatConfigHolder.ChatAnimation.None))
                     .build()
             );
         BetterChatConfigHolder.setAnimationDurationSetting(this.bephax$animationDuration);
@@ -127,7 +127,7 @@ public class BetterChatMixin {
         at = {@At("HEAD")}
     )
     private void convertEmojiOnSend(SendMessageEvent event, CallbackInfo ci) {
-        if (this.bephax$emojiToShortcode != null && (Boolean)this.bephax$emojiToShortcode.get() && !event.isCancelled()) {
+        if (this.bephax$emojiToShortcode != null && this.bephax$emojiToShortcode.get() && !event.isCancelled()) {
             event.message = EmojiShortcodes.toShortcodes(event.message);
         }
     }
@@ -138,15 +138,15 @@ public class BetterChatMixin {
     )
     private void colorPlayerNames(ReceiveMessageEvent event, CallbackInfo ci) {
         if (!event.isCancelled()) {
-            if ((Boolean)this.bephax$colorFriendNames.get() || (Boolean)this.bephax$colorEnemyNames.get()) {
+            if (this.bephax$colorFriendNames.get() || this.bephax$colorEnemyNames.get()) {
                 Component message = event.getMessage();
                 String fullText = message.getString();
                 Matcher matcher = bephax$PLAYER_NAME_PATTERN.matcher(fullText);
                 if (matcher.find()) {
                     String playerName = matcher.group(1);
-                    boolean isFriend = (Boolean)this.bephax$colorFriendNames.get() && Friends.get().get(playerName) != null;
+                    boolean isFriend = this.bephax$colorFriendNames.get() && Friends.get().get(playerName) != null;
                     boolean isEnemy = !isFriend
-                        && (Boolean)this.bephax$colorEnemyNames.get()
+                        && this.bephax$colorEnemyNames.get()
                         && EnemyColorManager.getEnemyColorSetting() != null
                         && EnemyManager.get().isEnemy(playerName);
                     if (isFriend || isEnemy) {
@@ -212,7 +212,7 @@ public class BetterChatMixin {
         )}
     )
     private int bephax$boundedGetInt(IntList list, int index, Operation<Integer> original) {
-        return index >= 0 && index < list.size() ? (Integer)original.call(list, index) : 0;
+        return index >= 0 && index < list.size() ? original.call(list, index) : 0;
     }
 
     @WrapOperation(
@@ -223,7 +223,7 @@ public class BetterChatMixin {
         )}
     )
     private int bephax$boundedRemoveInt(IntList list, int index, Operation<Integer> original) {
-        return index >= 0 && index < list.size() ? (Integer)original.call(list, index) : 0;
+        return index >= 0 && index < list.size() ? original.call(list, index) : 0;
     }
 
     @Unique

@@ -46,27 +46,26 @@ public final class ChestPieces {
     public static int bestPiece(boolean glider, int from, int to, IntPredicate skip) {
         if (MeteorClient.mc.player == null) {
             return -1;
-        } else {
-            PlayerInventory inventory = MeteorClient.mc.player.getInventory();
-            Chestplate preference = preference();
-            int best = -1;
-            long bestRank = Long.MIN_VALUE;
+        }
+        PlayerInventory inventory = MeteorClient.mc.player.getInventory();
+        Chestplate preference = preference();
+        int best = -1;
+        long bestRank = Long.MIN_VALUE;
 
-            for (int slot = from; slot < to; slot++) {
-                ItemStack stack = inventory.getStack(slot);
-                if (!skip.test(slot) && (glider ? isChestGlider(stack) : isChestArmor(stack)) && wearable(stack)) {
-                    long rank = glider
-                        ? remaining(stack)
-                        : rank(preference, stack.isOf(Items.DIAMOND_CHESTPLATE), stack.isOf(Items.NETHERITE_CHESTPLATE), remaining(stack));
-                    if (rank > bestRank) {
-                        best = slot;
-                        bestRank = rank;
-                    }
+        for (int slot = from; slot < to; slot++) {
+            ItemStack stack = inventory.getStack(slot);
+            if (!skip.test(slot) && (glider ? isChestGlider(stack) : isChestArmor(stack)) && wearable(stack)) {
+                long rank = glider
+                    ? remaining(stack)
+                    : rank(preference, stack.isOf(Items.DIAMOND_CHESTPLATE), stack.isOf(Items.NETHERITE_CHESTPLATE), remaining(stack));
+                if (rank > bestRank) {
+                    best = slot;
+                    bestRank = rank;
                 }
             }
-
-            return best;
         }
+
+        return best;
     }
 
     static long rank(Chestplate preference, boolean diamond, boolean netherite, int remaining) {
@@ -82,17 +81,16 @@ public final class ChestPieces {
     public static boolean carriedAnywhere(Predicate<ItemStack> match) {
         if (MeteorClient.mc.player == null) {
             return false;
-        } else {
-            PlayerInventory inventory = MeteorClient.mc.player.getInventory();
-
-            for (int slot = 0; slot < 36; slot++) {
-                if (match.test(inventory.getStack(slot))) {
-                    return true;
-                }
-            }
-
-            return match.test(MeteorClient.mc.player.getOffHandStack()) || match.test(MeteorClient.mc.player.currentScreenHandler.getCursorStack());
         }
+        PlayerInventory inventory = MeteorClient.mc.player.getInventory();
+
+        for (int slot = 0; slot < 36; slot++) {
+            if (match.test(inventory.getStack(slot))) {
+                return true;
+            }
+        }
+
+        return match.test(MeteorClient.mc.player.getOffHandStack()) || match.test(MeteorClient.mc.player.currentScreenHandler.getCursorStack());
     }
 
     private static Chestplate preference() {

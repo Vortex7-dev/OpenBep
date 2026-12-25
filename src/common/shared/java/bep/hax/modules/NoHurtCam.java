@@ -20,6 +20,6 @@ public class NoHurtCam extends Module {
     }
 
     public boolean shouldDisableHurtCam() {
-        return this.isActive() && (Boolean)this.disableHurtCam.get();
+        return this.isActive() && this.disableHurtCam.get();
     }
 }

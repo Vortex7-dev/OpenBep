@@ -23,7 +23,7 @@ public class CapesMixin {
         cancellable = true
     )
     private static void onGetCape(PlayerEntity player, CallbackInfoReturnable<Identifier> cir) {
-        if ((Boolean)BepConfig.disableMeteorCapes.get()) {
+        if (BepConfig.disableMeteorCapes.get()) {
             cir.setReturnValue(null);
         }
     }

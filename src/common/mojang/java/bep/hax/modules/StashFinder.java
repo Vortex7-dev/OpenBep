@@ -309,7 +309,7 @@ public class StashFinder extends Module {
                                 .name("temporary-waypoints"))
                             .description("Waypoints are removed when you disconnect."))
                         .defaultValue(false))
-                    .visible(() -> Utils.XAERO_AVAILABLE && (Boolean)this.addWaypoints.get()))
+                    .visible(() -> Utils.XAERO_AVAILABLE && this.addWaypoints.get()))
                 .build()
         );
     private final Setting<Boolean> useSymbols = this.sgWaypoints
@@ -318,7 +318,7 @@ public class StashFinder extends Module {
                                 .name("use-symbols"))
                             .description("Name the waypoint after what actually carries the find, strongest first."))
                         .defaultValue(true))
-                    .visible(() -> Utils.XAERO_AVAILABLE && (Boolean)this.addWaypoints.get()))
+                    .visible(() -> Utils.XAERO_AVAILABLE && this.addWaypoints.get()))
                 .build()
         );
     private final Setting<Boolean> showQuantity = this.sgWaypoints
@@ -327,7 +327,7 @@ public class StashFinder extends Module {
                                 .name("show-quantity"))
                             .description("Append the container count to the waypoint name."))
                         .defaultValue(true))
-                    .visible(() -> Utils.XAERO_AVAILABLE && (Boolean)this.addWaypoints.get()))
+                    .visible(() -> Utils.XAERO_AVAILABLE && this.addWaypoints.get()))
                 .build()
         );
     private final Setting<MapUtil.WpColor> waypointColor = this.sgWaypoints
@@ -336,7 +336,7 @@ public class StashFinder extends Module {
                                 .name("waypoint-color"))
                             .description("Color of stash waypoints."))
                         .defaultValue(MapUtil.WpColor.Gold))
-                    .visible(() -> Utils.XAERO_AVAILABLE && (Boolean)this.addWaypoints.get()))
+                    .visible(() -> Utils.XAERO_AVAILABLE && this.addWaypoints.get()))
                 .build()
         );
     private final Setting<Boolean> discordEnabled = this.sgDiscord
@@ -570,12 +570,12 @@ public class StashFinder extends Module {
             if (!this.tooCloseToSpawn(pos)) {
                 this.ensureLoaded();
                 if (this.loaded) {
-                    if (!(Boolean)this.oldChunksOnly.get() || !NewChunkUtils.isFreshlyGenerated(event.chunk())) {
+                    if (!this.oldChunksOnly.get() || !NewChunkUtils.isFreshlyGenerated(event.chunk())) {
                         String dimension = this.getCurrentDimension();
                         StashFinder.ChunkKey key = new StashFinder.ChunkKey(dimension, pos.x(), pos.z());
                         StashChunk scan = new StashChunk(pos);
                         scan.dimension = dimension;
-                        StashScanner.scan(event.chunk(), scan, (List<Block>)this.ignoredSupports.get(), (Boolean)this.ignoreStructures.get(), this.tuning);
+                        StashScanner.scan(event.chunk(), scan, (List<Block>)this.ignoredSupports.get(), this.ignoreStructures.get(), this.tuning);
                         StashChunk existing = this.find(dimension, pos);
                         StashChunk entitySource = existing != null ? existing : (StashChunk)this.pendingEntityChunks.getIfPresent(key);
                         if (entitySource != null) {
@@ -623,7 +623,7 @@ public class StashFinder extends Module {
                 if (frame != null || kind != null) {
                     ChunkPos pos = ChunkPos.containing(entity.blockPosition());
                     if (!this.tooCloseToSpawn(pos)) {
-                        if (!(Boolean)this.oldChunksOnly.get() || !NewChunkUtils.isKnownFreshlyGenerated(pos, this.mc.level.dimension())) {
+                        if (!this.oldChunksOnly.get() || !NewChunkUtils.isKnownFreshlyGenerated(pos, this.mc.level.dimension())) {
                             this.ensureLoaded();
                             if (this.loaded) {
                                 String dimension = this.getCurrentDimension();
@@ -649,29 +649,29 @@ public class StashFinder extends Module {
     private ContainerKind entityKind(Entity entity) {
         if (entity instanceof ThrownEnderpearl) {
             return this.detectEnderPearls.get() ? ContainerKind.STASIS_PEARL : null;
-        } else {
-            return this.detectNamedEntities.get() && entity instanceof LivingEntity living && !(entity instanceof Player) && living.hasCustomName()
-                ? ContainerKind.NAMED_ENTITY
-                : null;
         }
+        return this.detectNamedEntities.get() && entity instanceof LivingEntity living && !(entity instanceof Player) && living.hasCustomName()
+            ? ContainerKind.NAMED_ENTITY
+            : null;
     }
 
     private ContainerKind frameKind(ItemFrame frame) {
         ItemStack item = frame.getItem();
         if (item.isEmpty()) {
             return null;
-        } else if (item.has(DataComponents.MAP_ID)) {
-            return ContainerKind.MAP_FRAME;
-        } else if (Block.byItem(item.getItem()) instanceof ShulkerBoxBlock) {
-            return ContainerKind.FRAMED_SHULKER;
-        } else {
-            return this.frameMode.get() == StashFinder.FrameMode.All ? ContainerKind.ITEM_FRAME : null;
         }
+        if (item.has(DataComponents.MAP_ID)) {
+            return ContainerKind.MAP_FRAME;
+        }
+        if (Block.byItem(item.getItem()) instanceof ShulkerBoxBlock) {
+            return ContainerKind.FRAMED_SHULKER;
+        }
+        return this.frameMode.get() == StashFinder.FrameMode.All ? ContainerKind.ITEM_FRAME : null;
     }
 
     private void addEntityHit(UUID id, ChunkPos pos, String dimension, ContainerKind kind) {
         if (this.mc.level != null && dimension.equals(this.getCurrentDimension()) && !this.tooCloseToSpawn(pos)) {
-            if (!(Boolean)this.oldChunksOnly.get() || !NewChunkUtils.isKnownFreshlyGenerated(pos, this.mc.level.dimension())) {
+            if (!this.oldChunksOnly.get() || !NewChunkUtils.isKnownFreshlyGenerated(pos, this.mc.level.dimension())) {
                 StashFinder.ChunkKey key = new StashFinder.ChunkKey(dimension, pos.x(), pos.z());
                 StashChunk chunk = this.find(dimension, pos);
                 boolean existing = chunk != null;
@@ -732,18 +732,17 @@ public class StashFinder extends Module {
     }
 
     private boolean isWorthRecording(StashChunk chunk) {
-        return chunk.score(this.tuning, chunk.markers) >= Math.max(6, (Integer)this.minScore.get() / 3);
+        return chunk.score(this.tuning, chunk.markers) >= Math.max(6, this.minScore.get() / 3);
     }
 
     private boolean tooCloseToSpawn(ChunkPos pos) {
-        int minimum = (Integer)this.minimumDistance.get();
+        int minimum = this.minimumDistance.get();
         if (minimum <= 0) {
             return false;
-        } else {
-            double x = pos.x() * 16.0;
-            double z = pos.z() * 16.0;
-            return x * x + z * z < (double)minimum * minimum;
         }
+        double x = pos.x() * 16.0;
+        double z = pos.z() * 16.0;
+        return x * x + z * z < (double)minimum * minimum;
     }
 
     @EventHandler
@@ -807,7 +806,7 @@ public class StashFinder extends Module {
                     processed.addAll(cluster);
                     StashChunk merged = StashChunk.merge(cluster, this.tuning);
                     int score = merged.score(this.tuning, merged.markers);
-                    if (score >= (Integer)this.minScore.get() && merged.playerScore(this.tuning) >= (Integer)this.minPlayerScore.get()) {
+                    if (score >= this.minScore.get() && merged.playerScore(this.tuning) >= this.minPlayerScore.get()) {
                         int announced = 0;
 
                         for (StashChunk member : cluster) {
@@ -819,7 +818,7 @@ public class StashFinder extends Module {
                         }
 
                         boolean fresh = announced <= 0;
-                        double growth = (Double)this.realertGrowth.get();
+                        double growth = this.realertGrowth.get();
                         if (fresh || !(growth <= 0.0) && !(score < announced * growth)) {
                             for (StashChunk member : cluster) {
                                 member.alertedScore = score;
@@ -847,26 +846,26 @@ public class StashFinder extends Module {
     private void announce(List<StashFinder.Alert> alerts) {
         if (!alerts.isEmpty()) {
             alerts.sort(Comparator.comparingInt(alertx -> -alertx.score()));
-            int shown = Math.min(alerts.size(), (Integer)this.maxAlertsPerBatch.get());
+            int shown = Math.min(alerts.size(), this.maxAlertsPerBatch.get());
 
             for (int i = 0; i < shown; i++) {
                 StashFinder.Alert alert = alerts.get(i);
-                if ((Boolean)this.chatAlerts.get()) {
+                if (this.chatAlerts.get()) {
                     this.info(this.chatLine(alert));
                 }
 
-                if ((Boolean)this.toastAlerts.get()) {
+                if (this.toastAlerts.get()) {
                     this.showToast(alert);
                 }
 
                 this.sendDiscord(alert);
             }
 
-            if (alerts.size() > shown && (Boolean)this.chatAlerts.get()) {
+            if (alerts.size() > shown && this.chatAlerts.get()) {
                 this.info(Component.literal(Lang.f("%s more nearby, in the list", alerts.size() - shown)).withStyle(ChatFormatting.DARK_GRAY));
             }
 
-            if ((Boolean)this.soundAlerts.get()) {
+            if (this.soundAlerts.get()) {
                 this.chimeStep = 0;
                 this.chimeDelay = 0;
             }
@@ -875,7 +874,7 @@ public class StashFinder extends Module {
 
     private MutableComponent chatLine(StashFinder.Alert alert) {
         StashChunk stash = alert.stash();
-        boolean hideCoords = (Boolean)this.noCoordChat.get() || (Boolean)BepConfig.streamerMode.get();
+        boolean hideCoords = this.noCoordChat.get() || BepConfig.streamerMode.get();
         MutableComponent line = Component.empty().setStyle(Style.EMPTY.withHoverEvent(new ShowText(this.details(stash, alert.score()))));
         line.append(
             Component.literal(Lang.tr(alert.fresh() ? "Stash found" : "Stash grew"))
@@ -979,18 +978,17 @@ public class StashFinder extends Module {
 
         if (top == null) {
             return Items.CHEST;
-        } else {
-            return switch (top) {
-                case SHULKER, FRAMED_SHULKER -> Items.SHULKER_BOX;
-                case ENDER_CHEST -> Items.ENDER_CHEST;
-                case TRAPPED_CHEST -> Items.TRAPPED_CHEST;
-                case HOPPER -> Items.HOPPER;
-                case BEACON -> Items.BEACON;
-                case STASIS_PEARL -> Items.ENDER_PEARL;
-                case MAP_FRAME -> Items.FILLED_MAP;
-                default -> Items.CHEST;
-            };
         }
+        return switch (top) {
+            case SHULKER, FRAMED_SHULKER -> Items.SHULKER_BOX;
+            case ENDER_CHEST -> Items.ENDER_CHEST;
+            case TRAPPED_CHEST -> Items.TRAPPED_CHEST;
+            case HOPPER -> Items.HOPPER;
+            case BEACON -> Items.BEACON;
+            case STASIS_PEARL -> Items.ENDER_PEARL;
+            case MAP_FRAME -> Items.FILLED_MAP;
+            default -> Items.CHEST;
+        };
     }
 
     private String bearing(StashChunk stash) {
@@ -1001,9 +999,8 @@ public class StashFinder extends Module {
             String[] headings = new String[]{"E", "SE", "S", "SW", "W", "NW", "N", "NE"};
             int index = (int)((Math.toDegrees(Math.atan2(dz, dx)) + 382.5) % 360.0 / 45.0);
             return distance >= 1000.0 ? String.format("%.1fk %s", distance / 1000.0, headings[index]) : Math.round(distance) + "m " + headings[index];
-        } else {
-            return null;
         }
+        return null;
     }
 
     private void playChime() {
@@ -1011,7 +1008,7 @@ public class StashFinder extends Module {
             if (this.chimeDelay-- <= 0) {
                 this.mc
                     .getSoundManager()
-                    .play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F + this.chimeStep * 0.2F, ((Double)this.soundVolume.get()).floatValue()));
+                    .play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F + this.chimeStep * 0.2F, (this.soundVolume.get()).floatValue()));
                 this.chimeDelay = 3;
                 if (++this.chimeStep >= 3) {
                     this.chimeStep = -1;
@@ -1021,7 +1018,7 @@ public class StashFinder extends Module {
     }
 
     private void sendDiscord(StashFinder.Alert alert) {
-        if ((Boolean)this.discordEnabled.get()) {
+        if (this.discordEnabled.get()) {
             String url = BepSettings.discordWebhookUrl();
             if (!url.isEmpty()) {
                 StashChunk stash = alert.stash();
@@ -1036,11 +1033,11 @@ public class StashFinder extends Module {
                     body.append("\\n*\"").append(stash.label).append("\"*");
                 }
 
-                if ((Boolean)this.discordIncludeCoords.get()) {
+                if (this.discordIncludeCoords.get()) {
                     body.append("\\n`").append(stash.anchorX).append(' ').append(stash.anchorY).append(' ').append(stash.anchorZ).append('`');
                 }
 
-                if ((Boolean)this.discordIncludeBreakdown.get()) {
+                if (this.discordIncludeBreakdown.get()) {
                     for (ContainerKind kind : ContainerKind.VALUES) {
                         int count = kind.count(stash);
                         if (count > 0) {
@@ -1146,11 +1143,11 @@ public class StashFinder extends Module {
     }
 
     private void markDirty(StashChunk chunk) {
-        this.dirtyStashes.put(new StashFinder.ChunkKey(chunk.dimension, chunk.chunkPos.x(), chunk.chunkPos.z()), (Integer)this.alertDelay.get());
+        this.dirtyStashes.put(new StashFinder.ChunkKey(chunk.dimension, chunk.chunkPos.x(), chunk.chunkPos.z()), this.alertDelay.get());
     }
 
     private List<StashChunk> getCluster(StashChunk seed, Long2ObjectOpenHashMap<StashChunk> byPos) {
-        int radius = (Integer)this.clusterRadius.get();
+        int radius = this.clusterRadius.get();
         List<StashChunk> cluster = new ArrayList<>();
         ArrayDeque<StashChunk> queue = new ArrayDeque<>();
         Set<StashChunk> visited = new HashSet<>();
@@ -1209,10 +1206,10 @@ public class StashFinder extends Module {
     }
 
     private void addWaypoint(StashChunk merged, List<StashChunk> cluster) {
-        if (XaeroWaypointManager.isAvailable() && (Boolean)this.addWaypoints.get()) {
+        if (XaeroWaypointManager.isAvailable() && this.addWaypoints.get()) {
             String name;
             String initials;
-            if ((Boolean)this.useSymbols.get()) {
+            if (this.useSymbols.get()) {
                 List<ContainerKind> top = this.topKinds(merged);
                 StringBuilder symbols = new StringBuilder();
 
@@ -1222,7 +1219,7 @@ public class StashFinder extends Module {
 
                 initials = top.isEmpty() ? ContainerKind.CHEST.symbol : top.getFirst().symbol;
                 name = symbols.isEmpty() ? ContainerKind.CHEST.symbol : symbols.toString();
-                if ((Boolean)this.showQuantity.get()) {
+                if (this.showQuantity.get()) {
                     name = name + " " + merged.getTotal();
                 }
             } else {
@@ -1237,7 +1234,7 @@ public class StashFinder extends Module {
                 name,
                 initials,
                 (MapUtil.WpColor)this.waypointColor.get(),
-                (Boolean)this.tempWaypoints.get(),
+                this.tempWaypoints.get(),
                 merged.dimension
             );
         }
@@ -1257,7 +1254,7 @@ public class StashFinder extends Module {
                 maxChunkZ = Math.max(maxChunkZ, chunk.chunkPos.z());
             }
 
-            int margin = (Integer)this.clusterRadius.get() * 16;
+            int margin = this.clusterRadius.get() * 16;
             XaeroWaypointManager.removeWaypointsInArea(
                 "StashFinder", minChunkX * 16 - margin, minChunkZ * 16 - margin, maxChunkX * 16 + 15 + margin, maxChunkZ * 16 + 15 + margin, dimension
             );
@@ -1279,7 +1276,7 @@ public class StashFinder extends Module {
     }
 
     private boolean rendersPositions() {
-        return (Boolean)this.renderTracer.get() || (Boolean)this.renderChunkColumn.get();
+        return this.renderTracer.get() || this.renderChunkColumn.get();
     }
 
     @EventHandler
@@ -1289,14 +1286,13 @@ public class StashFinder extends Module {
                 double playerX = this.mc.player.getX();
                 double playerZ = this.mc.player.getZ();
                 String dimension = this.getCurrentDimension();
-                if (!(Boolean)this.renderChunkColumn.get()) {
+                if (!this.renderChunkColumn.get()) {
                     this.tracerPositions.entrySet().removeIf(entryx -> {
                         if (!dimension.equals(((StashFinder.TracerKey)entryx.getKey()).dimension())) {
                             return false;
-                        } else {
-                            Vec3 posx = (Vec3)entryx.getValue();
-                            return Math.hypot(posx.x - playerX, posx.z - playerZ) <= ((Integer)this.traceArrivalDistance.get()).intValue();
                         }
+                        Vec3 posx = (Vec3)entryx.getValue();
+                        return Math.hypot(posx.x - playerX, posx.z - playerZ) <= (this.traceArrivalDistance.get()).intValue();
                     });
                 }
 
@@ -1304,8 +1300,8 @@ public class StashFinder extends Module {
                     if (dimension.equals(entry.getKey().dimension())) {
                         Vec3 pos = entry.getValue();
                         double distance = Math.hypot(pos.x() - playerX, pos.z() - playerZ);
-                        if (!(distance > ((Integer)this.traceMaxDistance.get()).intValue())) {
-                            if ((Boolean)this.renderTracer.get() && distance > ((Integer)this.traceArrivalDistance.get()).intValue()) {
+                        if (!(distance > (this.traceMaxDistance.get()).intValue())) {
+                            if (this.renderTracer.get() && distance > (this.traceArrivalDistance.get()).intValue()) {
                                 event.renderer
                                     .line(
                                         RenderUtils.center.x,
@@ -1318,7 +1314,7 @@ public class StashFinder extends Module {
                                     );
                             }
 
-                            if ((Boolean)this.renderChunkColumn.get()) {
+                            if (this.renderChunkColumn.get()) {
                                 this.renderColumn(event, entry.getKey().chunkPos());
                             }
                         }
@@ -1425,36 +1421,35 @@ public class StashFinder extends Module {
     private List<StashChunk> readFromDisk(File file) {
         if (!file.exists()) {
             return new ArrayList<>();
-        } else {
-            try {
-                List result;
-                try (FileReader reader = new FileReader(file)) {
-                    List<StashChunk> list = (List<StashChunk>)GSON.fromJson(reader, (new TypeToken<List<StashChunk>>() {}).getType());
-                    if (list == null) {
-                        return new ArrayList<>();
-                    }
-
-                    list.removeIf(chunkx -> chunkx.chunkPos == null);
-
-                    for (StashChunk chunk : list) {
-                        chunk.calculatePos();
-                        if (chunk.dimension == null) {
-                            chunk.dimension = "overworld";
-                        }
-
-                        if (chunk.entityObservations == null) {
-                            chunk.entityObservations = new HashMap<>();
-                        }
-                    }
-
-                    result = list;
+        }
+        try {
+            List result;
+            try (FileReader reader = new FileReader(file)) {
+                List<StashChunk> list = (List<StashChunk>)GSON.fromJson(reader, (new TypeToken<List<StashChunk>>() {}).getType());
+                if (list == null) {
+                    return new ArrayList<>();
                 }
 
-                return result;
-            } catch (Exception error) {
-                MeteorClient.LOG.error("Error reading stash list", error);
-                return new ArrayList<>();
+                list.removeIf(chunkx -> chunkx.chunkPos == null);
+
+                for (StashChunk chunk : list) {
+                    chunk.calculatePos();
+                    if (chunk.dimension == null) {
+                        chunk.dimension = "overworld";
+                    }
+
+                    if (chunk.entityObservations == null) {
+                        chunk.entityObservations = new HashMap<>();
+                    }
+                }
+
+                result = list;
             }
+
+            return result;
+        } catch (Exception error) {
+            MeteorClient.LOG.error("Error reading stash list", error);
+            return new ArrayList<>();
         }
     }
 
@@ -1522,13 +1517,12 @@ public class StashFinder extends Module {
     private File getLiveJsonFile() {
         if (this.mc.level == null) {
             return null;
-        } else {
-            return (this.mc.isLocalServer() ? this.mc.getSingleplayerServer() != null : this.mc.getCurrentServer() != null)
-                ? new File(
-                    new File(new File(MeteorClient.FOLDER, "stashes"), meteordevelopment.meteorclient.utils.Utils.getFileWorldName()), "stashes-bep.json"
-                )
-                : null;
         }
+        return (this.mc.isLocalServer() ? this.mc.getSingleplayerServer() != null : this.mc.getCurrentServer() != null)
+            ? new File(
+                new File(new File(MeteorClient.FOLDER, "stashes"), meteordevelopment.meteorclient.utils.Utils.getFileWorldName()), "stashes-bep.json"
+            )
+            : null;
     }
 
     private boolean isCurrentView(StashFinder.StashView view) {
@@ -1658,7 +1652,7 @@ public class StashFinder extends Module {
             }
         }
 
-        if ((Boolean)this.hideCoordinates.get()) {
+        if (this.hideCoordinates.get()) {
             list.add(theme.label("Coordinates hidden. Open the stash list to see them.").color(theme.textSecondaryColor()));
         } else if (!clusters.isEmpty()) {
             List<StashFinder.Cluster> strongest = new ArrayList<>(clusters);
@@ -1789,7 +1783,7 @@ public class StashFinder extends Module {
                 copy.action = () -> {
                     if (StashFinder.this.isCurrentView(this.view)) {
                         StashFinder.this.mc.keyboardHandler.setClipboard(this.stash.anchorX + " " + this.stash.anchorY + " " + this.stash.anchorZ);
-                        if (!(Boolean)StashFinder.this.noCoordChat.get() && !(Boolean)BepConfig.streamerMode.get()) {
+                        if (!StashFinder.this.noCoordChat.get() && !BepConfig.streamerMode.get()) {
                             StashFinder.this.info(
                                 "Copied coordinates: (highlight)%d %d %d", this.stash.anchorX, this.stash.anchorY, this.stash.anchorZ
                             );
@@ -1933,7 +1927,7 @@ public class StashFinder extends Module {
             copy.action = () -> {
                 if (StashFinder.this.isCurrentView(this.view)) {
                     StashFinder.this.mc.keyboardHandler.setClipboard(stash.anchorX + " " + stash.anchorY + " " + stash.anchorZ);
-                    if (!(Boolean)StashFinder.this.noCoordChat.get() && !(Boolean)BepConfig.streamerMode.get()) {
+                    if (!StashFinder.this.noCoordChat.get() && !BepConfig.streamerMode.get()) {
                         StashFinder.this.info("Copied coordinates: (highlight)%d %d %d", stash.anchorX, stash.anchorY, stash.anchorZ);
                     } else {
                         StashFinder.this.info("Copied coordinates to clipboard.");
@@ -1983,13 +1977,12 @@ public class StashFinder extends Module {
                     cluster -> {
                         if (StashFinder.this.mc.player == null) {
                             return 0.0;
-                        } else {
-                            StashChunk stash = cluster.merged();
-                            return StashFinder.this.mc
-                                .player
-                                .position()
-                                .distanceToSqr(stash.anchorX, StashFinder.this.mc.player.getY(), stash.anchorZ);
                         }
+                        StashChunk stash = cluster.merged();
+                        return StashFinder.this.mc
+                            .player
+                            .position()
+                            .distanceToSqr(stash.anchorX, StashFinder.this.mc.player.getY(), stash.anchorZ);
                     }
                 );
             };

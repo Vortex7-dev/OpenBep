@@ -335,7 +335,7 @@ public class StashSorter extends Module {
                 ChestTrackerDataManager.onModuleActivate();
                 this.holdsChestData = true;
                 this.resetRun();
-                this.nav().setSafePathing((Boolean)this.safePathing.get());
+                this.nav().setSafePathing(this.safePathing.get());
                 this.startTime = System.currentTimeMillis();
                 this.state = StashSorter.SortState.PLAN;
             }
@@ -449,7 +449,7 @@ public class StashSorter extends Module {
                     this.stateTicks++;
                 }
 
-                if ((Boolean)this.pauseOnStrangers.get()
+                if (this.pauseOnStrangers.get()
                     && this.state != StashSorter.SortState.PAUSED
                     && this.state != StashSorter.SortState.IDLE
                     && this.strangerNearby()) {
@@ -512,7 +512,7 @@ public class StashSorter extends Module {
                         }
                     }
                 } else {
-                    if (this.pauseReason == StashSorter.PauseReason.STRANGER && (!(Boolean)this.pauseOnStrangers.get() || !this.strangerNearby())) {
+                    if (this.pauseReason == StashSorter.PauseReason.STRANGER && (!this.pauseOnStrangers.get() || !this.strangerNearby())) {
                         this.info("Stranger gone \u2014 resuming.");
                         this.resumeSorting();
                     }
@@ -529,8 +529,8 @@ public class StashSorter extends Module {
         this.overflowRoutes.clear();
         if (!this.keepSlotsCaptured) {
             this.keepSlotsCaptured = true;
-            if (!(Boolean)this.depositInventoryFirst.get()) {
-                for (int i = (Integer)this.reservedHotbarSlots.get(); i < 36; i++) {
+            if (!this.depositInventoryFirst.get()) {
+                for (int i = this.reservedHotbarSlots.get(); i < 36; i++) {
                     if (!this.mc.player.getInventory().getStack(i).isEmpty()) {
                         this.keepSlots.add(i);
                     }
@@ -559,7 +559,7 @@ public class StashSorter extends Module {
             }
 
             SortPlanner.Plan plan = SortPlanner.planConsolidation(
-                this.withProbeSnapshots(snapshots, unknown), 1, origin, this::maxStackOfSig, pins, (Integer)this.minItemsForOwnChest.get(), unknown
+                this.withProbeSnapshots(snapshots, unknown), 1, origin, this::maxStackOfSig, pins, this.minItemsForOwnChest.get(), unknown
             );
 
             for (String w : plan.warnings()) {
@@ -567,7 +567,7 @@ public class StashSorter extends Module {
             }
 
             this.jobs = new ArrayList<>(plan.jobs());
-            if ((Boolean)this.verifyEveryChest.get() && this.pass == 1) {
+            if (this.verifyEveryChest.get() && this.pass == 1) {
                 this.jobs = new ArrayList<>();
                 List<SortPlanner.ContainerSnapshot> ordered = new ArrayList<>(snapshots);
                 ordered.sort(
@@ -632,7 +632,7 @@ public class StashSorter extends Module {
             this.currentJob = this.jobs.get(this.jobIdx);
             this.openRetries = 0;
             this.state = StashSorter.SortState.NAV_SOURCE;
-            this.timer = (Integer)this.moveDelay.get();
+            this.timer = this.moveDelay.get();
         }
     }
 
@@ -643,7 +643,7 @@ public class StashSorter extends Module {
             switch (this.nav().travelTo(this.currentJob.pos())) {
                 case ARRIVED:
                     this.state = StashSorter.SortState.OPEN_SOURCE;
-                    this.timer = (Integer)this.moveDelay.get();
+                    this.timer = this.moveDelay.get();
                     break;
                 case UNREACHABLE:
                     this.skipJob(this.nav().failure());
@@ -667,7 +667,7 @@ public class StashSorter extends Module {
             case CLICKED:
                 this.menuSettled = false;
                 this.state = StashSorter.SortState.VERIFY_SOURCE;
-                this.timer = (Integer)this.openDelay.get();
+                this.timer = this.openDelay.get();
                 break;
             case NO_ANGLE:
                 this.reapproachSource("couldn't get a clear click on it");
@@ -830,26 +830,25 @@ public class StashSorter extends Module {
     private boolean mergesOutsideCargo(ItemStack moving, Set<Integer> cargo) {
         if (!moving.isStackable()) {
             return false;
-        } else {
-            int remaining = moving.getCount();
+        }
+        int remaining = moving.getCount();
 
-            for (int n = 0; n < 36 && remaining > 0; n++) {
-                int i = n < 9 ? 8 - n : 44 - n;
-                ItemStack held = this.mc.player.getInventory().getStack(i);
-                if (!held.isEmpty() && ItemStack.areItemsAndComponentsEqual(held, moving)) {
-                    int take = Math.min(remaining, held.getMaxCount() - held.getCount());
-                    if (take > 0) {
-                        if (!cargo.contains(i)) {
-                            return true;
-                        }
-
-                        remaining -= take;
+        for (int n = 0; n < 36 && remaining > 0; n++) {
+            int i = n < 9 ? 8 - n : 44 - n;
+            ItemStack held = this.mc.player.getInventory().getStack(i);
+            if (!held.isEmpty() && ItemStack.areItemsAndComponentsEqual(held, moving)) {
+                int take = Math.min(remaining, held.getMaxCount() - held.getCount());
+                if (take > 0) {
+                    if (!cargo.contains(i)) {
+                        return true;
                     }
+
+                    remaining -= take;
                 }
             }
-
-            return false;
         }
+
+        return false;
     }
 
     private int emptyCargoHotbarSlot(Set<Integer> cargo) {
@@ -895,7 +894,7 @@ public class StashSorter extends Module {
         Map<String, List<Integer>> cargo = this.cargoScan();
         if (cargo.isEmpty()) {
             this.state = StashSorter.SortState.SELECT_JOB;
-            this.timer = (Integer)this.moveDelay.get();
+            this.timer = this.moveDelay.get();
         } else {
             BlockPos me = this.mc.player.getBlockPos();
             String bestKey = null;
@@ -954,7 +953,7 @@ public class StashSorter extends Module {
             switch (this.nav().travelTo(this.currentDest)) {
                 case ARRIVED:
                     this.state = StashSorter.SortState.OPEN_DEST;
-                    this.timer = (Integer)this.moveDelay.get();
+                    this.timer = this.moveDelay.get();
                     break;
                 case UNREACHABLE:
                     this.skipDest(this.nav().failure());
@@ -978,7 +977,7 @@ public class StashSorter extends Module {
             case CLICKED:
                 this.menuSettled = false;
                 this.state = StashSorter.SortState.VERIFY_DEST;
-                this.timer = (Integer)this.openDelay.get();
+                this.timer = this.openDelay.get();
                 break;
             case NO_ANGLE:
                 this.reapproachDest("couldn't get a clear click on it");
@@ -1172,7 +1171,7 @@ public class StashSorter extends Module {
             this.warning("Skipping %s: %s.", this.currentJob.pos().toShortString(), Lang.tr(reason));
             this.jobIdx++;
             this.state = StashSorter.SortState.SELECT_JOB;
-            this.timer = (Integer)this.moveDelay.get();
+            this.timer = this.moveDelay.get();
         }
     }
 
@@ -1230,71 +1229,67 @@ public class StashSorter extends Module {
         Map<String, List<Integer>> out = new TreeMap<>();
         if (this.mc.player == null) {
             return out;
-        } else {
-            for (int i : this.cargoSlots()) {
-                ItemStack s = this.mc.player.getInventory().getStack(i);
-                if (!s.isEmpty()) {
-                    String key = this.routeKeyOf(s, true);
-                    if (key != null && !this.deadRoutes.contains(key)) {
-                        out.computeIfAbsent(key, k -> new ArrayList<>()).add(i);
-                    }
+        }
+        for (int i : this.cargoSlots()) {
+            ItemStack s = this.mc.player.getInventory().getStack(i);
+            if (!s.isEmpty()) {
+                String key = this.routeKeyOf(s, true);
+                if (key != null && !this.deadRoutes.contains(key)) {
+                    out.computeIfAbsent(key, k -> new ArrayList<>()).add(i);
                 }
             }
-
-            return out;
         }
+
+        return out;
     }
 
     @Nullable
     private String routeKeyOf(ItemStack s, boolean allowOverflow) {
         boolean shulker = ContainerGeometry.isShulkerItem(s);
-        if (shulker && !(Boolean)this.moveShulkers.get()) {
+        if (shulker && !this.moveShulkers.get()) {
             return null;
-        } else if (!shulker && this.looseItems.get() == StashSorter.LooseItems.IGNORE) {
-            return null;
-        } else {
-            String key = SortGroupKey.of(s);
-            if (this.sigTargets.containsKey(key)) {
-                return allowOverflow ? this.overflowRoutes.getOrDefault(key, key) : key;
-            } else {
-                String fallback = this.groupOf(key);
-                if (!fallback.equals(key) && this.sigTargets.containsKey(fallback)) {
-                    return allowOverflow ? this.overflowRoutes.getOrDefault(fallback, fallback) : fallback;
-                } else {
-                    return allowOverflow ? SortGroupKey.overflowKey(key) : null;
-                }
-            }
         }
+        if (!shulker && this.looseItems.get() == StashSorter.LooseItems.IGNORE) {
+            return null;
+        }
+        String key = SortGroupKey.of(s);
+        if (this.sigTargets.containsKey(key)) {
+            return allowOverflow ? this.overflowRoutes.getOrDefault(key, key) : key;
+        }
+        String fallback = this.groupOf(key);
+        if (!fallback.equals(key) && this.sigTargets.containsKey(fallback)) {
+            return allowOverflow ? this.overflowRoutes.getOrDefault(fallback, fallback) : fallback;
+        }
+        return allowOverflow ? SortGroupKey.overflowKey(key) : null;
     }
 
     private String groupOf(String key) {
         String mapped = this.keyCollapse.get(key);
         if (mapped != null) {
             return mapped;
-        } else {
-            return this.looseItems.get() == StashSorter.LooseItems.MIXED_CHEST && !key.isEmpty() && !SortGroupKey.isShulkerGroup(key)
-                ? "mixed#items"
-                : SortGroupKey.fallbackKey(key);
         }
+        return this.looseItems.get() == StashSorter.LooseItems.MIXED_CHEST && !key.isEmpty() && !SortGroupKey.isShulkerGroup(key)
+            ? "mixed#items"
+            : SortGroupKey.fallbackKey(key);
     }
 
     private boolean matchesRoute(String key, String routeKey) {
         if (key.equals(routeKey)) {
             return true;
-        } else if ("shulker#overflow".equals(routeKey)) {
-            return SortGroupKey.isShulkerGroup(key);
-        } else {
-            return !"mixed#items".equals(routeKey) && !"mixed#overflow".equals(routeKey)
-                ? routeKey.equals(this.groupOf(key))
-                : !key.isEmpty() && !SortGroupKey.isShulkerGroup(key);
         }
+        if ("shulker#overflow".equals(routeKey)) {
+            return SortGroupKey.isShulkerGroup(key);
+        }
+        return !"mixed#items".equals(routeKey) && !"mixed#overflow".equals(routeKey)
+            ? routeKey.equals(this.groupOf(key))
+            : !key.isEmpty() && !SortGroupKey.isShulkerGroup(key);
     }
 
     private List<Integer> cargoSlots() {
         List<Integer> out = new ArrayList<>(36);
 
         for (int i = 0; i < 36; i++) {
-            if (this.strayCargo.contains(i) || i >= (Integer)this.reservedHotbarSlots.get() && !this.keepSlots.contains(i)) {
+            if (this.strayCargo.contains(i) || i >= this.reservedHotbarSlots.get() && !this.keepSlots.contains(i)) {
                 out.add(i);
             }
         }
@@ -1365,15 +1360,14 @@ public class StashSorter extends Module {
         List<BlockPos> targets = this.sigTargets.get(routeKey);
         if (targets == null) {
             return null;
-        } else {
-            for (BlockPos t : targets) {
-                if (!this.markedFull.contains(t)) {
-                    return t;
-                }
-            }
-
-            return null;
         }
+        for (BlockPos t : targets) {
+            if (!this.markedFull.contains(t)) {
+                return t;
+            }
+        }
+
+        return null;
     }
 
     @Nullable
@@ -1402,42 +1396,40 @@ public class StashSorter extends Module {
         BlockPos existing = this.overflowChests.get(overflowKey);
         if (existing != null && !this.markedFull.contains(existing)) {
             return existing;
-        } else {
-            Set<BlockPos> owned = new HashSet<>();
-
-            for (List<BlockPos> ts : this.sigTargets.values()) {
-                owned.addAll(ts);
-            }
-
-            Set<BlockPos> queued = new HashSet<>();
-
-            for (int i = this.jobIdx; i < this.jobs.size(); i++) {
-                queued.add(this.jobs.get(i).pos());
-            }
-
-            Set<BlockPos> pinned = new HashSet<>();
-
-            for (ChestPin pin : this.getWorldStore().pinsFor(this.dimension())) {
-                pinned.add(ContainerGeometry.canonical(this.mc.world, pin.pos()));
-            }
-
-            BlockPos best = this.pickOverflowChest(owned, queued, pinned, true);
-            if (best == null) {
-                best = this.pickOverflowChest(owned, queued, pinned, false);
-            }
-
-            if (best == null) {
-                return null;
-            } else {
-                this.overflowChests.put(overflowKey, best);
-                this.sigTargets.computeIfAbsent(overflowKey, k -> new ArrayList<>()).add(best);
-                this.info(
-                    "Using %s as the %s chest \u2014 nothing else in the area has a home for what is in your inventory.",
-                    best.toShortString(), Lang.tr(SortGroupKey.friendlyName(overflowKey))
-                );
-                return best;
-            }
         }
+        Set<BlockPos> owned = new HashSet<>();
+
+        for (List<BlockPos> ts : this.sigTargets.values()) {
+            owned.addAll(ts);
+        }
+
+        Set<BlockPos> queued = new HashSet<>();
+
+        for (int i = this.jobIdx; i < this.jobs.size(); i++) {
+            queued.add(this.jobs.get(i).pos());
+        }
+
+        Set<BlockPos> pinned = new HashSet<>();
+
+        for (ChestPin pin : this.getWorldStore().pinsFor(this.dimension())) {
+            pinned.add(ContainerGeometry.canonical(this.mc.world, pin.pos()));
+        }
+
+        BlockPos best = this.pickOverflowChest(owned, queued, pinned, true);
+        if (best == null) {
+            best = this.pickOverflowChest(owned, queued, pinned, false);
+        }
+
+        if (best == null) {
+            return null;
+        }
+        this.overflowChests.put(overflowKey, best);
+        this.sigTargets.computeIfAbsent(overflowKey, k -> new ArrayList<>()).add(best);
+        this.info(
+            "Using %s as the %s chest \u2014 nothing else in the area has a home for what is in your inventory.",
+            best.toShortString(), Lang.tr(SortGroupKey.friendlyName(overflowKey))
+        );
+        return best;
     }
 
     @Nullable
@@ -1473,71 +1465,68 @@ public class StashSorter extends Module {
         String dim = this.dimension();
         if (now - this.unknownCacheTime < 5000L && dim.equals(this.unknownCacheDim)) {
             return this.unknownCache;
-        } else {
-            this.unknownCacheTime = now;
-            this.unknownCacheDim = dim;
-            ChestTrackerDataV2 data = ChestTrackerDataManager.getData();
-            List<SortZone> areas = this.getWorldStore().sourceZones(dim);
-            if (areas.isEmpty()) {
-                this.unknownCache = List.of();
-                return this.unknownCache;
-            } else {
-                BlockPos me = this.mc.player.getBlockPos();
-                Set<BlockPos> seen = new HashSet<>();
-                List<BlockPos> out = new ArrayList<>();
-                BlockEntityIterator it = new BlockEntityIterator();
+        }
+        this.unknownCacheTime = now;
+        this.unknownCacheDim = dim;
+        ChestTrackerDataV2 data = ChestTrackerDataManager.getData();
+        List<SortZone> areas = this.getWorldStore().sourceZones(dim);
+        if (areas.isEmpty()) {
+            this.unknownCache = List.of();
+            return this.unknownCache;
+        }
+        BlockPos me = this.mc.player.getBlockPos();
+        Set<BlockPos> seen = new HashSet<>();
+        List<BlockPos> out = new ArrayList<>();
+        BlockEntityIterator it = new BlockEntityIterator();
 
-                while (it.hasNext()) {
-                    BlockEntity be = it.next();
-                    if (ContainerGeometry.isContainerBlock(be.getCachedState())) {
-                        BlockPos raw = be.getPos();
-                        BlockPos canonical = ContainerGeometry.canonical(this.mc.world, raw);
-                        if (seen.add(canonical) && this.inArea(areas, raw, canonical)) {
-                            if (data != null) {
-                                if (data.getContainer(canonical, dim) != null) {
-                                    continue;
-                                }
+        while (it.hasNext()) {
+            BlockEntity be = it.next();
+            if (ContainerGeometry.isContainerBlock(be.getCachedState())) {
+                BlockPos raw = be.getPos();
+                BlockPos canonical = ContainerGeometry.canonical(this.mc.world, raw);
+                if (seen.add(canonical) && this.inArea(areas, raw, canonical)) {
+                    if (data != null) {
+                        if (data.getContainer(canonical, dim) != null) {
+                            continue;
+                        }
 
-                                BlockPos other = ContainerGeometry.otherHalf(this.mc.world, canonical);
-                                if (other != null && data.getContainer(other, dim) != null) {
-                                    continue;
-                                }
-                            }
-
-                            out.add(canonical.toImmutable());
+                        BlockPos other = ContainerGeometry.otherHalf(this.mc.world, canonical);
+                        if (other != null && data.getContainer(other, dim) != null) {
+                            continue;
                         }
                     }
-                }
 
-                out.sort(Comparator.<BlockPos>comparingDouble(me::getSquaredDistance).thenComparing(p -> p));
-                this.unknownCache = out;
-                return out;
+                    out.add(canonical.toImmutable());
+                }
             }
         }
+
+        out.sort(Comparator.<BlockPos>comparingDouble(me::getSquaredDistance).thenComparing(p -> p));
+        this.unknownCache = out;
+        return out;
     }
 
     private int maxStackOfSig(String sig) {
         if (SortGroupKey.isShulkerKey(sig)) {
             return 1;
-        } else if ("mixed#items".equals(sig)) {
-            return 1;
-        } else {
-            int bar = sig.indexOf(124);
-            String id = bar > 0 ? sig.substring(0, bar) : sig;
-            Identifier ident = Identifier.tryParse(id);
-            return ident != null && Registries.ITEM.containsId(ident)
-                ? new ItemStack((ItemConvertible)Registries.ITEM.get(ident)).getMaxCount()
-                : 64;
         }
+        if ("mixed#items".equals(sig)) {
+            return 1;
+        }
+        int bar = sig.indexOf(124);
+        String id = bar > 0 ? sig.substring(0, bar) : sig;
+        Identifier ident = Identifier.tryParse(id);
+        return ident != null && Registries.ITEM.containsId(ident)
+            ? new ItemStack((ItemConvertible)Registries.ITEM.get(ident)).getMaxCount()
+            : 64;
     }
 
     private boolean inArea(List<SortZone> areas, BlockPos raw, BlockPos canonical) {
         if (!containsAny(areas, raw) && !containsAny(areas, canonical)) {
             BlockPos other = ContainerGeometry.otherHalf(this.mc.world, canonical);
             return other != null && containsAny(areas, other);
-        } else {
-            return true;
         }
+        return true;
     }
 
     private static boolean containsAny(List<SortZone> areas, BlockPos pos) {
@@ -1569,116 +1558,112 @@ public class StashSorter extends Module {
         ChestTrackerDataV2 data = ChestTrackerDataManager.getData();
         if (data == null) {
             return List.of();
-        } else {
-            List<SortZone> areas = this.getWorldStore().sourceZones(dim);
-            if (areas.isEmpty()) {
-                return List.of();
-            } else {
-                Map<BlockPos, SortPlanner.ContainerSnapshot> byCanonical = new HashMap<>();
-                Map<BlockPos, Long> newest = new HashMap<>();
+        }
+        List<SortZone> areas = this.getWorldStore().sourceZones(dim);
+        if (areas.isEmpty()) {
+            return List.of();
+        }
+        Map<BlockPos, SortPlanner.ContainerSnapshot> byCanonical = new HashMap<>();
+        Map<BlockPos, Long> newest = new HashMap<>();
 
-                for (TrackedContainer tc : data.getAllContainers(dim)) {
-                    String type = tc.getContainerType();
-                    if ("chest".equals(type) || "copper_chest".equals(type) || "barrel".equals(type)) {
-                        BlockPos raw = tc.getPosition();
-                        BlockPos canonical = ContainerGeometry.canonical(this.mc.world, raw);
-                        if (this.inArea(areas, raw, canonical)) {
-                            Long prev = newest.get(canonical);
-                            if (prev == null || prev < tc.getLastUpdated()) {
-                                newest.put(canonical, tc.getLastUpdated());
-                                Map<String, Integer> sigs = new HashMap<>();
+        for (TrackedContainer tc : data.getAllContainers(dim)) {
+            String type = tc.getContainerType();
+            if ("chest".equals(type) || "copper_chest".equals(type) || "barrel".equals(type)) {
+                BlockPos raw = tc.getPosition();
+                BlockPos canonical = ContainerGeometry.canonical(this.mc.world, raw);
+                if (this.inArea(areas, raw, canonical)) {
+                    Long prev = newest.get(canonical);
+                    if (prev == null || prev < tc.getLastUpdated()) {
+                        newest.put(canonical, tc.getLastUpdated());
+                        Map<String, Integer> sigs = new HashMap<>();
 
-                                for (Entry<String, Integer> e : tc.getTopLevelSignatureCounts().entrySet()) {
-                                    boolean shulker = SortGroupKey.isShulkerGroup(e.getKey());
-                                    if ((!shulker || (Boolean)this.moveShulkers.get()) && (shulker || this.looseItems.get() != StashSorter.LooseItems.IGNORE)) {
-                                        sigs.merge(e.getKey(), e.getValue(), Integer::sum);
-                                    }
-                                }
-
-                                int used = tc.getItemStacks().size();
-                                if (used == 0 && !tc.getTopLevelSignatureCounts().isEmpty()) {
-                                    used = 1;
-                                }
-
-                                byCanonical.put(
-                                    canonical, new SortPlanner.ContainerSnapshot(canonical, type, this.slotCountOf(canonical, type, used), used, sigs)
-                                );
+                        for (Entry<String, Integer> e : tc.getTopLevelSignatureCounts().entrySet()) {
+                            boolean shulker = SortGroupKey.isShulkerGroup(e.getKey());
+                            if ((!shulker || this.moveShulkers.get()) && (shulker || this.looseItems.get() != StashSorter.LooseItems.IGNORE)) {
+                                sigs.merge(e.getKey(), e.getValue(), Integer::sum);
                             }
                         }
+
+                        int used = tc.getItemStacks().size();
+                        if (used == 0 && !tc.getTopLevelSignatureCounts().isEmpty()) {
+                            used = 1;
+                        }
+
+                        byCanonical.put(
+                            canonical, new SortPlanner.ContainerSnapshot(canonical, type, this.slotCountOf(canonical, type, used), used, sigs)
+                        );
                     }
                 }
-
-                Map<String, Integer> totals = new HashMap<>();
-
-                for (SortPlanner.ContainerSnapshot c : byCanonical.values()) {
-                    for (Entry<String, Integer> ex : c.sigCounts().entrySet()) {
-                        totals.merge(ex.getKey(), ex.getValue(), Integer::sum);
-                    }
-                }
-
-                Map<String, String> collapse = new HashMap<>();
-
-                for (String key : totals.keySet()) {
-                    collapse.put(key, this.collapseKey(key, totals, pinnedKeys));
-                }
-
-                this.keyCollapse = collapse;
-                List<SortPlanner.ContainerSnapshot> out = new ArrayList<>(byCanonical.size());
-
-                for (SortPlanner.ContainerSnapshot c : byCanonical.values()) {
-                    Map<String, Integer> sigs = new HashMap<>();
-
-                    for (Entry<String, Integer> ex : c.sigCounts().entrySet()) {
-                        sigs.merge(collapse.get(ex.getKey()), this.groupAmount(ex.getKey(), collapse.get(ex.getKey()), ex.getValue()), Integer::sum);
-                    }
-
-                    out.add(new SortPlanner.ContainerSnapshot(c.pos(), c.type(), c.estSlots(), c.usedSlots(), sigs));
-                }
-
-                return out;
             }
         }
+
+        Map<String, Integer> totals = new HashMap<>();
+
+        for (SortPlanner.ContainerSnapshot c : byCanonical.values()) {
+            for (Entry<String, Integer> ex : c.sigCounts().entrySet()) {
+                totals.merge(ex.getKey(), ex.getValue(), Integer::sum);
+            }
+        }
+
+        Map<String, String> collapse = new HashMap<>();
+
+        for (String key : totals.keySet()) {
+            collapse.put(key, this.collapseKey(key, totals, pinnedKeys));
+        }
+
+        this.keyCollapse = collapse;
+        List<SortPlanner.ContainerSnapshot> out = new ArrayList<>(byCanonical.size());
+
+        for (SortPlanner.ContainerSnapshot c : byCanonical.values()) {
+            Map<String, Integer> sigs = new HashMap<>();
+
+            for (Entry<String, Integer> ex : c.sigCounts().entrySet()) {
+                sigs.merge(collapse.get(ex.getKey()), this.groupAmount(ex.getKey(), collapse.get(ex.getKey()), ex.getValue()), Integer::sum);
+            }
+
+            out.add(new SortPlanner.ContainerSnapshot(c.pos(), c.type(), c.estSlots(), c.usedSlots(), sigs));
+        }
+
+        return out;
     }
 
     private int groupAmount(String key, String group, int count) {
         if (!"mixed#items".equals(group)) {
             return count;
-        } else {
-            int maxStack = Math.max(1, this.maxStackOfSig(key));
-            return Math.max(1, (count + maxStack - 1) / maxStack);
         }
+        int maxStack = Math.max(1, this.maxStackOfSig(key));
+        return Math.max(1, (count + maxStack - 1) / maxStack);
     }
 
     private String collapseKey(String key, Map<String, Integer> totals, Set<String> pinnedKeys) {
         if (pinnedKeys.contains(key)) {
             return key;
-        } else if (SortGroupKey.isShulkerKey(key)) {
+        }
+        if (SortGroupKey.isShulkerKey(key)) {
             if (!"shulker#empty".equals(key) && !"shulker#kits".equals(key) && !"shulker#misc".equals(key)) {
                 return totals.getOrDefault(key, 0) < this.minShulkersForOwnChest.get() ? SortGroupKey.fallbackKey(key) : key;
-            } else {
-                return key;
             }
-        } else if (SortGroupKey.isShulkerGroup(key)) {
             return key;
-        } else {
-            return this.looseItems.get() == StashSorter.LooseItems.MIXED_CHEST ? "mixed#items" : key;
         }
+        if (SortGroupKey.isShulkerGroup(key)) {
+            return key;
+        }
+        return this.looseItems.get() == StashSorter.LooseItems.MIXED_CHEST ? "mixed#items" : key;
     }
 
     private List<SortPlanner.ContainerSnapshot> withProbeSnapshots(List<SortPlanner.ContainerSnapshot> indexed, List<BlockPos> unknown) {
         if (unknown.isEmpty()) {
             return indexed;
-        } else {
-            List<SortPlanner.ContainerSnapshot> out = new ArrayList<>(indexed.size() + unknown.size());
-            out.addAll(indexed);
-
-            for (BlockPos p : unknown) {
-                String type = this.containerTypeAt(p);
-                out.add(new SortPlanner.ContainerSnapshot(p, type, this.slotCountOf(p, type, 0), 0, Map.of()));
-            }
-
-            return out;
         }
+        List<SortPlanner.ContainerSnapshot> out = new ArrayList<>(indexed.size() + unknown.size());
+        out.addAll(indexed);
+
+        for (BlockPos p : unknown) {
+            String type = this.containerTypeAt(p);
+            out.add(new SortPlanner.ContainerSnapshot(p, type, this.slotCountOf(p, type, 0), 0, Map.of()));
+        }
+
+        return out;
     }
 
     private int slotCountOf(BlockPos canonical, String type, int used) {
@@ -1689,34 +1674,35 @@ public class StashSorter extends Module {
         if (!this.session.active() && this.mc.player.currentScreenHandler != this.mc.player.playerScreenHandler) {
             this.closeOpenContainer();
             return StashSorter.OpenStep.WAITING;
-        } else {
-            BlockHitResult hit = this.nav().openHit(canonicalPos);
-            if (hit == null) {
-                return StashSorter.OpenStep.NO_ANGLE;
-            } else if (!this.movementSettled()) {
-                this.alignTicks = 0;
-                return StashSorter.OpenStep.WAITING;
-            } else if (!this.turnTowards(hit.getPos())) {
-                this.alignTicks = 0;
-                return StashSorter.OpenStep.WAITING;
-            } else if (!AimLook.lookingAt(this.mc.player, this.mc.world, hit)) {
-                this.alignTicks = 0;
-                return StashSorter.OpenStep.WAITING;
-            } else if (this.alignTicks++ < 1) {
-                return StashSorter.OpenStep.WAITING;
-            } else {
-                ScreenHandlerType<?> type = ContainerSession.typeAt(hit.getBlockPos());
-                if (type != null && this.session.beginOpen(hit.getBlockPos(), candidate -> candidate == type)) {
-                    this.session.tolerateForeignClicks();
-                    return !this.session.interact(() -> {
-                        this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, hit);
-                        this.mc.player.swingHand(Hand.MAIN_HAND);
-                    }) ? StashSorter.OpenStep.WAITING : StashSorter.OpenStep.CLICKED;
-                } else {
-                    return StashSorter.OpenStep.WAITING;
-                }
-            }
         }
+        BlockHitResult hit = this.nav().openHit(canonicalPos);
+        if (hit == null) {
+            return StashSorter.OpenStep.NO_ANGLE;
+        }
+        if (!this.movementSettled()) {
+            this.alignTicks = 0;
+            return StashSorter.OpenStep.WAITING;
+        }
+        if (!this.turnTowards(hit.getPos())) {
+            this.alignTicks = 0;
+            return StashSorter.OpenStep.WAITING;
+        }
+        if (!AimLook.lookingAt(this.mc.player, this.mc.world, hit)) {
+            this.alignTicks = 0;
+            return StashSorter.OpenStep.WAITING;
+        }
+        if (this.alignTicks++ < 1) {
+            return StashSorter.OpenStep.WAITING;
+        }
+        ScreenHandlerType<?> type = ContainerSession.typeAt(hit.getBlockPos());
+        if (type != null && this.session.beginOpen(hit.getBlockPos(), candidate -> candidate == type)) {
+            this.session.tolerateForeignClicks();
+            return !this.session.interact(() -> {
+                this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, hit);
+                this.mc.player.swingHand(Hand.MAIN_HAND);
+            }) ? StashSorter.OpenStep.WAITING : StashSorter.OpenStep.CLICKED;
+        }
+        return StashSorter.OpenStep.WAITING;
     }
 
     private boolean movementSettled() {
@@ -1724,9 +1710,8 @@ public class StashSorter extends Module {
         if (!InventoryAutomation.get().clean()) {
             this.settleTicks = 0;
             return false;
-        } else {
-            return this.settleTicks++ >= (Integer)this.settleDelay.get();
         }
+        return this.settleTicks++ >= this.settleDelay.get();
     }
 
     private void releaseMovement() {
@@ -1756,9 +1741,8 @@ public class StashSorter extends Module {
     private GenericContainerScreenHandler openGenericContainerScreenHandler() {
         if (!(this.mc.currentScreen instanceof HandledScreen)) {
             return null;
-        } else {
-            return this.session.menu() instanceof GenericContainerScreenHandler cm ? cm : null;
         }
+        return this.session.menu() instanceof GenericContainerScreenHandler cm ? cm : null;
     }
 
     private boolean wrongMenuOpen() {
@@ -1843,7 +1827,7 @@ public class StashSorter extends Module {
     }
 
     private int stuckTimeout() {
-        return 200 + (Integer)this.openDelay.get() * 30;
+        return 200 + this.openDelay.get() * 30;
     }
 
     private boolean strangerNearby() {
@@ -1972,7 +1956,7 @@ public class StashSorter extends Module {
                         event.renderer.box(this.containerBox(target), TARGET_COLOR, TARGET_COLOR, ShapeMode.Both, 0);
                     }
 
-                    if ((Boolean)this.chestOverlay.get()) {
+                    if (this.chestOverlay.get()) {
                         this.renderOverlayBoxes(event, dim);
                     }
                 }
@@ -2003,7 +1987,7 @@ public class StashSorter extends Module {
 
     private void renderOverlayBoxes(Render3DEvent event, String dim) {
         this.updateOverlayCache(dim);
-        long maxSq = (long)((Integer)this.overlayRange.get()).intValue() * ((Integer)this.overlayRange.get()).intValue();
+        long maxSq = (long)(this.overlayRange.get()).intValue() * (this.overlayRange.get()).intValue();
         BlockPos me = this.mc.player.getBlockPos();
         Color side = new Color();
         Color line = new Color();
@@ -2018,18 +2002,18 @@ public class StashSorter extends Module {
     }
 
     public void renderOverlayLabels(Render2DEvent event) {
-        if (this.isActive() && (Boolean)this.chestOverlay.get() && this.mc.player != null && this.mc.world != null) {
+        if (this.isActive() && this.chestOverlay.get() && this.mc.player != null && this.mc.world != null) {
             String dim = this.dimension();
             this.updateOverlayCache(dim);
-            long maxSq = (long)((Integer)this.overlayRange.get()).intValue() * ((Integer)this.overlayRange.get()).intValue();
+            long maxSq = (long)(this.overlayRange.get()).intValue() * (this.overlayRange.get()).intValue();
             BlockPos me = this.mc.player.getBlockPos();
             Vector3d vec = new Vector3d();
             TextRenderer text = TextRenderer.get();
-            boolean icons = (Boolean)this.overlayIcons.get();
+            boolean icons = this.overlayIcons.get();
             BlockPos only = this.overlayLookedAtOnly.get() ? this.lookedAtOverlayEntry(maxSq) : null;
 
             for (StashSorter.OverlayEntry e : this.overlayCache) {
-                if (e.inArea() && !(me.getSquaredDistance(e.pos()) > maxSq) && (!(Boolean)this.overlayLookedAtOnly.get() || e.pos().equals(only))) {
+                if (e.inArea() && !(me.getSquaredDistance(e.pos()) > maxSq) && (!this.overlayLookedAtOnly.get() || e.pos().equals(only))) {
                     BlockPos other = ContainerGeometry.otherHalf(this.mc.world, e.pos());
                     double x = other == null ? e.pos().getX() + 0.5 : (e.pos().getX() + other.getX() + 1) / 2.0;
                     double z = other == null ? e.pos().getZ() + 0.5 : (e.pos().getZ() + other.getZ() + 1) / 2.0;
@@ -2121,7 +2105,7 @@ public class StashSorter extends Module {
             Map<BlockPos, TrackedContainer> byCanonical = new HashMap<>();
             if (data != null) {
                 BlockPos me = this.mc.player.getBlockPos();
-                long maxSq = (long)((Integer)this.overlayRange.get() + 2) * ((Integer)this.overlayRange.get() + 2);
+                long maxSq = (long)(this.overlayRange.get() + 2) * (this.overlayRange.get() + 2);
 
                 for (TrackedContainer tc : data.getAllContainers(dim)) {
                     if (!(me.getSquaredDistance(tc.getPosition()) > maxSq)) {
@@ -2181,7 +2165,8 @@ public class StashSorter extends Module {
                 true,
                 inArea
             );
-        } else if (ranked.isEmpty()) {
+        }
+        if (ranked.isEmpty()) {
             boolean free = used == 0;
             return new StashSorter.OverlayEntry(
                 pos,
@@ -2192,38 +2177,36 @@ public class StashSorter extends Module {
                 false,
                 inArea
             );
-        } else {
-            String topKey = ranked.get(0).getKey();
-            int topCount = ranked.get(0).getValue();
-            if (topCount * 100L >= 60L * total) {
-                String extra = ranked.size() > 1 ? "+" + (ranked.size() - 1) + "  " : "";
-                return new StashSorter.OverlayEntry(
-                    pos,
-                    Lang.tr(SortGroupKey.friendlyName(topKey)) + (ranked.size() > 1 ? " +" + (ranked.size() - 1) : "") + "  " + fill,
-                    List.of(this.iconSpecFor(topKey, tc)),
-                    extra + fill,
-                    kindColor(topKey),
-                    false,
-                    inArea
-                );
-            } else {
-                List<StashSorter.IconSpec> icons = new ArrayList<>();
-
-                for (int i = 0; i < Math.min(3, ranked.size()); i++) {
-                    icons.add(this.iconSpecFor(ranked.get(i).getKey(), tc));
-                }
-
-                return new StashSorter.OverlayEntry(
-                    pos,
-                    Lang.f("mixed (%s kinds)", ranked.size()) + "  " + fill,
-                    icons,
-                    Lang.f("%s kinds", ranked.size()) + "  " + fill,
-                    MIXED_BOX_COLOR,
-                    false,
-                    inArea
-                );
-            }
         }
+        String topKey = ranked.get(0).getKey();
+        int topCount = ranked.get(0).getValue();
+        if (topCount * 100L >= 60L * total) {
+            String extra = ranked.size() > 1 ? "+" + (ranked.size() - 1) + "  " : "";
+            return new StashSorter.OverlayEntry(
+                pos,
+                Lang.tr(SortGroupKey.friendlyName(topKey)) + (ranked.size() > 1 ? " +" + (ranked.size() - 1) : "") + "  " + fill,
+                List.of(this.iconSpecFor(topKey, tc)),
+                extra + fill,
+                kindColor(topKey),
+                false,
+                inArea
+            );
+        }
+        List<StashSorter.IconSpec> icons = new ArrayList<>();
+
+        for (int i = 0; i < Math.min(3, ranked.size()); i++) {
+            icons.add(this.iconSpecFor(ranked.get(i).getKey(), tc));
+        }
+
+        return new StashSorter.OverlayEntry(
+            pos,
+            Lang.f("mixed (%s kinds)", ranked.size()) + "  " + fill,
+            icons,
+            Lang.f("%s kinds", ranked.size()) + "  " + fill,
+            MIXED_BOX_COLOR,
+            false,
+            inArea
+        );
     }
 
     private StashSorter.IconSpec iconSpecFor(String key, @Nullable TrackedContainer tc) {
@@ -2282,9 +2265,8 @@ public class StashSorter extends Module {
         if (this.mc.world != null && this.mc.crosshairTarget instanceof BlockHitResult bhr && this.mc.crosshairTarget.getType() == Type.BLOCK) {
             BlockPos pos = bhr.getBlockPos();
             return !ContainerGeometry.isContainerBlock(this.mc.world.getBlockState(pos)) ? null : ContainerGeometry.canonical(this.mc.world, pos);
-        } else {
-            return null;
         }
+        return null;
     }
 
     public String currentDimension() {
@@ -2294,20 +2276,19 @@ public class StashSorter extends Module {
     public String statusLine() {
         if (!this.isActive()) {
             return Lang.tr("Inactive");
-        } else {
-            String base = Lang.f("pass %s \u00b7 %s", this.pass, this.state)
-                + (this.state == StashSorter.SortState.PAUSED && this.pauseReason != null ? " (" + this.pauseReason + ")" : "");
-            return this.jobs.isEmpty()
-                ? base
-                : base
-                    + Lang.f(
-                        " \u00b7 job %s/%s \u00b7 %s stacks, %s shulkers moved",
-                        Math.min(this.jobIdx + 1, this.jobs.size()),
-                        this.jobs.size(),
-                        this.stacksMoved,
-                        this.shulkersMoved
-                    );
         }
+        String base = Lang.f("pass %s \u00b7 %s", this.pass, this.state)
+            + (this.state == StashSorter.SortState.PAUSED && this.pauseReason != null ? " (" + this.pauseReason + ")" : "");
+        return this.jobs.isEmpty()
+            ? base
+            : base
+                + Lang.f(
+                    " \u00b7 job %s/%s \u00b7 %s stacks, %s shulkers moved",
+                    Math.min(this.jobIdx + 1, this.jobs.size()),
+                    this.jobs.size(),
+                    this.stacksMoved,
+                    this.shulkersMoved
+                );
     }
 
     public WWidget getWidget(GuiTheme theme) {

@@ -85,16 +85,15 @@ public class ProxTransport {
         if (MeteorClient.mc.player != null && MeteorClient.mc.getConnection() != null) {
             if (data == null || data.length > 2048) {
                 return -1;
-            } else if (this.pending.size() >= 8) {
-                return -1;
-            } else {
-                List<Integer> pdus = encode(vendorId, packetId, data);
-                this.pending.add(pdus);
-                return pdus.size();
             }
-        } else {
-            return -1;
+            if (this.pending.size() >= 8) {
+                return -1;
+            }
+            List<Integer> pdus = encode(vendorId, packetId, data);
+            this.pending.add(pdus);
+            return pdus.size();
         }
+        return -1;
     }
 
     public void flush() {
@@ -251,10 +250,9 @@ public class ProxTransport {
                 this.readers.entrySet().removeIf(e -> {
                     if (now - e.getValue().lastReceivedAt > 6000L) {
                         return true;
-                    } else {
-                        Entity entity = MeteorClient.mc.level != null ? MeteorClient.mc.level.getEntity(e.getKey()) : null;
-                        return !(entity instanceof Player) || entity.isRemoved();
                     }
+                    Entity entity = MeteorClient.mc.level != null ? MeteorClient.mc.level.getEntity(e.getKey()) : null;
+                    return !(entity instanceof Player) || entity.isRemoved();
                 });
             }
         }
@@ -473,10 +471,9 @@ public class ProxTransport {
         private int pduAt(BlockPos pos) {
             if (this.eyeBase == null) {
                 return -1;
-            } else {
-                Integer index = ProxTransport.OFFSET_LOOKUP.get(pos.subtract(this.eyeBase));
-                return index == null ? -1 : index;
             }
+            Integer index = ProxTransport.OFFSET_LOOKUP.get(pos.subtract(this.eyeBase));
+            return index == null ? -1 : index;
         }
 
         private void resetData() {

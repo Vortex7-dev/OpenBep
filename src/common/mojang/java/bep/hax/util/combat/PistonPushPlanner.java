@@ -90,9 +90,8 @@ public final class PistonPushPlanner {
             return !(distance <= 1.0E-5) && !(distance > 1.00001)
                 ? target.move(direction.getStepX() * (distance + 0.01), 0.0, direction.getStepZ() * (distance + 0.01))
                 : null;
-        } else {
-            return null;
         }
+        return null;
     }
 
     public static boolean stillValid(PistonPushPlanner.World world, PistonPushPlanner.Plan plan, AABB target) {
@@ -101,24 +100,22 @@ public final class PistonPushPlanner {
             return destination != null
                 && (plan.power() == null || !new AABB(plan.power()).intersects(target.minmax(destination)))
                 && exitClear(world, target, destination, plan.head());
-        } else {
-            return false;
         }
+        return false;
     }
 
     private static boolean exitClear(PistonPushPlanner.World world, AABB target, AABB destination, BlockPos head) {
         AABB sweep = target.minmax(destination).deflate(1.0E-5);
         if (!world.clearOfOtherEntities(sweep.minmax(new AABB(head)))) {
             return false;
-        } else {
-            for (AABB obstacle : world.collisions(sweep)) {
-                if (obstacle.intersects(destination.deflate(1.0E-5)) || obstacle.intersects(sweep) && !obstacle.intersects(target.deflate(1.0E-5))) {
-                    return false;
-                }
-            }
-
-            return true;
         }
+        for (AABB obstacle : world.collisions(sweep)) {
+            if (obstacle.intersects(destination.deflate(1.0E-5)) || obstacle.intersects(sweep) && !obstacle.intersects(target.deflate(1.0E-5))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public static double progress(Vec3 start, Vec3 current, Direction direction) {
@@ -182,10 +179,9 @@ public final class PistonPushPlanner {
         AABB box = new AABB(cell).deflate(0.05);
         if (box.contains(eye)) {
             return true;
-        } else {
-            Vec3 end = eye.add(Vec3.directionFromRotation(look[1], look[0]).scale(range - 0.05));
-            return box.clip(eye, end).isPresent();
         }
+        Vec3 end = eye.add(Vec3.directionFromRotation(look[1], look[0]).scale(range - 0.05));
+        return box.clip(eye, end).isPresent();
     }
 
     public static boolean rotationsFace(Direction facing, float sentYaw, float sentPitch, float nextYaw, float nextPitch) {

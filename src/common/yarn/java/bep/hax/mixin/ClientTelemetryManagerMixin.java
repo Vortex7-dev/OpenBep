@@ -33,12 +33,11 @@ public abstract class ClientTelemetryManagerMixin {
     private CompletableFuture<Optional<TelemetryLogManager>> bephax$deferLogs(Path root, Operation<CompletableFuture<Optional<TelemetryLogManager>>> original) {
         if (!BepSettings.Early.blockTelemetry()) {
             return (CompletableFuture<Optional<TelemetryLogManager>>)original.call(root);
-        } else {
-            CompletableFuture<Optional<TelemetryLogManager>> pending = new CompletableFuture<>();
-            this.bephax$openLogs = () -> ((CompletableFuture<Optional<TelemetryLogManager>>)original.call(root))
-                .whenComplete((manager, error) -> pending.complete(error == null ? manager : Optional.empty()));
-            return pending;
         }
+        CompletableFuture<Optional<TelemetryLogManager>> pending = new CompletableFuture<>();
+        this.bephax$openLogs = () -> ((CompletableFuture<Optional<TelemetryLogManager>>)original.call(root))
+            .whenComplete((manager, error) -> pending.complete(error == null ? manager : Optional.empty()));
+        return pending;
     }
 
     @WrapMethod(

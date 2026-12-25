@@ -240,22 +240,20 @@ public class AutoSmith extends Module {
     private int getArmorSlotId(ItemStack itemStack) {
         if (!itemStack.contains(DataComponentTypes.EQUIPPABLE)) {
             return -1;
-        } else {
-            EquippableComponent equip = (EquippableComponent)itemStack.get(DataComponentTypes.EQUIPPABLE);
-            if (equip == null) {
-                return -1;
-            } else {
-                EquipmentSlot slot = equip.slot();
-
-                return switch (slot) {
-                    case FEET -> 0;
-                    case LEGS -> 1;
-                    case CHEST -> 2;
-                    case HEAD -> 3;
-                    default -> -1;
-                };
-            }
         }
+        EquippableComponent equip = (EquippableComponent)itemStack.get(DataComponentTypes.EQUIPPABLE);
+        if (equip == null) {
+            return -1;
+        }
+        EquipmentSlot slot = equip.slot();
+
+        return switch (slot) {
+            case FEET -> 0;
+            case LEGS -> 1;
+            case CHEST -> 2;
+            case HEAD -> 3;
+            default -> -1;
+        };
     }
 
     @Nullable
@@ -297,56 +295,57 @@ public class AutoSmith extends Module {
         AutoSmith.ArmorType armorType = this.getArmorType(stack);
         if (armorType == null) {
             return false;
-        } else if (this.exhaustedArmorTypes.contains(armorType)) {
-            return false;
-        } else if (this.currentlyLookingFor != null && armorType != this.currentlyLookingFor) {
-            return false;
-        } else {
-            boolean correctMaterial = switch (armorType) {
-                case HELMET -> this.matchesArmorMaterial(stack, (AutoSmith.ArmorMaterials)this.helmetType.get());
-                case CHESTPLATE -> this.matchesArmorMaterial(stack, (AutoSmith.ArmorMaterials)this.chestplateType.get());
-                case LEGGINGS -> this.matchesArmorMaterial(stack, (AutoSmith.ArmorMaterials)this.leggingsType.get());
-                case BOOTS -> this.matchesArmorMaterial(stack, (AutoSmith.ArmorMaterials)this.bootsType.get());
-            };
-            if (!correctMaterial) {
-                return false;
-            } else if (!stack.contains(DataComponentTypes.TRIM)) {
-                return true;
-            } else if (!(Boolean)this.overwriteTrims.get()) {
-                return false;
-            } else {
-                ArmorTrim trim = (ArmorTrim)stack.get(DataComponentTypes.TRIM);
-                if (trim == null) {
-                    return true;
-                } else {
-                    String pattern = trim.pattern().getIdAsString();
-                    String material = trim.material().getIdAsString();
-
-                    return switch (armorType) {
-                        case HELMET -> (
-                                !((AutoSmith.ArmorTrims)this.helmetTrim.get()).label.equals(pattern)
-                                    || !((AutoSmith.TrimMaterial)this.helmetTrimMaterial.get()).label.equals(material)
-                            )
-                            && this.hasRequiredMaterialsForTrimming(armorType);
-                        case CHESTPLATE -> (
-                                !((AutoSmith.ArmorTrims)this.chestplateTrim.get()).label.equals(pattern)
-                                    || !((AutoSmith.TrimMaterial)this.chestplateTrimMaterial.get()).label.equals(material)
-                            )
-                            && this.hasRequiredMaterialsForTrimming(armorType);
-                        case LEGGINGS -> (
-                                !((AutoSmith.ArmorTrims)this.leggingsTrim.get()).label.equals(pattern)
-                                    || !((AutoSmith.TrimMaterial)this.leggingsTrimMaterial.get()).label.equals(material)
-                            )
-                            && this.hasRequiredMaterialsForTrimming(armorType);
-                        case BOOTS -> (
-                                !((AutoSmith.ArmorTrims)this.bootsTrim.get()).label.equals(pattern)
-                                    || !((AutoSmith.TrimMaterial)this.bootsTrimMaterial.get()).label.equals(material)
-                            )
-                            && this.hasRequiredMaterialsForTrimming(armorType);
-                    };
-                }
-            }
         }
+        if (this.exhaustedArmorTypes.contains(armorType)) {
+            return false;
+        }
+        if (this.currentlyLookingFor != null && armorType != this.currentlyLookingFor) {
+            return false;
+        }
+        boolean correctMaterial = switch (armorType) {
+            case HELMET -> this.matchesArmorMaterial(stack, (AutoSmith.ArmorMaterials)this.helmetType.get());
+            case CHESTPLATE -> this.matchesArmorMaterial(stack, (AutoSmith.ArmorMaterials)this.chestplateType.get());
+            case LEGGINGS -> this.matchesArmorMaterial(stack, (AutoSmith.ArmorMaterials)this.leggingsType.get());
+            case BOOTS -> this.matchesArmorMaterial(stack, (AutoSmith.ArmorMaterials)this.bootsType.get());
+        };
+        if (!correctMaterial) {
+            return false;
+        }
+        if (!stack.contains(DataComponentTypes.TRIM)) {
+            return true;
+        }
+        if (!this.overwriteTrims.get()) {
+            return false;
+        }
+        ArmorTrim trim = (ArmorTrim)stack.get(DataComponentTypes.TRIM);
+        if (trim == null) {
+            return true;
+        }
+        String pattern = trim.pattern().getIdAsString();
+        String material = trim.material().getIdAsString();
+
+        return switch (armorType) {
+            case HELMET -> (
+                    !((AutoSmith.ArmorTrims)this.helmetTrim.get()).label.equals(pattern)
+                        || !((AutoSmith.TrimMaterial)this.helmetTrimMaterial.get()).label.equals(material)
+                )
+                && this.hasRequiredMaterialsForTrimming(armorType);
+            case CHESTPLATE -> (
+                    !((AutoSmith.ArmorTrims)this.chestplateTrim.get()).label.equals(pattern)
+                        || !((AutoSmith.TrimMaterial)this.chestplateTrimMaterial.get()).label.equals(material)
+                )
+                && this.hasRequiredMaterialsForTrimming(armorType);
+            case LEGGINGS -> (
+                    !((AutoSmith.ArmorTrims)this.leggingsTrim.get()).label.equals(pattern)
+                        || !((AutoSmith.TrimMaterial)this.leggingsTrimMaterial.get()).label.equals(material)
+                )
+                && this.hasRequiredMaterialsForTrimming(armorType);
+            case BOOTS -> (
+                    !((AutoSmith.ArmorTrims)this.bootsTrim.get()).label.equals(pattern)
+                        || !((AutoSmith.TrimMaterial)this.bootsTrimMaterial.get()).label.equals(material)
+                )
+                && this.hasRequiredMaterialsForTrimming(armorType);
+        };
     }
 
     private boolean hasRequiredMaterialsForTrimming(AutoSmith.ArmorType type) {
@@ -408,7 +407,8 @@ public class AutoSmith extends Module {
     private boolean hasItem(Item needed) {
         if (this.mc.player == null) {
             return false;
-        } else if (this.mc.player.currentScreenHandler instanceof SmithingScreenHandler ss) {
+        }
+        if (this.mc.player.currentScreenHandler instanceof SmithingScreenHandler ss) {
             for (int slot = 0; slot < this.getInvSize() + 4; slot++) {
                 ItemStack stack = ss.getSlot(slot).getStack();
                 if (stack.getItem() == needed) {
@@ -417,9 +417,8 @@ public class AutoSmith extends Module {
             }
 
             return false;
-        } else {
-            return false;
         }
+        return false;
     }
 
     public void onDeactivate() {
@@ -614,39 +613,39 @@ public class AutoSmith extends Module {
         ItemStack stack = menu.getSlot(input).getStack();
         if (stack.isOf(item)) {
             return false;
-        } else if (!stack.isEmpty()) {
+        }
+        if (!stack.isEmpty()) {
             this.click(menu, input);
             return true;
-        } else {
-            for (int slot = 4; slot < menu.slots.size(); slot++) {
-                if (menu.getSlot(slot).getStack().isOf(item)) {
-                    this.click(menu, slot);
-                    return true;
-                }
-            }
-
-            this.abortSmithing("Required smithing supplies are no longer available.");
-            return true;
         }
+        for (int slot = 4; slot < menu.slots.size(); slot++) {
+            if (menu.getSlot(slot).getStack().isOf(item)) {
+                this.click(menu, slot);
+                return true;
+            }
+        }
+
+        this.abortSmithing("Required smithing supplies are no longer available.");
+        return true;
     }
 
     private boolean click(SmithingScreenHandler menu, int slot) {
         ItemStack before = menu.getSlot(slot).getStack().copy();
         if (!this.session.click(slot, 0, SlotActionType.QUICK_MOVE, slot == 3 ? -1 : 3)) {
             return false;
-        } else if (slot != 3 && ItemStack.areEqual(before, menu.getSlot(slot).getStack())) {
+        }
+        if (slot != 3 && ItemStack.areEqual(before, menu.getSlot(slot).getStack())) {
             // Slot 3 (the output) is filled by the server: an unchanged read right after the click
             // is not a failure, the result arrives later.
             this.abortSmithing("Smithing transfer made no progress. Free inventory space before restarting.");
             return false;
-        } else {
-            if (slot != 3) {
-                this.awaitingResult = true;
-            }
-
-            this.captureState(menu);
-            return true;
         }
+        if (slot != 3) {
+            this.awaitingResult = true;
+        }
+
+        this.captureState(menu);
+        return true;
     }
 
     static boolean withinPacketLimit(int sent, int limit) {
@@ -663,7 +662,7 @@ public class AutoSmith extends Module {
                     break;
                 }
 
-                if (!withinPacketLimit(packetQueue.size(), (Integer)this.packetLimit.get())) {
+                if (!withinPacketLimit(packetQueue.size(), this.packetLimit.get())) {
                     MsgUtil.sendModuleMsg(Lang.tr("Packet limit was hit\u00a7c..! \u00a77You may need to run the module again\u00a7c..."), this.name);
                     break;
                 }
@@ -686,50 +685,54 @@ public class AutoSmith extends Module {
     private boolean validOutput(ItemStack base, ItemStack output) {
         if (this.operatingMode.get() == AutoSmith.SmithingMode.Upgrade) {
             return output.isOf(this.upgradedItem(base.getItem()));
-        } else {
-            AutoSmith.ArmorType type = this.getArmorType(base);
-            ArmorTrim trim = (ArmorTrim)output.get(DataComponentTypes.TRIM);
-            if (type != null && trim != null && output.isOf(base.getItem())) {
-                String pattern = switch (type) {
-                    case HELMET -> ((AutoSmith.ArmorTrims)this.helmetTrim.get()).label;
-                    case CHESTPLATE -> ((AutoSmith.ArmorTrims)this.chestplateTrim.get()).label;
-                    case LEGGINGS -> ((AutoSmith.ArmorTrims)this.leggingsTrim.get()).label;
-                    case BOOTS -> ((AutoSmith.ArmorTrims)this.bootsTrim.get()).label;
-                };
-
-                String material = switch (type) {
-                    case HELMET -> ((AutoSmith.TrimMaterial)this.helmetTrimMaterial.get()).label;
-                    case CHESTPLATE -> ((AutoSmith.TrimMaterial)this.chestplateTrimMaterial.get()).label;
-                    case LEGGINGS -> ((AutoSmith.TrimMaterial)this.leggingsTrimMaterial.get()).label;
-                    case BOOTS -> ((AutoSmith.TrimMaterial)this.bootsTrimMaterial.get()).label;
-                };
-                return pattern.equals(trim.pattern().getIdAsString()) && material.equals(trim.material().getIdAsString());
-            } else {
-                return false;
-            }
         }
+        AutoSmith.ArmorType type = this.getArmorType(base);
+        ArmorTrim trim = (ArmorTrim)output.get(DataComponentTypes.TRIM);
+        if (type != null && trim != null && output.isOf(base.getItem())) {
+            String pattern = switch (type) {
+                case HELMET -> ((AutoSmith.ArmorTrims)this.helmetTrim.get()).label;
+                case CHESTPLATE -> ((AutoSmith.ArmorTrims)this.chestplateTrim.get()).label;
+                case LEGGINGS -> ((AutoSmith.ArmorTrims)this.leggingsTrim.get()).label;
+                case BOOTS -> ((AutoSmith.ArmorTrims)this.bootsTrim.get()).label;
+            };
+
+            String material = switch (type) {
+                case HELMET -> ((AutoSmith.TrimMaterial)this.helmetTrimMaterial.get()).label;
+                case CHESTPLATE -> ((AutoSmith.TrimMaterial)this.chestplateTrimMaterial.get()).label;
+                case LEGGINGS -> ((AutoSmith.TrimMaterial)this.leggingsTrimMaterial.get()).label;
+                case BOOTS -> ((AutoSmith.TrimMaterial)this.bootsTrimMaterial.get()).label;
+            };
+            return pattern.equals(trim.pattern().getIdAsString()) && material.equals(trim.material().getIdAsString());
+        }
+        return false;
     }
 
     private Item upgradedItem(Item item) {
         if (item == Items.DIAMOND_HELMET) {
             return Items.NETHERITE_HELMET;
-        } else if (item == Items.DIAMOND_CHESTPLATE) {
-            return Items.NETHERITE_CHESTPLATE;
-        } else if (item == Items.DIAMOND_LEGGINGS) {
-            return Items.NETHERITE_LEGGINGS;
-        } else if (item == Items.DIAMOND_BOOTS) {
-            return Items.NETHERITE_BOOTS;
-        } else if (item == Items.DIAMOND_SWORD) {
-            return Items.NETHERITE_SWORD;
-        } else if (item == Items.DIAMOND_PICKAXE) {
-            return Items.NETHERITE_PICKAXE;
-        } else if (item == Items.DIAMOND_AXE) {
-            return Items.NETHERITE_AXE;
-        } else if (item == Items.DIAMOND_SHOVEL) {
-            return Items.NETHERITE_SHOVEL;
-        } else {
-            return item == Items.DIAMOND_HOE ? Items.NETHERITE_HOE : Items.AIR;
         }
+        if (item == Items.DIAMOND_CHESTPLATE) {
+            return Items.NETHERITE_CHESTPLATE;
+        }
+        if (item == Items.DIAMOND_LEGGINGS) {
+            return Items.NETHERITE_LEGGINGS;
+        }
+        if (item == Items.DIAMOND_BOOTS) {
+            return Items.NETHERITE_BOOTS;
+        }
+        if (item == Items.DIAMOND_SWORD) {
+            return Items.NETHERITE_SWORD;
+        }
+        if (item == Items.DIAMOND_PICKAXE) {
+            return Items.NETHERITE_PICKAXE;
+        }
+        if (item == Items.DIAMOND_AXE) {
+            return Items.NETHERITE_AXE;
+        }
+        if (item == Items.DIAMOND_SHOVEL) {
+            return Items.NETHERITE_SHOVEL;
+        }
+        return item == Items.DIAMOND_HOE ? Items.NETHERITE_HOE : Items.AIR;
     }
 
     private int countOutput(SmithingScreenHandler menu, ItemStack output) {
@@ -756,15 +759,14 @@ public class AutoSmith extends Module {
     private boolean matchesState(SmithingScreenHandler menu) {
         if (this.expectedSlots.size() != menu.slots.size()) {
             return false;
-        } else {
-            for (int slot = 0; slot < menu.slots.size(); slot++) {
-                if (slot != 3 && !ItemStack.areEqual(this.expectedSlots.get(slot), menu.getSlot(slot).getStack())) {
-                    return false;
-                }
-            }
-
-            return true;
         }
+        for (int slot = 0; slot < menu.slots.size(); slot++) {
+            if (slot != 3 && !ItemStack.areEqual(this.expectedSlots.get(slot), menu.getSlot(slot).getStack())) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private void abortSmithing(String reason) {
@@ -774,7 +776,7 @@ public class AutoSmith extends Module {
     }
 
     private void finished() {
-        if ((Boolean)this.closeOnDone.get()) {
+        if (this.closeOnDone.get()) {
             if (!this.session.active()) {
                 this.mc.player.closeHandledScreen();
             } else if (!this.session.close()) {
@@ -786,15 +788,15 @@ public class AutoSmith extends Module {
             MsgUtil.sendModuleMsg(Lang.tr("Finished processing available items") + Utils.rCC() + "..!", this.name);
         }
 
-        if ((Boolean)this.pingOnDone.get()) {
+        if (this.pingOnDone.get()) {
             this.mc
                 .player
-                .playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, ((Double)this.pingVolume.get()).floatValue(), ThreadLocalRandom.current().nextFloat(0.69F, 1.337F));
+                .playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, (this.pingVolume.get()).floatValue(), ThreadLocalRandom.current().nextFloat(0.69F, 1.337F));
         }
 
         this.notified = true;
         this.session.release();
-        if ((Boolean)this.disableOnDone.get()) {
+        if (this.disableOnDone.get()) {
             this.toggle();
         }
     }
@@ -803,101 +805,133 @@ public class AutoSmith extends Module {
     private ClickSlotC2SPacket generateSmithingPacket(SmithingScreenHandler handler) {
         if (this.mc.player == null) {
             return null;
-        } else {
-            Int2ObjectMap<ItemStack> changedSlots = new Int2ObjectOpenHashMap();
-            if (this.trimStack != null && this.materialStack != null && this.equipmentStack != null) {
+        }
+        Int2ObjectMap<ItemStack> changedSlots = new Int2ObjectOpenHashMap();
+        if (this.trimStack != null && this.materialStack != null && this.equipmentStack != null) {
+            ItemStack armorToTrim = this.equipmentStack;
+            if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim) && this.getArmorType(armorToTrim) == null) {
+                LogUtil.error("Item in equipment slot was not armor\u00a7c..!", this.name);
+                return null;
+            }
+            Item neededPattern;
+            Item neededMaterial;
+            if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)) {
+                neededPattern = this.getNeededPatternItem(armorToTrim);
+                neededMaterial = this.getNeededMaterialItem(armorToTrim);
+            } else {
+                neededMaterial = Items.NETHERITE_INGOT;
+                neededPattern = Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE;
+            }
+
+            if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim) && !this.trimStack.isOf(neededPattern)) {
+                changedSlots.put(0, ItemStack.EMPTY);
+                int shiftClickTargetSlot = this.predictEmptySlot(handler);
+                if (shiftClickTargetSlot == -1) {
+                    return null;
+                }
+                changedSlots.put(shiftClickTargetSlot, this.trimStack.copy());
+                this.trimStack = null;
+                return new ClickSlotC2SPacket(
+                    handler.syncId,
+                    handler.getRevision(),
+                    Shorts.checkedCast(0L),
+                    SignedBytes.checkedCast(0L),
+                    SlotActionType.QUICK_MOVE,
+                    ItemStack.EMPTY,changedSlots
+                );
+            }
+            if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)
+                && !this.materialStack.isOf(neededMaterial)) {
+                changedSlots.put(2, ItemStack.EMPTY);
+                int shiftClickTargetSlot = this.predictEmptySlot(handler);
+                if (shiftClickTargetSlot == -1) {
+                    return null;
+                }
+                changedSlots.put(shiftClickTargetSlot, this.materialStack.copy());
+                this.materialStack = null;
+                return new ClickSlotC2SPacket(
+                    handler.syncId,
+                    handler.getRevision(),
+                    Shorts.checkedCast(2L),
+                    SignedBytes.checkedCast(0L),
+                    SlotActionType.QUICK_MOVE,
+                    ItemStack.EMPTY,changedSlots
+                );
+            }
+            int trimCount = this.trimStack.getCount();
+            int materialCount = this.materialStack.getCount();
+            changedSlots.put(3, ItemStack.EMPTY);
+            changedSlots.put(1, ItemStack.EMPTY);
+            if (trimCount - 1 > 0) {
+                ItemStack newTrimStack = this.trimStack.copyWithCount(trimCount - 1);
+                changedSlots.put(0, newTrimStack);
+                this.trimStack = newTrimStack;
+            } else {
+                changedSlots.put(0, ItemStack.EMPTY);
+                this.trimStack = null;
+            }
+
+            if (materialCount - 1 > 0) {
+                ItemStack newMaterialStack = this.materialStack.copyWithCount(materialCount - 1);
+                changedSlots.put(2, newMaterialStack);
+                this.materialStack = newMaterialStack;
+            } else {
+                changedSlots.put(2, ItemStack.EMPTY);
+                this.materialStack = null;
+            }
+
+            int shiftClickTargetSlot = this.predictEmptySlot(handler);
+            if (shiftClickTargetSlot == -1) {
+                return null;
+            }
+            if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)) {
+                ItemStack output = new ItemStack(
+                    Registries.ITEM.getEntry(armorToTrim.getItem()), armorToTrim.getCount(), armorToTrim.getComponentChanges()
+                );
+                changedSlots.put(shiftClickTargetSlot, output);
+            } else {
+                ItemStack output = this.getUpgradedItem(armorToTrim);
+                changedSlots.put(shiftClickTargetSlot, output);
+            }
+
+            this.equipmentStack = null;
+            return new ClickSlotC2SPacket(
+                handler.syncId,
+                handler.getRevision(),
+                Shorts.checkedCast(3L),
+                SignedBytes.checkedCast(0L),
+                SlotActionType.QUICK_MOVE,
+                ItemStack.EMPTY,changedSlots
+            );
+        }
+        if (this.equipmentStack != null) {
+            if (this.materialStack == null) {
                 ItemStack armorToTrim = this.equipmentStack;
                 if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim) && this.getArmorType(armorToTrim) == null) {
-                    LogUtil.error("Item in equipment slot was not armor\u00a7c..!", this.name);
                     return null;
+                }
+
+                Item needed;
+                if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)) {
+                    needed = this.getNeededMaterialItem(armorToTrim);
                 } else {
-                    Item neededPattern;
-                    Item neededMaterial;
-                    if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)) {
-                        neededPattern = this.getNeededPatternItem(armorToTrim);
-                        neededMaterial = this.getNeededMaterialItem(armorToTrim);
-                    } else {
-                        neededMaterial = Items.NETHERITE_INGOT;
-                        neededPattern = Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE;
-                    }
+                    needed = Items.NETHERITE_INGOT;
+                }
 
-                    if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim) && !this.trimStack.isOf(neededPattern)) {
-                        changedSlots.put(0, ItemStack.EMPTY);
-                        int shiftClickTargetSlot = this.predictEmptySlot(handler);
-                        if (shiftClickTargetSlot == -1) {
-                            return null;
-                        } else {
-                            changedSlots.put(shiftClickTargetSlot, this.trimStack.copy());
-                            this.trimStack = null;
+                for (int n = 4; n < this.getInvSize() + 4; n++) {
+                    if (!this.processedSlots.contains(n)) {
+                        ItemStack stack = handler.getSlot(n).getStack();
+                        if (stack.isOf(needed)) {
+                            this.materialStack = stack;
+                            this.processedSlots.add(n);
+                            this.projectedEmpty.add(n);
+                            this.processedSlots.add(2);
+                            changedSlots.put(2, stack);
+                            changedSlots.put(n, ItemStack.EMPTY);
                             return new ClickSlotC2SPacket(
                                 handler.syncId,
                                 handler.getRevision(),
-                                Shorts.checkedCast(0L),
-                                SignedBytes.checkedCast(0L),
-                                SlotActionType.QUICK_MOVE,
-                                ItemStack.EMPTY,changedSlots
-                            );
-                        }
-                    } else if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)
-                        && !this.materialStack.isOf(neededMaterial)) {
-                        changedSlots.put(2, ItemStack.EMPTY);
-                        int shiftClickTargetSlot = this.predictEmptySlot(handler);
-                        if (shiftClickTargetSlot == -1) {
-                            return null;
-                        } else {
-                            changedSlots.put(shiftClickTargetSlot, this.materialStack.copy());
-                            this.materialStack = null;
-                            return new ClickSlotC2SPacket(
-                                handler.syncId,
-                                handler.getRevision(),
-                                Shorts.checkedCast(2L),
-                                SignedBytes.checkedCast(0L),
-                                SlotActionType.QUICK_MOVE,
-                                ItemStack.EMPTY,changedSlots
-                            );
-                        }
-                    } else {
-                        int trimCount = this.trimStack.getCount();
-                        int materialCount = this.materialStack.getCount();
-                        changedSlots.put(3, ItemStack.EMPTY);
-                        changedSlots.put(1, ItemStack.EMPTY);
-                        if (trimCount - 1 > 0) {
-                            ItemStack newTrimStack = this.trimStack.copyWithCount(trimCount - 1);
-                            changedSlots.put(0, newTrimStack);
-                            this.trimStack = newTrimStack;
-                        } else {
-                            changedSlots.put(0, ItemStack.EMPTY);
-                            this.trimStack = null;
-                        }
-
-                        if (materialCount - 1 > 0) {
-                            ItemStack newMaterialStack = this.materialStack.copyWithCount(materialCount - 1);
-                            changedSlots.put(2, newMaterialStack);
-                            this.materialStack = newMaterialStack;
-                        } else {
-                            changedSlots.put(2, ItemStack.EMPTY);
-                            this.materialStack = null;
-                        }
-
-                        int shiftClickTargetSlot = this.predictEmptySlot(handler);
-                        if (shiftClickTargetSlot == -1) {
-                            return null;
-                        } else {
-                            if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)) {
-                                ItemStack output = new ItemStack(
-                                    Registries.ITEM.getEntry(armorToTrim.getItem()), armorToTrim.getCount(), armorToTrim.getComponentChanges()
-                                );
-                                changedSlots.put(shiftClickTargetSlot, output);
-                            } else {
-                                ItemStack output = this.getUpgradedItem(armorToTrim);
-                                changedSlots.put(shiftClickTargetSlot, output);
-                            }
-
-                            this.equipmentStack = null;
-                            return new ClickSlotC2SPacket(
-                                handler.syncId,
-                                handler.getRevision(),
-                                Shorts.checkedCast(3L),
+                                Shorts.checkedCast(n),
                                 SignedBytes.checkedCast(0L),
                                 SlotActionType.QUICK_MOVE,
                                 ItemStack.EMPTY,changedSlots
@@ -906,197 +940,164 @@ public class AutoSmith extends Module {
                     }
                 }
             } else {
-                if (this.equipmentStack != null) {
-                    if (this.materialStack == null) {
-                        ItemStack armorToTrim = this.equipmentStack;
-                        if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim) && this.getArmorType(armorToTrim) == null) {
-                            return null;
-                        }
+                ItemStack armorToTrimx = this.equipmentStack;
+                if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim) && this.getArmorType(armorToTrimx) == null) {
+                    return null;
+                }
 
-                        Item needed;
-                        if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)) {
-                            needed = this.getNeededMaterialItem(armorToTrim);
-                        } else {
-                            needed = Items.NETHERITE_INGOT;
-                        }
-
-                        for (int n = 4; n < this.getInvSize() + 4; n++) {
-                            if (!this.processedSlots.contains(n)) {
-                                ItemStack stack = handler.getSlot(n).getStack();
-                                if (stack.isOf(needed)) {
-                                    this.materialStack = stack;
-                                    this.processedSlots.add(n);
-                                    this.projectedEmpty.add(n);
-                                    this.processedSlots.add(2);
-                                    changedSlots.put(2, stack);
-                                    changedSlots.put(n, ItemStack.EMPTY);
-                                    return new ClickSlotC2SPacket(
-                                        handler.syncId,
-                                        handler.getRevision(),
-                                        Shorts.checkedCast(n),
-                                        SignedBytes.checkedCast(0L),
-                                        SlotActionType.QUICK_MOVE,
-                                        ItemStack.EMPTY,changedSlots
-                                    );
-                                }
-                            }
-                        }
-                    } else {
-                        ItemStack armorToTrimx = this.equipmentStack;
-                        if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim) && this.getArmorType(armorToTrimx) == null) {
-                            return null;
-                        }
-
-                        Item needed;
-                        if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)) {
-                            needed = this.getNeededPatternItem(armorToTrimx);
-                        } else {
-                            needed = Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE;
-                        }
-
-                        for (int nx = 4; nx < this.getInvSize() + 4; nx++) {
-                            if (!this.processedSlots.contains(nx)) {
-                                ItemStack stack = handler.getSlot(nx).getStack();
-                                if (stack.isOf(needed)) {
-                                    this.trimStack = stack;
-                                    this.processedSlots.add(nx);
-                                    this.projectedEmpty.add(nx);
-                                    this.processedSlots.add(0);
-                                    changedSlots.put(0, stack);
-                                    changedSlots.put(nx, ItemStack.EMPTY);
-                                    return new ClickSlotC2SPacket(
-                                        handler.syncId,
-                                        handler.getRevision(),
-                                        Shorts.checkedCast(nx),
-                                        SignedBytes.checkedCast(0L),
-                                        SlotActionType.QUICK_MOVE,
-                                        ItemStack.EMPTY,changedSlots
-                                    );
-                                }
-                            }
-                        }
-                    }
+                Item needed;
+                if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)) {
+                    needed = this.getNeededPatternItem(armorToTrimx);
                 } else {
-                    if (this.currentlyLookingFor == null && ((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)) {
-                        this.currentlyLookingFor = this.computeLookingFor();
-                    }
+                    needed = Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE;
+                }
 
-                    for (int nxx = 4; nxx < this.getInvSize() + 4; nxx++) {
-                        if (!this.processedSlots.contains(nxx)) {
-                            ItemStack stack = handler.getSlot(nxx).getStack();
-                            if ((
-                                    ((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)
-                                            && this.isValidEquipmentForTrimming(stack)
-                                        || ((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Upgrade)
-                                            && this.isValidEquipmentForUpgrading(stack)
-                                )
-                                && (
-                                    !((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)
-                                        || this.packetSupplyLeft(handler, this.trimStack, this.getNeededPatternItem(stack))
-                                            && this.packetSupplyLeft(handler, this.materialStack, this.getNeededMaterialItem(stack))
-                                )) {
-                                this.equipmentStack = stack;
-                                this.processedSlots.add(nxx);
-                                this.projectedEmpty.add(nxx);
-                                this.processedSlots.add(1);
-                                changedSlots.put(1, stack);
-                                changedSlots.put(nxx, ItemStack.EMPTY);
-                                return new ClickSlotC2SPacket(
-                                    handler.syncId,
-                                    handler.getRevision(),
-                                    Shorts.checkedCast(nxx),
-                                    SignedBytes.checkedCast(0L),
-                                    SlotActionType.QUICK_MOVE,
-                                    ItemStack.EMPTY,changedSlots
-                                );
-                            }
-                        }
-                    }
-
-                    if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)) {
-                        this.exhaustedArmorTypes.add(this.currentlyLookingFor);
-                        this.currentlyLookingFor = null;
-                        if (this.exhaustedArmorTypes.size() < 4) {
-                            return this.generateSmithingPacket(handler);
+                for (int nx = 4; nx < this.getInvSize() + 4; nx++) {
+                    if (!this.processedSlots.contains(nx)) {
+                        ItemStack stack = handler.getSlot(nx).getStack();
+                        if (stack.isOf(needed)) {
+                            this.trimStack = stack;
+                            this.processedSlots.add(nx);
+                            this.projectedEmpty.add(nx);
+                            this.processedSlots.add(0);
+                            changedSlots.put(0, stack);
+                            changedSlots.put(nx, ItemStack.EMPTY);
+                            return new ClickSlotC2SPacket(
+                                handler.syncId,
+                                handler.getRevision(),
+                                Shorts.checkedCast(nx),
+                                SignedBytes.checkedCast(0L),
+                                SlotActionType.QUICK_MOVE,
+                                ItemStack.EMPTY,changedSlots
+                            );
                         }
                     }
                 }
+            }
+        } else {
+            if (this.currentlyLookingFor == null && ((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)) {
+                this.currentlyLookingFor = this.computeLookingFor();
+            }
 
-                return null;
+            for (int nxx = 4; nxx < this.getInvSize() + 4; nxx++) {
+                if (!this.processedSlots.contains(nxx)) {
+                    ItemStack stack = handler.getSlot(nxx).getStack();
+                    if ((
+                            ((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)
+                                    && this.isValidEquipmentForTrimming(stack)
+                                || ((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Upgrade)
+                                    && this.isValidEquipmentForUpgrading(stack)
+                        )
+                        && (
+                            !((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)
+                                || this.packetSupplyLeft(handler, this.trimStack, this.getNeededPatternItem(stack))
+                                    && this.packetSupplyLeft(handler, this.materialStack, this.getNeededMaterialItem(stack))
+                        )) {
+                        this.equipmentStack = stack;
+                        this.processedSlots.add(nxx);
+                        this.projectedEmpty.add(nxx);
+                        this.processedSlots.add(1);
+                        changedSlots.put(1, stack);
+                        changedSlots.put(nxx, ItemStack.EMPTY);
+                        return new ClickSlotC2SPacket(
+                            handler.syncId,
+                            handler.getRevision(),
+                            Shorts.checkedCast(nxx),
+                            SignedBytes.checkedCast(0L),
+                            SlotActionType.QUICK_MOVE,
+                            ItemStack.EMPTY,changedSlots
+                        );
+                    }
+                }
+            }
+
+            if (((AutoSmith.SmithingMode)this.operatingMode.get()).equals(AutoSmith.SmithingMode.Trim)) {
+                this.exhaustedArmorTypes.add(this.currentlyLookingFor);
+                this.currentlyLookingFor = null;
+                if (this.exhaustedArmorTypes.size() < 4) {
+                    return this.generateSmithingPacket(handler);
+                }
             }
         }
+
+        return null;
     }
 
     private ItemStack getUpgradedItem(ItemStack original) {
         if (original.isOf(Items.DIAMOND_HELMET)) {
             return new ItemStack(Items.NETHERITE_HELMET.getRegistryEntry(), original.getCount(), original.getComponentChanges());
-        } else if (original.isOf(Items.DIAMOND_CHESTPLATE)) {
-            return new ItemStack(Items.NETHERITE_CHESTPLATE.getRegistryEntry(), original.getCount(), original.getComponentChanges());
-        } else if (original.isOf(Items.DIAMOND_LEGGINGS)) {
-            return new ItemStack(Items.NETHERITE_LEGGINGS.getRegistryEntry(), original.getCount(), original.getComponentChanges());
-        } else if (original.isOf(Items.DIAMOND_BOOTS)) {
-            return new ItemStack(Items.NETHERITE_BOOTS.getRegistryEntry(), original.getCount(), original.getComponentChanges());
-        } else if (original.isOf(Items.DIAMOND_SWORD)) {
-            return new ItemStack(Items.NETHERITE_SWORD.getRegistryEntry(), original.getCount(), original.getComponentChanges());
-        } else if (original.isOf(Items.DIAMOND_PICKAXE)) {
-            return new ItemStack(Items.NETHERITE_PICKAXE.getRegistryEntry(), original.getCount(), original.getComponentChanges());
-        } else if (original.isOf(Items.DIAMOND_AXE)) {
-            return new ItemStack(Items.NETHERITE_AXE.getRegistryEntry(), original.getCount(), original.getComponentChanges());
-        } else if (original.isOf(Items.DIAMOND_SHOVEL)) {
-            return new ItemStack(Items.NETHERITE_SHOVEL.getRegistryEntry(), original.getCount(), original.getComponentChanges());
-        } else {
-            return original.isOf(Items.DIAMOND_HOE)
-                ? new ItemStack(Items.NETHERITE_HOE.getRegistryEntry(), original.getCount(), original.getComponentChanges())
-                : original;
         }
+        if (original.isOf(Items.DIAMOND_CHESTPLATE)) {
+            return new ItemStack(Items.NETHERITE_CHESTPLATE.getRegistryEntry(), original.getCount(), original.getComponentChanges());
+        }
+        if (original.isOf(Items.DIAMOND_LEGGINGS)) {
+            return new ItemStack(Items.NETHERITE_LEGGINGS.getRegistryEntry(), original.getCount(), original.getComponentChanges());
+        }
+        if (original.isOf(Items.DIAMOND_BOOTS)) {
+            return new ItemStack(Items.NETHERITE_BOOTS.getRegistryEntry(), original.getCount(), original.getComponentChanges());
+        }
+        if (original.isOf(Items.DIAMOND_SWORD)) {
+            return new ItemStack(Items.NETHERITE_SWORD.getRegistryEntry(), original.getCount(), original.getComponentChanges());
+        }
+        if (original.isOf(Items.DIAMOND_PICKAXE)) {
+            return new ItemStack(Items.NETHERITE_PICKAXE.getRegistryEntry(), original.getCount(), original.getComponentChanges());
+        }
+        if (original.isOf(Items.DIAMOND_AXE)) {
+            return new ItemStack(Items.NETHERITE_AXE.getRegistryEntry(), original.getCount(), original.getComponentChanges());
+        }
+        if (original.isOf(Items.DIAMOND_SHOVEL)) {
+            return new ItemStack(Items.NETHERITE_SHOVEL.getRegistryEntry(), original.getCount(), original.getComponentChanges());
+        }
+        return original.isOf(Items.DIAMOND_HOE)
+            ? new ItemStack(Items.NETHERITE_HOE.getRegistryEntry(), original.getCount(), original.getComponentChanges())
+            : original;
     }
 
     private boolean packetSupplyLeft(SmithingScreenHandler handler, @Nullable ItemStack loaded, @Nullable Item item) {
         if (item == null) {
             return false;
-        } else if (loaded != null && loaded.isOf(item)) {
-            return true;
-        } else {
-            for (int n = 4; n < this.getInvSize() + 4; n++) {
-                if (!this.processedSlots.contains(n) && handler.getSlot(n).getStack().isOf(item)) {
-                    return true;
-                }
-            }
-
-            return false;
         }
+        if (loaded != null && loaded.isOf(item)) {
+            return true;
+        }
+        for (int n = 4; n < this.getInvSize() + 4; n++) {
+            if (!this.processedSlots.contains(n) && handler.getSlot(n).getStack().isOf(item)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private AutoSmith.ArmorType computeLookingFor() {
         if (!this.exhaustedArmorTypes.contains(AutoSmith.ArmorType.HELMET)) {
             return AutoSmith.ArmorType.HELMET;
-        } else if (!this.exhaustedArmorTypes.contains(AutoSmith.ArmorType.CHESTPLATE)) {
-            return AutoSmith.ArmorType.CHESTPLATE;
-        } else {
-            return !this.exhaustedArmorTypes.contains(AutoSmith.ArmorType.LEGGINGS) ? AutoSmith.ArmorType.LEGGINGS : AutoSmith.ArmorType.BOOTS;
         }
+        if (!this.exhaustedArmorTypes.contains(AutoSmith.ArmorType.CHESTPLATE)) {
+            return AutoSmith.ArmorType.CHESTPLATE;
+        }
+        return !this.exhaustedArmorTypes.contains(AutoSmith.ArmorType.LEGGINGS) ? AutoSmith.ArmorType.LEGGINGS : AutoSmith.ArmorType.BOOTS;
     }
 
     private int predictEmptySlot(SmithingScreenHandler handler) {
         if (this.mc.player == null) {
             return -1;
-        } else {
-            for (int n = this.getInvSize() + 3; n >= 4; n--) {
-                if (!this.processedSlots.contains(n) || this.projectedEmpty.contains(n)) {
-                    if (this.projectedEmpty.contains(n)) {
-                        this.projectedEmpty.rem(n);
-                        return n;
-                    }
+        }
+        for (int n = this.getInvSize() + 3; n >= 4; n--) {
+            if (!this.processedSlots.contains(n) || this.projectedEmpty.contains(n)) {
+                if (this.projectedEmpty.contains(n)) {
+                    this.projectedEmpty.rem(n);
+                    return n;
+                }
 
-                    if (handler.getSlot(n).getStack().isEmpty()) {
-                        this.processedSlots.add(n);
-                        return n;
-                    }
+                if (handler.getSlot(n).getStack().isEmpty()) {
+                    this.processedSlots.add(n);
+                    return n;
                 }
             }
-
-            return -1;
         }
+
+        return -1;
     }
 
     @Nullable
@@ -1104,15 +1105,14 @@ public class AutoSmith extends Module {
         AutoSmith.ArmorType armorType = this.getArmorType(armorToTrim);
         if (armorType == null) {
             return null;
-        } else {
-            AutoSmith.ArmorTrims trim = switch (armorType) {
-                case HELMET -> (AutoSmith.ArmorTrims)this.helmetTrim.get();
-                case CHESTPLATE -> (AutoSmith.ArmorTrims)this.chestplateTrim.get();
-                case LEGGINGS -> (AutoSmith.ArmorTrims)this.leggingsTrim.get();
-                case BOOTS -> (AutoSmith.ArmorTrims)this.bootsTrim.get();
-            };
-            return this.getTemplateItem(trim);
         }
+        AutoSmith.ArmorTrims trim = switch (armorType) {
+            case HELMET -> (AutoSmith.ArmorTrims)this.helmetTrim.get();
+            case CHESTPLATE -> (AutoSmith.ArmorTrims)this.chestplateTrim.get();
+            case LEGGINGS -> (AutoSmith.ArmorTrims)this.leggingsTrim.get();
+            case BOOTS -> (AutoSmith.ArmorTrims)this.bootsTrim.get();
+        };
+        return this.getTemplateItem(trim);
     }
 
     @Nullable
@@ -1120,15 +1120,14 @@ public class AutoSmith extends Module {
         AutoSmith.ArmorType armorType = this.getArmorType(armorToTrim);
         if (armorType == null) {
             return null;
-        } else {
-            AutoSmith.TrimMaterial material = switch (armorType) {
-                case HELMET -> (AutoSmith.TrimMaterial)this.helmetTrimMaterial.get();
-                case CHESTPLATE -> (AutoSmith.TrimMaterial)this.chestplateTrimMaterial.get();
-                case LEGGINGS -> (AutoSmith.TrimMaterial)this.leggingsTrimMaterial.get();
-                case BOOTS -> (AutoSmith.TrimMaterial)this.bootsTrimMaterial.get();
-            };
-            return this.getMaterialItem(material);
         }
+        AutoSmith.TrimMaterial material = switch (armorType) {
+            case HELMET -> (AutoSmith.TrimMaterial)this.helmetTrimMaterial.get();
+            case CHESTPLATE -> (AutoSmith.TrimMaterial)this.chestplateTrimMaterial.get();
+            case LEGGINGS -> (AutoSmith.TrimMaterial)this.leggingsTrimMaterial.get();
+            case BOOTS -> (AutoSmith.TrimMaterial)this.bootsTrimMaterial.get();
+        };
+        return this.getMaterialItem(material);
     }
 
     public static enum ArmorMaterials {

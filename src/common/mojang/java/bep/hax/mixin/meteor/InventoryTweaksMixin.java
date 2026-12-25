@@ -78,7 +78,7 @@ public class InventoryTweaksMixin {
                         .defaultValue(1.4)
                         .min(1.0)
                         .sliderRange(1.0, 2.5)
-                        .visible(() -> (Boolean)this.bephax$hoverEffect.get()))
+                        .visible(() -> this.bephax$hoverEffect.get()))
                     .build()
             );
         InventoryTweaksConfigHolder.setHoverEffectScaleSetting(this.bephax$hoverEffectScale);
@@ -98,7 +98,7 @@ public class InventoryTweaksMixin {
                         .defaultValue(0.15)
                         .min(0.0)
                         .sliderRange(0.0, 1.0)
-                        .visible(() -> (Boolean)this.bephax$fade.get()))
+                        .visible(() -> this.bephax$fade.get()))
                     .build()
             );
         InventoryTweaksConfigHolder.setFadeDurationSetting(this.bephax$fadeDuration);
@@ -120,7 +120,7 @@ public class InventoryTweaksMixin {
                                     "Also show the buttons in your regular inventory, where Restock rearranges items into the saved slots and equips saved armor."
                                 ))
                             .defaultValue(false))
-                        .visible(() -> (Boolean)this.bephax$layoutButtons.get()))
+                        .visible(() -> this.bephax$layoutButtons.get()))
                     .build()
             );
         InventoryTweaksConfigHolder.setLayoutButtonsInInventorySetting(this.bephax$layoutButtonsInInventory);
@@ -131,7 +131,7 @@ public class InventoryTweaksMixin {
                                 .description("Horizontal offset of the Save/Restock buttons from their default spot right of the container."))
                             .defaultValue(0))
                         .sliderRange(-200, 200)
-                        .visible(() -> (Boolean)this.bephax$layoutButtons.get()))
+                        .visible(() -> this.bephax$layoutButtons.get()))
                     .build()
             );
         InventoryTweaksConfigHolder.setLayoutOffsetXSetting(this.bephax$layoutOffsetX);
@@ -142,7 +142,7 @@ public class InventoryTweaksMixin {
                                 .description("Vertical offset of the Save/Restock buttons from their default spot right of the container (negative = up)."))
                             .defaultValue(0))
                         .sliderRange(-200, 200)
-                        .visible(() -> (Boolean)this.bephax$layoutButtons.get()))
+                        .visible(() -> this.bephax$layoutButtons.get()))
                     .build()
             );
         InventoryTweaksConfigHolder.setLayoutOffsetYSetting(this.bephax$layoutOffsetY);
@@ -153,7 +153,7 @@ public class InventoryTweaksMixin {
                                     "Also fetch saved armor from the container and equip it once it closes. Equipping waits for a tick where you stand still and are not sneaking."
                                 ))
                             .defaultValue(true))
-                        .visible(() -> (Boolean)this.bephax$layoutButtons.get()))
+                        .visible(() -> this.bephax$layoutButtons.get()))
                     .build()
             );
         InventoryTweaksConfigHolder.setRestockArmorSetting(this.bephax$restockArmor);
@@ -164,7 +164,7 @@ public class InventoryTweaksMixin {
                                     "Close the container automatically when the restock is done so the armor phase can start as soon as you stand still."
                                 ))
                             .defaultValue(false))
-                        .visible(() -> (Boolean)this.bephax$layoutButtons.get() && (Boolean)this.bephax$restockArmor.get()))
+                        .visible(() -> this.bephax$layoutButtons.get() && this.bephax$restockArmor.get()))
                     .build()
             );
         InventoryTweaksConfigHolder.setRestockAutoCloseSetting(this.bephax$restockAutoClose);
@@ -176,7 +176,7 @@ public class InventoryTweaksMixin {
                                     "Swap: number-key swaps, one packet per move, nothing left on the cursor. Click: pick up and put down like a hand; the only mode that tops up partial stacks."
                                 ))
                             .defaultValue(InventoryLayout.RestockMode.CLICK))
-                        .visible(() -> (Boolean)this.bephax$layoutButtons.get()))
+                        .visible(() -> this.bephax$layoutButtons.get()))
                     .build()
             );
         InventoryTweaksConfigHolder.setRestockModeSetting(this.bephax$restockMode);
@@ -191,7 +191,7 @@ public class InventoryTweaksMixin {
                         .min(1)
                         .max(60)
                         .sliderRange(4, 30)
-                        .visible(() -> (Boolean)this.bephax$layoutButtons.get()))
+                        .visible(() -> this.bephax$layoutButtons.get()))
                     .build()
             );
         InventoryTweaksConfigHolder.setRestockVerifySetting(this.bephax$restockVerify);

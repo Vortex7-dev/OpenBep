@@ -46,22 +46,20 @@ public abstract class DrawContextMixin {
         Modules modules = Modules.get();
         if (modules == null) {
             return 0;
-        } else {
-            LoreLocator ll = bephax$loreLocator;
-            if (ll == null) {
-                ll = bephax$loreLocator = (LoreLocator)modules.get(LoreLocator.class);
-            }
-
-            if (ll != null && ll.isActive() && ll.shouldHighlightSlot(stack)) {
-                return ((SettingColor)ll.color.get()).getPacked();
-            } else {
-                ItemSearchBar isb = bephax$itemSearchBar;
-                if (isb == null) {
-                    isb = bephax$itemSearchBar = (ItemSearchBar)modules.get(ItemSearchBar.class);
-                }
-
-                return isb != null && isb.isActive() && isb.shouldHighlightSlot(stack) ? ((SettingColor)isb.highlightColor.get()).getPacked() : 0;
-            }
         }
+        LoreLocator ll = bephax$loreLocator;
+        if (ll == null) {
+            ll = bephax$loreLocator = (LoreLocator)modules.get(LoreLocator.class);
+        }
+
+        if (ll != null && ll.isActive() && ll.shouldHighlightSlot(stack)) {
+            return ((SettingColor)ll.color.get()).getPacked();
+        }
+        ItemSearchBar isb = bephax$itemSearchBar;
+        if (isb == null) {
+            isb = bephax$itemSearchBar = (ItemSearchBar)modules.get(ItemSearchBar.class);
+        }
+
+        return isb != null && isb.isActive() && isb.shouldHighlightSlot(stack) ? ((SettingColor)isb.highlightColor.get()).getPacked() : 0;
     }
 }

@@ -98,43 +98,41 @@ public final class PrinterTargetSearch {
     public boolean tick() {
         if (!this.active) {
             return true;
-        } else {
-            Level world = MeteorClient.mc.level;
-            if (world == null) {
-                this.reset();
-                return true;
+        }
+        Level world = MeteorClient.mc.level;
+        if (world == null) {
+            this.reset();
+            return true;
+        }
+        long deadline = System.nanoTime() + 3000000L;
+
+        while (this.index < this.entries.size()) {
+            PrinterTargetSearch.Entry e = this.entries.get(this.index);
+            if (e.minSq >= this.bestSq) {
+                break;
+            }
+
+            PrinterMaterialCount.Column c = e.column;
+            if (c.nextSection == Integer.MIN_VALUE && !this.resolve(world, c, e.minSq)) {
+                this.index++;
             } else {
-                long deadline = System.nanoTime() + 3000000L;
-
-                while (this.index < this.entries.size()) {
-                    PrinterTargetSearch.Entry e = this.entries.get(this.index);
-                    if (e.minSq >= this.bestSq) {
-                        break;
-                    }
-
-                    PrinterMaterialCount.Column c = e.column;
-                    if (c.nextSection == Integer.MIN_VALUE && !this.resolve(world, c, e.minSq)) {
-                        this.index++;
-                    } else {
-                        while (c.nextSection <= c.lastSection) {
-                            this.searchSection(c, c.nextSection++);
-                            if (System.nanoTime() >= deadline && c.nextSection <= c.lastSection) {
-                                return false;
-                            }
-                        }
-
-                        this.index++;
-                        if (System.nanoTime() >= deadline) {
-                            return false;
-                        }
+                while (c.nextSection <= c.lastSection) {
+                    this.searchSection(c, c.nextSection++);
+                    if (System.nanoTime() >= deadline && c.nextSection <= c.lastSection) {
+                        return false;
                     }
                 }
 
-                this.entries.clear();
-                this.active = false;
-                return true;
+                this.index++;
+                if (System.nanoTime() >= deadline) {
+                    return false;
+                }
             }
         }
+
+        this.entries.clear();
+        this.active = false;
+        return true;
     }
 
     private boolean resolve(Level world, PrinterMaterialCount.Column c, double minSq) {
@@ -153,17 +151,17 @@ public final class PrinterTargetSearch {
             c.nextSection = minY >> 4;
             c.lastSection = maxY >> 4;
             return true;
-        } else if (this.columnSkip.skip(c.chunkX, c.chunkZ)) {
-            return false;
-        } else {
-            this.pendingColumns++;
-            if (minSq < this.pendingSq) {
-                this.pendingSq = minSq;
-                this.pendingHint = closestPoint(c.pieces, this.from);
-            }
-
+        }
+        if (this.columnSkip.skip(c.chunkX, c.chunkZ)) {
             return false;
         }
+        this.pendingColumns++;
+        if (minSq < this.pendingSq) {
+            this.pendingSq = minSq;
+            this.pendingHint = closestPoint(c.pieces, this.from);
+        }
+
+        return false;
     }
 
     private void searchSection(PrinterMaterialCount.Column column, int sectionY) {

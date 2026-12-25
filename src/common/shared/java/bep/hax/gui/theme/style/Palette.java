@@ -98,9 +98,8 @@ public final class Palette {
     private static Rgba need(Rgba value, String name) {
         if (value == null) {
             throw new IllegalStateException("palette." + name + " is not set");
-        } else {
-            return value;
         }
+        return value;
     }
 
     public static final class Builder {
