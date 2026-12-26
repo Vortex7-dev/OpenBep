@@ -48,8 +48,6 @@ public final class SpearCompat {
 
     /** Ticks the server gives a STAB as grace on top of its attack ticker. */
     private static final int SERVER_GRACE = 5;
-    /** Ticks the server ticker can trail the local one: the slot swap and its restore reset it after the stab. */
-    private static final int SERVER_LEAD = 3;
 
     /** Attack-speed delay (ticks) of a stack in the main hand: base speed plus its main-hand modifiers. */
     private static float attackDelay(LocalPlayer player, ItemStack stack) {
@@ -59,10 +57,10 @@ public final class SpearCompat {
     }
 
     /**
-     * The charge the spear would have in hand once swapped in, checked the way the server checks the STAB:
-     * against the spear's own delay and against the delay of the item the server still holds on the swap
-     * tick (its equipment attributes update in the player tick, after the slot packet), with its five tick
-     * grace and a margin for the ticker its swap and restore reset.
+     * The charge for a stab sent with the spear in the server's hand, checked the way the server checks the
+     * STAB: the spear's own delay against the local attack ticker, then the delay of the item the server
+     * still holds at the start of the tick (its equipment attributes update in the player tick, after the
+     * slot packet) against the server's own attack ticker, with the server's five tick grace.
      */
     public static boolean chargedForSwap(LocalPlayer player, ItemStack stack, ItemStack held) {
         float min = stack.getOrDefault(DataComponents.MINIMUM_ATTACK_CHARGE, 0.0F);
@@ -81,7 +79,7 @@ public final class SpearCompat {
             return false;
         }
 
-        int serverTicks = Math.max(0, ticks - SERVER_LEAD);
+        int serverTicks = AttackCooldownTracker.getInstance().serverCharge();
         return (float)(serverTicks + SERVER_GRACE) / heldDelay >= min;
     }
 

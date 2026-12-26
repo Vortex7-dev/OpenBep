@@ -3,6 +3,7 @@ package bep.hax.modules;
 import bep.hax.Bep;
 import bep.hax.config.BepSettings;
 import bep.hax.managers.SwapManager;
+import bep.hax.util.AttackCooldownTracker;
 import bep.hax.util.InventoryManager;
 import bep.hax.util.RotationUtils;
 import bep.hax.util.SpearCompat;
@@ -78,6 +79,7 @@ public class SpearLunge extends Module {
             "spear-lunge",
             "Hold jump in the air with a spear enchanted with Lunge: on a full charge the spear's own stab goes out and the server works the dash out from the look it holds. Optional hotbar swap and level look; the count resets when you touch the ground."
         );
+        AttackCooldownTracker.getInstance();
     }
 
     @Override
@@ -178,7 +180,7 @@ public class SpearLunge extends Module {
 
         ItemStack current = player.getInventory().getStack(slot);
         if (SpearCompat.lungeLevel(current) > 0) {
-            return this.handReady(player, current);
+            return SpearCompat.chargedForSwap(player, current, current);
         }
 
         if (swaps.isHolding(this)) {
@@ -193,7 +195,9 @@ public class SpearLunge extends Module {
         // No swap: the local hand must hold the charged Lunge spear. When the server's hand still holds
         // another item because vanilla has not sent the selection yet, the sync waits for the stab tick so
         // that the slot change and the STAB go out together, as with a swap.
-        return InventoryManager.getInstance().isDesynced() && SpearCompat.lungeLevel(player.getMainHandStack()) > 0 && this.handReady(player, player.getMainHandStack());
+        return InventoryManager.getInstance().isDesynced()
+            && SpearCompat.lungeLevel(player.getMainHandStack()) > 0
+            && SpearCompat.chargedForSwap(player, player.getMainHandStack(), current);
     }
 
     /**
@@ -214,7 +218,7 @@ public class SpearLunge extends Module {
 
         ItemStack current = player.getInventory().getStack(slot);
         if (SpearCompat.lungeLevel(current) > 0) {
-            return this.handReady(player, current);
+            return SpearCompat.chargedForSwap(player, current, current);
         }
 
         if (swaps.isHolding(this)) {
@@ -236,24 +240,13 @@ public class SpearLunge extends Module {
         }
 
         ItemStack hand = player.getMainHandStack();
-        if (!InventoryManager.getInstance().isDesynced() || SpearCompat.lungeLevel(hand) <= 0 || !this.handReady(player, hand)) {
+        if (!InventoryManager.getInstance().isDesynced() || SpearCompat.lungeLevel(hand) <= 0 || !SpearCompat.chargedForSwap(player, hand, current)) {
             return false;
         }
 
         swaps.syncSelection();
         int synced = swaps.getServerSlot();
-        return this.validSlot(synced) && SpearCompat.lungeLevel(player.getInventory().getStack(synced)) > 0 && this.handReady(player, player.getInventory().getStack(synced));
-    }
-
-    /**
-     * The vanilla charge predicate when the local hand holds a Lunge spear (the local attack-speed attribute
-     * is the spear's), the spear's own attack speed otherwise (the local attribute belongs to the other item
-     * in hand).
-     */
-    private boolean handReady(ClientPlayerEntity player, ItemStack spear) {
-        return SpearCompat.lungeLevel(player.getMainHandStack()) > 0
-            ? SpearCompat.ready(player, spear)
-            : SpearCompat.chargedForSwap(player, spear, player.getMainHandStack());
+        return this.validSlot(synced) && SpearCompat.lungeLevel(player.getInventory().getStack(synced)) > 0 && SpearCompat.chargedForSwap(player, player.getInventory().getStack(synced), current);
     }
 
     private boolean claimLook() {
@@ -298,11 +291,8 @@ public class SpearLunge extends Module {
             return;
         }
 
-        if (!this.handReady(player, spear)) {
-            this.standDown();
-            return;
-        }
-
+        // The charge was checked at the head of this tick, before the swap went out: the swap of this tick
+        // only moves the slot, so the STAB rides the same server tick.
         SpearCompat.stab(player, spear);
         this.uses++;
         this.lastStabTick = this.ticks;
