@@ -54,6 +54,7 @@
     "lang.PromptMixin",
     "lang.TextRendererMixin",
     "lang.UserContentLabelsMixin",
+    "lang.VanillaTextRendererMixin",
     "lang.WButtonMixin",
     "lang.WDropdownMixin",
     "lang.WHorizontalSeparatorMixin",
