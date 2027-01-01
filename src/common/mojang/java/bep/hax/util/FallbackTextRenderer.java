@@ -2,6 +2,7 @@ package bep.hax.util;
 
 import meteordevelopment.meteorclient.renderer.text.TextRenderer;
 import meteordevelopment.meteorclient.renderer.text.VanillaTextRenderer;
+import meteordevelopment.meteorclient.renderer.text.VanillaTextRenderer;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -13,6 +14,10 @@ public final class FallbackTextRenderer implements TextRenderer {
     public FallbackTextRenderer(TextRenderer primary) {
         this.primary = primary;
         this.fallback = ISOLATED;
+    }
+
+    public static TextRenderer forGui(TextRenderer selected) {
+        return VanillaTextRenderer.INSTANCE;
     }
 
     public static TextRenderer vanilla() {

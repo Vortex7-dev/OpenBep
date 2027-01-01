@@ -2,6 +2,7 @@ package bep.hax.util;
 
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.renderer.text.TextRenderer;
+import meteordevelopment.meteorclient.renderer.text.VanillaTextRenderer;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.BufferAllocator;
@@ -17,6 +18,15 @@ public final class FallbackTextRenderer implements TextRenderer {
     public FallbackTextRenderer(TextRenderer primary) {
         this.primary = primary;
         this.fallback = ISOLATED;
+    }
+
+    private static FallbackTextRenderer gui;
+
+    /** Keeps Meteor's font in menus and uses the game's font only for the glyphs it lacks. */
+    public static TextRenderer forGui(TextRenderer selected) {
+        if (selected == VanillaTextRenderer.INSTANCE) return selected;
+        if (gui == null || gui.primary != selected) gui = new FallbackTextRenderer(selected);
+        return gui;
     }
 
     public static TextRenderer vanilla() {
@@ -119,7 +129,7 @@ public final class FallbackTextRenderer implements TextRenderer {
             x += r.getWidth(run, run.length(), false);
         }
 
-        return x - startX;
+        return x;
     }
 
     public boolean isBuilding() {
