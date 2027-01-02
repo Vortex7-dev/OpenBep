@@ -281,8 +281,8 @@ public class WebChat extends Module {
                             response.addProperty("z", WebChat.this.currentZ);
                             response.addProperty("dimension", WebChat.this.currentDimension);
                             if (WebChat.this.currentDimension.equals("Overworld")) {
-                                response.addProperty("netherX", WebChat.this.currentX / 8);
-                                response.addProperty("netherZ", WebChat.this.currentZ / 8);
+                                response.addProperty("netherX", Math.floorDiv(WebChat.this.currentX, 8));
+                                response.addProperty("netherZ", Math.floorDiv(WebChat.this.currentZ, 8));
                             } else if (WebChat.this.currentDimension.equals("Nether")) {
                                 response.addProperty("overworldX", WebChat.this.currentX * 8);
                                 response.addProperty("overworldZ", WebChat.this.currentZ * 8);
