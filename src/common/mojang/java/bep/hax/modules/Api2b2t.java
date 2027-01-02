@@ -56,6 +56,7 @@ public class Api2b2t extends Module {
                 .build()
         );
     private static Api2b2t instance;
+    private Timer actionBarTimer;
 
     public Api2b2t() {
         super(Bep.CATEGORY, "2b2t-API", "Controls how 2b2t.vc API responses are displayed in-game.");
@@ -133,7 +134,12 @@ public class Api2b2t extends Module {
             final String finalMessage = prefix + condensed;
             final int durationSeconds = this.actionBarDuration.get();
             this.mc.player.sendOverlayMessage(Component.literal(finalMessage));
-            final Timer timer = new Timer();
+            if (this.actionBarTimer != null) {
+                this.actionBarTimer.cancel();
+            }
+
+            final Timer timer = new Timer(true);
+            this.actionBarTimer = timer;
             timer.schedule(new TimerTask() {
                 int elapsed = 0;
 
@@ -144,7 +150,7 @@ public class Api2b2t extends Module {
                         timer.cancel();
                     } else {
                         Api2b2t.this.mc.execute(() -> {
-                            if (Api2b2t.this.mc.player != null) {
+                            if (Api2b2t.this.mc.player != null && Api2b2t.this.actionBarTimer == timer) {
                                 Api2b2t.this.mc.player.sendOverlayMessage(Component.literal(finalMessage));
                             }
                         });
